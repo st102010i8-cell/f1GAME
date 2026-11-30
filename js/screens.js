@@ -136,11 +136,34 @@ let setReturn=null,capture=null;
 function openSettings(from){setReturn=from;show('settings',true);renderSettings()}
 function closeSettings(){capture=null;show('settings',false)}
 $('openSet1').onclick=()=>openSettings('menu');$('openSet2').onclick=()=>openSettings('trackScreen');$('openSet3').onclick=()=>openSettings('pause');$('closeSet').onclick=closeSettings;
-let curTab='keys';
-['keys','assist','setup','aids'].forEach(t=>{$('tab-'+t).onclick=()=>{curTab=t;['keys','assist','setup','aids'].forEach(x=>{$('tab-'+x).setAttribute('aria-selected',String(x===t));show('pane-'+x,x===t)});renderSettings()}});
+let curTab='quick';
+const TABS=['quick','keys','assist','setup','aids'];
+TABS.forEach(t=>{$('tab-'+t).onclick=()=>{curTab=t;TABS.forEach(x=>{$('tab-'+x).setAttribute('aria-selected',String(x===t));show('pane-'+x,x===t)});renderSettings()}});
 function segHTML(id,cur,opts2){return `<div class="seg" id="${id}">`+opts2.map(([v,l])=>`<button type="button" id="${id}-${v}" data-v="${v}" aria-pressed="${String(v)===String(cur)}">${l}</button>`).join('')+'</div>'}
 function bindSeg(id,fn){const el=$(id);if(!el)return;[...el.children].forEach(b=>b.onclick=()=>{fn(b.dataset.v);saveSettings();renderSettings()})}
+const onIn=(id,f)=>{const e=$(id);if(e)e.oninput=f};
+function bindAssistCtl(A){
+    bindSeg('sGear',v=>A.gearbox=v);bindSeg('sLine',v=>A.line=v);bindSeg('sFps',v=>A.fps=+v);bindSeg('sMute',v=>setMuted(v==='off'));onIn('sVol',e=>{A.vol=+e.target.value;$('volV').textContent=A.vol+'%';saveSettings()});bindSeg('sGfx',v=>{A.gfx=v;applyGfx()});bindSeg('sLock',v=>{A.wheelLock=+v;drawDz()});onIn('sDead',e=>{A.dead=+e.target.value;$('deadV').textContent=A.dead+'%';drawDz();saveSettings()});bindSeg('sAero',v=>A.aero=v);bindSeg('sRamp',v=>A.ramp=v==='on');bindSeg('sTouch',v=>A.touch=v);bindSeg('sSteerMode',v=>{A.steerMode=v;applySteerMode()});{const et=$('editTouch');if(et)et.onclick=openTouchEdit}
+    onIn('sWgt',e=>{A.weight=+e.target.value;$('wgtV').textContent=A.weight.toFixed(2)+'×';saveSettings()});
+    onIn('sSteer',e=>{A.steer=+e.target.value;$('steerV').textContent=A.steer.toFixed(2)+'×';saveSettings()});
+}
+// settings sections fold; which ones are open is remembered while the page is open
+const grpOpen={};
+function grpWrap(pane,key,g,title,nodes,def){const id=key+g,d=document.createElement('details');d.className='grp';if(grpOpen[id]==null?def:grpOpen[id])d.open=true;
+  d.innerHTML=`<summary>${title}<span class="cnt">${nodes.filter(n=>n.classList.contains('srow')||n.classList.contains('krow')).length} 項</span></summary><div class="gbody"></div>`;
+  const body=d.lastChild;nodes.forEach(n=>n&&body.appendChild(n));d.addEventListener('toggle',()=>{grpOpen[id]=d.open});pane.appendChild(d)}
+function groupRows(pane,key,groups){const rows=[...pane.querySelectorAll(':scope > .srow')];groups.forEach(([t,idx,def],g)=>grpWrap(pane,key,g,t,idx.map(i=>rows[i]),def))}
 function renderSettings(){
+  TABS.forEach(t=>{if(t!==curTab)$('pane-'+t).innerHTML=''}); // only one pane holds controls, so element ids never repeat
+  if(curTab==='quick'){const A=settings.assist;
+    $('pane-quick').innerHTML=`<p class="note" style="margin-bottom:6px">最常調整的設定；其他選項在後面的分頁。</p>`+
+     `<div class="srow"><div class="lbl">畫面畫質</div>${segHTML('sGfx',A.gfx||'mid',[['low','低 省電流暢'],['mid','中 均衡'],['high','高 高畫質']])}<p><b>低</b> 1 倍解析度、無陰影特效，最省電 · <b>中</b> 1.5 倍、基本陰影與看台 · <b>高</b> 2 倍、完整陰影特效與環境。</p></div>`+
+     `<div class="srow"><div class="lbl">畫面更新率上限</div>${segHTML('sFps',A.fps||0,[['0','不限制'],['60','60 FPS'],['30','30 FPS 省電']])}<p>發熱或想省電時選 30／60。</p></div>`+
+     `<div class="srow"><div class="lbl">觸控轉向模式</div>${segHTML('sSteerMode',A.steerMode||'drag',[['drag','左右滑動'],['rotate','旋轉方向盤'],['buttons','左右按鍵']])}<p><b>滑動</b> 按住左右拖 · <b>旋轉</b> 繞中心轉 · <b>按鍵</b> 按住 ◀ ▶ 兩半。</p></div>`+
+     `<div class="srow"><div class="lbl">賽車線顯示</div>${segHTML('sLine',A.line||'full',[['full','完整顯示'],['corner','僅限彎道'],['off','關閉']])}<p><b>綠</b> 全油門 · <b>黃</b> 準備煞車 · <b>紅</b> 立刻重煞；按 L 切換。</p></div>`+
+     `<div class="srow"><div class="lbl">引擎聲 <b id="volV">${A.vol==null?70:A.vol}%</b></div>${segHTML('sMute',muted?'off':'on',[['on','開'],['off','關']])}<input type="range" id="sVol" min="0" max="100" step="5" value="${A.vol==null?70:A.vol}" style="margin-top:10px"><p>各車隊引擎聲不同；選車時可試聽，比賽中按 M 開關。</p></div>`;
+    bindAssistCtl(A);bindSeg('sLine',v=>A.line=v);return}
+
   if(curTab==='keys'){
     $('pane-keys').innerHTML=`<p class="note" style="margin-bottom:8px">點一下按鍵格子，再按下新的鍵即可更換。Esc 取消，Backspace 清除。同一個鍵只能對應一個動作。</p>`+
      ACTIONS.map(([a,l])=>`<div class="krow"><span>${l}</span>${[0,1].map(sl=>{const c=settings.keys[a][sl];const w=capture&&capture.a===a&&capture.sl===sl;return `<button type="button" class="keyb${w?' wait':''}${c?'':' empty'}" id="key-${a}-${sl}" data-a="${a}" data-sl="${sl}">${w?'按下按鍵…':keyName(c)}</button>`}).join('')}</div>`).join('')+
@@ -150,6 +173,7 @@ function renderSettings(){
     $('cfgUse').onclick=()=>{if(cfgApply($('cfgBox').value)){$('cfgMsg').textContent='已套用，重新載入中…';setTimeout(()=>location.reload(),400)}else $('cfgMsg').textContent='這不是有效的設定代碼。'};
     $('pane-keys').querySelectorAll('.keyb').forEach(b=>b.onclick=()=>{capture={a:b.dataset.a,sl:+b.dataset.sl};renderSettings()});
     $('resetKeys').onclick=()=>{settings.keys=JSON.parse(JSON.stringify(DEF_KEYS));capture=null;saveSettings();renderSettings()};
+    {const p=$('pane-keys'),kids=[...p.children],cfg=kids.pop();p.innerHTML='';grpWrap(p,'ky',0,'按鍵對應',kids,true);grpWrap(p,'ky',1,'設定備份',[cfg],false)}
   }else if(curTab==='assist'){const A=settings.assist;
     $('pane-assist').innerHTML=
      `<div class="srow"><div class="lbl">引擎聲 <b id="volV">${A.vol==null?70:A.vol}%</b></div>${segHTML('sMute',muted?'off':'on',[['on','開'],['off','關']])}<input type="range" id="sVol" min="0" max="100" step="5" value="${A.vol==null?70:A.vol}" style="margin-top:10px"><p>各車隊引擎聲不同；選車時可試聽，比賽中按 M 開關。</p></div>`+
@@ -163,9 +187,7 @@ function renderSettings(){
      `<div class="srow"><div class="lbl">觸控轉向模式</div>${segHTML('sSteerMode',A.steerMode||'drag',[['drag','左右滑動'],['rotate','旋轉方向盤'],['buttons','左右按鍵']])}<p><b>滑動</b> 按住左右拖 · <b>旋轉</b> 繞中心轉 · <b>按鍵</b> 按住 ◀ ▶ 兩半。</p></div>`+
      `<div class="srow"><div class="lbl">方向盤轉角（轉到底需要的角度）</div>${segHTML('sLock',A.wheelLock,[['90','90° 靈敏'],['120','120° 預設'],['180','180° 細膩']])}</div>`+
      `<div class="srow"><div class="lbl">觸控按鈕配置</div><button class="btn ghost" id="editTouch" type="button">調整按鈕與儀表位置、大小</button><p>拖曳按鈕、儀表與地圖到順手的位置，並調整大小。</p></div>`;
-    bindSeg('sGear',v=>A.gearbox=v);bindSeg('sLine',v=>A.line=v);bindSeg('sFps',v=>A.fps=+v);bindSeg('sMute',v=>setMuted(v==='off'));$('sVol').oninput=e=>{A.vol=+e.target.value;$('volV').textContent=A.vol+'%';saveSettings()};bindSeg('sGfx',v=>{A.gfx=v;applyGfx()});bindSeg('sLock',v=>{A.wheelLock=+v;drawDz()});$('sDead').oninput=e=>{A.dead=+e.target.value;$('deadV').textContent=A.dead+'%';drawDz();saveSettings()};bindSeg('sAero',v=>A.aero=v);bindSeg('sRamp',v=>A.ramp=v==='on');bindSeg('sTouch',v=>A.touch=v);bindSeg('sSteerMode',v=>{A.steerMode=v;applySteerMode()});$('editTouch').onclick=openTouchEdit;
-    $('sWgt').oninput=e=>{A.weight=+e.target.value;$('wgtV').textContent=A.weight.toFixed(2)+'×';saveSettings()};
-    $('sSteer').oninput=e=>{A.steer=+e.target.value;$('steerV').textContent=A.steer.toFixed(2)+'×';saveSettings()};
+    bindAssistCtl(A);groupRows($('pane-assist'),'as',[['畫面與音效',[0,1,2],true],['轉向手感',[3,4,5,6],false],['觸控操作',[7,8,9,10],false]]);
   }else if(curTab==='aids'){const A=settings.assist;
     $('pane-aids').innerHTML=`<p class="note" style="margin-bottom:8px">可以依習慣開關的輔助都集中在這裡。</p>`+
      `<div class="srow"><div class="lbl">賽車線顯示</div>${segHTML('sLine',A.line||'full',[['full','完整顯示'],['corner','僅限彎道'],['off','關閉']])}<p><b>綠</b> 全油門 · <b>黃</b> 準備煞車 · <b>紅</b> 立刻重煞；按 L 切換。</p></div>`+
@@ -174,7 +196,7 @@ function renderSettings(){
      `<div class="srow"><div class="lbl">變速箱</div>${segHTML('sGear',A.gearbox,[['auto','自動換檔'],['manual','手動換檔']])}<p>手動用 E／Q 換檔；換檔燈閃紫色時升檔。</p></div>`+
      `<div class="srow"><div class="lbl">直道模式（主動空力）</div>${segHTML('sAero',A.aero,[['manual','手動'],['auto','自動']])}<p>只在直道模式區可用，踩煞車會自動收翼。</p></div>`+
      `<div class="srow"><div class="lbl">煞車優先（防誤觸）</div>${segHTML('sGuard',A.guard===false?'off':'on',[['on','開'],['off','關']])}<p>觸控煞車超過 15% 時切斷油門，避免兩指誤觸。</p></div>`;
-    bindSeg('sLine',v=>A.line=v);bindSeg('sLaunch',v=>A.launch=v);bindSeg('sGear',v=>A.gearbox=v);bindSeg('sAero',v=>A.aero=v);bindSeg('sGuard',v=>A.guard=v==='on');bindSeg('sAutoPit',v=>A.autoPit=v==='on');
+    bindSeg('sLine',v=>A.line=v);bindSeg('sLaunch',v=>A.launch=v);bindSeg('sGear',v=>A.gearbox=v);bindSeg('sAero',v=>A.aero=v);bindSeg('sGuard',v=>A.guard=v==='on');bindSeg('sAutoPit',v=>A.autoPit=v==='on');groupRows($('pane-aids'),'ai',[['駕駛輔助',[0,3,4,5],true],['起跑與進站',[1,2],false]]);
   }else{const S=settings.setup;
     const ratio=RATIO[S.gearing];const est=(df)=>{const CdA=PHY.CdA_X*(1+0.03*df);return Math.round(Math.cbrt((PHY.ice+PHY.ers*0.15)/(0.5*PHY.rho*CdA))*3.6)};
     $('pane-setup').innerHTML=
@@ -186,4 +208,5 @@ function renderSettings(){
     $('sDf').oninput=e=>{S.df=+e.target.value;saveSettings();renderSettings()};
     $('sBias').oninput=e=>{S.bias=+e.target.value;$('biasV').textContent=S.bias+'% 前';saveSettings()};
     bindSeg('sRatio',v=>S.gearing=v);bindSeg('sMode',v=>S.mode=+v);bindSeg('sCharge',v=>S.charge=+v);
+    groupRows($('pane-setup'),'su',[['空力與機械',[0,1,2],true],['電能',[3,4],false]]);
   }}
