@@ -19,6 +19,9 @@ function startAudio(){if(audio||muted)return;try{const ac=new (window.AudioConte
   audio={ac,o1,o2,o3,g2,g3,sh,f,g,master,ow,gw,om,gm,nb,team:-1}}catch(e){audio=null}}
 function setVoice(k){const a=audio,v=VOICE[k]||VOICE[0];a.team=k;a.v=v;a.o2.type=v[0];a.g3.gain.value=v[2];a.sh.curve=distCurve(v[4])}
 function audioPop(){const a=audio;if(!a)return;const src=a.ac.createBufferSource(),bp=a.ac.createBiquadFilter(),g=a.ac.createGain();src.buffer=a.nb;bp.type='bandpass';bp.frequency.value=500+Math.random()*900;bp.Q.value=0.8;g.gain.value=0.5;src.connect(bp);bp.connect(g);g.connect(a.master);src.start(a.ac.currentTime+Math.random()*0.05);popFlash=0.09}
+// hard stop for the menu preview: gains to zero right now (no fade), rev state reset
+function audioSilence(){revHold=false;previewT=0;revR=4200;prevThr=0;const b=document.getElementById('revBtn');if(b)b.classList.remove('on');
+  const a=audio;if(!a)return;const t=a.ac.currentTime;[a.g,a.gw,a.gm].forEach(n=>{try{n.gain.cancelScheduledValues(t);n.gain.setValueAtTime(0,t)}catch(e){}})}
 function audioWake(){if(muted)return;startAudio();if(audio&&audio.ac.state!=='running'){try{audio.ac.resume()}catch(e){}}}
 function previewVoice(){audioWake();if(audio)previewT=performance.now()}
 // mute switch shared by the M key, the settings tab and the team screen's engine button
@@ -34,7 +37,7 @@ function tickAudio(){if(!audio)return;const a=audio,t=a.ac.currentTime,nowP=perf
   if(state==='race'&&!paused&&player){r=player.rpm;thr=Math.max(input.thr,input.thrT);if(player.ap)thr=0.45;on=true;spd=Math.abs(player.v);ers=Math.max(0,player.ersP||0)/PHY.ers;if(player.launchPend)thr=Math.max(thr,0.5);
     if(player.shiftCut>0)thr*=0.15; // ignition cut on the shift: the note drops for a moment
     tension=(player.gear||1)/8*0.6+(player.aero>0.5?0.4:0);ot=!!player.otActive}
-  else if(state==='menu'&&revHold){on=true;revR+=((12200-revR)*1.9*VOICE_REV[k]*(revR<11800?1:0.2))*dt;r=revR;thr=1;spd=0;ers=0.6}
+  else if(state==='menu'&&revHold&&document.getElementById('revBtn').offsetParent){on=true;revR+=((12200-revR)*1.9*VOICE_REV[k]*(revR<11800?1:0.2))*dt;r=revR;thr=1;spd=0;ers=0.6}
   else if(state==='menu'&&!revHold&&revR>4400){on=true;revR+=(4200-revR)*2.6*dt;r=revR;thr=0}
   else if(state==='menu'&&pv<1.7){on=true;r=pv<1.1?5000+6800*(pv/1.1):11800-5200*((pv-1.1)/0.6);thr=pv<1.1?1:0;spd=30+60*Math.min(1,pv);ers=thr*0.8}
   if(!revHold&&!(state==='menu'&&revR>4400))revR=Math.max(4200,Math.min(revR,r));

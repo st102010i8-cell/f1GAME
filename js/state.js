@@ -31,9 +31,11 @@ function gapBehind(a,b){const t=a.hist.get(Math.floor(progress(b)/20));return t=
 /* ================= RADIO / TOAST ================= */
 let radioQ=[],radioT=0,radioCool={},toastT=0;
 function radio(msg,key,cool=8){if(tut)return;if(key){if(radioCool[key]!=null&&raceT-radioCool[key]<cool)return;radioCool[key]=raceT}radioQ.push(msg)}
-function tickRadio(dt){radioT-=dt;if(radioT<=0&&radioQ.length){$('radioT').textContent=radioQ.shift();$('radio').classList.add('on');radioT=3.6}else if(radioT<=0)$('radio').classList.remove('on');
-  toastT-=dt;if(toastT<=0)$('toast').classList.remove('on')}
-function toast(msg){$('toast').textContent=msg;$('toast').classList.add('on');toastT=0.9}
+// radio and short notices share one slot at the top centre: a notice takes it briefly, the radio line waits and resumes
+function tickRadio(dt){const R=$('radio');if(toastT>0){R.classList.remove('on');return}
+  radioT-=dt;if(radioT<=0&&radioQ.length){$('radioT').textContent=radioQ.shift();R.classList.add('on');radioT=3.6}else if(radioT<=0)R.classList.remove('on');else R.classList.add('on')}
+function tickToast(dt){if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on')}}
+function toast(msg){$('toast').textContent=msg;$('toast').classList.add('on');$('radio').classList.remove('on');toastT=1.1}
 
 /* ================= TIMING ================= */
 function sectorDone(c,k,st){c.secT[k]=st;const pb=c.pbS[k];if(c.me)c.secCol[k]=st<bestSec[k]?'purple':st<=pb?'green':'yellow';if(st<bestSec[k])bestSec[k]=st;if(st<pb)c.pbS[k]=st}

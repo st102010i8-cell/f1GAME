@@ -619,3 +619,115 @@ body.compact select{min-height:38px}
 .grp .srow:last-child{border-bottom:0}
 body.compact .grp > summary{min-height:38px;font-size:13px;padding:0 11px}
 body.compact .grp > .gbody{padding:0 11px 6px}
+/* ================= v2.10 design system ================= */
+/* type scale (5 steps), 4-px spacing, two radii, one panel look, fixed colour meanings */
+:root{--fs-1:30px;--fs-2:20px;--fs-3:14px;--fs-4:12px;--fs-5:10.5px;--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--r-s:6px;--r-m:10px;
+  --panel-g:rgba(13,17,23,.88);--panel-line:rgba(232,237,243,.1);--ot:#ff5ad1;--cold:#4aa3ff}
+/* purple = overall fastest · green = personal best / normal · yellow = warning or selected · red = danger / brake · pink = OT · blue = cold tyre */
+body{font-variant-numeric:tabular-nums}
+.box{border-radius:var(--r-m)}
+#fastLap{color:var(--purple)}
+#bestLap{color:var(--green)}
+body #touch > #tOT.act,body.compact #touch > #tOT.act{background:var(--ot);border-color:var(--ot);color:#0b1016;text-shadow:none}
+.gside .chip.ot.on{background:var(--ot);border-color:var(--ot);color:#0b1016}
+.gside .chip.ot.ready{border-color:var(--ot);color:var(--ot)}
+.btn:active,.mini-btn:active,.seg button:active,.tab:active,.keyb:active,.team:active,.trk:active,.grp > summary:active{filter:brightness(1.2);transform:translateY(1px)}
+/* timing tower: a single line in time trial */
+#tower.tt{cursor:default}
+#tower.tt #rows{display:none}
+#tower.tt .hdr{border-bottom:0;padding-bottom:2px}
+/* one message slot at the top centre for radio and notices (the script shows one at a time) */
+#radio,#toast{top:calc(14px + env(safe-area-inset-top,0px));bottom:auto;left:50%;transform:translateX(-50%);max-width:min(440px,calc(100vw - 520px));text-align:center}
+#toast{font:600 13px var(--f-body);letter-spacing:.02em;padding:7px 14px}
+body.compact{--sideW:262px}
+body.compact #radio,body.compact #toast{top:var(--st);bottom:auto;max-width:calc(100vw - 2 * var(--sideW));font-size:12px;padding:4px 10px;white-space:normal}
+@media (max-width:760px){body.compact #lap{width:196px}body.compact{--sideW:222px}}
+@media (max-height:340px){
+  body.compact #radio,body.compact #toast{top:calc(var(--lapB,60px) + 4px);left:50%;max-width:calc(100vw - 280px)}
+  body.compact #launchTip{top:calc(var(--st) + 100px)}
+}
+/* tutorial card below the (one-line) tower, so tower, message slot, start lights and the card never meet */
+#tut{top:calc(68px + env(safe-area-inset-top,0px))}
+body.compact #tut{top:calc(var(--st) + 40px);max-height:calc(100vh - var(--st) - var(--sb) - var(--wh) - 54px)}
+/* pedals: depth fill with a bright edge */
+#tBrake .fill{background:rgba(255,65,65,.7);box-shadow:inset 0 3px 0 rgba(255,220,220,.85)}
+#tThr .fill{background:rgba(53,216,115,.7);box-shadow:inset 0 3px 0 rgba(220,255,235,.85)}
+/* touch layout editor: grid, centre lines, a name on every item, strong selection */
+#touch.edit{background-color:rgba(8,12,17,.9);background-image:linear-gradient(rgba(232,237,243,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(232,237,243,.06) 1px,transparent 1px),linear-gradient(rgba(242,179,61,.3),rgba(242,179,61,.3)),linear-gradient(rgba(242,179,61,.3),rgba(242,179,61,.3));background-size:5vw 5vh,5vw 5vh,1px 100%,100% 1px;background-position:0 0,0 0,50% 0,0 50%;background-repeat:repeat,repeat,no-repeat,no-repeat}
+#touch.edit > .tc{overflow:visible}
+#touch.edit > .tc::before{content:attr(data-name);position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);font:700 10.5px var(--f-body);letter-spacing:0;color:#c9d1da;background:rgba(11,16,22,.88);padding:1px 6px;border-radius:4px;white-space:nowrap;pointer-events:none;text-shadow:none}
+#touch.edit > .tc.sel::before{color:#0b1016;background:var(--signal)}
+#touch.edit > .tc.sel{outline:3px solid var(--signal);box-shadow:0 0 0 7px rgba(242,179,61,.22)}
+/* team cards: livery, performance bars, engine character */
+.tbars{display:flex;gap:12px;margin-top:5px}
+.tbars span{display:flex;align-items:center;gap:5px;font-size:var(--fs-5);color:var(--dim)}
+.tbars i{display:block;width:54px;height:4px;border-radius:2px;background:#1c2530;overflow:hidden}
+.tbars b{display:block;height:100%;background:var(--signal)}
+.tv{font-size:var(--fs-5);color:#9fb0c2;margin-top:3px}
+.selVoice{display:block;color:var(--signal);margin-bottom:4px;font-weight:600}
+#mTeam .mtv{font-size:10.5px;color:var(--signal);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.mflow[data-mstep="1"] #menu .team .tbars,body.mflow[data-mstep="1"] #menu .team .tv{display:none}
+@media (orientation:portrait){body.mflow[data-mstep="1"] #carCtl{top:calc(var(--st) + 100px)}}
+/* track detail: info block + grouped options */
+.optGrp{border-top:1px solid var(--rule);margin-top:12px;padding-top:2px}
+.ogt{font:700 11px var(--f-display);letter-spacing:.16em;color:var(--signal);margin-top:8px}
+/* phone track page: compact 3-column grid of all tracks, details in two columns, nothing scrolls on 844×390 */
+body.mflow[data-mstep="2"] #trackScreen .topbar{margin-bottom:4px}
+body.mflow[data-mstep="2"] .trks{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+body.mflow[data-mstep="2"] .trk{grid-template-columns:30px minmax(0,1fr);gap:6px;padding:4px 6px;align-items:center}
+body.mflow[data-mstep="2"] .trk canvas{width:30px;height:23px}
+body.mflow[data-mstep="2"] .trk .n{font-size:11px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body.mflow[data-mstep="2"] .trk .c{display:none}
+body.mflow[data-mstep="2"] .trk .m{font-size:9px;margin-top:1px;gap:4px;white-space:nowrap;overflow:hidden}
+body.mflow[data-mstep="2"] #trackScreen .side > .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:10px;align-content:start;padding:8px 10px}
+body.mflow[data-mstep="2"] #trkBig{width:min(100%,calc(30vh * 1.6));width:min(100%,calc(30dvh * 1.6));height:auto;max-height:none;margin:0 auto 4px}
+body.mflow[data-mstep="2"] #tdRef,body.mflow[data-mstep="2"] #tdDesc,body.mflow[data-mstep="2"] #ttNote,body.mflow[data-mstep="2"] #diffNote,body.mflow[data-mstep="2"] #tyreNote{display:none!important}
+body.mflow[data-mstep="2"] #tdRank{font-size:9.5px}
+body.mflow[data-mstep="2"] #tdName{font-size:17px}
+body.mflow[data-mstep="2"] #tdSpec{grid-template-columns:1fr 1fr;font-size:10px;gap:1px 8px}
+body.mflow[data-mstep="2"] #tdSpec b{font-size:11px}
+body.mflow[data-mstep="2"] .tdExtra{flex-wrap:wrap;gap:4px;margin-top:5px;font-size:10.5px}
+body.mflow[data-mstep="2"] .tdExtra .mini-btn{min-height:32px;font-size:11.5px;padding:4px 10px}
+body.mflow[data-mstep="2"] .optGrp{margin-top:0;padding-top:0;border:0}
+body.mflow[data-mstep="2"] .optGrp + .optGrp{margin-top:6px}
+body.mflow[data-mstep="2"] .ogt{font-size:9.5px;margin:0 0 2px}
+body.mflow[data-mstep="2"] #trackScreen .optl{margin:4px 0 3px;font-size:10px}
+body.mflow[data-mstep="2"] #trackScreen .seg{gap:3px}
+body.mflow[data-mstep="2"] #trackScreen .seg button{min-height:28px;padding:3px 4px;font-size:11px;min-width:0}
+body.mflow[data-mstep="2"] #optDiff button{flex:1 1 22%}
+body.mflow[data-mstep="2"] #lbOpen1{min-height:30px;font-size:12px;margin-top:4px!important;padding:4px}
+@media (max-height:340px){body.mflow[data-mstep="2"] .trks{grid-template-columns:repeat(4,minmax(0,1fr))}body.mflow[data-mstep="2"] .trk canvas{width:26px;height:20px}}
+@media (orientation:portrait){body.mflow[data-mstep="2"] #trackScreen .side > .card{grid-template-columns:1fr}}
+/* pause menu: resume first and biggest, options grouped */
+.pauseCard{width:min(760px,100%)}
+.pHead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.pver{font:600 10.5px var(--f-mono);color:var(--dim);letter-spacing:.06em}
+.pGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:var(--sp-4);margin-top:var(--sp-2)}
+.pMain,.pSide{display:grid;gap:10px;align-content:start;min-height:0}
+.pResume{font-size:22px;min-height:60px}
+.pQuit{color:#ff9a9a;border-color:rgba(255,91,91,.35)}
+.pGrp{border:1px solid var(--panel-line);border-radius:var(--r-m);padding:10px 12px;display:grid;gap:8px;background:rgba(255,255,255,.015)}
+.pGrp[hidden]{display:none}
+.pgt{font:700 11px var(--f-display);letter-spacing:.16em;color:var(--signal)}
+.pgt .note{letter-spacing:0;font-family:var(--f-body);font-weight:500}
+body.compact #pause .pauseCard{max-height:calc(100vh - var(--st) - var(--sb) - 8px);max-height:calc(100dvh - var(--st) - var(--sb) - 8px);display:grid;grid-template-rows:auto auto minmax(0,1fr);overflow:hidden;padding:9px 12px}
+body.compact #pause h2{font-size:20px;margin:0}
+body.compact .pGrid{gap:10px;margin-top:6px;min-height:0}
+body.compact .pResume{font-size:17px;min-height:46px}
+body.compact .pMain .btn{min-height:38px;padding:6px 10px}
+body.compact .pSide{overflow:auto;padding-right:2px}
+body.compact .pGrp{padding:6px 9px;gap:5px}
+@media (orientation:portrait){body.compact .pGrid{grid-template-columns:1fr}body.compact #pause .pauseCard{overflow:auto}}
+/* results: your own result first */
+.resSum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 4px}
+.resSum div{border:1px solid var(--panel-line);border-radius:var(--r-m);padding:8px 10px;background:rgba(255,255,255,.02)}
+.resSum span{display:block;font-size:11px;color:var(--dim)}
+.resSum b{font:700 20px var(--f-mono);color:var(--ink)}
+.resSum b.purple{color:var(--purple)}
+body.compact .resSum b{font-size:15px}
+.res tr.me td{background:rgba(242,179,61,.1)}
+/* narrow phones: the X / OT / shift row sits 10 px higher so it clears the gauge */
+@media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{bottom:calc(var(--sb) + 33vh + 22px)}}
+body.mflow[data-mstep="2"] .trk .n{overflow-wrap:anywhere;word-break:break-word}
+/* the floating version tag is retired: every screen shows the version in its own header (team, track, pause) */
+#verTag{display:none!important}

@@ -7,7 +7,7 @@ const SCREENS=['menu','trackScreen','pause','results'];
 function screen(id){SCREENS.forEach(s=>show(s,s===id));if(id==='pause'&&typeof renderPauseLine==='function')renderPauseLine()}
 // flying start: as far back as the start straight stays straight (80–420 m)
 function flyDist(){let d=0;while(d<420&&Math.abs(KS[Math.floor(wrapS(-d-30)/DS)%N])<1/350)d+=DS;return Math.max(80,d)}
-function startRace(){
+function startRace(){audioSilence();
   ls.set('grid26.team',opts.team);if(!tutSave)ls.set('grid26.track',TRACKS[opts.track].id);
   if(menuCar){disposeCar(menuCar);menuCar=null}
   ensureTrack();PROFILES=TEAMS.map(buildProfile);
@@ -30,26 +30,27 @@ function showResults(){state='results';Object.assign(input,{thrK:0,brkK:0,left:0
   const order=[...cars].sort((a,b)=>a.estT-b.estT);const win=order[0].estT;const tr=TRACKS[opts.track];
   $('resTrack').textContent=`正式成績 · ${tr.name} · ${opts.laps} 圈`;
   $('resTitle').textContent='P'+(order.indexOf(player)+1)+(player.penalty?' · +5s 偷跑罰時':'');
+  {const me=order.indexOf(player),gap=player.estT-win,tm=player.best;$('resSum').innerHTML=`<div><span>名次</span><b>P${me+1}</b></div><div><span>我的最快圈</span><b class="${fastest.car===player?'purple':''}">${fmt(tm)}</b></div><div><span>與冠軍差距</span><b>${me===0?'冠軍':player.lapsDown?'+'+player.lapsDown+' 圈':'+'+gap.toFixed(3)+'s'}</b></div>`}
   $('resBody').innerHTML=order.map((c,k)=>`<tr class="${c.me?'me':''}"><td>${k+1}</td><td>#${c.num} ${c.name}</td><td>${c.team.name}</td><td class="r">${k===0?fmt(c.estT):(c.lapsDown?'+'+c.lapsDown+' 圈':'+'+(c.estT-win).toFixed(3)+'s')}${c.finished?'':'*'}</td><td class="r">${fmt(c.best)}${fastest.car===c?' ◆':''}</td></tr>`).join('');
   screen('results')}
 function clearRace(){tutEnd();HUDS.forEach(h=>show(h,false));show('startl',false);cars.forEach(c=>disposeCar(c.model));cars=[];player=null;paused=false;applyTouchVisibility()}
 // phone step flow: 0 name, 1 team + car, 2 track, 3 leaderboard (see mobileflow.js)
 let mstep=0;
-function toTeams(){mstep=1;clearRace();state='menu';ensureTrack();buildMenuCar();screen('menu')}
-function toTracks(){mstep=2;revHold=false;previewT=0;clearRace();state='tracks';if(menuCar){disposeCar(menuCar);menuCar=null}ensureTrack();renderTrackDetail();screen('trackScreen')}
+function toTeams(){mstep=1;audioSilence();clearRace();state='menu';ensureTrack();buildMenuCar();screen('menu')}
+function toTracks(){mstep=2;audioSilence();clearRace();state='tracks';if(menuCar){disposeCar(menuCar);menuCar=null}ensureTrack();renderTrackDetail();screen('trackScreen')}
 
 /* ---- team select ---- */
 const teamsEl=$('teams');
 TEAMS.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='team';b.id='team-'+t.code;b.setAttribute('aria-pressed',String(i===opts.team));
-  b.style.setProperty('--tc',t.base);b.innerHTML=`<span class="sw" style="background:${t.base}"><i style="background:${t.acc}"></i></span><span><div class="tn">${t.name}</div><div class="tm">${t.tilt}</div></span><span class="tp">對應積分 P${t.rank}<b>${t.pts} 分</b></span>`;
-  b.onclick=()=>{opts.team=i;[...teamsEl.children].forEach((e,k)=>e.setAttribute('aria-pressed',String(k===i)));renderStats();buildMenuCar();previewVoice();toast('引擎聲：'+VOICE_NOTE[i])};teamsEl.appendChild(b)});
+  b.style.setProperty('--tc',t.base);const pw=Math.round(t.power*1000-900),gr=Math.round(t.grip*1000-900);b.innerHTML=`<span class="sw" style="background:${t.base}"><i style="background:${t.acc}"></i></span><span><div class="tn">${t.name}</div><div class="tm">${t.tilt}</div><div class="tbars"><span>動力<i><b style="width:${pw}%"></b></i></span><span>下壓力<i><b style="width:${gr}%"></b></i></span></div><div class="tv">♪ ${VOICE_NOTE[i]}</div></span><span class="tp">對應積分 P${t.rank}<b>${t.pts} 分</b></span>`;
+  b.onclick=()=>{opts.team=i;[...teamsEl.children].forEach((e,k)=>e.setAttribute('aria-pressed',String(k===i)));renderStats();buildMenuCar();revHold=false;previewVoice()};teamsEl.appendChild(b)});
 function renderStats(){const t=TEAMS[opts.team];$('selName').textContent=t.name.toUpperCase()+' · #'+t.nums[0];
   $('selSw').style.background=`linear-gradient(180deg,${t.base} 0 62%,${t.acc} 62% 100%)`;
   const pw=Math.round(t.power*1000-900),gr=Math.round(t.grip*1000-900),ov=Math.round(t.pace*1000-860);
   $('stats').innerHTML=[['動力',pw,100],['下壓力',gr,100],['綜合',ov,112]].map(([n,v,mx])=>`<div class="stat"><span class="sl">${n}</span><div class="t"><div class="f" style="width:${v/mx*100}%"></div></div><span class="v">${v}<i>/${mx}</i></span></div>`).join('')+
    `<div class="kvgrid" style="margin-top:12px">${[['軸距','3,400','mm'],['車寬','1,900','mm'],['最低重量','768','kg'],['動力','400 + 350','kW'],['變速箱','8','速'],['電池可用','4.0','MJ']].map(([l,v,u])=>`<div><span>${l}</span><b>${v}<i>${u}</i></b></div>`).join('')}</div>`;
-  $('selNote').textContent=`對應 2026 車隊積分榜第 ${t.rank} 名（${t.pts} 分，巴西站後）。動力與下壓力的取捨是遊戲平衡設定。`;renderCtaSum();
-  $('mTeam').innerHTML=`<span class="selSw" style="background:linear-gradient(180deg,${t.base} 0 62%,${t.acc} 62% 100%)"></span><div class="mtx"><div class="mtn">${escHTML(t.name)} <span>#${t.nums[0]}</span></div><div class="mtm">${escHTML(t.tilt)}</div></div><div class="mtp">P${t.rank}<b>${t.pts} 分</b></div>`}
+  $('selNote').innerHTML=`<span class="selVoice">♪ 引擎聲：${escHTML(VOICE_NOTE[opts.team])}</span>對應 2026 車隊積分榜第 ${t.rank} 名（${t.pts} 分，巴西站後）。動力與下壓力的取捨是遊戲平衡設定。`;renderCtaSum();
+  $('mTeam').innerHTML=`<span class="selSw" style="background:linear-gradient(180deg,${t.base} 0 62%,${t.acc} 62% 100%)"></span><div class="mtx"><div class="mtn">${escHTML(t.name)} <span>#${t.nums[0]}</span></div><div class="mtm">${escHTML(t.tilt)}</div><div class="mtv">♪ ${escHTML(VOICE_NOTE[opts.team])}</div></div><div class="mtp">P${t.rank}<b>${t.pts} 分</b></div>`}
 function renderCtaSum(){const t=TEAMS[opts.team],el=$('ctaSum');if(el)el.innerHTML=`已選 <b>${escHTML(t.name)} #${t.nums[0]}</b> · 車手 <b>${escHTML(playerName())}</b>`}
 function renderSetupSummary(){const S=settings.setup,A=settings.assist;$('setupSum').innerHTML=[['下壓力',(S.df>0?'+':'')+S.df],['齒比',{short:'短',std:'標準',long:'長'}[S.gearing]],['煞車平衡',S.bias+'% 前'],['電能模式',ERS_MODES[S.mode].n+' · '+ERS_MODES[S.mode].kw+' kW'],['變速箱',A.gearbox==='auto'?'自動':'手動'],['能量回收','×'+S.charge]].map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}
 // player name field on the team screen: saved as typed, shown everywhere through normalizePlayerName
@@ -126,10 +127,13 @@ $('lbOpen1').onclick=showLB;$('lbOpen2').onclick=showLB;$('lbClose').onclick=()=
 // settings code: everything in grid26.settings (assists, car setup, keys, touch layout) as one string
 const cfgCode=()=>'G26.'+btoa(unescape(encodeURIComponent(JSON.stringify({v:1,assist:settings.assist,setup:settings.setup,keys:settings.keys,touchLayout:settings.touchLayout||null,touchLayoutM:settings.touchLayoutM||null,name:ls.get('grid26.name')||''}))));
 function cfgApply(txt){try{const o=JSON.parse(decodeURIComponent(escape(atob(String(txt).trim().replace(/^G26\./,'')))));if(!o||typeof o!=='object'||!o.assist)throw 0;ls.set('grid26.settings',JSON.stringify({assist:o.assist,setup:o.setup||{},keys:o.keys||{},touchLayout:o.touchLayout||undefined,touchLayoutM:o.touchLayoutM||undefined}));if(typeof o.name==='string')ls.set('grid26.name',o.name.slice(0,16));return true}catch(e){return false}}
-function ttSwitchRender(){renderTyrePick();const on=opts.mode==='tt'&&!tut;$('ttSwitch').hidden=!on;$('ttSwitch').style.display=on?'grid':'none';if(!on)return;
+function ttSwitchRender(){renderTyrePick();const on=opts.mode==='tt'&&!tut;$('ttGrp').hidden=!on;$('lbOpen2').hidden=!on;$('ttSwitch').hidden=!on;$('ttSwitch').style.display=on?'grid':'none';if(!on)return;
   $('ttSel').innerHTML=TRACKS.map((t,i)=>`<option value="${i}"${i===opts.track?' selected':''}>${i===opts.track?'▶ ':''}${t.zh} ${t.name} · 難度 ${t.diff}/5</option>`).join('')}
 $('ttSel').onchange=e=>{const i=+e.target.value;if(i===opts.track||!(i>=0))return;opts.track=i;paused=false;screen(null);toast('載入 '+TRACKS[i].zh+'…');setTimeout(startRace,30)};
-$('pauseBtn').onclick=()=>{if(state==='race'){paused=true;screen('pause');ttSwitchRender()}};
+function openPause(){if(state!=='race'||paused)return;if(typeof releasePads==='function')releasePads();paused=true;screen('pause');ttSwitchRender()}
+// pointerdown, not click: iOS does not deliver a click for a tap made while another finger is still on the screen
+// (e.g. holding the throttle down the pit lane), which is why the pause button seemed dead in the pit
+$('pauseBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();openPause()});$('pauseBtn').onclick=openPause;
 
 /* ---- settings ---- */
 let setReturn=null,capture=null;
@@ -160,6 +164,7 @@ function renderSettings(){
      `<div class="srow"><div class="lbl">畫面畫質</div>${segHTML('sGfx',A.gfx||'mid',[['low','低 省電流暢'],['mid','中 均衡'],['high','高 高畫質']])}<p><b>低</b> 1 倍解析度、無陰影特效，最省電 · <b>中</b> 1.5 倍、基本陰影與看台 · <b>高</b> 2 倍、完整陰影特效與環境。</p></div>`+
      `<div class="srow"><div class="lbl">畫面更新率上限</div>${segHTML('sFps',A.fps||0,[['0','不限制'],['60','60 FPS'],['30','30 FPS 省電']])}<p>發熱或想省電時選 30／60。</p></div>`+
      `<div class="srow"><div class="lbl">觸控轉向模式</div>${segHTML('sSteerMode',A.steerMode||'drag',[['drag','左右滑動'],['rotate','旋轉方向盤'],['buttons','左右按鍵']])}<p><b>滑動</b> 按住左右拖 · <b>旋轉</b> 繞中心轉 · <b>按鍵</b> 按住 ◀ ▶ 兩半。</p></div>`+
+     `<div class="srow"><div class="lbl">方向盤重量 <b id="wgtV">${(A.weight||1).toFixed(2)}×</b></div><input type="range" id="sWgt" min="0.6" max="1.6" step="0.1" value="${A.weight||1}"><p>越大越沉穩、跟手越慢；車速越快本來就越重。</p></div>`+
      `<div class="srow"><div class="lbl">賽車線顯示</div>${segHTML('sLine',A.line||'full',[['full','完整顯示'],['corner','僅限彎道'],['off','關閉']])}<p><b>綠</b> 全油門 · <b>黃</b> 準備煞車 · <b>紅</b> 立刻重煞；按 L 切換。</p></div>`+
      `<div class="srow"><div class="lbl">引擎聲 <b id="volV">${A.vol==null?70:A.vol}%</b></div>${segHTML('sMute',muted?'off':'on',[['on','開'],['off','關']])}<input type="range" id="sVol" min="0" max="100" step="5" value="${A.vol==null?70:A.vol}" style="margin-top:10px"><p>各車隊引擎聲不同；選車時可試聽，比賽中按 M 開關。</p></div>`;
     bindAssistCtl(A);bindSeg('sLine',v=>A.line=v);return}
@@ -168,7 +173,7 @@ function renderSettings(){
     $('pane-keys').innerHTML=`<p class="note" style="margin-bottom:8px">點一下按鍵格子，再按下新的鍵即可更換。Esc 取消，Backspace 清除。同一個鍵只能對應一個動作。</p>`+
      ACTIONS.map(([a,l])=>`<div class="krow"><span>${l}</span>${[0,1].map(sl=>{const c=settings.keys[a][sl];const w=capture&&capture.a===a&&capture.sl===sl;return `<button type="button" class="keyb${w?' wait':''}${c?'':' empty'}" id="key-${a}-${sl}" data-a="${a}" data-sl="${sl}">${w?'按下按鍵…':keyName(c)}</button>`}).join('')}</div>`).join('')+
      `<div class="row2" style="margin-top:14px"><button class="btn ghost" id="resetKeys" type="button">恢復預設按鍵</button></div>`+
-     `<div class="srow" style="margin-top:18px"><div class="lbl">設定備份</div><p>設定存在這個瀏覽器；換裝置或無痕視窗時用代碼還原。</p><div class="row2"><button class="btn ghost" id="cfgCopy" type="button">複製設定代碼</button><button class="btn ghost" id="cfgUse" type="button">套用下方代碼</button></div><textarea id="cfgBox" rows="3" placeholder="把設定代碼貼在這裡，再按「套用下方代碼」" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><p class="note" id="cfgMsg" style="margin-top:6px"></p></div>`;
+     `<div class="srow" style="margin-top:18px"><div class="lbl">設定備份</div><p>設定存在這個瀏覽器；換裝置或無痕視窗時用代碼還原。</p><div class="row2"><button class="btn" id="cfgCopy" type="button">⧉ 複製設定代碼</button><button class="btn ghost" id="cfgUse" type="button">⇩ 套用下方代碼</button></div><textarea id="cfgBox" rows="3" placeholder="把設定代碼貼在這裡，再按「套用下方代碼」" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><p class="note" id="cfgMsg" style="margin-top:6px"></p></div>`;
     $('cfgCopy').onclick=()=>{const code=cfgCode(),bx=$('cfgBox');bx.value=code;bx.focus();bx.select();const ok=()=>{$('cfgMsg').textContent='已複製到剪貼簿，貼到備忘錄保存即可。'},no=()=>{$('cfgMsg').textContent='代碼已放在上面的框裡，請全選後複製。'};try{navigator.clipboard.writeText(code).then(ok,no)}catch(e){no()}};
     $('cfgUse').onclick=()=>{if(cfgApply($('cfgBox').value)){$('cfgMsg').textContent='已套用，重新載入中…';setTimeout(()=>location.reload(),400)}else $('cfgMsg').textContent='這不是有效的設定代碼。'};
     $('pane-keys').querySelectorAll('.keyb').forEach(b=>b.onclick=()=>{capture={a:b.dataset.a,sl:+b.dataset.sl};renderSettings()});

@@ -126,13 +126,14 @@
 <div class="ov" id="trackScreen" hidden>
   <div class="sheet">
     <div>
-      <div class="topbar"><div class="eyebrow">步驟 2 / 2 · 選擇賽道</div><span style="display:flex;gap:8px"><button class="mini-btn fsBtn" type="button">全螢幕</button><button class="mini-btn" id="openSet2" type="button">設定</button></span></div>
+      <div class="topbar"><div class="eyebrow">步驟 2 / 2 · 選擇賽道</div><span style="display:flex;gap:8px;align-items:center"><span class="ver verChip"></span><button class="mini-btn fsBtn" type="button">全螢幕</button><button class="mini-btn" id="openSet2" type="button">設定</button></span></div>
       <h2>賽道 · 依難度排列</h2>
       <p class="lede" style="margin-bottom:12px">賽道線形取自真實 F1 賽道的地理資料，高低差取自 2025 年正賽的賽車定位遙測，起跑線也在真實位置。</p>
       <div class="trks" id="trks"></div>
     </div>
     <div class="side">
       <div class="card">
+        <div class="tdInfo">
         <canvas id="trkBig" width="640" height="400"></canvas>
         <div class="rank" id="tdRank"></div>
         <h2 id="tdName" style="margin-top:2px">—</h2>
@@ -140,6 +141,9 @@
         <p class="note" id="tdDesc" style="margin:10px 0"></p>
         <div class="spec" id="tdSpec"></div>
         <div class="tdExtra"><span class="trkBest" id="trkBest"></span><button class="mini-btn" id="goSetup2" type="button">車輛調校 →</button></div>
+        </div>
+        <div class="tdOpts">
+          <div class="optGrp"><div class="ogt">比賽設定</div>
         <div class="optl">模式</div>
         <div class="seg" id="optMode"><button type="button" id="m-race" data-v="race" aria-pressed="true">正賽</button><button type="button" id="m-tt" data-v="tt" aria-pressed="false">計時賽</button></div>
         <div id="ttOpts" hidden>
@@ -155,9 +159,13 @@
         <div class="seg" id="optDiff"><button type="button" id="d0" data-v="0.88" aria-pressed="false">新手</button><button type="button" id="d1" data-v="0.92" aria-pressed="false">簡單</button><button type="button" id="d2" data-v="0.95" aria-pressed="false">普通</button><button type="button" id="d3" data-v="0.975" aria-pressed="false">標準</button><button type="button" id="d4" data-v="0.99" aria-pressed="false">困難</button><button type="button" id="d5" data-v="1.005" aria-pressed="false">專家</button><button type="button" id="d6" data-v="1.02" aria-pressed="false">傳奇</button></div>
         <p class="note" id="diffNote" style="margin-top:6px"></p>
         </div>
+          </div>
+          <div class="optGrp"><div class="ogt">輪胎</div>
         <div class="optl">起跑輪胎</div>
         <div class="seg" id="optTyre"><button type="button" data-v="S">軟胎</button><button type="button" data-v="M">中性胎</button><button type="button" data-v="H">硬胎</button></div>
         <p class="note" id="tyreNote" style="margin-top:6px"></p>
+          </div>
+        </div>
       </div>
       <div class="row2"><button class="btn ghost" id="backTeams" type="button">換車隊</button><button class="btn" id="go" type="button">上場</button></div>
     </div>
@@ -165,18 +173,21 @@
 </div>
 
 <div class="ov dim" id="pause" hidden>
-  <div class="res card">
-    <div class="eyebrow">暫停</div>
+  <div class="res card pauseCard">
+    <div class="pHead"><div class="eyebrow">暫停</div><span class="ver pver"></span></div>
     <h2>PIT WALL</h2>
-    <div style="display:grid;gap:10px;margin-top:12px">
-      <button class="btn" id="resume" type="button">繼續比賽</button>
-      <div class="row2"><button class="btn ghost" id="openSet3" type="button">設定</button><button class="btn ghost" id="restart" type="button">重新開始</button></div>
-      <button class="btn ghost fsBtn" type="button">全螢幕</button>
-      <div id="tyreSw" style="display:grid;gap:6px"><span class="note" id="tyreSwL" style="margin:0"></span><div class="seg" id="pauseTyre"><button type="button" data-v="S">軟胎</button><button type="button" data-v="M">中性胎</button><button type="button" data-v="H">硬胎</button></div></div>
-      <div style="display:grid;gap:6px"><span class="note" style="margin:0">賽車線（也可按 L 切換）</span><div class="seg" id="pauseLine"><button type="button" data-v="full">完整顯示</button><button type="button" data-v="corner">僅限彎道</button><button type="button" data-v="off">關閉</button></div></div>
-      <button class="btn ghost" id="lbOpen2" type="button" hidden>排行榜</button>
-      <div id="ttSwitch" hidden style="display:grid;gap:6px"><label for="ttSel" class="note" style="margin:0">切換賽道（計時賽）· 車隊與設定都保留</label><select id="ttSel" style="width:100%;padding:12px;border-radius:8px;background:var(--raise);color:var(--ink);border:1px solid #3a4757;font:600 15px var(--f-body)"></select></div>
-      <button class="btn ghost" id="quit" type="button">回到選單</button>
+    <div class="pGrid">
+      <div class="pMain">
+        <button class="btn pResume" id="resume" type="button">繼續比賽</button>
+        <div class="row2"><button class="btn ghost" id="openSet3" type="button">設定</button><button class="btn ghost" id="restart" type="button">重新開始</button></div>
+        <button class="btn ghost fsBtn" type="button">全螢幕</button>
+        <button class="btn ghost pQuit" id="quit" type="button">回到選單</button>
+      </div>
+      <div class="pSide">
+        <div class="pGrp" id="ttGrp" hidden><div class="pgt">計時賽</div><div id="ttSwitch" hidden style="display:grid;gap:6px"><label for="ttSel" class="note" style="margin:0">切換賽道（計時賽）· 車隊與設定都保留</label><select id="ttSel" style="width:100%;padding:12px;border-radius:8px;background:var(--raise);color:var(--ink);border:1px solid #3a4757;font:600 15px var(--f-body)"></select></div><button class="btn ghost" id="lbOpen2" type="button" hidden>這條賽道的排行榜</button></div>
+        <div class="pGrp"><div class="pgt">輪胎</div><div id="tyreSw" style="display:grid;gap:6px"><span class="note" id="tyreSwL" style="margin:0"></span><div class="seg" id="pauseTyre"><button type="button" data-v="S">軟胎</button><button type="button" data-v="M">中性胎</button><button type="button" data-v="H">硬胎</button></div></div></div>
+        <div class="pGrp"><div class="pgt">賽車線 <span class="note">（也可按 L 切換）</span></div><div class="seg" id="pauseLine"><button type="button" data-v="full">完整顯示</button><button type="button" data-v="corner">僅限彎道</button><button type="button" data-v="off">關閉</button></div></div>
+      </div>
     </div>
   </div>
 </div>
@@ -196,6 +207,7 @@
   <div class="res card">
     <div class="eyebrow" id="resTrack">正式成績</div>
     <h2 id="resTitle">P1</h2>
+    <div class="resSum" id="resSum"></div>
     <div class="tblwrap"><table><thead><tr><th>名次</th><th>車手</th><th>車隊</th><th class="r">時間 / 差距</th><th class="r">最快圈</th></tr></thead><tbody id="resBody"></tbody></table></div>
     <div class="row2"><button class="btn" id="again" type="button">再跑一場</button><button class="btn ghost" id="toTrackSel" type="button">換賽道</button></div>
   </div>
