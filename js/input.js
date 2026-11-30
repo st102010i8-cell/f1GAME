@@ -26,7 +26,7 @@ const TC=['tWheel','tBrake','tThr','tUp','tDn','tX','tOT','tMode','tClutch','tCa
 const TC_HUD=['cluster','mini','tyreHud'],TC_ALL=TC.concat(TC_HUD);
 // phones (short or narrow landscape screens) get their own compact defaults and their own saved layout,
 // so moving a button on a phone never disturbs the layout tuned on a tablet, and the other way round
-const isCompact=()=>innerHeight<520||innerWidth<932;
+const isCompact=()=>innerHeight<600||innerWidth<932;
 const tlKey=()=>document.body.classList.contains('compact')?'touchLayoutM':'touchLayout';
 const TLay=()=>settings[tlKey()]||(settings[tlKey()]={});
 function updCompact(){const c=isCompact(),b=document.body.classList;if(b.contains('compact')!==c){b.toggle('compact',c);if(touchEdit)tcSelect(null)}}
@@ -64,7 +64,7 @@ function pad(el,onMove,onEnd,leave,sib){let id=null;
   addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true);padEnders.push(fin);return self}
 const releasePads=()=>padEnders.forEach(f=>f());
 addEventListener('blur',()=>{input.clutchK=0;releasePads()});document.addEventListener('visibilitychange',()=>{if(document.hidden)releasePads()});
-function tap(el,down,up){el.addEventListener('pointerdown',e=>{if(touchEdit)return;e.preventDefault();el.classList.add('on');down()});const end=()=>{if(touchEdit)return;el.classList.remove('on');up&&up()};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('pointerleave',end)}
+function tap(el,down,up){el.addEventListener('pointerdown',e=>{if(touchEdit)return;e.preventDefault();el.classList.add('on');buzz(8);down()});const end=()=>{if(touchEdit)return;el.classList.remove('on');up&&up()};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('pointerleave',end)}
 const pedalVal=(el,e)=>{const r=el.getBoundingClientRect();return clamp(0.2+0.8*(r.bottom-e.clientY)/r.height,0.2,1)};
 const padThr=pad($('tThr'),e=>{input.thrT=pedalVal($('tThr'),e);$('tThr').firstElementChild.style.height=input.thrT*100+'%'},()=>{input.thrT=0;$('tThr').firstElementChild.style.height='0'},48,()=>padBrk);
 const padBrk=pad($('tBrake'),e=>{input.brkT=pedalVal($('tBrake'),e);$('tBrake').firstElementChild.style.height=input.brkT*100+'%'},()=>{input.brkT=0;$('tBrake').firstElementChild.style.height='0'},48,()=>padThr);pad($('tClutch'),()=>{input.clutchT=1},()=>{input.clutchT=0});
@@ -86,7 +86,7 @@ function tickWheel(dt){const L=wheelLock(),v=player?Math.abs(player.v):0,hs=clam
   if(wHeld){const maxW=lerp(9,4.2,hs)/W*L/2.094;wAng+=clamp((wTgt-wAng)*Math.min(1,dt*lerp(22,12,hs)/W),-maxW*dt,maxW*dt)}
   else if(wAng!==0){wAng*=Math.exp(-dt*(2.2+7.5*clamp(v/60,0,1))/W);if(Math.abs(wAng)<0.012)wAng=0;wTgt=wAng}
   const on=wHeld||wAng!==0;if(on||input.steerTOn){input.steerTOn=on;input.steerT=-wAng/L;wheelRender()}}
-tap($('tUp'),()=>{shiftReq=1});tap($('tDn'),()=>{shiftReq=-1});tap($('tX'),()=>{xPress=true});tap($('tOT'),()=>toggleOT());$('tMode').addEventListener('pointerdown',e=>{if(touchEdit)return;e.preventDefault();const b=e.target.closest('b');if(b)setMode(+b.dataset.m)});tap($('tCam'),()=>cycleCam());
+tap($('tUp'),()=>{shiftReq=1});tap($('tDn'),()=>{shiftReq=-1});tap($('tX'),()=>{xPress=true});tap($('tOT'),()=>toggleOT());$('tMode').addEventListener('pointerdown',e=>{if(touchEdit)return;e.preventDefault();const b=e.target.closest('b');if(b){setMode(+b.dataset.m);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),220)}});tap($('tCam'),()=>cycleCam());
 addEventListener('resize',applyTouchVisibility);
 
 // no text selection, callout menu or pinch/scroll gestures while driving

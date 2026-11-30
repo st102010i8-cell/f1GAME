@@ -66,12 +66,12 @@
 </div>
 <div id="touch" hidden>
   <div class="tc" id="tWheel" aria-label="方向盤"><svg id="wheelDz" viewBox="0 0 200 200" aria-hidden="true" style="position:absolute;inset:0"><path id="dzArc" fill="none" stroke="rgba(242,179,61,.5)" stroke-width="5" stroke-linecap="round"/></svg><div id="wheelBtns" hidden><b>◀</b><b>▶</b></div><svg id="wheelSvg" viewBox="0 0 200 200" aria-hidden="true">
-    <circle cx="100" cy="100" r="96" fill="none" stroke="rgba(232,237,243,.28)" stroke-width="2" stroke-dasharray="3 9"/>
-    <path d="M30 78 Q30 52 56 52 L144 52 Q170 52 170 78 L170 132 Q170 150 152 150 L138 150 Q128 150 126 138 L124 126 L76 126 L74 138 Q72 150 62 150 L48 150 Q30 150 30 132 Z" fill="rgba(26,35,48,.94)" stroke="rgba(232,237,243,.6)" stroke-width="2"/>
-    <rect x="74" y="66" width="52" height="34" rx="4" fill="#0b1016" stroke="#3a4757"/>
-    <rect x="94" y="45" width="12" height="11" rx="2" fill="#f2b33d"/>
-    <circle cx="50" cy="76" r="5" fill="#35d873"/><circle cx="150" cy="76" r="5" fill="#ff4141"/><circle cx="62" cy="92" r="4" fill="#8794a3"/><circle cx="138" cy="92" r="4" fill="#8794a3"/>
-    <rect x="34" y="102" width="14" height="42" rx="6" fill="rgba(232,237,243,.2)"/><rect x="152" y="102" width="14" height="42" rx="6" fill="rgba(232,237,243,.2)"/>
+    <circle cx="100" cy="100" r="96" fill="none" stroke="rgba(232,237,243,.3)" stroke-width="2" stroke-dasharray="3 9"/>
+    <circle cx="100" cy="100" r="60" fill="none" stroke="rgba(11,16,22,.55)" stroke-width="17"/>
+    <circle cx="100" cy="100" r="60" fill="none" stroke="#e8edf3" stroke-width="11"/>
+    <path d="M44 104 L80 100 M156 104 L120 100 M100 120 L100 157" stroke="#e8edf3" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="100" cy="100" r="22" fill="rgba(11,16,22,.9)" stroke="#e8edf3" stroke-width="4"/>
+    <rect x="94" y="33" width="12" height="15" rx="2.5" fill="#f2b33d"/>
   </svg></div>
   <div class="tc pedal" id="tBrake" aria-label="煞車踏板"><div class="fill"></div><span>煞車</span></div>
   <div class="tc pedal" id="tThr" aria-label="油門踏板"><div class="fill"></div><span>油門</span></div>
@@ -98,6 +98,7 @@
       <h1>GRID <span>2026</span></h1>
       <p class="lede">車體依 2026 年技術規則建模：軸距 3.4 公尺、車寬 1.9 公尺、最低重量 768 公斤，前後翼可在彎道與直道模式間切換。五支車隊的性能分布，依今年車隊積分榜前五名換算。</p>
       <label class="driverRow glass"><span class="dl">車手名稱</span><input id="pName" type="text" maxlength="16" placeholder="玩家1" autocomplete="off" spellcheck="false" enterkeyhint="done"><span class="dh">空白時顯示為「玩家1」，最多 16 字</span></label>
+      <div class="mTeam glass" id="mTeam" aria-live="polite"></div>
       <div class="teams" id="teams"></div>
     </div>
     <div class="side">
@@ -204,8 +205,8 @@
   <div class="res card">
     <div class="eyebrow">第一次上場？</div>
     <h2>要跑新手教學嗎？</h2>
-    <p class="lede" style="margin:0">大約 3 分鐘，在練習賽道上一步一步帶你操作，場上只有你一台車。</p>
-    <ul><li>油門、煞車、轉向、換檔與視角</li><li>看懂儀表：轉速、檔位、電池電量</li><li>2026 規則：直道模式、電能部署、Overtake</li><li>起跑、賽道界線與維修區</li></ul>
+    <p class="lede" style="margin:0">約 3 分鐘，練習賽道上只有你一台車。</p>
+    <ul><li>油門、煞車、轉向、換檔、視角</li><li>儀表：轉速、檔位、電量</li><li>2026 規則：直道模式、電能、OT</li></ul>
     <div style="display:grid;gap:10px;margin-top:16px">
       <button class="btn" id="tutYes" type="button">開始教學</button>
       <button class="btn ghost" id="tutNo" type="button">不用，直接選車</button>
@@ -230,12 +231,14 @@
   <div class="set card">
     <div class="topbar"><div class="eyebrow">設定 <span id="setStat" style="margin-left:10px;font-family:var(--f-mono);letter-spacing:0;color:var(--dim)"></span></div><button class="mini-btn" id="closeSet" type="button">完成</button></div>
     <div class="tabs" role="tablist">
-      <button class="tab" role="tab" id="tab-keys" aria-selected="true" type="button">按鍵操作</button>
+      <button class="tab" role="tab" id="tab-quick" aria-selected="true" type="button">常用</button>
+      <button class="tab" role="tab" id="tab-keys" aria-selected="false" type="button">按鍵操作</button>
       <button class="tab" role="tab" id="tab-assist" aria-selected="false" type="button">駕駛與觸控</button>
       <button class="tab" role="tab" id="tab-setup" aria-selected="false" type="button">車輛調校</button>
       <button class="tab" role="tab" id="tab-aids" aria-selected="false" type="button">輔助與起跑</button>
     </div>
-    <div id="pane-keys" role="tabpanel"></div>
+    <div id="pane-quick" role="tabpanel"></div>
+    <div id="pane-keys" role="tabpanel" hidden></div>
     <div id="pane-assist" role="tabpanel" hidden></div>
     <div id="pane-setup" role="tabpanel" hidden></div>
     <div id="pane-aids" role="tabpanel" hidden></div>

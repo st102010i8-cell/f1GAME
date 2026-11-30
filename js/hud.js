@@ -3,7 +3,11 @@
 /* ================= HUD ================= */
 const rowsEl=$('rows');const rowEls=[];for(let k=0;k<10;k++){const r=document.createElement('div');r.className='trow';r.innerHTML='<span class="p"></span><span class="chip"></span><span class="code"></span><span class="gap"></span>';rowsEl.appendChild(r);rowEls.push(r)}
 // phones: the timing tower shows the top 3 plus you until tapped; the map folds to a small tab when tapped
-let towerFull=false;$('tower').addEventListener('click',()=>{towerFull=!towerFull});
+let towerFull=false,lapB=0,clL=-1;
+// the map sits right under the timing panel and the tyre panel right beside the gauge, whatever their current size
+function hudLayoutVars(){const st=document.documentElement.style,l=$('lap'),c=$('cluster');
+  if(!l.hidden){const b=Math.round(l.getBoundingClientRect().bottom);if(b>0&&b!==lapB){lapB=b;st.setProperty('--lapB',b+'px')}}
+  if(!c.hidden){const x=Math.round(c.getBoundingClientRect().left);if(x!==clL){clL=x;st.setProperty('--clL',x+'px')}}}$('tower').addEventListener('click',()=>{towerFull=!towerFull});
 $('mini').addEventListener('click',()=>{if(!touchEdit)document.body.classList.toggle('miniOff')});
 const mini=$('miniC'),mctx=mini.getContext('2d');let mB;
 function buildMiniPath(){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<N;i++){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);z0=Math.min(z0,PZ[i]);z1=Math.max(z1,PZ[i])}const sc=Math.min((mini.width-40)/(x1-x0),(mini.height-40)/(z1-z0));mB={x0,z0,sc,ox:(mini.width-(x1-x0)*sc)/2,oz:(mini.height-(z1-z0)*sc)/2};
@@ -34,7 +38,8 @@ function updateHUD(dt){const p=player;const vk=Math.round(Math.abs(p.v)*3.6);bli
   const order=[...cars].sort((a,b)=>(b.finished-a.finished)||(a.finished&&b.finished?a.finishT-b.finishT:progress(b)-progress(a)));
   const myPos=order.indexOf(p)+1;$('pos').textContent='P'+myPos;
   if(p.lastPos&&myPos<p.lastPos&&raceT>3)radio(`超車成功，現在 P${myPos}`,'pos',4);p.lastPos=myPos;
-  {const cut=document.body.classList.contains('compact')&&!towerFull;rowEls.forEach((r,k)=>{r.hidden=k>=order.length||(cut&&k>=3&&!order[k].me)});$('tower').classList.toggle('cut',cut&&order.length>3)}
+  {const me=order.indexOf(p);let hid=0,prevH=false;rowEls.forEach((r,k)=>{const h=k>=order.length||(!towerFull&&k>=3&&Math.abs(k-me)>1);r.hidden=h;if(h&&k<order.length)hid++;r.dataset.gap=!h&&prevH&&k<order.length?'1':'';prevH=h});const tw=$('tower');tw.classList.toggle('cut',hid>0);tw.classList.toggle('full',towerFull&&order.length>4)}
+  hudLayoutVars();
   order.forEach((c,k)=>{const r=rowEls[k];r.className='trow'+(c.me?' me':'');r.children[0].textContent=k+1;r.children[1].style.background=c.team.base;r.children[2].textContent=c.code;
     let g='';if(k===0)g=c.finished?'FINISH':'LEADER';else{const gg=gapBehind(order[k-1],c);g=gg==null?'—':'+'+gg.toFixed(1)}r.children[3].textContent=g});
   if(opts.mode==='tt'){$('tLap').textContent=p.laps<0?'暖胎':p.laps+1;$('tTot').textContent='計時'}else{$('tLap').textContent=clamp(p.laps+1,1,opts.laps);$('tTot').textContent=opts.laps}
