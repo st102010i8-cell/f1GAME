@@ -8,7 +8,7 @@ function applyGfx(){const q=gfx();renderer.setPixelRatio(Math.min(devicePixelRat
   sun.castShadow=q.sh>0;if(q.sh&&sun.shadow.mapSize.x!==q.sh){sun.shadow.mapSize.set(q.sh,q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
   if(trackGroup){trackGroup.traverse(o=>{if(o.userData.q!=null)o.visible=q.lv>=o.userData.q;if(o.isMesh&&!o.isInstancedMesh&&o.material&&o.material.isMeshLambertMaterial)o.receiveShadow=true});
     (trackGroup.userData.inst||[]).forEach(m=>{if(m.userData.full==null)m.userData.full=m.count;m.count=Math.max(1,Math.ceil(m.userData.full*q.trees))})}
-  smokePts.visible=q.smoke>0}
+  smokePts.visible=q.smoke>0;chevronQuality()}
 function sunFollow(){const p=state==='menu'?(menuCar&&menuCar.base):player&&(player.r||player);if(!p)return;sun.position.set(p.x-60,p.y+90,p.z+45);sun.target.position.set(p.x,p.y,p.z);sun.target.updateMatrixWorld()}
 // tyre smoke: a small pool of soft points
 const SM_N=48,smPos=new Float32Array(SM_N*3),smCol=new Float32Array(SM_N*4),smP=[];let smNext=0,smSkip=0;
@@ -36,16 +36,52 @@ const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 // the line ribbon has the shared track rows (2 or 3 per sample, 2 vertices = 8 floats per row); colour every row of sample i
 function rlSet(i,r,g,b,a){const put=o=>{rlCol[o]=r;rlCol[o+1]=g;rlCol[o+2]=b;rlCol[o+3]=a;rlCol[o+4]=r;rlCol[o+5]=g;rlCol[o+6]=b;rlCol[o+7]=a};for(let k=ROW0[i];k<ROW0[i+1];k++)put(k*8);if(i===0)put((NROW-1)*8)}
 function cycleLine(){const A=settings.assist,o=['full','corner','off'];A.line=o[(o.indexOf(A.line||'full')+1)%3];saveSettings();renderPauseLine();toast('賽車線：'+{full:'完整顯示',corner:'僅限彎道',off:'關閉'}[A.line])}
-function renderPauseLine(){const el=$('pauseLine');if(!el)return;const m=settings.assist.line||'full';[...el.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===m)))}
+function renderPauseLine(){const el=$('pauseLine');if(!el)return;const m=settings.assist.line||'full';[...el.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===m)));
+  const st=$('pauseLineStyle'),sv=settings.assist.lineStyle==='flat'?'flat':'3d';if(st)[...st.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===sv)))}
 {const el=$('pauseLine');if(el)[...el.children].forEach(b=>b.onclick=()=>{settings.assist.line=b.dataset.v;saveSettings();renderPauseLine()})}
+// racing-line style in the pause menu: takes effect on the very next frame (updateLine reads it every frame)
+{const el=$('pauseLineStyle');if(el)[...el.children].forEach(b=>b.onclick=()=>{settings.assist.lineStyle=b.dataset.v;saveSettings();renderPauseLine();toast('賽車線樣式：'+(b.dataset.v==='flat'?'平面':'立體'))})}
+// ---- 3-D racing line: V-shaped chevrons (Settings · 賽車線樣式 立體) -------------------------------------------------
+// Every chevron of the lap sits at a fixed spot on the racing line (pitch 2.2 m: 1.6 m chevron + 0.6 m gap), tip pointing
+// along the line, tilted with the road's slope and banking and floating 2 cm above it. Their matrices are worked out
+// once per track; each frame only the ~70 within 150 m ahead are copied into one InstancedMesh with their own colour
+// and opacity (green / yellow / red as the flat line, X-mode flashing, corner-only fade, near the car faded out).
+const CHEV_L=1.6,CHEV_W=0.68,CHEV_PITCH=2.2,CHEV_AHEAD=150,CHEV_CAP=80;
+let chev=null;
+// the chevron: 3 cm thick with bevelled edges; shading is baked into the vertex colours (top bright, bevels a little
+// darker, sides darker still) so it reads as solid whatever the sun does. Low quality: plain V, flat colour.
+function chevronGeo(simple){const L=CHEV_L,W=CHEV_W,sl=0.62,sh=new THREE.Shape();
+  sh.moveTo(0,L/2);sh.lineTo(W/2,L/2-sl);sh.lineTo(W/2,-L/2);sh.lineTo(0,-L/2+sl);sh.lineTo(-W/2,-L/2);sh.lineTo(-W/2,L/2-sl);sh.closePath();
+  const bt=simple?0:0.007,bs=simple?0:0.016,g=new THREE.ExtrudeGeometry(sh,{depth:0.03-2*bt,bevelEnabled:!simple,bevelThickness:bt,bevelSize:bs,bevelOffset:-bs,bevelSegments:1,curveSegments:1});
+  g.rotateX(Math.PI/2);g.translate(0,0.03-bt,0); // shape +y becomes forward (+z), the extrusion goes down: bottom at y 0, top at 0.03
+  const n=g.attributes.normal,col=new Float32Array(n.count*3);for(let k=0;k<n.count;k++){const ny=n.getY(k),v=simple?1:ny>0.95?1:ny>0.2?0.8:ny>-0.5?0.58:0.42;col[k*3]=col[k*3+1]=col[k*3+2]=v}
+  g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('instAlpha',new THREE.InstancedBufferAttribute(new Float32Array(CHEV_CAP),1).setUsage(THREE.DynamicDrawUsage));return g}
+function chevronMat(){const m=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:true,fog:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  // per-instance opacity: InstancedMesh has a colour per instance but no alpha, so one float attribute is added
+  m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float instAlpha;\nvarying float vInstAlpha;').replace('#include <begin_vertex>','#include <begin_vertex>\n\tvInstAlpha=instAlpha;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vInstAlpha;').replace('#include <fog_fragment>','gl_FragColor.a*=vInstAlpha;\n#include <fog_fragment>')};
+  m.customProgramCacheKey=()=>'chevron';return m}
+function buildChevrons(G){const n=Math.max(1,Math.round(TL/CHEV_PITCH)),S=TL/n,mats=new Float32Array(n*16),ln=s=>lerpS(LINE,s);
+  const a={},b={},c={},l={},r={},X=new THREE.Vector3(),Y=new THREE.Vector3(),Z=new THREE.Vector3(),M=new THREE.Matrix4();
+  for(let k=0;k<n;k++){const s=k*S;at(s-CHEV_L/2,ln(s-CHEV_L/2),a);at(s+CHEV_L/2,ln(s+CHEV_L/2),b);at(s,ln(s),c);at(s,ln(s)+0.4,l);at(s,ln(s)-0.4,r);
+    Z.set(b.x-a.x,b.y-a.y,b.z-a.z).normalize();X.set(l.x-r.x,l.y-r.y,l.z-r.z);X.addScaledVector(Z,-X.dot(Z)).normalize();Y.crossVectors(Z,X);
+    M.makeBasis(X,Y,Z).setPosition(c.x+Y.x*0.02,c.y+Y.y*0.02,c.z+Y.z*0.02);M.toArray(mats,k*16)}
+  const simple=gfx().lv===0,mesh=new THREE.InstancedMesh(chevronGeo(simple),chevronMat(),CHEV_CAP);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.setColorAt(0,new THREE.Color(1,1,1));mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=3;mesh.visible=false;mesh.userData.chevron=true;G.add(mesh);
+  chev={mesh,n,S,mats,simple}}
+// low quality uses the plain chevron: swap the geometry in place when the quality setting changes
+function chevronQuality(){if(!chev)return;const simple=gfx().lv===0;if(simple===chev.simple)return;const old=chev.mesh.geometry;chev.mesh.geometry=chevronGeo(simple);old.dispose();chev.simple=simple}
+const lineStyle=()=>settings.assist.lineStyle==='flat'?'flat':'3d';
 function updateLine(){if(!rlMesh)return;const mode=settings.assist.line||'full',p=player,prof=PROFILES[opts.team];
-  const show=mode!=='off'&&state==='race'&&!!p&&!!prof&&prof.length===N&&!p.ap; // shown in the pit lane too (time trial starts there); hidden only while the team drives the car
-  if(rlMesh.visible!==show)rlMesh.visible=show;if(!show)return;
+  const show=mode!=='off'&&state==='race'&&!!p&&!!prof&&prof.length===N&&!p.ap, // shown in the pit lane too (time trial starts there); hidden only while the team drives the car
+    d3=show&&!!chev&&lineStyle()==='3d';
+  if(rlMesh.visible!==(show&&!d3))rlMesh.visible=show&&!d3;if(chev&&chev.mesh.visible!==d3)chev.mesh.visible=d3;if(!show)return;
   for(let c=0;c<rlN;c++)rlSet((rlI0+c)%N,0,0,0,0);
   const v=Math.max(p.v,0),k=0.5*PHY.rho*PHY.ClA_Z/PHY.m,aMax=PHY.mu*p.team.grip*(PHY.g+k*v*v)+0.5*PHY.rho*PHY.CdA_Z*v*v/PHY.m;
   const i0=(p.idx+2)%N;let run=0;
   for(let c=RL_LA;c>=0;c--){const j=(i0+c)%N,vp=prof[j],r=(v*v-vp*vp)/(2*(c+2)*DS)/aMax;if(r>run)run=r;if(c<RL_W)rlSev[c]=run}
   const flash=p.aero>0.5&&((performance.now()/110|0)&1);
+  if(d3){updateChevrons(p,i0,mode,flash);return}
   for(let c=0;c<RL_W;c++){const j=(i0+c)%N,sv=rlSev[c],y=sstep(0.26,0.38,sv),rd=sstep(0.58,0.72,sv);
     const r=lerp(lerp(0.16,1,y),1,rd),g=lerp(lerp(1,0.84,y),0.16,rd),b=lerp(lerp(0.42,0.1,y),0.14,rd);
     let a=0.66*Math.min(1,c/4)*Math.min(1,(RL_W-c)/36);
@@ -53,3 +89,17 @@ function updateLine(){if(!rlMesh)return;const mode=settings.assist.line||'full',
     if(flash&&rd>0.5)a*=0.25;
     rlSet(j,r,g,b,a)}
   rlI0=i0;rlN=RL_W;rlMesh.geometry.attributes.color.needsUpdate=true}
+
+// colour (same green / yellow / red rule as the flat line) and opacity for every chevron within 150 m ahead
+const _cc=new THREE.Color();
+function updateChevrons(p,i0,mode,flash){const m=chev.mesh,arr=m.instanceMatrix.array,al=m.geometry.attributes.instAlpha.array,S=chev.S,n=chev.n,cp=camMode===1;
+  const k0=Math.floor(p.s/S)+1;let cnt=0;
+  for(let q=0;q<n&&cnt<CHEV_CAP;q++){const k=(k0+q)%n,along=((k*S-p.s)%TL+TL)%TL;if(along>CHEV_AHEAD)break;
+    let co=((k*S/DS-i0)%N+N)%N;if(co>N-RL_W)co=0; /* just ahead of the first coloured sample: same colour as it */const c0=Math.floor(co);if(c0>=RL_W-1)break;const sv=lerp(rlSev[c0],rlSev[c0+1],co-c0),j=(i0+c0)%N;
+    const y=sstep(0.26,0.38,sv),rd=sstep(0.58,0.72,sv),r=lerp(lerp(0.16,1,y),1,rd),g=lerp(lerp(1,0.84,y),0.16,rd),bl=lerp(lerp(0.42,0.1,y),0.14,rd);
+    // fades: out within ~4 m of the nose (further in the cockpit, so nothing looms at the lens), in towards 150 m
+    let a=(cp?0.95:0.82)*sstep(cp?5:2.6,cp?14:6.6,along)*Math.min(1,(CHEV_AHEAD-along)/30); // seen almost edge-on from the cockpit: full strength there
+    if(mode==='corner')a*=Math.max(sstep(0.14,0.28,sv),clamp(Math.abs(KS[j])*320-0.6,0,1));
+    if(flash&&rd>0.5)a*=0.25;if(a<0.01)continue;
+    for(let e=0;e<16;e++)arr[cnt*16+e]=chev.mats[k*16+e];_cc.setRGB(r,g,bl);m.setColorAt(cnt,_cc);al[cnt]=a;cnt++}
+  m.count=cnt;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.geometry.attributes.instAlpha.needsUpdate=true}

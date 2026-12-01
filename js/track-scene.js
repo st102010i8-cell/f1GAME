@@ -9,7 +9,7 @@ const THEMES={
  city:{ground:'#80868b',run:'#9a9ea2',top:[.3,.52,.8],hor:[.84,.89,.92],fog:0xbcc8d0,trees:160,tree:0x3c6a35,hill:0x7b8c80,bld:420}
 };
 let trackGroup=null,gantryLamps=[],miniPath=null,miniZones=null;
-function disposeGroup(g){g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map&&![texKerb,texCheck,texSeat,...KEEP_TEX].includes(m.map))m.map.dispose();m.dispose()})}})}
+function disposeGroup(g){g.traverse(o=>{if(o.isInstancedMesh&&o.dispose)o.dispose();if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map&&![texKerb,texCheck,texSeat,...KEEP_TEX].includes(m.map))m.map.dispose();m.dispose()})}})}
 // track surfaces are built from one shared list of rows: two per track sample (1.25 m) on straights and gentle bends,
 // three (0.83 m) where the radius is under 60 m, so tight corners get round edges. Every surface (road, kerbs, run-off,
 // gravel, lines, rubber) uses the same rows and the same height function, so their edges meet exactly; across the
@@ -98,6 +98,7 @@ function buildTrackScene(def){
   // dynamic racing line: one ribbon over the whole lap, only a window ahead of the car is given alpha each frame
   {const g=ribbon(i=>LINE[i]-0.34,i=>LINE[i]+0.34,0.09,16);rlCol=new Float32Array(NROW*8);g.setAttribute('color',new THREE.BufferAttribute(rlCol,4));
    rlMesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:DSIDE,fog:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));rlMesh.renderOrder=3;rlMesh.frustumCulled=false;rlMesh.visible=false;rlI0=0;rlN=0;G.add(rlMesh)}
+  buildChevrons(G); // the 3-D chevron racing line (graphics.js), rebuilt with each track and released with it
   const lineMat=new THREE.MeshBasicMaterial({color:0xf0f0f0,side:DSIDE});
   G.add(new THREE.Mesh(ribbon(()=>HW-0.45,()=>HW-0.2,0.065,10),lineMat));
   G.add(new THREE.Mesh(ribbon(()=>-HW+0.2,()=>-HW+0.45,0.065,10),lineMat));

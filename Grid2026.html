@@ -1,8 +1,21 @@
 <!doctype html>
 <!--
-  Grid 2026 · v2.11.3（單一檔案版，由 tools/build_single.py 從專案檔案產生）
+  Grid 2026 · v2.12.0（單一檔案版，由 tools/build_single.py 從專案檔案產生）
 
 版本規則：主版.功能.修正（大改版 +1.0.0，加功能 +0.1.0，修問題 +0.0.1）
+
+## 2.12.0
+
+立體賽車線（新功能）
+- 動態賽車線新增「立體」樣式：一節一節的 V 形箭頭，尖端朝行進方向，沿賽車線等距排列（每節 1.6 公尺、間隔 0.6 公尺，寬度與平面賽車線相同）
+- 每節 3 公分厚、邊緣斜切，浮在路面上方 2 公分；上表面亮、斜切面稍暗、側面更暗，半透明、不受光照影響的柔和發光感，不會完全遮住路面紋理
+- 箭頭跟著路面的起伏、坡度與側傾一起傾斜，尖端順著賽車線本身的方向（彎中賽車線斜穿路面時也一樣）；與路面之間有 polygonOffset
+- 顏色沿用現有規則：每節依目前車速與前方彎道安全速度即時變成綠／黃／紅，車速降下來就變回黃或綠；X 模式接近紅色區段時閃爍；「完整顯示／僅限彎道／關閉」三段照舊，「僅限彎道」時接近煞車區才淡入
+- 只顯示前方 150 公尺；車頭前方約 4 公尺內淡出（第一人稱從 5 公尺開始、到 14 公尺才完全顯示，近處不會像障礙物）；箭頭沒有碰撞
+- 切換：「設定 → 輔助與起跑」的賽車線選項下面新增「賽車線樣式：立體／平面」，暫停選單的賽車線選項下方也能切換；選擇會記住，立即生效；預設為立體，平面樣式維持原本的連續光帶
+- 效能：整條賽道的箭頭只用一個 InstancedMesh（一次繪製呼叫）；每節的位置與朝向在載入賽道時算好，每格只把前方約 70 節的位置、顏色（instanceColor）與透明度寫入；每格更新約 0.03 毫秒
+- 低畫質時改用簡化箭頭（無斜切、無側面光影）；切換畫質時立即替換
+- 切換賽道時一併釋放舊賽車線的幾何、材質與 instance 緩衝
 
 ## 2.11.3
 
@@ -1378,7 +1391,7 @@ body.compact.cam1 #launchTip{top:calc(var(--st) + 78px);padding:3px 10px;max-wid
       <div class="pSide">
         <div class="pGrp" id="ttGrp" hidden><div class="pgt">計時賽</div><div id="ttSwitch" hidden style="display:grid;gap:6px"><label for="ttSel" class="note" style="margin:0">切換賽道（計時賽）· 車隊與設定都保留</label><select id="ttSel" style="width:100%;padding:12px;border-radius:8px;background:var(--raise);color:var(--ink);border:1px solid #3a4757;font:600 15px var(--f-body)"></select></div><button class="btn ghost" id="lbOpen2" type="button" hidden>這條賽道的排行榜</button></div>
         <div class="pGrp"><div class="pgt">輪胎</div><div id="tyreSw" style="display:grid;gap:6px"><span class="note" id="tyreSwL" style="margin:0"></span><div class="seg" id="pauseTyre"><button type="button" data-v="S">軟胎</button><button type="button" data-v="M">中性胎</button><button type="button" data-v="H">硬胎</button></div></div></div>
-        <div class="pGrp"><div class="pgt">賽車線 <span class="note">（也可按 L 切換）</span></div><div class="seg" id="pauseLine"><button type="button" data-v="full">完整顯示</button><button type="button" data-v="corner">僅限彎道</button><button type="button" data-v="off">關閉</button></div></div>
+        <div class="pGrp"><div class="pgt">賽車線 <span class="note">（也可按 L 切換）</span></div><div class="seg" id="pauseLine"><button type="button" data-v="full">完整顯示</button><button type="button" data-v="corner">僅限彎道</button><button type="button" data-v="off">關閉</button></div><div class="seg" id="pauseLineStyle" style="margin-top:6px"><button type="button" data-v="3d">立體</button><button type="button" data-v="flat">平面</button></div></div>
       </div>
     </div>
   </div>
@@ -1716,7 +1729,7 @@ function buildProfile(team){const prof=new Float32Array(N);const mu=PHY.mu*team.
   return prof}
 
 const $=id=>document.getElementById(id);
-const VERSION='2.11.3';
+const VERSION='2.12.0';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 </script>
@@ -1732,7 +1745,7 @@ const playerName=()=>normalizePlayerName(ls.get('grid26.name'));
 const escHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ACTIONS=[['throttle','油門'],['brake','煞車'],['left','左轉'],['right','右轉'],['shiftUp','升檔'],['shiftDown','降檔'],['aero','直道模式 X / Z'],['overtake','Overtake 超車模式'],['ersUp','電能模式 往上'],['ersDown','電能模式 往下'],['camera','切換視角'],['line','賽車線 完整／僅彎道／關閉'],['reset','回到賽道'],['mute','引擎聲開關'],['fullscreen','全螢幕'],['pause','暫停']];
 const DEF_KEYS={throttle:['KeyW','ArrowUp'],brake:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],shiftUp:['KeyE','PageUp'],shiftDown:['KeyQ','PageDown'],aero:['Space',null],overtake:['ShiftLeft','ShiftRight'],ersUp:['KeyF','Equal'],ersDown:['KeyV','Minus'],camera:['KeyC',null],line:['KeyL',null],reset:['KeyR',null],mute:['KeyM',null],fullscreen:['KeyG',null],pause:['Escape','KeyP']};
-const DEF_SET={keys:DEF_KEYS,assist:{gearbox:'auto',aero:'manual',steer:1,weight:1,dead:10,steerMode:'drag',vol:70,line:'full',fps:0,gfx:'mid',launch:'manual',guard:true,perf:false,touch:'auto',ramp:false,wheelLock:120,autoPit:true,cpGauge:'small'},touchLayout:{},touchLayoutM:{},setup:{df:0,gearing:'std',bias:56,ers:'balance',tyre:'M',pitTyre:'M',mode:2,prevMode:2,trim:[0,0,0,0],charge:2}};
+const DEF_SET={keys:DEF_KEYS,assist:{gearbox:'auto',aero:'manual',steer:1,weight:1,dead:10,steerMode:'drag',vol:70,line:'full',lineStyle:'3d',fps:0,gfx:'mid',launch:'manual',guard:true,perf:false,touch:'auto',ramp:false,wheelLock:120,autoPit:true,cpGauge:'small'},touchLayout:{},touchLayoutM:{},setup:{df:0,gearing:'std',bias:56,ers:'balance',tyre:'M',pitTyre:'M',mode:2,prevMode:2,trim:[0,0,0,0],charge:2}};
 let settings=JSON.parse(JSON.stringify(DEF_SET));
 try{const s=JSON.parse(ls.get('grid26.settings')||'null');if(s){Object.assign(settings.assist,s.assist||{});Object.assign(settings.setup,s.setup||{});if(s.touchLayout&&typeof s.touchLayout==='object')settings.touchLayout=s.touchLayout;if(s.touchLayoutM&&typeof s.touchLayoutM==='object')settings.touchLayoutM=s.touchLayoutM;if(s.keys)Object.keys(DEF_KEYS).forEach(k=>{if(Array.isArray(s.keys[k]))settings.keys[k]=s.keys[k]})}}catch(e){}
 {const S=settings.setup;if(!(S.mode>=0&&S.mode<=3))S.mode=2;if(!(S.prevMode>=0&&S.prevMode<=2))S.prevMode=2;if(!Array.isArray(S.trim)||S.trim.length!==4)S.trim=[0,0,0,0]}
@@ -1815,7 +1828,7 @@ const THEMES={
  city:{ground:'#80868b',run:'#9a9ea2',top:[.3,.52,.8],hor:[.84,.89,.92],fog:0xbcc8d0,trees:160,tree:0x3c6a35,hill:0x7b8c80,bld:420}
 };
 let trackGroup=null,gantryLamps=[],miniPath=null,miniZones=null;
-function disposeGroup(g){g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map&&![texKerb,texCheck,texSeat,...KEEP_TEX].includes(m.map))m.map.dispose();m.dispose()})}})}
+function disposeGroup(g){g.traverse(o=>{if(o.isInstancedMesh&&o.dispose)o.dispose();if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map&&![texKerb,texCheck,texSeat,...KEEP_TEX].includes(m.map))m.map.dispose();m.dispose()})}})}
 // track surfaces are built from one shared list of rows: two per track sample (1.25 m) on straights and gentle bends,
 // three (0.83 m) where the radius is under 60 m, so tight corners get round edges. Every surface (road, kerbs, run-off,
 // gravel, lines, rubber) uses the same rows and the same height function, so their edges meet exactly; across the
@@ -1904,6 +1917,7 @@ function buildTrackScene(def){
   // dynamic racing line: one ribbon over the whole lap, only a window ahead of the car is given alpha each frame
   {const g=ribbon(i=>LINE[i]-0.34,i=>LINE[i]+0.34,0.09,16);rlCol=new Float32Array(NROW*8);g.setAttribute('color',new THREE.BufferAttribute(rlCol,4));
    rlMesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:DSIDE,fog:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));rlMesh.renderOrder=3;rlMesh.frustumCulled=false;rlMesh.visible=false;rlI0=0;rlN=0;G.add(rlMesh)}
+  buildChevrons(G); // the 3-D chevron racing line (graphics.js), rebuilt with each track and released with it
   const lineMat=new THREE.MeshBasicMaterial({color:0xf0f0f0,side:DSIDE});
   G.add(new THREE.Mesh(ribbon(()=>HW-0.45,()=>HW-0.2,0.065,10),lineMat));
   G.add(new THREE.Mesh(ribbon(()=>-HW+0.2,()=>-HW+0.45,0.065,10),lineMat));
@@ -2792,8 +2806,9 @@ function renderSettings(){
      `<div class="srow"><div class="lbl">方向盤重量 <b id="wgtV">${(A.weight||1).toFixed(2)}×</b></div><input type="range" id="sWgt" min="0.6" max="1.6" step="0.1" value="${A.weight||1}"><p>越大越沉穩、跟手越慢；車速越快本來就越重。</p></div>`+
      `<div class="srow"><div class="lbl">第一人稱儀表</div>${segHTML('sCpG',A.cpGauge||'small',[['small','小型轉速表'],['bar','精簡檔位／時速條']])}<p>駕駛艙視角時，方向盤螢幕會顯示檔位與時速。</p></div>`+
      `<div class="srow"><div class="lbl">賽車線顯示</div>${segHTML('sLine',A.line||'full',[['full','完整顯示'],['corner','僅限彎道'],['off','關閉']])}<p><b>綠</b> 全油門 · <b>黃</b> 準備煞車 · <b>紅</b> 立刻重煞；按 L 切換。</p></div>`+
+     `<div class="srow"><div class="lbl">賽車線樣式</div>${segHTML('sLineStyle',A.lineStyle==='flat'?'flat':'3d',[['3d','立體'],['flat','平面']])}<p><b>立體</b> 一節節 V 形箭頭、貼著路面起伏 · <b>平面</b> 連續光帶。低畫質時立體箭頭改用簡化形狀（無斜切、無側面光影）。</p></div>`+
      `<div class="srow"><div class="lbl">引擎聲 <b id="volV">${A.vol==null?70:A.vol}%</b></div>${segHTML('sMute',muted?'off':'on',[['on','開'],['off','關']])}<input type="range" id="sVol" min="0" max="100" step="5" value="${A.vol==null?70:A.vol}" style="margin-top:10px"><p>各車隊引擎聲不同；選車時可試聽，比賽中按 M 開關。</p></div>`;
-    bindAssistCtl(A);bindSeg('sLine',v=>A.line=v);return}
+    bindAssistCtl(A);bindSeg('sLine',v=>A.line=v);bindSeg('sLineStyle',v=>{A.lineStyle=v;renderPauseLine()});return}
 
   if(curTab==='keys'){
     $('pane-keys').innerHTML=`<p class="note" style="margin-bottom:8px">點一下按鍵格子，再按下新的鍵即可更換。Esc 取消，Backspace 清除。同一個鍵只能對應一個動作。</p>`+
@@ -2823,12 +2838,13 @@ function renderSettings(){
   }else if(curTab==='aids'){const A=settings.assist;
     $('pane-aids').innerHTML=`<p class="note" style="margin-bottom:8px">可以依習慣開關的輔助都集中在這裡。</p>`+
      `<div class="srow"><div class="lbl">賽車線顯示</div>${segHTML('sLine',A.line||'full',[['full','完整顯示'],['corner','僅限彎道'],['off','關閉']])}<p><b>綠</b> 全油門 · <b>黃</b> 準備煞車 · <b>紅</b> 立刻重煞；按 L 切換。</p></div>`+
+     `<div class="srow"><div class="lbl">賽車線樣式</div>${segHTML('sLineStyle',A.lineStyle==='flat'?'flat':'3d',[['3d','立體'],['flat','平面']])}<p><b>立體</b> 一節節 V 形箭頭、貼著路面起伏 · <b>平面</b> 連續光帶。低畫質時立體箭頭改用簡化形狀（無斜切、無側面光影）。</p></div>`+
      `<div class="srow"><div class="lbl">起跑方式</div>${segHTML('sLaunch',A.launch||'manual',[['manual','手動離合器彈射'],['auto','自動起步']])}<p>手動：紅燈時按住離合器、轉速停在綠區，燈滅放開（完美起步抓地 +30%）。自動：燈滅踩油門。</p></div>`+
      `<div class="srow"><div class="lbl">自動進站</div>${segHTML('sAutoPit',A.autoPit===false?'off':'on',[['on','開'],['off','關']])}<p>駛入維修道後由車隊限速、換胎、出站，再交還控制。</p></div>`+
      `<div class="srow"><div class="lbl">變速箱</div>${segHTML('sGear',A.gearbox,[['auto','自動換檔'],['manual','手動換檔']])}<p>手動用 E／Q 換檔；換檔燈閃紫色時升檔。</p></div>`+
      `<div class="srow"><div class="lbl">直道模式（主動空力）</div>${segHTML('sAero',A.aero,[['manual','手動'],['auto','自動']])}<p>只在直道模式區可用，踩煞車會自動收翼。</p></div>`+
      `<div class="srow"><div class="lbl">煞車優先（防誤觸）</div>${segHTML('sGuard',A.guard===false?'off':'on',[['on','開'],['off','關']])}<p>觸控煞車超過 15% 時切斷油門，避免兩指誤觸。</p></div>`;
-    bindSeg('sLine',v=>A.line=v);bindSeg('sLaunch',v=>A.launch=v);bindSeg('sGear',v=>A.gearbox=v);bindSeg('sAero',v=>A.aero=v);bindSeg('sGuard',v=>A.guard=v==='on');bindSeg('sAutoPit',v=>A.autoPit=v==='on');groupRows($('pane-aids'),'ai',[['駕駛輔助',[0,3,4,5],true],['起跑與進站',[1,2],false]]);
+    bindSeg('sLine',v=>A.line=v);bindSeg('sLineStyle',v=>{A.lineStyle=v;renderPauseLine()});bindSeg('sLaunch',v=>A.launch=v);bindSeg('sGear',v=>A.gearbox=v);bindSeg('sAero',v=>A.aero=v);bindSeg('sGuard',v=>A.guard=v==='on');bindSeg('sAutoPit',v=>A.autoPit=v==='on');groupRows($('pane-aids'),'ai',[['駕駛輔助',[0,1,4,5,6],true],['起跑與進站',[2,3],false]]);
   }else{const S=settings.setup;
     const ratio=RATIO[S.gearing];const est=(df)=>{const CdA=PHY.CdA_X*(1+0.03*df);return Math.round(Math.cbrt((PHY.ice+PHY.ers*0.15)/(0.5*PHY.rho*CdA))*3.6)};
     $('pane-setup').innerHTML=
@@ -3014,7 +3030,7 @@ function applyGfx(){const q=gfx();renderer.setPixelRatio(Math.min(devicePixelRat
   sun.castShadow=q.sh>0;if(q.sh&&sun.shadow.mapSize.x!==q.sh){sun.shadow.mapSize.set(q.sh,q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
   if(trackGroup){trackGroup.traverse(o=>{if(o.userData.q!=null)o.visible=q.lv>=o.userData.q;if(o.isMesh&&!o.isInstancedMesh&&o.material&&o.material.isMeshLambertMaterial)o.receiveShadow=true});
     (trackGroup.userData.inst||[]).forEach(m=>{if(m.userData.full==null)m.userData.full=m.count;m.count=Math.max(1,Math.ceil(m.userData.full*q.trees))})}
-  smokePts.visible=q.smoke>0}
+  smokePts.visible=q.smoke>0;chevronQuality()}
 function sunFollow(){const p=state==='menu'?(menuCar&&menuCar.base):player&&(player.r||player);if(!p)return;sun.position.set(p.x-60,p.y+90,p.z+45);sun.target.position.set(p.x,p.y,p.z);sun.target.updateMatrixWorld()}
 // tyre smoke: a small pool of soft points
 const SM_N=48,smPos=new Float32Array(SM_N*3),smCol=new Float32Array(SM_N*4),smP=[];let smNext=0,smSkip=0;
@@ -3042,16 +3058,52 @@ const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 // the line ribbon has the shared track rows (2 or 3 per sample, 2 vertices = 8 floats per row); colour every row of sample i
 function rlSet(i,r,g,b,a){const put=o=>{rlCol[o]=r;rlCol[o+1]=g;rlCol[o+2]=b;rlCol[o+3]=a;rlCol[o+4]=r;rlCol[o+5]=g;rlCol[o+6]=b;rlCol[o+7]=a};for(let k=ROW0[i];k<ROW0[i+1];k++)put(k*8);if(i===0)put((NROW-1)*8)}
 function cycleLine(){const A=settings.assist,o=['full','corner','off'];A.line=o[(o.indexOf(A.line||'full')+1)%3];saveSettings();renderPauseLine();toast('賽車線：'+{full:'完整顯示',corner:'僅限彎道',off:'關閉'}[A.line])}
-function renderPauseLine(){const el=$('pauseLine');if(!el)return;const m=settings.assist.line||'full';[...el.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===m)))}
+function renderPauseLine(){const el=$('pauseLine');if(!el)return;const m=settings.assist.line||'full';[...el.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===m)));
+  const st=$('pauseLineStyle'),sv=settings.assist.lineStyle==='flat'?'flat':'3d';if(st)[...st.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===sv)))}
 {const el=$('pauseLine');if(el)[...el.children].forEach(b=>b.onclick=()=>{settings.assist.line=b.dataset.v;saveSettings();renderPauseLine()})}
+// racing-line style in the pause menu: takes effect on the very next frame (updateLine reads it every frame)
+{const el=$('pauseLineStyle');if(el)[...el.children].forEach(b=>b.onclick=()=>{settings.assist.lineStyle=b.dataset.v;saveSettings();renderPauseLine();toast('賽車線樣式：'+(b.dataset.v==='flat'?'平面':'立體'))})}
+// ---- 3-D racing line: V-shaped chevrons (Settings · 賽車線樣式 立體) -------------------------------------------------
+// Every chevron of the lap sits at a fixed spot on the racing line (pitch 2.2 m: 1.6 m chevron + 0.6 m gap), tip pointing
+// along the line, tilted with the road's slope and banking and floating 2 cm above it. Their matrices are worked out
+// once per track; each frame only the ~70 within 150 m ahead are copied into one InstancedMesh with their own colour
+// and opacity (green / yellow / red as the flat line, X-mode flashing, corner-only fade, near the car faded out).
+const CHEV_L=1.6,CHEV_W=0.68,CHEV_PITCH=2.2,CHEV_AHEAD=150,CHEV_CAP=80;
+let chev=null;
+// the chevron: 3 cm thick with bevelled edges; shading is baked into the vertex colours (top bright, bevels a little
+// darker, sides darker still) so it reads as solid whatever the sun does. Low quality: plain V, flat colour.
+function chevronGeo(simple){const L=CHEV_L,W=CHEV_W,sl=0.62,sh=new THREE.Shape();
+  sh.moveTo(0,L/2);sh.lineTo(W/2,L/2-sl);sh.lineTo(W/2,-L/2);sh.lineTo(0,-L/2+sl);sh.lineTo(-W/2,-L/2);sh.lineTo(-W/2,L/2-sl);sh.closePath();
+  const bt=simple?0:0.007,bs=simple?0:0.016,g=new THREE.ExtrudeGeometry(sh,{depth:0.03-2*bt,bevelEnabled:!simple,bevelThickness:bt,bevelSize:bs,bevelOffset:-bs,bevelSegments:1,curveSegments:1});
+  g.rotateX(Math.PI/2);g.translate(0,0.03-bt,0); // shape +y becomes forward (+z), the extrusion goes down: bottom at y 0, top at 0.03
+  const n=g.attributes.normal,col=new Float32Array(n.count*3);for(let k=0;k<n.count;k++){const ny=n.getY(k),v=simple?1:ny>0.95?1:ny>0.2?0.8:ny>-0.5?0.58:0.42;col[k*3]=col[k*3+1]=col[k*3+2]=v}
+  g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('instAlpha',new THREE.InstancedBufferAttribute(new Float32Array(CHEV_CAP),1).setUsage(THREE.DynamicDrawUsage));return g}
+function chevronMat(){const m=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:true,fog:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  // per-instance opacity: InstancedMesh has a colour per instance but no alpha, so one float attribute is added
+  m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float instAlpha;\nvarying float vInstAlpha;').replace('#include <begin_vertex>','#include <begin_vertex>\n\tvInstAlpha=instAlpha;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vInstAlpha;').replace('#include <fog_fragment>','gl_FragColor.a*=vInstAlpha;\n#include <fog_fragment>')};
+  m.customProgramCacheKey=()=>'chevron';return m}
+function buildChevrons(G){const n=Math.max(1,Math.round(TL/CHEV_PITCH)),S=TL/n,mats=new Float32Array(n*16),ln=s=>lerpS(LINE,s);
+  const a={},b={},c={},l={},r={},X=new THREE.Vector3(),Y=new THREE.Vector3(),Z=new THREE.Vector3(),M=new THREE.Matrix4();
+  for(let k=0;k<n;k++){const s=k*S;at(s-CHEV_L/2,ln(s-CHEV_L/2),a);at(s+CHEV_L/2,ln(s+CHEV_L/2),b);at(s,ln(s),c);at(s,ln(s)+0.4,l);at(s,ln(s)-0.4,r);
+    Z.set(b.x-a.x,b.y-a.y,b.z-a.z).normalize();X.set(l.x-r.x,l.y-r.y,l.z-r.z);X.addScaledVector(Z,-X.dot(Z)).normalize();Y.crossVectors(Z,X);
+    M.makeBasis(X,Y,Z).setPosition(c.x+Y.x*0.02,c.y+Y.y*0.02,c.z+Y.z*0.02);M.toArray(mats,k*16)}
+  const simple=gfx().lv===0,mesh=new THREE.InstancedMesh(chevronGeo(simple),chevronMat(),CHEV_CAP);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.setColorAt(0,new THREE.Color(1,1,1));mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=3;mesh.visible=false;mesh.userData.chevron=true;G.add(mesh);
+  chev={mesh,n,S,mats,simple}}
+// low quality uses the plain chevron: swap the geometry in place when the quality setting changes
+function chevronQuality(){if(!chev)return;const simple=gfx().lv===0;if(simple===chev.simple)return;const old=chev.mesh.geometry;chev.mesh.geometry=chevronGeo(simple);old.dispose();chev.simple=simple}
+const lineStyle=()=>settings.assist.lineStyle==='flat'?'flat':'3d';
 function updateLine(){if(!rlMesh)return;const mode=settings.assist.line||'full',p=player,prof=PROFILES[opts.team];
-  const show=mode!=='off'&&state==='race'&&!!p&&!!prof&&prof.length===N&&!p.ap; // shown in the pit lane too (time trial starts there); hidden only while the team drives the car
-  if(rlMesh.visible!==show)rlMesh.visible=show;if(!show)return;
+  const show=mode!=='off'&&state==='race'&&!!p&&!!prof&&prof.length===N&&!p.ap, // shown in the pit lane too (time trial starts there); hidden only while the team drives the car
+    d3=show&&!!chev&&lineStyle()==='3d';
+  if(rlMesh.visible!==(show&&!d3))rlMesh.visible=show&&!d3;if(chev&&chev.mesh.visible!==d3)chev.mesh.visible=d3;if(!show)return;
   for(let c=0;c<rlN;c++)rlSet((rlI0+c)%N,0,0,0,0);
   const v=Math.max(p.v,0),k=0.5*PHY.rho*PHY.ClA_Z/PHY.m,aMax=PHY.mu*p.team.grip*(PHY.g+k*v*v)+0.5*PHY.rho*PHY.CdA_Z*v*v/PHY.m;
   const i0=(p.idx+2)%N;let run=0;
   for(let c=RL_LA;c>=0;c--){const j=(i0+c)%N,vp=prof[j],r=(v*v-vp*vp)/(2*(c+2)*DS)/aMax;if(r>run)run=r;if(c<RL_W)rlSev[c]=run}
   const flash=p.aero>0.5&&((performance.now()/110|0)&1);
+  if(d3){updateChevrons(p,i0,mode,flash);return}
   for(let c=0;c<RL_W;c++){const j=(i0+c)%N,sv=rlSev[c],y=sstep(0.26,0.38,sv),rd=sstep(0.58,0.72,sv);
     const r=lerp(lerp(0.16,1,y),1,rd),g=lerp(lerp(1,0.84,y),0.16,rd),b=lerp(lerp(0.42,0.1,y),0.14,rd);
     let a=0.66*Math.min(1,c/4)*Math.min(1,(RL_W-c)/36);
@@ -3059,6 +3111,20 @@ function updateLine(){if(!rlMesh)return;const mode=settings.assist.line||'full',
     if(flash&&rd>0.5)a*=0.25;
     rlSet(j,r,g,b,a)}
   rlI0=i0;rlN=RL_W;rlMesh.geometry.attributes.color.needsUpdate=true}
+
+// colour (same green / yellow / red rule as the flat line) and opacity for every chevron within 150 m ahead
+const _cc=new THREE.Color();
+function updateChevrons(p,i0,mode,flash){const m=chev.mesh,arr=m.instanceMatrix.array,al=m.geometry.attributes.instAlpha.array,S=chev.S,n=chev.n,cp=camMode===1;
+  const k0=Math.floor(p.s/S)+1;let cnt=0;
+  for(let q=0;q<n&&cnt<CHEV_CAP;q++){const k=(k0+q)%n,along=((k*S-p.s)%TL+TL)%TL;if(along>CHEV_AHEAD)break;
+    let co=((k*S/DS-i0)%N+N)%N;if(co>N-RL_W)co=0; /* just ahead of the first coloured sample: same colour as it */const c0=Math.floor(co);if(c0>=RL_W-1)break;const sv=lerp(rlSev[c0],rlSev[c0+1],co-c0),j=(i0+c0)%N;
+    const y=sstep(0.26,0.38,sv),rd=sstep(0.58,0.72,sv),r=lerp(lerp(0.16,1,y),1,rd),g=lerp(lerp(1,0.84,y),0.16,rd),bl=lerp(lerp(0.42,0.1,y),0.14,rd);
+    // fades: out within ~4 m of the nose (further in the cockpit, so nothing looms at the lens), in towards 150 m
+    let a=(cp?0.95:0.82)*sstep(cp?5:2.6,cp?14:6.6,along)*Math.min(1,(CHEV_AHEAD-along)/30); // seen almost edge-on from the cockpit: full strength there
+    if(mode==='corner')a*=Math.max(sstep(0.14,0.28,sv),clamp(Math.abs(KS[j])*320-0.6,0,1));
+    if(flash&&rd>0.5)a*=0.25;if(a<0.01)continue;
+    for(let e=0;e<16;e++)arr[cnt*16+e]=chev.mats[k*16+e];_cc.setRGB(r,g,bl);m.setColorAt(cnt,_cc);al[cnt]=a;cnt++}
+  m.count=cnt;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.geometry.attributes.instAlpha.needsUpdate=true}
 
 </script>
 <script>
