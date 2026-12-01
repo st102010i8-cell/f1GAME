@@ -36,3 +36,20 @@ function garageTex(t){const key=t?t.code:'n';if(GAR_TEX[key])return GAR_TEX[key]
 const texKerb=canvasTex(64,16,(c,w,h)=>{c.fillStyle='#e8e8e8';c.fillRect(0,0,w,h);c.fillStyle='#d4282c';c.fillRect(0,0,w/2,h)},true);
 const texCheck=canvasTex(64,64,(c,w,h)=>{for(let y=0;y<8;y++)for(let x=0;x<8;x++){c.fillStyle=(x+y)%2?'#111':'#f2f2f2';c.fillRect(x*8,y*8,8,8)}},true);
 const texSeat=canvasTex(128,64,(c,w,h)=>{const cols=['#c9d3db','#556677','#d9a441','#8aa1b1','#3d4c5c'];for(let y=0;y<h;y+=4)for(let x=0;x<w;x+=3){c.fillStyle=cols[(Math.random()*cols.length)|0];c.fillRect(x,y,3,3)}c.fillStyle='rgba(0,0,0,.35)';for(let y=0;y<h;y+=4)c.fillRect(0,y+3,w,1)});
+
+// ---- draw-call saver ----
+// meshes directly under `parent` that share a material (and the same quality level, draw order and visibility) become
+// one mesh: positions, normals and uvs are baked into the parent's space. Meshes marked userData.keep, instanced
+// meshes, multi-material meshes and anything `skip` returns true for stay as they are. `cell` (metres) keeps far-apart
+// pieces in separate meshes so off-screen parts are still culled. Returns the new geometries (for disposal).
+function mergeChildren(parent,skip,cell){const groups=new Map(),made=[];
+  parent.children.forEach(o=>{if(!o.isMesh||o.isInstancedMesh||Array.isArray(o.material)||o.userData.keep||(skip&&skip(o)))return;
+    const k=o.material.uuid+'|'+o.userData.q+'|'+o.renderOrder+'|'+o.frustumCulled+'|'+o.visible+'|'+o.castShadow+'|'+o.receiveShadow+(cell?'|'+Math.floor(o.position.x/cell)+','+Math.floor(o.position.z/cell):'');
+    let l=groups.get(k);if(!l)groups.set(k,l=[]);l.push(o)});
+  groups.forEach(list=>{if(list.length<2)return;const geo=mergeGeos(list),o0=list[0],m=new THREE.Mesh(geo,o0.material);
+    m.castShadow=o0.castShadow;m.receiveShadow=o0.receiveShadow;m.renderOrder=o0.renderOrder;m.frustumCulled=o0.frustumCulled;m.visible=o0.visible;m.userData.q=o0.userData.q;m.userData.merged=list.length;
+    list.forEach(o=>parent.remove(o));parent.add(m);made.push(geo)});return made}
+function mergeGeos(list){let nv=0;const parts=list.map(o=>{o.updateMatrix();let g=o.geometry.clone();g.applyMatrix4(o.matrix);if(g.index){const n=g.toNonIndexed();g.dispose();g=n}if(!g.attributes.normal)g.computeVertexNormals();nv+=g.attributes.position.count;return g});
+  const hasUv=parts.every(g=>g.attributes.uv),pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),uv=hasUv?new Float32Array(nv*2):null;let o=0;
+  parts.forEach(g=>{const n=g.attributes.position.count;pos.set(g.attributes.position.array.subarray(0,n*3),o*3);nor.set(g.attributes.normal.array.subarray(0,n*3),o*3);if(uv)uv.set(g.attributes.uv.array.subarray(0,n*2),o*2);o+=n;g.dispose()});
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));if(uv)geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.computeBoundingSphere();return geo}

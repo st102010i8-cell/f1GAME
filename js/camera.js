@@ -30,15 +30,26 @@ function cockpitWell(m){if(m.cpWell)return m.cpWell;const g=m.group,rc=new THREE
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();
   const mat=new THREE.MeshBasicMaterial({color:0x07090c,side:THREE.DoubleSide}) /* unlit: reads as a dark cavity, not a grey disc */,w=new THREE.Mesh(geo,mat);w.visible=false;g.add(w);m.own.push(geo,mat);return m.cpWell=w}
 function cockpitView(m,on){if(!!m.cpOn===on)return;m.cpOn=on;m.head.visible=!on;m.col.visible=!on;cockpitParts(m).forEach(o=>o.visible=!on);cockpitWell(m).visible=on;m.swT.position.copy(on?CP_SW:CP_SW0)}
-function updateCamera(dt){const p=player;const fx=Math.sin(p.h),fz=Math.cos(p.h);
-  const sp=Math.sin(p.pitch||0);
-  if(camMode===0){const back=7,up=p.y+2.25+sp*back;camPos.set(p.x-fx*back,up,p.z-fz*back);camera.position.copy(camPos);camLook.set(p.x+fx*6,p.y+0.85-sp*6,p.z+fz*6);camera.up.set(0,1,0);camera.lookAt(camLook);camera.fov=62;camera.near=0.3}
-  else if(camMode===1){const g=p.model.group;g.updateMatrixWorld(true);camera.position.copy(CP_EYE).applyMatrix4(g.matrixWorld);camLook.copy(CP_AHEAD).applyMatrix4(g.matrixWorld);
+// chase view: the camera swings round behind the car with a time-based exponential lag (1 - e^(-k·dt)), never a fixed
+// fraction per frame, so it moves the same at 30, 45 or 60 FPS; the roof and cockpit views ride on the drawn car
+let chaseCar=null,chaseYaw=0,chaseY=0;
+const angDiff=(a,b)=>{let d=(a-b)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;return d};
+function updateCamera(dt){const p=player,r=p.r||p;
+  const sp=Math.sin(r.pitch||0);
+  if(camMode===0){const back=7,upT=r.y+2.25+sp*back;
+    if(chaseCar!==p||Math.abs(angDiff(r.h,chaseYaw))>1.2){chaseCar=p;chaseYaw=r.h;chaseY=upT}
+    else{chaseYaw+=angDiff(r.h,chaseYaw)*(1-Math.exp(-dt*10));chaseY+=(upT-chaseY)*(1-Math.exp(-dt*12))}
+    const fx=Math.sin(chaseYaw),fz=Math.cos(chaseYaw);camPos.set(r.x-fx*back,chaseY,r.z-fz*back);camera.position.copy(camPos);camLook.set(r.x+fx*6,r.y+0.85-sp*6,r.z+fz*6);camera.up.set(0,1,0);camera.lookAt(camLook);camera.fov=62;camera.near=0.3}
+  else if(camMode===1){chaseCar=null;const g=p.model.group;g.updateMatrixWorld(true);camera.position.copy(CP_EYE).applyMatrix4(g.matrixWorld);camLook.copy(CP_AHEAD).applyMatrix4(g.matrixWorld);
     camera.up.set(0,1,0).applyQuaternion(g.quaternion);camera.lookAt(camLook);camera.fov=76;camera.near=0.05} // rolls with the car on a banked turn, so the halo stays put on screen
-  else{const g=p.model.group;g.updateMatrixWorld(true);camera.position.copy(_cv.set(0,1.17,-0.32)).applyMatrix4(g.matrixWorld);camLook.set(0,0.95,30).applyMatrix4(g.matrixWorld);camera.up.set(0,1,0);camera.lookAt(camLook);camera.fov=70;camera.near=0.2}
+  else{chaseCar=null;const g=p.model.group;g.updateMatrixWorld(true);camera.position.copy(_cv.set(0,1.17,-0.32)).applyMatrix4(g.matrixWorld);camLook.set(0,0.95,30).applyMatrix4(g.matrixWorld);camera.up.set(0,1,0);camera.lookAt(camLook);camera.fov=70;camera.near=0.2}
   camera.updateProjectionMatrix()}
-// on a banked corner the car leans with the road (local +x is the +d side, so +roll lifts it)
-const carRoll=c=>{const b=BK[c.idx|0]||0;return b?Math.atan(b):0};
-function syncModels(dt){cars.forEach(c=>{const g=c.model.group;g.position.set(c.x,c.y,c.z);g.rotation.set(c.pitch||0,c.h,carRoll(c),'YXZ');if(c.me)cockpitView(c.model,camMode===1&&state!=='menu');setAero(c.model,c.aero);
+// every car is drawn between its last two physics states (physAlpha, see main.js): position, height, heading, pitch
+// and roll (roll = the road under its four wheels, so it leans on a banked turn). A jump of more than 15 m (a reset,
+// the start grid) is drawn straight away instead of being smeared across a frame.
+function syncModels(dt){const a=typeof physAlpha==='number'?physAlpha:1;cars.forEach(c=>{const g=c.model.group,r=c.r||(c.r={}),ok=c.px!=null&&Math.abs(c.x-c.px)+Math.abs(c.z-c.pz)<15,t=ok?a:1;
+  r.x=ok?lerp(c.px,c.x,t):c.x;r.y=ok?lerp(c.py,c.y,t):c.y;r.z=ok?lerp(c.pz,c.z,t):c.z;r.h=ok?c.ph+angDiff(c.h,c.ph)*t:c.h;r.pitch=ok?lerp(c.ppitch,c.pitch||0,t):c.pitch||0;r.roll=ok?lerp(c.proll,c.roll||0,t):c.roll||0;
+  g.position.set(r.x,r.y,r.z);g.rotation.set(r.pitch,r.h,r.roll,'YXZ');if(c.me)cockpitView(c.model,camMode===1&&state!=='menu');else{if(c.model.swT.visible)c.model.swT.visible=false; /* other cars' steering wheels: never seen */
+    const far=(r.x-camera.position.x)**2+(r.z-camera.position.z)**2>55*55;if(far!==c.lodFar){c.lodFar=far;c.model.lod.forEach(o=>o.visible=!far)}}setAero(c.model,c.aero);
   c.wheelRot+=c.v*dt/0.36;c.model.wheels.forEach(w=>w.rotation.x=c.wheelRot);
   const sa=c.me?c.steer*0.34/(1+Math.abs(c.v)/24):clamp(c.yaw*PHY.wb/Math.max(c.v,5),-0.3,0.3);c.model.steer.forEach(s=>s.rotation.y=sa);c.model.sw.rotation.z=-sa*4.2})}

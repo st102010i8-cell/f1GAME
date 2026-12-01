@@ -63,7 +63,17 @@ const UP=new THREE.Vector3(0,1,0);
 const exhMat=new THREE.MeshStandardMaterial({color:0x2c2723,roughness:0.5,metalness:0.6}),screenMat=new THREE.MeshBasicMaterial({color:0x1b4a63});
 const btnMats=[0xff4141,0x35d873,0xffd23f,0x4aa3ff].map(c=>new THREE.MeshBasicMaterial({color:c}));
 const codeCache={};function codeTex(t){return codeCache[t.code]||(codeCache[t.code]=canvasTex(256,96,(c,w,h)=>{c.fillStyle=t.acc;c.font='800 84px "Saira Condensed",Arial Narrow,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(t.code,w/2,h/2+6)}))}
-function makeCar(t,num){const m=makeCar0(t,num);m.group.traverse(o=>{if(o.isMesh&&o.material!==shadowMat)o.castShadow=true});return m}
+// built from ~130 small parts; parts that never move relative to each other and share a material are merged, so a car
+// costs ~45 draw calls instead of ~130. The cockpit-view parts, monocoque, halo, steering column, wheel display and
+// shadow stay separate because the cockpit view hides or swaps them one by one.
+function makeCar(t,num){const m=makeCar0(t,num);if(typeof cockpitParts==='function')cockpitParts(m).forEach(o=>o.userData.keep=true);[m.body,m.halo,m.col,m.scr].forEach(o=>{if(o)o.userData.keep=true});
+  const geos=[].concat(mergeChildren(m.group,o=>o.material===shadowMat),...m.wheels.map(w=>mergeChildren(w)),mergeChildren(m.fFlap),mergeChildren(m.rFlap),mergeChildren(m.sw),mergeChildren(m.head));m.own.push(...geos);
+  // far-away detail (computer cars more than 55 m from the camera): wheel covers and compound bands, helmet visor and
+  // strip, uprights, steering column and cockpit rim are hidden - 14 draw calls a car that nobody can see at that range
+  m.lod=[];m.wheels.forEach(w=>w.children.forEach(o=>{if(o.isMesh&&o.material!==rubber&&o.material!==carbon)m.lod.push(o)}));
+  m.head.children.forEach(o=>{if(o.isMesh&&o.material===visorMat||o.isMesh&&o.geometry.type!=='SphereGeometry'&&o.userData.merged==null&&o.material!==visorMat&&o.geometry.type==='BoxGeometry')m.lod.push(o)});
+  m.steer.forEach(p=>p.children.forEach(o=>{if(o.isMesh)m.lod.push(o)}));m.lod.push(m.col);if(m.cpNear)m.lod.push(...m.cpNear.filter(o=>o.geometry.type==='TorusGeometry'));
+  m.group.traverse(o=>{if(o.isMesh&&o.material!==shadowMat)o.castShadow=true});return m}
 function makeCar0(t,num){
   const G=carGeo(),g=new THREE.Group();
   const paint=new THREE.MeshPhysicalMaterial({map:livery(t),roughness:0.3,metalness:0.08,clearcoat:1,clearcoatRoughness:0.06,side:THREE.DoubleSide});
