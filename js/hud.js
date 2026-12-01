@@ -4,10 +4,22 @@
 const rowsEl=$('rows');const rowEls=[];for(let k=0;k<10;k++){const r=document.createElement('div');r.className='trow';r.innerHTML='<span class="p"></span><span class="chip"></span><span class="code"></span><span class="gap"></span>';rowsEl.appendChild(r);rowEls.push(r)}
 // phones: the timing tower shows the top 3 plus you until tapped; the map folds to a small tab when tapped
 let towerFull=false,lapB=0,clL=-1;
+// cockpit view: the steering wheel's own display shows shift lights, gear, speed and battery (player car only)
+function wheelScreen(p){if(camMode!==1||!p||!p.model||!p.model.scr)return;const m=p.model;
+  if(!m.scrCtx){const cv=document.createElement('canvas');cv.width=256;cv.height=150;m.scrCtx=cv.getContext('2d');m.scrTex=new THREE.CanvasTexture(cv);
+    const dark=m.scr.material,face=new THREE.MeshBasicMaterial({map:m.scrTex});m.scr.material=[dark,dark,dark,dark,dark,face];m.own.push(m.scrTex,face)}
+  const c=m.scrCtx,rpm=p.rpm||4000,lit=Math.round(clamp((rpm-7600)/(PHY.rev-7600),0,1)*12),soc=clamp(p.soc/PHY.batt,0,1),g=p.gear||1;
+  // the cockpit rim hides the lower part of the screen from the driver's eye, so everything that matters sits in the top 60 %
+  c.fillStyle='#061018';c.fillRect(0,0,256,150);
+  for(let k=0;k<12;k++){c.fillStyle=k<lit?(k<4?'#35d873':k<8?'#ff4141':'#5aa0ff'):'#18232e';c.beginPath();c.arc(22+k*19.3,12,7,0,7);c.fill()}
+  c.textBaseline='middle';c.fillStyle='#fff';c.textAlign='center';c.font='800 62px Arial,sans-serif';c.fillText(p.v<-0.3?'R':String(g),128,54);
+  c.textAlign='left';c.font='700 30px Arial,sans-serif';c.fillText(String(Math.round(Math.abs(p.v)*3.6)),10,48);c.font='600 12px Arial,sans-serif';c.fillStyle='#8794a3';c.fillText('KPH',12,72);
+  c.textAlign='right';c.fillStyle=otOn?'#ff5ad1':'#ffd23f';c.font='700 24px Arial,sans-serif';c.fillText(Math.round(soc*100)+'%',248,48);c.font='600 12px Arial,sans-serif';c.fillStyle='#8794a3';c.fillText(otOn?'OT':'ERS '+ERS_MODES[settings.setup.mode].n,248,72);
+  c.fillStyle='#18232e';c.fillRect(10,86,236,7);c.fillStyle=otOn?'#ff5ad1':'#ffd23f';c.fillRect(10,86,236*soc,7);m.scrTex.needsUpdate=true}
 // the map sits right under the timing panel and the tyre panel right beside the gauge, whatever their current size
 function hudLayoutVars(){const st=document.documentElement.style,l=$('lap'),c=$('cluster');
-  if(!l.hidden){const b=Math.round(l.getBoundingClientRect().bottom);if(b>0&&b!==lapB){lapB=b;st.setProperty('--lapB',b+'px')}}
-  if(!c.hidden){const x=Math.round(c.getBoundingClientRect().left);if(x!==clL){clL=x;st.setProperty('--clL',x+'px')}}}$('tower').addEventListener('click',()=>{towerFull=!towerFull});
+  if(!l.hidden){const b=Math.round(l.getBoundingClientRect().bottom);if(b>0&&b!==lapB){lapB=b;st.setProperty('--lapB',b+'px');if(typeof scheduleTouchCheck==='function')scheduleTouchCheck()}}
+  if(!c.hidden){const x=Math.round(c.getBoundingClientRect().left);if(x!==clL){clL=x;st.setProperty('--clL',x+'px');if(typeof scheduleTouchCheck==='function')scheduleTouchCheck()}}}$('tower').addEventListener('click',()=>{towerFull=!towerFull});
 $('mini').addEventListener('click',()=>{if(!touchEdit)document.body.classList.toggle('miniOff')});
 const mini=$('miniC'),mctx=mini.getContext('2d');let mB;
 function buildMiniPath(){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<N;i++){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);z0=Math.min(z0,PZ[i]);z1=Math.max(z1,PZ[i])}const sc=Math.min((mini.width-40)/(x1-x0),(mini.height-40)/(z1-z0));mB={x0,z0,sc,ox:(mini.width-(x1-x0)*sc)/2,oz:(mini.height-(z1-z0)*sc)/2};
@@ -38,8 +50,8 @@ function updateHUD(dt){const p=player;const vk=Math.round(Math.abs(p.v)*3.6);bli
   const order=[...cars].sort((a,b)=>(b.finished-a.finished)||(a.finished&&b.finished?a.finishT-b.finishT:progress(b)-progress(a)));
   const myPos=order.indexOf(p)+1;$('pos').textContent='P'+myPos;
   if(p.lastPos&&myPos<p.lastPos&&raceT>3)radio(`超車成功，現在 P${myPos}`,'pos',4);p.lastPos=myPos;
-  {const me=order.indexOf(p),tt=opts.mode==='tt';$('tower').classList.toggle('tt',tt);let hid=0,prevH=false;rowEls.forEach((r,k)=>{const h=tt||k>=order.length||(!towerFull&&k>=3&&Math.abs(k-me)>1);r.hidden=h;if(h&&k<order.length&&!tt)hid++;r.dataset.gap=!h&&prevH&&k<order.length?'1':'';prevH=h});const tw=$('tower');tw.classList.toggle('cut',hid>0);tw.classList.toggle('full',towerFull&&order.length>4)}
-  hudLayoutVars();
+  {const me=order.indexOf(p),tt=opts.mode==='tt';$('tower').classList.toggle('tt',tt);let hid=0,prevH=false;rowEls.forEach((r,k)=>{const cp=camMode===1,cmp=document.body.classList.contains('compact'),far=cp?(cmp?k!==me:Math.abs(k-me)>1):(k>=3&&Math.abs(k-me)>1),h=tt||k>=order.length||(!towerFull&&far); /* cockpit: fewer rows so the tower stays above the halo */r.hidden=h;if(h&&k<order.length&&!tt)hid++;r.dataset.gap=!h&&prevH&&k<order.length?'1':'';prevH=h});const tw=$('tower');tw.classList.toggle('cut',hid>0);tw.classList.toggle('full',towerFull&&order.length>4)}
+  hudLayoutVars();wheelScreen(p);
   order.forEach((c,k)=>{const r=rowEls[k];r.className='trow'+(c.me?' me':'');r.children[0].textContent=k+1;r.children[1].style.background=c.team.base;r.children[2].textContent=c.code;
     let g='';if(k===0)g=c.finished?'FINISH':'LEADER';else{const gg=gapBehind(order[k-1],c);g=gg==null?'—':'+'+gg.toFixed(1)}r.children[3].textContent=g});
   if(opts.mode==='tt'){$('tLap').textContent=p.laps<0?'暖胎':p.laps+1;$('tTot').textContent='計時'}else{$('tLap').textContent=clamp(p.laps+1,1,opts.laps);$('tTot').textContent=opts.laps}

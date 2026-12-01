@@ -4,6 +4,9 @@
 const camPos=new THREE.Vector3(),camLook=new THREE.Vector3();
 const CAM_NAME=['追尾視角','第一人稱 · 駕駛艙','車頂視角'],_cv=new THREE.Vector3();
 function cycleCam(){camMode=(camMode+1)%3;ls.set('grid26.cam',camMode);toast(CAM_NAME[camMode])}
+// each view has its own default HUD layout (body.cam0 chase · cam1 cockpit · cam2 roof); switching re-checks the touch layout
+function applyCamClass(){const b=document.body,k=String(camMode);b.classList.toggle('cpbar',settings.assist.cpGauge==='bar');if(b.dataset.cam===k)return;b.dataset.cam=k;
+  ['cam0','cam1','cam2'].forEach((c,i)=>b.classList.toggle(c,i===camMode));if(state==='race'&&typeof scheduleTouchCheck==='function')scheduleTouchCheck()}
 function updateCamera(dt){const p=player;const fx=Math.sin(p.h),fz=Math.cos(p.h);
   const sp=Math.sin(p.pitch||0);
   if(camMode===0){const back=7,up=p.y+2.25+sp*back;camPos.set(p.x-fx*back,up,p.z-fz*back);camera.position.copy(camPos);camLook.set(p.x+fx*6,p.y+0.85-sp*6,p.z+fz*6);camera.lookAt(camLook);camera.fov=62;camera.near=0.3}

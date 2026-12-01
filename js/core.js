@@ -13,7 +13,7 @@ const PHY={m:800,g:9.81,rho:1.225,mu:1.62,ClA_Z:3.4,ClA_X:2.1,CdA_Z:1.25,CdA_X:0
 // Ordered by difficulty. Geometry: bacinger/f1-circuits (MIT), projected to metres.
 const TRACKS=[
  {id:'park',name:'Grid Park',zh:'原創練習賽道',country:'虛構',km:4.14,turns:12,diff:1,hw:8,wall:30,run:17,theme:'green',desc:'兩段長直道加一個髮夾彎，用來熟悉換檔、直道模式與電池管理。'},
- {id:'at-1969',pit:-1,hubWall:true,name:'Red Bull Ring',zh:'紅牛賽道',country:'奧地利 · 史匹堡',km:4.318,turns:10,diff:1,hw:8,wall:30,run:17,theme:'green',desc:'只有 10 個彎，三段長直道接重煞彎，最容易上手的正式賽道。'},
+ {id:'at-1969',pit:-1,name:'Red Bull Ring',zh:'紅牛賽道',country:'奧地利 · 史匹堡',km:4.318,turns:10,diff:1,hw:8,wall:30,run:17,theme:'green',desc:'只有 10 個彎，三段長直道接重煞彎，最容易上手的正式賽道。'},
  {id:'it-1922',pit:-1,name:'Monza',zh:'蒙札',country:'義大利',km:5.793,turns:11,diff:2,hw:8,wall:28,run:16,theme:'park',desc:'速度神殿。長直道接減速彎，重點是煞車點和直道模式的時機。'},
  {id:'bh-2002',pit:-1,name:'Bahrain',zh:'巴林國際賽道',country:'巴林 · 薩基爾',km:5.412,turns:15,diff:2,hw:8.5,wall:30,run:18,theme:'desert',desc:'多個重煞髮夾彎，出彎加速與電量回收決定圈速。'},
  {id:'es-1991',pit:-1,name:'Barcelona-Catalunya',zh:'巴塞隆納－加泰隆尼亞',country:'西班牙 · 蒙梅洛',km:4.657,turns:14,diff:2,hw:8,wall:30,run:17,theme:'park',desc:'經典測試賽道。超長起跑直道接 T1–T2，T3 高速長右彎最吃下壓力與左前胎，T9 Campsa 是坡頂盲彎，最後兩個右彎全油門衝回直道。'},
@@ -50,7 +50,19 @@ const smooth=(src,w)=>{const o=new Float32Array(N);for(let i=0;i<N;i++){let s=0;
 let BK=new Float32Array(0);
 // the whole cross-section (road, kerbs, run-off, walls) shares one plane, so there is no crease at the kerb
 const bankY=(bk,d)=>bk?bk*d:0;
-let OTDET=-1,TGL=new Uint8Array(0),TGR=new Uint8Array(0),HUBS=[];
+// the gradient may change by at most SLOPE_DG per metre: relax every sample whose bend is sharper than that
+const SLOPE_DG=0.0015;
+function limitGrade(){const lim=SLOPE_DG*DS*DS;for(let it=0;it<3000;it++){let worst=0;for(let i=0;i<N;i++){const a=(i-1+N)%N,c=(i+1)%N,d2=PY[a]-2*PY[i]+PY[c],ex=Math.abs(d2)-lim;
+  if(ex>0){PY[i]+=Math.sign(d2)*ex*0.5;if(ex>worst)worst=ex}}if(worst<lim*0.002)break}}
+let OTDET=-1,TGL=new Uint8Array(0),TGR=new Uint8Array(0),HUBS=[],HUBKL=new Int16Array(0),HUBKR=new Int16Array(0);
+// one height for every surface of a cross-section (road, kerbs, run-off, gravel, cars): Catmull-Rom through the samples
+const surfY=(i,t)=>{if(!t)return PY[i];const a=PY[(i-1+N)%N],b=PY[i],c=PY[(i+1)%N],d=PY[(i+2)%N];return 0.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t)};
+// tight-corner infield: HUB_K rings close in on one hub. The outer half of every ray keeps the road height of its row
+// (the kerb height carried inwards); on the inner half the heights are averaged over a widening window and blend into
+// the corner's mean height (h.Ym) at the tyre stack
+const HUB_K=6,HUB_F0=0.5;
+function hubRing(h,q,k){if(k>=HUB_K)return h.Ym;const f=1-k/HUB_K;if(f>=HUB_F0-1e-6)return h.Y[q];const g=f/HUB_F0,w=Math.round((1-g)*h.R/2.5),a=Math.max(0,q-w),b=Math.min(h.R-1,q+w);
+  const ys=(h.P[b+1]-h.P[a]+Math.max(0,w-q)*h.Y[0]+Math.max(0,q+w-(h.R-1))*h.Y[h.R-1])/(2*w+1);return h.Ym+(ys-h.Ym)*g}
 function loadTrackCore(def){
   TRK=def;HW=def.hw;RUNOFF=def.run;
   const raw=TRACK_PTS[def.id];const {xs,zs}=crSample(raw);
@@ -58,6 +70,13 @@ function loadTrackCore(def){
   TL=cs[n0];N=Math.round(TL/2.5);DS=TL/N;
   PX=new Float32Array(N);PZ=new Float32Array(N);PY=new Float32Array(N);TX=new Float32Array(N);TZ=new Float32Array(N);NX=new Float32Array(N);NZ=new Float32Array(N);
   let k=0;for(let i=0;i<N;i++){const s=i*DS;while(cs[k+1]<s)k++;const t=(s-cs[k])/Math.max(1e-6,cs[k+1]-cs[k]),j=(k+1)%n0;PX[i]=lerp(xs[k],xs[j],t);PZ[i]=lerp(zs[k],zs[j],t)}
+  // no kink tighter than the road can follow: a sample that turns on a radius under HW+2.5 m is pulled towards its
+  // neighbours until none is left (otherwise the inside edge of the road and kerb folds over itself), then even spacing again
+  {const Rmin=HW+2.5;let moved=false;for(let it=0;it<600;it++){let bad=0;for(let i=0;i<N;i++){const h=(i-1+N)%N,j=(i+1)%N,ax=PX[i]-PX[h],az=PZ[i]-PZ[h],bx=PX[j]-PX[i],bz=PZ[j]-PZ[i];
+     const ang=Math.abs(Math.atan2(ax*bz-az*bx,ax*bx+az*bz)),len=(Math.hypot(ax,az)+Math.hypot(bx,bz))/2;if(ang*Rmin>len){bad++;PX[i]+=((PX[h]+PX[j])/2-PX[i])*0.5;PZ[i]+=((PZ[h]+PZ[j])/2-PZ[i])*0.5}}
+     if(!bad)break;moved=true}
+   if(moved){const qx=Float64Array.from(PX),qz=Float64Array.from(PZ),c2=new Float64Array(N+1);for(let i=0;i<N;i++){const j=(i+1)%N;c2[i+1]=c2[i]+Math.hypot(qx[j]-qx[i],qz[j]-qz[i])}
+     TL=c2[N];DS=TL/N;let m=0;for(let i=0;i<N;i++){const s0=i*DS;while(c2[m+1]<s0)m++;const t=(s0-c2[m])/Math.max(1e-9,c2[m+1]-c2[m]),j=(m+1)%N;PX[i]=lerp(qx[m],qx[j],t);PZ[i]=lerp(qz[m],qz[j],t)}}}
   for(let i=0;i<N;i++){const j=(i+1)%N,h=(i-1+N)%N;let tx=PX[j]-PX[h],tz=PZ[j]-PZ[h];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;TX[i]=tx;TZ[i]=tz;NX[i]=tz;NZ[i]=-tx}
   const K=new Float32Array(N);for(let i=0;i<N;i++){const j=(i+1)%N;K[i]=Math.atan2(TX[i]*TZ[j]-TZ[i]*TX[j],TX[i]*TX[j]+TZ[i]*TZ[j])/DS}
   KS=smooth(K,8);const kl=smooth(K,22);LINE=new Float32Array(N);for(let i=0;i<N;i++)LINE[i]=clamp(-kl[i]*420,-(HW-1.8),HW-1.8);
@@ -75,7 +94,8 @@ function loadTrackCore(def){
   HASH=new Map();for(let i=0;i<N;i++){const key=hashKey(PX[i],PZ[i]);let l=HASH.get(key);if(!l)HASH.set(key,l=[]);l.push(i)}
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<N;i++){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);z0=Math.min(z0,PZ[i]);z1=Math.max(z1,PZ[i])}CX=(x0+x1)/2;CZ=(z0+z1)/2;RAD=Math.hypot(x1-x0,z1-z0)/2;BB=[x0,x1,z0,z1];
   // real elevation profile (from car-position telemetry), sampled at equal lap fractions
-  {const ev=TRACK_ELEV[def.id];if(ev){const K=ev.length,rawY=new Float32Array(N);for(let i=0;i<N;i++){const f=i/N*K,a=Math.floor(f)%K,b=(a+1)%K;const t=f-Math.floor(f),e0=ev[(a-1+K)%K],e1=ev[a],e2=ev[b],e3=ev[(b+1)%K];rawY[i]=0.5*((2*e1)+(-e0+e2)*t+(2*e0-5*e1+4*e2-e3)*t*t+(-e0+3*e1-3*e2+e3)*t*t*t)}PY=smooth(smooth(rawY,5),5)}}
+  {const ev=TRACK_ELEV[def.id];if(ev){const K=ev.length,rawY=new Float32Array(N);for(let i=0;i<N;i++){const f=i/N*K,a=Math.floor(f)%K,b=(a+1)%K;const t=f-Math.floor(f),e0=ev[(a-1+K)%K],e1=ev[a],e2=ev[b],e3=ev[(b+1)%K];rawY[i]=0.5*((2*e1)+(-e0+e2)*t+(2*e0-5*e1+4*e2-e3)*t*t+(-e0+3*e1-3*e2+e3)*t*t*t)}PY=smooth(smooth(rawY,5),5);
+limitGrade()}}
   // banked corners: def.bank {a,b} as lap fractions; 80 m ramps in and out
   BK=new Float32Array(N);if(def.bank){const B=def.bank,a=B.a*TL,b=B.b*TL,ramp=80;let ks=0;for(let i=Math.floor(a/DS);i<b/DS;i++)ks+=KS[i%N];const sg=Math.sign(ks)||1,tb=Math.tan(B.deg*Math.PI/180);
    for(let i=0;i<N;i++){const x=i*DS,w=clamp(Math.min(x-a,b-x)/ramp+0.5,0,1);if(w>0)BK[i]=sg*tb*w*w*(3-2*w)}}
@@ -85,13 +105,16 @@ function loadTrackCore(def){
   centers.forEach(([a,b])=>{const hi=PY[a]>=PY[b]?a:b,lo=hi===a?b:a,need=7.5-(PY[hi]-PY[lo]);
     for(let i=0;i<N;i++){const dd=cdist(i,hi)*DS;if(need>0&&dd<250)PY[i]+=need*(dd<50?1:0.5+0.5*Math.cos(Math.PI*(dd-50)/200));if(dd<75)BR[i]=1}
     for(let i=0;i<N;i++)if(Math.hypot(PX[i]-PX[hi],PZ[i]-PZ[hi])<45)XN[i]=1});
+  if(centers.length)limitGrade();
   // barrier offsets, pulled in wherever another part of the circuit runs close by
   const sep=Math.ceil(1.7*(def.wall+HW+6)/DS),minW=HW+4;
   const hitAny=(i,side,d,r)=>{const px=PX[i]+NX[i]*d*side,pz=PZ[i]+NZ[i]*d*side;let hit=false;forNear(px,pz,r,j=>{if(!hit&&cdist(i,j)>sep&&!BR[j]&&(px-PX[j])**2+(pz-PZ[j])**2<r*r)hit=true});return hit};
   // a point at offset d belongs to this section only while it is closer to it than to any other section (plus a gap)
-  const nearer=(i,side,d,m)=>{const px=PX[i]+NX[i]*d*side,pz=PZ[i]+NZ[i]*d*side,r=d+m;let hit=false;forNear(px,pz,r,j=>{if(!hit&&cdist(i,j)>sep&&!BR[j]&&(px-PX[j])**2+(pz-PZ[j])**2<r*r)hit=true});return hit};
+  // hg: extra gap per metre of height difference, so two sections at different heights leave room for a grass slope
+  // between their run-off areas instead of meeting at a tall retaining wall
+  const nearer=(i,side,d,m,hg=0)=>{const px=PX[i]+NX[i]*d*side,pz=PZ[i]+NZ[i]*d*side,r=d+m;let hit=false;forNear(px,pz,r+hg*12,j=>{if(!hit&&cdist(i,j)>sep&&!BR[j]){const rr=r+hg*Math.min(12,Math.abs(PY[i]-PY[j]));if((px-PX[j])**2+(pz-PZ[j])**2<rr*rr)hit=true}});return hit};
   const wallFor=(i,side)=>{if(BR[i])return minW;
-    let d=def.wall;while(d>minW&&nearer(i,side,d,1.6))d-=0.5;if(d>minW||!nearer(i,side,d,1.6))return Math.max(d,minW);
+    let d=def.wall;while(d>minW&&nearer(i,side,d,1.6,1.6))d-=0.5;if(d>minW||!nearer(i,side,d,1.6))return Math.max(d,minW);
     // two sections really close (e.g. Monaco): share the gap with a barrier just off each road edge
     d=minW;while(d>HW+0.6&&nearer(i,side,d,0.7))d-=0.25;return Math.max(d,HW+0.6)};
   const wl=new Float32Array(N),wr=new Float32Array(N);for(let i=0;i<N;i++){wl[i]=wallFor(i,1);wr[i]=wallFor(i,-1)}
@@ -104,7 +127,7 @@ function loadTrackCore(def){
   if(!def.pitA){let d=150;for(let s0=0;s0<=420;s0+=DS){if(Math.abs(KS[Math.floor(s0/DS)%N])>1/170){d=s0-30;break}d=s0}def.pitA=Math.round(clamp(d,150,320)/5)*5}
   const Kl=smooth(K,1),inPitZone=i=>wrapS(i*DS+(def.pitB||230))<=(def.pitB||230)+(def.pitA||150);
   const limit=(raw,sgn,pitOld)=>{const a=Float32Array.from(raw);for(let i=0;i<N;i++){const old=pitOld&&inPitZone(i),src=old?KS:Kl,w=old?4:3;let km=0;for(let k=-w;k<=w;k++){const q=src[(i+k+N)%N];if(Math.abs(q)>Math.abs(km))km=q}
-    if(Math.abs(km)>1e-4&&km*sgn<0){const R=1/Math.abs(km);a[i]=Math.min(a[i],old?Math.max(HW+1.2,0.85*R):Math.max(0.76*R,Math.min(HW+1.2,0.9*R)))}}return smooth(ero(a),2)};
+    if(Math.abs(km)>1e-4&&km*sgn<0){const R=1/Math.abs(km);a[i]=Math.min(a[i],Math.max(HW+1.5,old?Math.max(HW+1.2,0.85*R):Math.max(0.76*R,Math.min(HW+1.2,0.9*R))))}}return smooth(ero(a),2)};
   const WLn=limit(wl,1,false),WRn=limit(wr,-1,false);WL=limit(wl,1,true);WR=limit(wr,-1,true);
   // pit complex beside the start straight: pit wall, fast lane, working lane with team boxes, garages right behind
   {const a=wrapS(-(def.pitB||230)),len=(def.pitB||230)+(def.pitA||150),T=55,ix=s0=>Math.floor(wrapS(a+s0)/DS)%N,sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
@@ -118,12 +141,42 @@ function loadTrackCore(def){
      let st=0;while(st<N&&cand(st))st++;if(st===N)continue;
      for(let c=1;c<=N;c++){const i0=(st+c)%N;if(!cand(i0))continue;let len=0;while(len<N&&cand((i0+len)%N))len++;
        let kmax=0;for(let q=0;q<len;q++)kmax=Math.max(kmax,Math.abs(KS[(i0+q)%N]));
-       if(kmax>1/34&&len*DS>10){let hx=0,hz=0,hy=0,n=0;for(let q=0;q<len;q++){const i=(i0+q)%N,k=Math.abs(KS[i]);hy+=PY[i];if(k>0.6*kmax){const R=Math.min(1/k,60);hx+=PX[i]+NX[i]*sd*R;hz+=PZ[i]+NZ[i]*sd*R;n++}}
-         hx/=n;hz/=n;hy/=len;let rmin=1e9;for(let q=0;q<len;q++){const i=(i0+q)%N;rmin=Math.min(rmin,Math.hypot(PX[i]-hx,PZ[i]-hz))}
-         if(rmin>HW+3.2&&def.hubWall){ // closed inner island: kerb straight onto a wall that follows the road, no infield surface at all
-           const wIn=HW+1.5,ramp=12;for(let q=-ramp;q<len+ramp;q++){const i=(i0+q+N)%N,t=q<0?(-q)/ramp:q>=len?(q-len+1)/ramp:0,f=t*t*(3-2*t);W[i]=Math.min(W[i],lerp(wIn,W[i],f))}}
-         else if(rmin>HW+3.2){for(let q=0;q<len;q++){const i=(i0+q)%N;T[i]=1;W[i]=Math.max(HW+2.4,Math.hypot(PX[i]-hx,PZ[i]-hz)-0.6)}HUBS.push({x:hx,y:hy,z:hz,sd,i0,len})}}
+       if(kmax>1/34&&len*DS>10){
+         // the fan is clean when the outer ring of every row (just past the kerb) goes round the hub in order and short
+         // of a full turn, and no row comes closer to the hub than the road can bend
+         const ringA=(i,x,z)=>{const dh=Math.hypot(PX[i]-x,PZ[i]-z),ro=Math.min(HW+2.2,dh-1);return Math.atan2(PZ[i]+NZ[i]*sd*ro-z,PX[i]+NX[i]*sd*ro-x)};
+         const fanOK=(s0,l0,x,z)=>{let sg=0,tot=0,pa=0;for(let q=-1;q<=l0;q++){const i=(s0+q+N)%N;if(BR[i]||Math.hypot(PX[i]-x,PZ[i]-z)<HW+3.2)return false;const an=ringA(i,x,z);
+             if(q>-1){let da=an-pa;da-=2*Math.PI*Math.floor(da/(2*Math.PI)+0.5);if(Math.abs(da)>1e-4){if(!sg)sg=Math.sign(da);if(Math.sign(da)!==sg)return false}tot+=Math.abs(da)}pa=an}return tot<5.4};
+         const lat=(a,b)=>Math.abs((PX[b]-PX[a])*NZ[a]-(PZ[b]-PZ[a])*NX[a]);
+         // hub candidates, best first: (1) where the normals of the two end rows cross, so the run-off strips either side end
+         // exactly on the fan's first and last edges; (2) for a 180-degree hairpin, half-way between an end row and the row
+         // straight across from it; (3) the mean centre of curvature. If none gives a clean fan, trim the run and retry.
+         let hub=null;
+         for(let trim=0;trim<=Math.min(8,(len-6)>>1)&&!hub;trim++){const s0=(i0+trim)%N,l0=len-2*trim,cands=[];
+           {const a=(s0-1+N)%N,b=(s0+l0)%N,anx=NX[a]*sd,anz=NZ[a]*sd,bnx=NX[b]*sd,bnz=NZ[b]*sd,ex=PX[b]-PX[a],ez=PZ[b]-PZ[a],den=anx*bnz-anz*bnx;
+            if(Math.abs(den)>0.2){const t=(ex*bnz-ez*bnx)/den,u=(ex*anz-ez*anx)/den;if(t>HW+4&&u>HW+4&&t<70&&u<70)cands.push([PX[a]+anx*t,PZ[a]+anz*t,s0,l0,true])}
+            for(const [fix,mv,dir] of [[a,b,1],[b,a,-1]])for(let k=-10;k<=10;k++){const o=(mv+k+N)%N,e0=dir>0?fix:o,e1=dir>0?o:fix,l1=((e1-e0+N)%N)-1;if(l1<6||l1>len+20)continue;
+              if(NX[fix]*NX[o]+NZ[fix]*NZ[o]<-0.94&&lat(fix,o)<1.5){const cx=(PX[fix]+PX[o])/2,cz=(PZ[fix]+PZ[o])/2,t=(cx-PX[fix])*NX[fix]*sd+(cz-PZ[fix])*NZ[fix]*sd;
+                if(t>HW+4&&t<70)cands.push([cx,cz,(e0+1)%N,l1,true])}}}
+           {let x=0,z=0,n=0,km=0;for(let q=0;q<l0;q++)km=Math.max(km,Math.abs(KS[(s0+q)%N]));for(let q=0;q<l0;q++){const i=(s0+q)%N,k=Math.abs(KS[i]);if(k>0.6*km){const R=Math.min(1/k,60);x+=PX[i]+NX[i]*sd*R;z+=PZ[i]+NZ[i]*sd*R;n++}}
+            if(n)cands.push([x/n,z/n,s0,l0,false])}
+           for(const c of cands)if(fanOK(c[2],c[3],c[0],c[1])){hub=c;break}}
+         if(hub){const [hx,hz,h0,hl,onN]=hub;let hy=0;for(let q=0;q<hl;q++){const i=(h0+q)%N;hy+=PY[i];T[i]=1;W[i]=Math.max(HW+2.4,Math.hypot(PX[i]-hx,PZ[i]-hz)-0.6)}hy/=hl;
+           // the run-off strips either side end where the fan's flat outer half ends (half-way to the hub), then widen again
+           const a=(h0-1+N)%N,b=(h0+hl)%N;
+           for(const [e,dir] of [[a,-1],[b,1]]){const dh=Math.hypot(PX[e]-hx,PZ[e]-hz),ro=Math.min(HW+2.2,dh-1),we=onN?Math.max(ro,(ro+dh)/2-0.25):ro;
+             for(let k=0;k<60;k++){const i=(e+dir*k+N*2)%N;if(T[i])break;W[i]=Math.min(W[i],we+0.3*DS*k)}}
+           HUBS.push({x:hx,y:hy,z:hz,sd,i0:h0,len:hl,onN})}}
        c+=len-1}}
+   // per hub: its rows (one before to one after the tight run), their road heights and prefix sums for hubRing()
+   HUBKL=new Int16Array(N).fill(-1);HUBKR=new Int16Array(N).fill(-1);
+   HUBS.forEach((h,hk)=>{h.rows=[];h.Y=[];for(let q=-1;q<=h.len;q++){const i=(h.i0+q+N)%N;h.rows.push(i);h.Y.push(PY[i])}
+     h.R=h.rows.length;h.Ym=h.Y.reduce((x,y)=>x+y,0)/h.R;h.P=new Float64Array(h.R+1);for(let q=0;q<h.R;q++)h.P[q+1]=h.P[q]+h.Y[q];
+     h.dh=h.rows.map(i=>Math.hypot(PX[i]-h.x,PZ[i]-h.z));h.ro=h.dh.map(d=>Math.min(HW+2.2,d-1));h.rO=h.rows.map((i,q)=>Math.hypot(PX[i]+NX[i]*h.sd*h.ro[q]-h.x,PZ[i]+NZ[i]*h.sd*h.ro[q]-h.z));
+     // angle of every ray (hub -> ring 0 of its row), unwrapped and counted in the direction of travel
+     {const ang=h.rows.map((i,q)=>Math.atan2(PZ[i]+NZ[i]*h.sd*h.ro[q]-h.z,PX[i]+NX[i]*h.sd*h.ro[q]-h.x)),w=a=>a-2*Math.PI*Math.floor(a/(2*Math.PI)+0.5);
+      h.a0=ang[0];h.dir=Math.sign(w(ang[1]-ang[0]))||1;h.A=[0];for(let q=1;q<h.R;q++)h.A.push(h.A[q-1]+h.dir*w(ang[q]-ang[q-1]))}
+     const HK=h.sd>0?HUBKL:HUBKR;for(let q=0;q<h.R-1;q++)HK[h.rows[q]]=hk});
    let dep=5;{let ok=true;while(ok&&dep<12){for(let s0=T;s0<=len-T&&ok;s0+=DS*3)if(hitCorr(ix(s0),side,front+dep+1,1.5))ok=false;if(ok)dep+=1}}
    const PW=HW+1.5,L0=PW+0.7,fast=clamp((front-L0)*0.45,2.6,3.8),L1=L0+fast,W=side>0?WL:WR;
    for(let s0=0;s0<=len;s0+=DS){const i=ix(s0),t=sm(Math.min(s0,len-s0)/T),lim=W[i]<def.wall-0.5?W[i]:1e9;W[i]=t>=1?front:Math.min(lerp(W[i],front,t),Math.max(lim,HW+4))}
@@ -137,19 +190,39 @@ function loadTrackCore(def){
   let ymin=1e9,ymax=-1e9,ysum=0;for(let i=0;i<N;i++){ymin=Math.min(ymin,PY[i]);ymax=Math.max(ymax,PY[i]);ysum+=PY[i]}HAVG=ysum/N;HRANGE=ymax-ymin;
   // terrain model: flat across each track corridor, inverse-distance blend between sections, fading to the mean far away
   TCELL=clamp((Math.max(BB[1]-BB[0],BB[3]-BB[2])+900)/300,6,12);TR0=def.wall+3+TCELL*1.5;
-  CAPH=new Map();for(let i=0;i<N;i+=2)if(!BR[i]){const key=Math.floor(PX[i]/30)+','+Math.floor(PZ[i]/30);let l=CAPH.get(key);if(!l)CAPH.set(key,l=[]);l.push(PX[i],PZ[i],PY[i]-0.45-Math.abs(BK[i])*(Math.max(WL[i],WR[i])+1),Math.max(WL[i],WR[i])+3)}
+  CAPH=new Map();for(let i=0;i<N;i+=2)if(!BR[i]){const key=Math.floor(PX[i]/30)+','+Math.floor(PZ[i]/30);let l=CAPH.get(key);if(!l)CAPH.set(key,l=[]);l.push(PX[i],PZ[i],PY[i]-0.45-Math.abs(BK[i])*(Math.max(WL[i],WR[i])+1),WL[i]+1,WR[i]+1,NX[i],NZ[i])}
   {const xs=[],zs=[],ys=[];for(let i=0;i<N;i+=6)if(!BR[i]){xs.push(PX[i]);zs.push(PZ[i]);ys.push(PY[i])}TSX=Float32Array.from(xs);TSZ=Float32Array.from(zs);TSY=Float32Array.from(ys)}
 }
 function terrainH(x,z){let best=1e18,sw=0,sy=0;const n=TSX.length;
   for(let k=0;k<n;k++){const dx=x-TSX[k],dz=z-TSZ[k],d2=dx*dx+dz*dz;if(d2<best)best=d2;const e=Math.sqrt(d2)+20;const w=1/(e*e*e*e);sw+=w;sy+=w*TSY[k]}
   const dn=Math.sqrt(best),f=clamp((dn-150)/300,0,1);let h=lerp(sy/sw,HAVG,f*f*(3-2*f));
-  // never rise above any road within reach: the ground stays below the asphalt and slopes up gently away from it
-  const gx=Math.floor(x/30),gz=Math.floor(z/30);for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const l=CAPH.get((gx+a)+','+(gz+b));if(l)for(let q=0;q<l.length;q+=4){const d=Math.hypot(x-l[q],z-l[q+1]);const cap=l[q+2]+0.3*Math.max(0,d-l[q+3]);if(cap<h)h=cap}}
-  return h}
+  // never rise above any road within reach: the ground stays below the asphalt and may rise (0.7 m per metre) only
+  // from 1 m behind the run-off edge (the drawn mesh is also carved under every surface, see buildTrackScene)
+  // and never drop into a pit beside it either: within reach of a road it stays at most ~1 m under the run-off and then
+  // falls away like an embankment (0.5 m per metre). Where two roads at different heights meet, the cap (lower road) wins.
+  let cap=1e9,flo=-1e9;const gx=Math.floor(x/30),gz=Math.floor(z/30);for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const l=CAPH.get((gx+a)+','+(gz+b));if(l)for(let q=0;q<l.length;q+=7){const d=Math.hypot(x-l[q],z-l[q+1]),e=Math.max(0,d-((x-l[q])*l[q+5]+(z-l[q+1])*l[q+6]>0?l[q+3]:l[q+4]));
+    const c=l[q+2]+0.7*e;if(c<cap)cap=c;const f=l[q+2]-1-0.5*e;if(f>flo)flo=f}}
+  return Math.min(Math.max(h,flo),cap)}
 const wrapS=s=>((s%TL)+TL)%TL;
 const pitRel=s=>wrapS(s-PIT.a);
 const inPit=c=>{const r=pitRel(c.s);return r>PIT.T&&r<PIT.len-PIT.T&&c.d*PIT.side>PIT.PW};
-function at(s,d,out){s=wrapS(s);const f=s/DS,i=Math.floor(f)%N,j=(i+1)%N,t=f-Math.floor(f);const x=lerp(PX[i],PX[j],t),z=lerp(PZ[i],PZ[j],t);let tx=lerp(TX[i],TX[j],t),tz=lerp(TZ[i],TZ[j],t);const l=Math.hypot(tx,tz);tx/=l;tz/=l;out.x=x+tz*d;out.z=z-tx*d;out.y=lerp(PY[i],PY[j],t)+bankY(lerp(BK[i],BK[j],t),d);out.h=Math.atan2(tx,tz);out.i=i;return out}
+function at(s,d,out){s=wrapS(s);const f=s/DS,i=Math.floor(f)%N,j=(i+1)%N,t=f-Math.floor(f);const x=lerp(PX[i],PX[j],t),z=lerp(PZ[i],PZ[j],t);let tx=lerp(TX[i],TX[j],t),tz=lerp(TZ[i],TZ[j],t);const l=Math.hypot(tx,tz);tx/=l;tz/=l;out.x=x+tz*d;out.z=z-tx*d;out.y=surfY(i,t)+bankY(lerp(BK[i],BK[j],t),d);out.h=Math.atan2(tx,tz);out.i=i;return out}
+// height of whatever surface is under track position (s,d): road / kerb / run-off plane, or a tight corner's infield fan
+const _gy={};
+function groundY(s,d){at(s,d,_gy);const i=_gy.i,hk=(d>0?HUBKL:HUBKR)[i],h=hk>=0?HUBS[hk]:null;if(!h||!h.rows)return _gy.y;
+  {const q=(i-h.rows[0]+N)%N,t=clamp((wrapS(s)/DS-Math.floor(wrapS(s)/DS)),0,1);if(Math.abs(d)<=lerp(h.ro[q],h.ro[q+1],t))return _gy.y}
+  // which ray pair the point lies between (by its angle around the hub), and how far in towards the hub
+  const x=_gy.x-h.x,z=_gy.z-h.z,r=Math.hypot(x,z);let a=Math.atan2(z,x)-h.a0;a=h.dir*(a-2*Math.PI*Math.floor(a/(2*Math.PI)+0.5));
+  // outside the first / last ray: the run-off strip (outer half) or the fan's sloping end skirt (inner half, ~1 m per 4 m)
+  if(a<0||a>h.A[h.R-1]){const e=a<0?0:h.R-1,da=a<0?-a:a-h.A[h.R-1],rr=r*Math.cos(da),off=r*Math.sin(da);if(da>Math.PI/2||rr>=h.rO[e]*(h.onN?HUB_F0:1)-0.3)return _gy.y;
+    const kf=clamp((1-rr/h.rO[e])*HUB_K,0,HUB_K),k0=Math.min(HUB_K-1,Math.floor(kf));return lerp(hubRing(h,e,k0),hubRing(h,e,k0+1),kf-k0)-0.25*Math.min(off,4)}
+  let q=0;while(q<h.R-2&&h.A[q+1]<a)q++;const t=clamp((a-h.A[q])/Math.max(1e-6,h.A[q+1]-h.A[q]),0,1);
+  const rq=lerp(h.rO[q],h.rO[q+1],t);if(r>=rq)return lerp(h.Y[q],h.Y[q+1],t);
+  const kf=(1-r/rq)*HUB_K,k0=Math.min(HUB_K-1,Math.floor(kf)),u=kf-k0;
+  const y0=lerp(hubRing(h,q,k0),hubRing(h,q,k0+1),u),y1=lerp(hubRing(h,q+1,k0),hubRing(h,q+1,k0+1),u);return lerp(y0,y1,t)}
+// ground under a world point: its own track position (nearest centreline sample), then groundY. Used for the axles,
+// because near a tight corner "1.7 m ahead along the track" is not where the axle really is when the car is off the line
+function groundAt(x,z,guess){const i=nearest(x,z,guess,24),dx=x-PX[i],dz=z-PZ[i];return groundY(i*DS+dx*TX[i]+dz*TZ[i],dx*NX[i]+dz*NZ[i])}
 function nearest(x,z,guess,win){let best=1e18,bi=guess;for(let k=-win;k<=win;k++){const i=(guess+k+N)%N;const dx=x-PX[i],dz=z-PZ[i];const d=dx*dx+dz*dz;if(d<best){best=d;bi=i}}return bi}
 const inZone=(s,z)=>z.a<z.b?(s>=z.a&&s<=z.b):(s>=z.a||s<=z.b);
 const zoneAt=s=>{for(let k=0;k<ZONES.length;k++)if(inZone(s,ZONES[k]))return k;return -1};
@@ -169,5 +242,5 @@ function buildProfile(team){const prof=new Float32Array(N);const mu=PHY.mu*team.
   return prof}
 
 const $=id=>document.getElementById(id);
-const VERSION='2.10.0';
+const VERSION='2.11.1';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};

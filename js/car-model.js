@@ -92,7 +92,7 @@ function makeCar0(t,num){
   add(G.torus,carbon,0,0.752,0.44).scale.set(0.215,0.5,0.4);add(G.box,carbon,0,0.8,0.1).scale.set(0.3,0.14,0.16);       // cockpit rim, headrest
   // steering wheel with display, buttons and gloves
   const swT=new THREE.Group();swT.position.set(0,0.755,0.64);swT.rotation.x=0.38;g.add(swT);const sw=new THREE.Group();swT.add(sw);
-  add(G.box,carbon,0,0,0,sw).scale.set(0.2,0.11,0.03);add(G.box,screenMat,0,0.012,-0.017,sw).scale.set(0.085,0.05,0.004);
+  add(G.box,carbon,0,0,0,sw).scale.set(0.2,0.11,0.03);const scr=add(G.box,screenMat,0,0.012,-0.017,sw);scr.scale.set(0.085,0.05,0.004);
   [-1,1].forEach(sd=>{add(G.box,carbon,sd*0.125,-0.005,0,sw).scale.set(0.045,0.14,0.04);add(G.sphere,base,sd*0.128,-0.005,-0.028,sw).scale.set(0.03,0.045,0.035)});
   [[-0.072,0.036],[0.072,0.036],[-0.072,-0.03],[0.072,-0.03]].forEach((q,k)=>add(G.box,btnMats[k],q[0],q[1],-0.017,sw).scale.set(0.016,0.016,0.005));
   rod(V3(0,0.74,0.67),V3(0,0.66,0.95),0.02);
@@ -121,7 +121,7 @@ function makeCar0(t,num){
     [1,-1].forEach(o=>{const c=add(G.cover,rimM,sd*o*(w/2-0.012),0,0,wh);c.rotation.y=sd*o*Math.PI/2;const b=add(G.band,bandMat,sd*o*(w/2+0.002),0,0,wh);b.rotation.y=Math.PI/2});
     wheels.push(wh);if(front)steer.push(piv)})});
   add(G.shadow,shadowMat,0,0.08,0);
-  return {group:g,fFlap,rFlap,wheels,steer,head,sw,own:[paint,base,accent,nt,numMat,rimM,codeMat]};
+  return {group:g,fFlap,rFlap,wheels,steer,head,sw,scr,own:[paint,base,accent,nt,numMat,rimM,codeMat]};
 }
 function setAero(model,a){model.fFlap.rotation.x=lerp(0.34,0.05,a);model.rFlap.rotation.x=lerp(0.6,0.08,a)}
 function disposeCar(m){scene.remove(m.group);m.own.forEach(o=>o.dispose())}

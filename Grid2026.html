@@ -1,8 +1,56 @@
 <!doctype html>
 <!--
-  Grid 2026 · v2.10.0（單一檔案版，由 tools/build_single.py 從專案檔案產生）
+  Grid 2026 · v2.11.1（單一檔案版，由 tools/build_single.py 從專案檔案產生）
 
 版本規則：主版.功能.修正（大改版 +1.0.0，加功能 +0.1.0，修問題 +0.0.1）
+
+## 2.11.1
+
+紅牛賽道第 3 彎（上坡髮夾右彎）的高低落差與銜接
+- 原因：賽道資料在這個彎心有一個半徑只有 6 公尺的折角，比路面半寬（8 公尺）還小，內側的路面邊緣與路緣石折疊翻轉，形成鋸齒；同時內側用了「路緣石＋護欄」模式，護欄繞進路面內側一圈，護欄後方地形比路面低 4.5～6.8 公尺
+- 中心線：任何一點的轉彎半徑都不小於「路面半寬＋2.5 公尺」，路面、路緣石、緩衝區都不會再折疊（13 條賽道全部套用，圈長變化最多 4.7 公尺）
+- 內側改成扇形內場：從路緣石延伸到彎心，彎心放輪胎堆；外半段保持該斷面的路緣高度，內半段平順過渡到彎心高度；內場兩端與前後緩衝區的端邊完全對齊，沒有缺口；急彎內側不再有護欄
+- 同一斷面的路面、路緣石、緩衝區、內場與車輛使用同一個高度函式
+
+所有急彎（匈牙利、加拿大髮夾、摩納哥 Loews、斯帕 La Source、鈴鹿髮夾、巴林、馬德里、蒙札、紅牛第 1 彎等）
+- 扇形內場的彎心改取在前後兩個斷面法線的交點（180 度髮夾取兩條直道正中間），扇形不會再自我重疊；包超過一圈的扇形（摩納哥 Loews）會自動縮短
+- 兩段高度不同的賽道相鄰時，緩衝區依高度差留出空間，中間的草地能做成斜坡，不再出現比路面高很多的「擋土牆」護欄
+
+地形與護欄
+- 賽道附近的地形一律在路面與緩衝區下方至少 0.4 公尺（地面網格在所有路面點下方做了修整），也不會在路旁陷成深坑
+- 護欄底部改為埋入實際地面 0.4 公尺，不再是固定 25 公尺深的牆；扇形內場兩端的斜坡也延伸到地面以下
+
+高程
+- 每公尺坡度變化限制在 0.15%（1.5‰／公尺）以內，十字交叉的立體橋段調整後仍維持 7.5 公尺淨高；鈴鹿最大坡度變化由 3.65 降到 1.5‰／公尺
+
+車輛
+- 車身高度與俯仰角改由前、後輪軸位置的實際地面高度計算（玩家與電腦車都是），越過坡頂時車底貼在坡面上
+- 修正車輛高度晚一個畫面才更新的問題：上坡時車身會陷進路面約 0.2 公尺、下坡時浮起
+- 兩個畫面時間相同時不再除以零
+
+## 2.11.0
+
+依視角自動切換 HUD
+- 追尾、駕駛艙、車頂三種視角各有一套預設配置，切換視角時自動套用（畫面上以 cam0／cam1／cam2 區分）
+- 駕駛艙視角：依實測的 Halo 位置（橫桿上緣在畫面中央約 33%、兩側較高，中柱寬約 3%，座艙上緣約 58%）設定禁放區；所有 HUD 放在橫桿上方或儀表板下方，前方路面與中柱兩側淨空
+  - 排名表只顯示自己前後（手機只顯示自己），計時面板在手機改成一行；小地圖移到計時面板左側；起跑燈與彈射提示放在橫桿上方
+  - 轉速表縮小放在 3D 方向盤下方的座艙地板區；X／OT／升降檔改為煞車左側的 2×2 方塊，電能模式條在油門上方的側邊
+  - 3D 方向盤螢幕顯示換檔燈、時速、檔位、電量與電能模式
+  - 新設定「第一人稱儀表」：小型轉速表（預設）或精簡檔位／時速條
+- 追尾與車頂視角維持原配置，只修正重疊
+
+觸控按鈕不重疊
+- 踏板的隱形感應區縮小並在螢幕邊緣那一側取消；所有按鈕（含感應區、外框）兩兩至少間隔 8 像素，X、OT 不再壓到踏板與「煞車」文字
+- 新增執行時檢查：版面變動、切換視角、HUD 移動時檢查所有觸控按鈕，與其他按鈕、HUD、提示列保留區、安全區域或駕駛艙禁放區重疊的按鈕，會移到最近的空位；自訂位置被移動時提示一次，存檔中的位置不會被改寫（換到其他視角仍是原本的位置）
+- 自訂的 HUD 面板（儀表、小地圖、輪胎）超出安全區域時會被拉回畫面內
+
+安全區域與起跑
+- 所有靠邊的 HUD 與按鈕都扣掉 iPhone 的瀏海、圓角與底部橫條（以變數統一管理）
+- 手機矮螢幕時小地圖固定在計時面板下方；起跑紅燈、無線電、彈射起步提示分層排列，紅燈不再蓋住無線電，彈射提示在紅燈正下方
+
+其他
+- 觸控轉向區的圖示改回 F1 方向盤造型（扁平、左右握把、中間螢幕、黃色換檔燈、綠紅按鈕），旋轉、回正、死區提示與「左右按鍵」模式照舊
+- 手機上儀表統一 0.68 倍，讓右側按鈕列不碰到儀表
 
 ## 2.10.0
 
@@ -222,6 +270,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
 /* Layout: full-bleed 3D circuit; pit-wall timing tower left, lap timing right, telemetry cluster bottom centre; menus are pit-board sheets over a live 3D backdrop */
 :root{
   --night:#0b1016;
@@ -244,7 +293,7 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:inherit}
 .hud{position:fixed;pointer-events:none;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .box{background:var(--panel);border:1px solid var(--rule);border-radius:6px;backdrop-filter:blur(4px)}
-#tower{top:calc(12px + env(safe-area-inset-top,0px));left:calc(12px + env(safe-area-inset-left,0px));width:178px;padding:6px 0;font-size:12px}
+#tower{top:calc(12px + var(--sat));left:calc(12px + var(--sal));width:178px;padding:6px 0;font-size:12px}
 #tower .hdr{font-family:var(--f-display);font-weight:700;letter-spacing:.12em;font-size:12px;color:var(--signal);padding:2px 10px 6px;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;align-items:baseline}
 #pos{font-size:22px;font-weight:800;color:var(--ink);letter-spacing:0;line-height:1}
 .trow{display:grid;grid-template-columns:20px 4px 44px 1fr;gap:6px;align-items:center;padding:2px 10px;height:18px}
@@ -253,7 +302,7 @@ button{font:inherit}
 .trow .gap{text-align:right;color:var(--dim)}
 .trow.me{background:rgba(242,179,61,.16)}
 .trow.me .code{color:var(--signal);font-weight:600}
-#lap{top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));width:206px;padding:10px 12px;font-size:12px}
+#lap{top:calc(12px + var(--sat));right:calc(12px + var(--sar));width:206px;padding:10px 12px;font-size:12px}
 #lap .big{font-family:var(--f-display);font-size:30px;font-weight:800;line-height:1;letter-spacing:.02em}
 .kv{display:flex;justify-content:space-between;margin-top:4px;color:var(--dim)}
 .kv b{color:var(--ink);font-weight:600}
@@ -262,10 +311,10 @@ button{font:inherit}
 .sec.purple{background:var(--purple)}.sec.green{background:var(--green)}.sec.yellow{background:var(--yellow)}
 .sec.idle{color:var(--dim)}
 #pauseBtn{pointer-events:auto;margin-top:8px;width:100%;background:var(--raise);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:5px;font:600 12px var(--f-body);cursor:pointer}
-#radio{top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);max-width:min(440px,calc(100vw - 420px));padding:8px 14px;font-family:var(--f-body);font-size:14px;display:flex;gap:10px;align-items:center;opacity:0;transition:opacity .3s}
+#radio{top:calc(14px + var(--sat));left:50%;transform:translateX(-50%);max-width:min(440px,calc(100vw - 420px));padding:8px 14px;font-family:var(--f-body);font-size:14px;display:flex;gap:10px;align-items:center;opacity:0;transition:opacity .3s}
 #radio.on{opacity:1}
 #radio .tag{font-family:var(--f-display);font-weight:700;color:var(--signal);letter-spacing:.1em;font-size:12px;white-space:nowrap}
-#cluster{right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;align-items:flex-end;gap:10px;transform-origin:bottom right}
+#cluster{right:calc(14px + var(--sar));bottom:calc(14px + var(--sab));display:flex;align-items:flex-end;gap:10px;transform-origin:bottom right}
 .gwrap{position:relative;width:212px;height:212px;flex:none}
 #gauge{width:100%;height:100%;display:block}
 .gcenter{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--f-display);line-height:1}
@@ -292,11 +341,11 @@ button{font:inherit}
 #mDep i.on{background:var(--yellow);color:#0b1016}
 #mDep.otc i.on{background:#ff5ad1}
 .gside #mERS.otc{background:#ff5ad1;border-color:#ff5ad1;color:#0b1016}
-#mini{bottom:calc(14px + env(safe-area-inset-bottom,0px));left:calc(12px + env(safe-area-inset-left,0px));width:170px;height:150px;padding:0}
+#mini{bottom:calc(14px + var(--sab));left:calc(12px + var(--sal));width:170px;height:150px;padding:0}
 #mini canvas{width:100%;height:100%;display:block}
 #startl{top:30%;left:50%;transform:translateX(-50%);display:flex;gap:10px;padding:12px 16px}
 #startl i{width:34px;height:34px;border-radius:50%;background:#26070a;border:3px solid #1a1f26}
-#tyreHud{left:calc(50% - 212px);bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:6px 7px;display:flex;gap:6px;align-items:center}
+#tyreHud{left:calc(50% - 212px);bottom:calc(14px + var(--sab));padding:6px 7px;display:flex;gap:6px;align-items:center}
 #tyreHud[hidden]{display:none}
 #tyC{width:26px;height:26px;border-radius:50%;border:3px solid #f2c230;display:flex;align-items:center;justify-content:center;font:700 12px var(--f-display);color:var(--ink)}
 #tyT{display:block;font:600 9px var(--f-mono);color:var(--dim);text-align:center;margin-top:2px}
@@ -317,13 +366,13 @@ body textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:de
 #launchTip{top:calc(30% + 74px);left:50%;transform:translateX(-50%);padding:7px 14px;font:600 13px var(--f-body);white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
 #launchTip b{color:var(--green)}
 #launchTip kbd{font:600 12px var(--f-mono);background:var(--raise);border:1px solid #3a4757;border-radius:4px;padding:1px 6px}
-#touch > #tClutch{left:calc(50% - 215px);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:96px;height:66px;background:rgba(242,179,61,.22);border-color:var(--signal);font-size:15px}
+#touch > #tClutch{left:calc(50% - 215px);bottom:calc(84px + var(--sab));width:96px;height:66px;background:rgba(242,179,61,.22);border-color:var(--signal);font-size:15px}
 #touch > #tClutch.on{background:var(--signal);color:#0b1016}
 #startl i.on{background:var(--red);box-shadow:0 0 18px var(--red)}
 #toast{top:42%;left:50%;transform:translateX(-50%);padding:6px 12px;font-family:var(--f-display);font-weight:700;letter-spacing:.1em;color:var(--signal);opacity:0;transition:opacity .2s}
 #toast.on{opacity:1}
 /* overlays */
-.ov{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:linear-gradient(90deg,rgba(11,16,22,.95) 0%,rgba(11,16,22,.8) 55%,rgba(11,16,22,.2) 100%);overflow-y:auto}
+.ov{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:max(16px,var(--sat)) max(16px,var(--sar)) max(16px,var(--sab)) max(16px,var(--sal));background:linear-gradient(90deg,rgba(11,16,22,.95) 0%,rgba(11,16,22,.8) 55%,rgba(11,16,22,.2) 100%);overflow-y:auto}
 .ov.dim{background:rgba(8,12,17,.78)}
 .sheet{width:min(1040px,100%);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:start;margin:auto 0}
 @media (max-width:860px){.sheet{grid-template-columns:1fr}.ov{background:rgba(11,16,22,.9)}}
@@ -403,22 +452,22 @@ body *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 canvas,.hud{touch-action:none}
 #touch{position:fixed;inset:0;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #touch > .tc{position:absolute;pointer-events:auto;touch-action:none;background:rgba(232,237,243,.07);border:1px solid rgba(232,237,243,.2);border-radius:12px;color:var(--ink);font:700 13px var(--f-display);letter-spacing:.1em;display:flex;align-items:center;justify-content:center;overflow:hidden}
-#touch > #tWheel{left:max(18px,env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:176px;height:176px;border-radius:16px;overflow:hidden;background:rgba(232,237,243,.05);border:1.5px solid rgba(232,237,243,.38)}
+#touch > #tWheel{left:max(18px,var(--sal));bottom:calc(18px + var(--sab));width:176px;height:176px;border-radius:16px;overflow:hidden;background:rgba(232,237,243,.05);border:1.5px solid rgba(232,237,243,.38)}
 #wheelBtns{position:absolute;inset:0;display:flex;pointer-events:none}
 #wheelBtns b{flex:1;display:flex;align-items:center;justify-content:center;font-size:34px;color:var(--ink)}
 #wheelBtns b+b{border-left:1.5px solid rgba(232,237,243,.38)}
 #wheelBtns b.on{background:rgba(242,179,61,.38)}
 #tWheel svg{width:100%;height:100%;display:block;pointer-events:none}
-#touch > .pedal{bottom:calc(18px + env(safe-area-inset-bottom,0px));width:98px;height:min(245px,42vh);flex-direction:column;overflow:visible}
+#touch > .pedal{bottom:calc(18px + var(--sab));width:98px;height:min(245px,42vh);flex-direction:column;overflow:visible}
 .pedal::after{content:'';position:absolute;inset:-20px -14px}
 .pedal .fill{border-radius:0 0 11px 11px}
 .pedal .fill{position:absolute;inset:auto 0 0 0;height:0;background:rgba(53,216,115,.45)}
 .pedal span{position:relative}
-#tThr{right:max(14px,env(safe-area-inset-right,0px))}
-#touch > #tBrake{right:calc(max(14px,env(safe-area-inset-right,0px)) + 110px);height:min(170px,33vh)}
+#tThr{right:max(14px,var(--sar))}
+#touch > #tBrake{right:calc(max(14px,var(--sar)) + 110px);height:min(170px,33vh)}
 #tBrake .fill{background:rgba(255,65,65,.45)}
 #tUp,#tDn,#tX,#tOT,#tERSp,#tERSm,#tCam{width:58px;height:44px}
-#touch > #tMode{right:calc(max(14px,env(safe-area-inset-right,0px)) + 286px);bottom:calc(72px + env(safe-area-inset-bottom,0px));width:58px;height:152px;flex-direction:column;align-items:stretch}
+#touch > #tMode{right:calc(max(14px,var(--sar)) + 286px);bottom:calc(72px + var(--sab));width:58px;height:152px;flex-direction:column;align-items:stretch}
 #tMode b{flex:1;display:flex;align-items:center;justify-content:center;font-size:15px;letter-spacing:0;border-top:1px solid rgba(232,237,243,.16)}
 #tMode b:first-child{border-top:0}
 #tMode b.cur{background:var(--yellow);color:#0b1016}
@@ -428,18 +477,18 @@ canvas,.hud{touch-action:none}
 #touch > #tOT.ovr{border-color:#ff5ad1;color:#ff5ad1}
 #touch > #tOT.act.ovr{background:#ff5ad1;color:#0b1016}
 #mERS.ota{color:var(--yellow)}
-#tERSm{right:calc(max(14px,env(safe-area-inset-right,0px)) + 220px);bottom:calc(126px + env(safe-area-inset-bottom,0px))}
-#tERSp{right:calc(max(14px,env(safe-area-inset-right,0px)) + 220px);bottom:calc(180px + env(safe-area-inset-bottom,0px))}
-#tCam{right:calc(max(14px,env(safe-area-inset-right,0px)) + 286px);bottom:calc(18px + env(safe-area-inset-bottom,0px))}
-#tUp{right:calc(max(14px,env(safe-area-inset-right,0px)) + 220px);bottom:calc(72px + env(safe-area-inset-bottom,0px))}
-#tDn{right:calc(max(14px,env(safe-area-inset-right,0px)) + 220px);bottom:calc(18px + env(safe-area-inset-bottom,0px))}
-#tX{right:calc(max(14px,env(safe-area-inset-right,0px)) + 130px);bottom:calc(min(170px,33vh) + 46px + env(safe-area-inset-bottom,0px))}
-#tOT{right:calc(max(14px,env(safe-area-inset-right,0px)) + 20px);bottom:calc(min(245px,42vh) + 46px + env(safe-area-inset-bottom,0px))}
+#tERSm{right:calc(max(14px,var(--sar)) + 220px);bottom:calc(126px + var(--sab))}
+#tERSp{right:calc(max(14px,var(--sar)) + 220px);bottom:calc(180px + var(--sab))}
+#tCam{right:calc(max(14px,var(--sar)) + 286px);bottom:calc(18px + var(--sab))}
+#tUp{right:calc(max(14px,var(--sar)) + 220px);bottom:calc(72px + var(--sab))}
+#tDn{right:calc(max(14px,var(--sar)) + 220px);bottom:calc(18px + var(--sab))}
+#tX{right:calc(max(14px,var(--sar)) + 130px);bottom:calc(min(170px,33vh) + 46px + var(--sab))}
+#tOT{right:calc(max(14px,var(--sar)) + 20px);bottom:calc(min(245px,42vh) + 46px + var(--sab))}
 #touch > .tc.on{background:rgba(242,179,61,.3)}
 #touch.edit{z-index:50;background:rgba(8,12,17,.9);pointer-events:auto}
 #touch.edit > .tc{outline:1px dashed var(--dim);outline-offset:3px;cursor:grab}
 #touch.edit > .tc.sel{outline:2px solid var(--signal)}
-#touchBar{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:51;width:min(480px,calc(100vw - 32px));padding:12px 14px;display:grid;gap:8px;font-size:13px;line-height:1.5;pointer-events:auto;font-family:var(--f-body)}
+#touchBar{position:fixed;top:calc(12px + var(--sat));left:50%;transform:translateX(-50%);z-index:51;width:min(480px,calc(100vw - 32px));padding:12px 14px;display:grid;gap:8px;font-size:13px;line-height:1.5;pointer-events:auto;font-family:var(--f-body)}
 #touchBar .szrow{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;color:var(--dim)}
 #touchBar{z-index:53}
 #touchBar .szctl{display:grid;grid-template-columns:auto 1fr auto 3.2em;gap:8px;align-items:center}
@@ -454,18 +503,18 @@ body.tcEdit #cluster::after{content:'儀表板'}body.tcEdit #mini::after{content
 /* with touch controls on, the gauge moves to the centre and the map to the top right */
 body.touching #cluster{right:auto;left:50%;transform:translateX(-50%) scale(.8);transform-origin:bottom center}
 body.touching #cluster .gside{display:none}
-body.touching #mini{bottom:auto;left:auto;top:calc(204px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));width:136px;height:120px}
+body.touching #mini{bottom:auto;left:auto;top:calc(204px + var(--sat));right:calc(12px + var(--sar));width:136px;height:120px}
 @media (max-width:700px){
   #tower{width:136px;font-size:10px}.trow{grid-template-columns:16px 4px 36px 1fr;height:15px;gap:4px;padding:1px 8px}
   #lap{width:150px;font-size:10px;padding:8px}#lap .big{font-size:22px}
   #mini,body.touching #mini{display:none}
-  #radio{max-width:calc(100vw - 32px);top:auto;bottom:calc(250px + env(safe-area-inset-bottom,0px));font-size:12px}
+  #radio{max-width:calc(100vw - 32px);top:auto;bottom:calc(250px + var(--sab));font-size:12px}
   #cluster{transform:scale(.72)}
   #cluster .gside{display:none}
-  body.touching #cluster{bottom:auto;top:calc(128px + env(safe-area-inset-top,0px));transform:translateX(-50%) scale(.62);transform-origin:top center}
+  body.touching #cluster{bottom:auto;top:calc(128px + var(--sat));transform:translateX(-50%) scale(.62);transform-origin:top center}
 }
 /* tutorial */
-#tut{pointer-events:auto;top:calc(12px + env(safe-area-inset-top,0px));left:calc(12px + env(safe-area-inset-left,0px));width:min(430px,calc(100vw - 250px));padding:10px 14px 12px;font-family:var(--f-body);font-size:13.5px;line-height:1.65}
+#tut{pointer-events:auto;top:calc(12px + var(--sat));left:calc(12px + var(--sal));width:min(430px,calc(100vw - 250px));padding:10px 14px 12px;font-family:var(--f-body);font-size:13.5px;line-height:1.65}
 #tut .th{display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:var(--f-display);font-weight:700;letter-spacing:.14em;font-size:12px;color:var(--signal)}
 #tut .tbar{height:3px;background:#1c2530;border-radius:2px;margin:7px 0 9px;overflow:hidden}
 #tut .tbar i{display:block;height:100%;width:0;background:var(--signal);transition:width .3s}
@@ -485,13 +534,13 @@ body.touching #mini{bottom:auto;left:auto;top:calc(204px + env(safe-area-inset-t
 #tutAsk .res{width:min(480px,100%)}
 #tutAsk h2{font-size:clamp(30px,4.4vw,40px)}
 #tutAsk ul{margin:10px 0 0;padding-left:1.2em;color:var(--dim);font-size:13.5px;line-height:1.8}
-@media (max-width:640px){#tut{top:calc(176px + env(safe-area-inset-top,0px));left:12px;right:12px;width:auto}}
+@media (max-width:640px){#tut{top:calc(176px + var(--sat));left:12px;right:12px;width:auto}}
 @media (prefers-reduced-motion:reduce){#radio,#toast{transition:none}.tutHi{animation:none}#tut .tbar i{transition:none}}
 /* ================= phone landscape: compact layout =================
    body.compact is set when the window is shorter than 520px or narrower than 932px.
    Tablets and desktops never get this class, so their layout is untouched. Every edge offset
    includes the safe-area insets, so the notch / Dynamic Island side and the home bar are avoided. */
-body.compact{--sl:max(8px,env(safe-area-inset-left,0px));--sr:max(8px,env(safe-area-inset-right,0px));--st:max(6px,env(safe-area-inset-top,0px));--sb:max(6px,env(safe-area-inset-bottom,0px));--wh:min(38vh,170px);--thrW:88px;--brkW:96px;--gapP:10px}
+body.compact{--sl:max(8px,var(--sal));--sr:max(8px,var(--sar));--st:max(6px,var(--sat));--sb:max(6px,var(--sab));--wh:min(38vh,170px);--thrW:88px;--brkW:96px;--gapP:10px}
 /* top left: timing tower, top 3 + you, tap to show all 10 */
 body.compact #tower{top:var(--st);left:var(--sl);width:124px;padding:3px 0;font-size:9.5px;pointer-events:auto;cursor:pointer}
 body.compact #tower .hdr{font-size:9.5px;padding:0 7px 3px}
@@ -646,7 +695,7 @@ body.compact .driverRow .dh{display:none}
 .tdExtra{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:12.5px;color:var(--dim)}
 .trkBest b{font-family:var(--f-mono);color:var(--ink)}
 /* ================= phone step flow (body.compact.mflow) ================= */
-#mNav{position:fixed;z-index:96;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:8px max(10px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));background:linear-gradient(180deg,rgba(11,16,22,0),rgba(11,16,22,.92) 30%)}
+#mNav{position:fixed;z-index:96;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:8px max(10px,var(--sar)) max(8px,var(--sab)) max(10px,var(--sal));background:linear-gradient(180deg,rgba(11,16,22,0),rgba(11,16,22,.92) 30%)}
 #mNav .btn{width:auto;flex:1;min-height:46px;padding:8px 12px;font-size:16px}
 #mNav .btn.ghost{flex:0 1 34%;font-size:14px}
 .mDots{display:flex;gap:6px;flex:none}
@@ -666,8 +715,8 @@ body.mflow[data-mstep="3"] #lbClose{display:none}
 body.mflow[data-mstep="3"] #lb{background:rgba(11,16,22,.96)}
 
 /* ================= v2.8 phone layouts ================= */
-body.compact{--navH:calc(54px + max(6px,env(safe-area-inset-bottom,0px)))}
-#mNav{padding-top:6px;padding-bottom:max(6px,env(safe-area-inset-bottom,0px))}
+body.compact{--navH:calc(54px + max(6px,var(--sab)))}
+#mNav{padding-top:6px;padding-bottom:max(6px,var(--sab))}
 #mNav .btn{min-height:42px;font-size:15px;padding:7px 10px}
 #mNav .btn.ghost{font-size:13px}
 body.mflow .ov{padding-bottom:calc(var(--navH) + 6px)}
@@ -777,19 +826,19 @@ body:not(.compact) #pauseBtn{grid-column:1 / -1;margin:0;min-height:44px;font-si
 body:not(.compact).touching #mini{top:calc(var(--lapB,170px) + 8px)}
 /* instrument group: ERS charge, ERS mode and OT status beside the rev gauge, tyres right next to it */
 body:not(.compact).touching #cluster .gside{display:grid}
-body.touching #tyreHud{left:auto;top:auto;right:calc(100vw - var(--clL,35vw) + 8px);bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+body.touching #tyreHud{left:auto;top:auto;right:calc(100vw - var(--clL,35vw) + 8px);bottom:calc(14px + var(--sab))}
 /* messages (OT ACTIVE, mode changes …) sit under the radio line instead of over the road */
-#toast{top:calc(62px + env(safe-area-inset-top,0px));font-size:13px;padding:5px 12px}
+#toast{top:calc(62px + var(--sat));font-size:13px;padding:5px 12px}
 /* tablet touch layout: ERS pill, X and OT in one row above the pedals; camera and clutch above the wheel */
 body:not(.compact) #touch > .pedal{height:min(240px,40vh)}
 body:not(.compact) #touch > #tBrake{height:min(170px,30vh)}
-body:not(.compact) #touch > #tMode{right:max(14px,env(safe-area-inset-right,0px));bottom:calc(18px + min(240px,40vh) + 14px + env(safe-area-inset-bottom,0px));width:196px;height:44px;flex-direction:row;border-radius:22px}
+body:not(.compact) #touch > #tMode{right:max(14px,var(--sar));bottom:calc(18px + min(240px,40vh) + 14px + var(--sab));width:196px;height:44px;flex-direction:row;border-radius:22px}
 body:not(.compact) #tMode b{border-top:0;border-left:1px solid rgba(232,237,243,.2)}
 body:not(.compact) #tMode b:first-child{border-left:0}
-body:not(.compact) #touch > #tX{right:calc(max(14px,env(safe-area-inset-right,0px)) + 206px);bottom:calc(18px + min(240px,40vh) + 14px + env(safe-area-inset-bottom,0px));border-radius:22px}
-body:not(.compact) #touch > #tOT{right:calc(max(14px,env(safe-area-inset-right,0px)) + 272px);bottom:calc(18px + min(240px,40vh) + 14px + env(safe-area-inset-bottom,0px));border-radius:22px}
-body:not(.compact) #touch > #tCam{right:auto;left:max(18px,env(safe-area-inset-left,0px));bottom:calc(18px + 176px + 12px + env(safe-area-inset-bottom,0px))}
-body:not(.compact) #touch > #tClutch{left:calc(max(18px,env(safe-area-inset-left,0px)) + 70px);bottom:calc(18px + 176px + 12px + env(safe-area-inset-bottom,0px));width:96px;height:44px}
+body:not(.compact) #touch > #tX{right:calc(max(14px,var(--sar)) + 206px);bottom:calc(18px + min(240px,40vh) + 14px + var(--sab));border-radius:22px}
+body:not(.compact) #touch > #tOT{right:calc(max(14px,var(--sar)) + 272px);bottom:calc(18px + min(240px,40vh) + 14px + var(--sab));border-radius:22px}
+body:not(.compact) #touch > #tCam{right:auto;left:max(18px,var(--sal));bottom:calc(18px + 176px + 12px + var(--sab))}
+body:not(.compact) #touch > #tClutch{left:calc(max(18px,var(--sal)) + 70px);bottom:calc(18px + 176px + 12px + var(--sab));width:96px;height:44px}
 /* phones: same ideas inside the compact layout */
 body.compact #mini,body.compact.touching #mini{top:calc(var(--lapB,64px) + 6px)}
 body.compact #touch > #tMode{top:calc(var(--lapB,64px) + 6px)}
@@ -861,7 +910,7 @@ body #touch > #tOT.act,body.compact #touch > #tOT.act{background:var(--ot);borde
 #tower.tt #rows{display:none}
 #tower.tt .hdr{border-bottom:0;padding-bottom:2px}
 /* one message slot at the top centre for radio and notices (the script shows one at a time) */
-#radio,#toast{top:calc(14px + env(safe-area-inset-top,0px));bottom:auto;left:50%;transform:translateX(-50%);max-width:min(440px,calc(100vw - 520px));text-align:center}
+#radio,#toast{top:calc(14px + var(--sat));bottom:auto;left:50%;transform:translateX(-50%);max-width:min(440px,calc(100vw - 520px));text-align:center}
 #toast{font:600 13px var(--f-body);letter-spacing:.02em;padding:7px 14px}
 body.compact{--sideW:262px}
 body.compact #radio,body.compact #toast{top:var(--st);bottom:auto;max-width:calc(100vw - 2 * var(--sideW));font-size:12px;padding:4px 10px;white-space:normal}
@@ -871,7 +920,7 @@ body.compact #radio,body.compact #toast{top:var(--st);bottom:auto;max-width:calc
   body.compact #launchTip{top:calc(var(--st) + 100px)}
 }
 /* tutorial card below the (one-line) tower, so tower, message slot, start lights and the card never meet */
-#tut{top:calc(68px + env(safe-area-inset-top,0px))}
+#tut{top:calc(68px + var(--sat))}
 body.compact #tut{top:calc(var(--st) + 40px);max-height:calc(100vh - var(--st) - var(--sb) - var(--wh) - 54px)}
 /* pedals: depth fill with a bright edge */
 #tBrake .fill{background:rgba(255,65,65,.7);box-shadow:inset 0 3px 0 rgba(255,220,220,.85)}
@@ -955,6 +1004,144 @@ body.compact .resSum b{font-size:15px}
 body.mflow[data-mstep="2"] .trk .n{overflow-wrap:anywhere;word-break:break-word}
 /* the floating version tag is retired: every screen shows the version in its own header (team, track, pause) */
 #verTag{display:none!important}
+/* ================= v2.11 layout guard, per-view HUD ================= */
+#safeProbe{position:fixed;inset:0;padding:var(--sat) var(--sar) var(--sab) var(--sal);visibility:hidden;pointer-events:none;z-index:-1}
+/* pedal touch margins (the layout guard keeps every other control 8 px outside them) */
+#touch > .pedal::after{inset:-16px -10px}
+body.compact #touch > .pedal::after{inset:-10px -5px}
+/* ---- tablet, chase / roof: pedals 28 px apart, X · OT · ERS pill clear of the pedal margins, shifts clear of the brake margin ---- */
+body:not(.compact) #touch > #tBrake{right:calc(max(14px,var(--sar)) + 126px)}
+body:not(.compact) #touch > #tMode,body:not(.compact) #touch > #tX,body:not(.compact) #touch > #tOT{bottom:calc(18px + min(240px,40vh) + 24px + var(--sab))}
+body:not(.compact) #touch > #tUp{right:calc(max(14px,var(--sar)) + 242px);bottom:calc(72px + var(--sab))}
+body:not(.compact) #touch > #tDn{right:calc(max(14px,var(--sar)) + 242px);bottom:calc(18px + var(--sab))}
+/* ---- phones, chase / roof ---- */
+body.compact{--gapP:20px}
+body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{bottom:calc(var(--sb) + 33vh + 18px)}
+@media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{bottom:calc(var(--sb) + 33vh + 28px)}}
+@media (max-height:340px){
+  body.compact{--gapP:20px}
+  body.compact #mini,body.compact.touching #mini{top:calc(var(--lapB,60px) + 4px);right:var(--sr);width:84px;height:56px}
+  body.compact #touch > #tMode{top:calc(var(--lapB,60px) + 4px);right:calc(var(--sr) + 92px)}
+  body.compact #touch > #tThr{height:calc(100vh - var(--sb) - 140px)}
+  body.compact #touch > #tBrake{height:calc(100vh - var(--sb) - 158px)}
+  body.compact #touch > #tOT{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 14px);bottom:var(--sb)}
+  body.compact #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 14px);bottom:calc(var(--sb) + 42px)}
+  body.compact #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 60px);bottom:var(--sb)}
+  body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 60px);bottom:calc(var(--sb) + 42px)}
+  body.compact #radio,body.compact #toast{top:calc(var(--lapB,60px) + 4px);left:50%;max-width:calc(100vw - 2 * (var(--sr) + 228px))}
+  body.compact #startl{top:calc(var(--st) + 96px)}
+  body.compact #launchTip{top:calc(var(--st) + 130px)}
+}
+/* ---- cockpit view, tablet: everything above the halo bar or below the dashboard, the road ahead stays clear ---- */
+body:not(.compact).cam1 #mini,body:not(.compact).cam1.touching #mini{top:calc(12px + var(--sat));right:calc(282px + var(--sar));left:auto;bottom:auto;width:120px;height:90px}
+body:not(.compact).cam1 #radio,body:not(.compact).cam1 #toast{max-width:calc(100vw - 2 * (418px + var(--sar)))}
+body:not(.compact).cam1 #startl{top:calc(64px + var(--sat));transform:translateX(-50%) scale(.8);transform-origin:top center}
+body:not(.compact).cam1 #launchTip{top:calc(118px + var(--sat))}
+body:not(.compact).cam1 #cluster,body:not(.compact).cam1.touching #cluster{right:auto;left:50%;top:auto;bottom:calc(14px + var(--sab));transform:translateX(-50%) scale(.62);transform-origin:bottom center}
+body.cam1 #tyreHud{left:auto;top:auto;right:calc(100vw - var(--clL,35vw) + 8px);bottom:calc(14px + var(--sab))}
+body:not(.compact).cam1 #touch > #tOT{right:calc(max(14px,var(--sar)) + 242px);bottom:calc(18px + var(--sab))}
+body:not(.compact).cam1 #touch > #tX{right:calc(max(14px,var(--sar)) + 242px);bottom:calc(72px + var(--sab))}
+body:not(.compact).cam1 #touch > #tDn{right:calc(max(14px,var(--sar)) + 308px);bottom:calc(18px + var(--sab))}
+body:not(.compact).cam1 #touch > #tUp{right:calc(max(14px,var(--sar)) + 308px);bottom:calc(72px + var(--sab))}
+/* ---- cockpit view, phones ---- */
+body.compact.cam1 #lap .sectors,body.compact.cam1 #lap .kv{display:none}
+body.compact.cam1 #pauseBtn{grid-row:1}
+body.compact.cam1 #mini,body.compact.cam1.touching #mini{top:var(--st);right:calc(var(--sr) + 258px);bottom:auto;left:auto;width:84px;height:56px}
+body.compact.cam1 #tyreHud,body.compact.cam1.touching #tyreHud{top:var(--st);bottom:auto;right:auto;left:calc(var(--sl) + 132px);transform:scale(.82);transform-origin:top left}
+body.compact.cam1 #touch > #tCam{top:auto;right:auto;left:calc(var(--sl) + var(--wh) + 8px);bottom:var(--sb)}
+body.compact.cam1 #touch > #tMode{top:auto;right:var(--sr);bottom:calc(var(--sb) + 42vh + 18px)}
+body.compact.cam1 #touch > #tOT{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 14px);bottom:var(--sb)}
+body.compact.cam1 #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 14px);bottom:calc(var(--sb) + 42px)}
+body.compact.cam1 #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 60px);bottom:var(--sb)}
+body.compact.cam1 #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 60px);bottom:calc(var(--sb) + 42px)}
+body.compact.cam1 #cluster,body.compact.cam1.touching #cluster{top:auto;right:auto;left:50%;bottom:var(--sb);transform:translateX(-50%) scale(.5);transform-origin:bottom center}
+body.compact.cam1 #radio,body.compact.cam1 #toast{top:var(--st);left:calc((var(--sl) + 236px + 100vw - var(--sr) - 350px) / 2);max-width:calc(100vw - var(--sl) - var(--sr) - 602px)}
+body.compact.cam1 #startl{top:calc(var(--st) + 38px);transform:translateX(-50%) scale(.45);transform-origin:top center}
+body.compact.cam1 #launchTip{top:calc(var(--st) + 70px);max-width:230px;font-size:11px;white-space:normal}
+@media (max-width:760px){
+  body.compact.cam1 #mini,body.compact.cam1.touching #mini{right:calc(var(--sr) + 218px)}
+  body.compact.cam1 #radio,body.compact.cam1 #toast{left:calc((var(--sl) + 236px + 100vw - var(--sr) - 310px) / 2);max-width:calc(100vw - var(--sl) - var(--sr) - 562px)}
+}
+@media (max-height:340px){body.compact.cam1 #touch > #tMode{bottom:calc(100vh - 122px)}}
+/* ---- cockpit option: a compact gear / speed bar instead of the small rev gauge ---- */
+body.cam1.cpbar #cluster,body.cam1.cpbar.touching #cluster,body.compact.cam1.cpbar #cluster,body.compact.cam1.cpbar.touching #cluster{display:flex;align-items:center;gap:10px;padding:5px 12px;background:var(--panel);border:1px solid var(--rule);border-radius:var(--r-m);transform:translateX(-50%);transform-origin:bottom center}
+body.cam1.cpbar #cluster .pedbars,body.cam1.cpbar #gauge,body.cam1.cpbar #gearMode{display:none}
+body.cam1.cpbar #cluster .gwrap{width:auto;height:auto}
+body.cam1.cpbar #cluster .gcenter{position:static;flex-direction:row;align-items:baseline;gap:6px}
+body.cam1.cpbar #gear{font-size:32px}
+body.cam1.cpbar #spd{font-size:20px}
+body.cam1.cpbar #cluster .u,body.cam1.cpbar #rpm{margin:0}
+body.cam1.cpbar #cluster .gside{grid-template-columns:repeat(2,auto);gap:3px;margin:0;min-width:0}
+body.cam1.cpbar #cluster .gside .chip{font-size:10px;padding:2px 6px}
+/* touch steering icon: classic F1 wheel on a dark, outlined square (readable on white pit lanes and sand) */
+body #touch > #tWheel,body.compact #touch > #tWheel{background:rgba(11,16,22,.38);border-color:rgba(232,237,243,.55)}
+/* spacing corrected for the 1.5 px borders: every control keeps ≥ 8 px from the next one and from the pedal touch margins */
+body:not(.compact) #touch > #tBrake{right:calc(max(14px,var(--sar)) + 132px)}
+body:not(.compact) #touch > #tX{right:calc(max(14px,var(--sar)) + 208px)}
+body:not(.compact) #touch > #tOT{right:calc(max(14px,var(--sar)) + 278px)}
+body:not(.compact) #touch > #tUp{right:calc(max(14px,var(--sar)) + 252px);bottom:calc(74px + var(--sab))}
+body:not(.compact) #touch > #tDn{right:calc(max(14px,var(--sar)) + 252px)}
+body:not(.compact).cam1 #touch > #tOT{right:calc(max(14px,var(--sar)) + 252px);bottom:calc(18px + var(--sab))}
+body:not(.compact).cam1 #touch > #tX{right:calc(max(14px,var(--sar)) + 252px);bottom:calc(74px + var(--sab))}
+body:not(.compact).cam1 #touch > #tDn{right:calc(max(14px,var(--sar)) + 322px);bottom:calc(18px + var(--sab))}
+body:not(.compact).cam1 #touch > #tUp{right:calc(max(14px,var(--sar)) + 322px);bottom:calc(74px + var(--sab))}
+body:not(.compact).cam1 #lap .big{grid-column:1 / 3}
+body:not(.compact).cam1 #pauseBtn{grid-column:3;grid-row:1;align-self:center;font-size:12px;padding:2px 4px}
+body.compact #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 50px)}
+body.compact #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 100px)}
+body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 155px)}
+@media (max-height:340px){
+  body.compact #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 14px);bottom:calc(var(--sb) + 48px)}
+  body.compact #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 64px)}
+  body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 64px);bottom:calc(var(--sb) + 48px)}
+}
+body.compact.cam1 #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 14px);bottom:calc(var(--sb) + 48px)}
+body.compact.cam1 #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 64px);bottom:var(--sb)}
+body.compact.cam1 #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 64px);bottom:calc(var(--sb) + 48px)}
+/* touch margins stop at the screen edge (bottom and the throttle's outer side), so they never reach into the home-bar / notch area */
+#touch > .pedal::after{inset:-16px -10px 0 -10px}
+body.compact #touch > .pedal::after{inset:-10px -5px 0 -5px}
+#touch > #tThr::after{right:0}
+/* phone defaults with the borders counted */
+body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{bottom:calc(var(--sb) + 33vh + 22px)}
+@media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{bottom:calc(var(--sb) + 33vh + 32px)}}
+body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 156px)}
+body.compact #touch > #tMode{right:calc(var(--sr) + 108px)}
+body.compact #touch > #tClutch{bottom:calc(var(--sb) + var(--wh) + 14px)}
+body.compact #touch > #tCam{left:calc(var(--sl) + 136px)}
+@media (max-height:340px){
+  body.compact #touch > #tOT{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 17px)}
+  body.compact #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 17px)}
+  body.compact #touch > #tDn,body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 67px)}
+  body.compact #touch > #tMode{right:calc(var(--sr) + 96px)}
+}
+body.compact.cam1 #touch > #tCam{left:calc(var(--sl) + var(--wh) + 14px)}
+body.compact.cam1 #touch > #tOT,body.compact.cam1 #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 17px)}
+body.compact.cam1 #touch > #tDn,body.compact.cam1 #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 67px)}
+body.compact.cam1 #startl{left:calc((var(--sl) + 236px + 100vw - var(--sr) - 350px) / 2)}
+@media (max-width:760px){body.compact.cam1 #startl{left:calc((var(--sl) + 236px + 100vw - var(--sr) - 310px) / 2)}}
+/* phones: gauge at 0.68 so the X / OT / shift row always clears it, ERS pill 10 px under the timing panel */
+body.compact.touching #cluster{transform:translateX(-50%) scale(.68)}
+@media (max-height:340px){body.compact.touching #cluster{left:42%;transform:translateX(-50%) scale(.55)}}
+body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{bottom:calc(var(--sb) + 33vh + 26px)}
+@media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{bottom:calc(var(--sb) + 33vh + 36px)}}
+body.compact #touch > #tMode{top:calc(var(--lapB,64px) + 10px)}
+body.compact.cam1 #touch > #tMode{bottom:calc(var(--sb) + 42vh + 22px)}
+body:not(.compact) #touch > #tMode,body:not(.compact) #touch > #tX,body:not(.compact) #touch > #tOT{bottom:calc(18px + min(240px,40vh) + 28px + var(--sab))}
+body.compact #radio,body.compact #toast{max-width:calc(100vw - 2 * var(--sideW) - var(--sl) - var(--sr))}
+@media (max-height:340px){body.compact #radio,body.compact #toast{max-width:calc(100vw - 2 * (var(--sr) + 228px) - var(--sl))}}
+#radio,#toast{box-sizing:border-box}
+/* cockpit: start lights and launch hint sit a little lower, still above the halo bar, so a two-line message above them never touches */
+body:not(.compact).cam1 #startl{top:calc(78px + var(--sat))}
+body:not(.compact).cam1 #launchTip{top:calc(132px + var(--sat))}
+body.compact.cam1 #startl{top:calc(var(--st) + 50px)}
+body.compact.cam1 #launchTip{top:calc(var(--st) + 86px);max-width:200px}
+/* cockpit on phones: one-line message and launch hint (long text ends in …) so the top strip holds message, lights and hint */
+body.compact.cam1 #radio,body.compact.cam1 #toast{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px}
+body.compact.cam1 #radio #radioT{overflow:hidden;text-overflow:ellipsis}
+body.compact.cam1 #launchTip{top:calc(var(--st) + 84px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.compact.cam1 #startl{top:calc(var(--st) + 44px)}
+body.compact.cam1 #launchTip{top:calc(var(--st) + 78px);padding:3px 10px;max-width:190px}
 
 </style>
 <meta name="theme-color" content="#0b1016">
@@ -966,6 +1153,7 @@ body.mflow[data-mstep="2"] .trk .n{overflow-wrap:anywhere;word-break:break-word}
 <link rel="icon" href="icons/icon-192.png">
 </head>
 <body>
+<div id="safeProbe" aria-hidden="true"></div>
 <canvas id="gl" aria-label="3D 賽道畫面"></canvas>
 
 <div class="hud box" id="tower" hidden><div class="hdr"><span id="pos">P8</span><span>LAP <span id="tLap">1</span> / <span id="tTot">3</span></span></div><div id="rows"></div></div>
@@ -1015,12 +1203,14 @@ body.mflow[data-mstep="2"] .trk .n{overflow-wrap:anywhere;word-break:break-word}
 </div>
 <div id="touch" hidden>
   <div class="tc" id="tWheel" aria-label="方向盤"><svg id="wheelDz" viewBox="0 0 200 200" aria-hidden="true" style="position:absolute;inset:0"><path id="dzArc" fill="none" stroke="rgba(242,179,61,.5)" stroke-width="5" stroke-linecap="round"/></svg><div id="wheelBtns" hidden><b>◀</b><b>▶</b></div><svg id="wheelSvg" viewBox="0 0 200 200" aria-hidden="true">
-    <circle cx="100" cy="100" r="96" fill="none" stroke="rgba(232,237,243,.3)" stroke-width="2" stroke-dasharray="3 9"/>
-    <circle cx="100" cy="100" r="60" fill="none" stroke="rgba(11,16,22,.55)" stroke-width="17"/>
-    <circle cx="100" cy="100" r="60" fill="none" stroke="#e8edf3" stroke-width="11"/>
-    <path d="M44 104 L80 100 M156 104 L120 100 M100 120 L100 157" stroke="#e8edf3" stroke-width="10" stroke-linecap="round"/>
-    <circle cx="100" cy="100" r="22" fill="rgba(11,16,22,.9)" stroke="#e8edf3" stroke-width="4"/>
-    <rect x="94" y="33" width="12" height="15" rx="2.5" fill="#f2b33d"/>
+    <circle cx="100" cy="100" r="96" fill="none" stroke="rgba(232,237,243,.28)" stroke-width="2" stroke-dasharray="3 9"/>
+    <path d="M30 78 Q30 52 56 52 L144 52 Q170 52 170 78 L170 132 Q170 150 152 150 L138 150 Q128 150 126 138 L124 126 L76 126 L74 138 Q72 150 62 150 L48 150 Q30 150 30 132 Z" fill="rgba(26,35,48,.94)" stroke="rgba(232,237,243,.6)" stroke-width="2"/>
+    <rect x="74" y="66" width="52" height="34" rx="4" fill="#0b1016" stroke="#3a4757"/>
+    <rect x="94" y="45" width="12" height="11" rx="2" fill="#f2b33d"/>
+    <circle cx="50" cy="76" r="5" fill="#35d873"/><circle cx="150" cy="76" r="5" fill="#ff4141"/>
+    <circle cx="62" cy="92" r="4" fill="#8794a3"/><circle cx="138" cy="92" r="4" fill="#8794a3"/>
+    <rect x="34" y="102" width="14" height="42" rx="6" fill="rgba(232,237,243,.2)"/>
+    <rect x="152" y="102" width="14" height="42" rx="6" fill="rgba(232,237,243,.2)"/>
   </svg></div>
   <div class="tc pedal" id="tBrake" aria-label="煞車踏板"><div class="fill"></div><span>煞車</span></div>
   <div class="tc pedal" id="tThr" aria-label="油門踏板"><div class="fill"></div><span>油門</span></div>
@@ -1232,7 +1422,7 @@ const PHY={m:800,g:9.81,rho:1.225,mu:1.62,ClA_Z:3.4,ClA_X:2.1,CdA_Z:1.25,CdA_X:0
 // Ordered by difficulty. Geometry: bacinger/f1-circuits (MIT), projected to metres.
 const TRACKS=[
  {id:'park',name:'Grid Park',zh:'原創練習賽道',country:'虛構',km:4.14,turns:12,diff:1,hw:8,wall:30,run:17,theme:'green',desc:'兩段長直道加一個髮夾彎，用來熟悉換檔、直道模式與電池管理。'},
- {id:'at-1969',pit:-1,hubWall:true,name:'Red Bull Ring',zh:'紅牛賽道',country:'奧地利 · 史匹堡',km:4.318,turns:10,diff:1,hw:8,wall:30,run:17,theme:'green',desc:'只有 10 個彎，三段長直道接重煞彎，最容易上手的正式賽道。'},
+ {id:'at-1969',pit:-1,name:'Red Bull Ring',zh:'紅牛賽道',country:'奧地利 · 史匹堡',km:4.318,turns:10,diff:1,hw:8,wall:30,run:17,theme:'green',desc:'只有 10 個彎，三段長直道接重煞彎，最容易上手的正式賽道。'},
  {id:'it-1922',pit:-1,name:'Monza',zh:'蒙札',country:'義大利',km:5.793,turns:11,diff:2,hw:8,wall:28,run:16,theme:'park',desc:'速度神殿。長直道接減速彎，重點是煞車點和直道模式的時機。'},
  {id:'bh-2002',pit:-1,name:'Bahrain',zh:'巴林國際賽道',country:'巴林 · 薩基爾',km:5.412,turns:15,diff:2,hw:8.5,wall:30,run:18,theme:'desert',desc:'多個重煞髮夾彎，出彎加速與電量回收決定圈速。'},
  {id:'es-1991',pit:-1,name:'Barcelona-Catalunya',zh:'巴塞隆納－加泰隆尼亞',country:'西班牙 · 蒙梅洛',km:4.657,turns:14,diff:2,hw:8,wall:30,run:17,theme:'park',desc:'經典測試賽道。超長起跑直道接 T1–T2，T3 高速長右彎最吃下壓力與左前胎，T9 Campsa 是坡頂盲彎，最後兩個右彎全油門衝回直道。'},
@@ -1269,7 +1459,19 @@ const smooth=(src,w)=>{const o=new Float32Array(N);for(let i=0;i<N;i++){let s=0;
 let BK=new Float32Array(0);
 // the whole cross-section (road, kerbs, run-off, walls) shares one plane, so there is no crease at the kerb
 const bankY=(bk,d)=>bk?bk*d:0;
-let OTDET=-1,TGL=new Uint8Array(0),TGR=new Uint8Array(0),HUBS=[];
+// the gradient may change by at most SLOPE_DG per metre: relax every sample whose bend is sharper than that
+const SLOPE_DG=0.0015;
+function limitGrade(){const lim=SLOPE_DG*DS*DS;for(let it=0;it<3000;it++){let worst=0;for(let i=0;i<N;i++){const a=(i-1+N)%N,c=(i+1)%N,d2=PY[a]-2*PY[i]+PY[c],ex=Math.abs(d2)-lim;
+  if(ex>0){PY[i]+=Math.sign(d2)*ex*0.5;if(ex>worst)worst=ex}}if(worst<lim*0.002)break}}
+let OTDET=-1,TGL=new Uint8Array(0),TGR=new Uint8Array(0),HUBS=[],HUBKL=new Int16Array(0),HUBKR=new Int16Array(0);
+// one height for every surface of a cross-section (road, kerbs, run-off, gravel, cars): Catmull-Rom through the samples
+const surfY=(i,t)=>{if(!t)return PY[i];const a=PY[(i-1+N)%N],b=PY[i],c=PY[(i+1)%N],d=PY[(i+2)%N];return 0.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t)};
+// tight-corner infield: HUB_K rings close in on one hub. The outer half of every ray keeps the road height of its row
+// (the kerb height carried inwards); on the inner half the heights are averaged over a widening window and blend into
+// the corner's mean height (h.Ym) at the tyre stack
+const HUB_K=6,HUB_F0=0.5;
+function hubRing(h,q,k){if(k>=HUB_K)return h.Ym;const f=1-k/HUB_K;if(f>=HUB_F0-1e-6)return h.Y[q];const g=f/HUB_F0,w=Math.round((1-g)*h.R/2.5),a=Math.max(0,q-w),b=Math.min(h.R-1,q+w);
+  const ys=(h.P[b+1]-h.P[a]+Math.max(0,w-q)*h.Y[0]+Math.max(0,q+w-(h.R-1))*h.Y[h.R-1])/(2*w+1);return h.Ym+(ys-h.Ym)*g}
 function loadTrackCore(def){
   TRK=def;HW=def.hw;RUNOFF=def.run;
   const raw=TRACK_PTS[def.id];const {xs,zs}=crSample(raw);
@@ -1277,6 +1479,13 @@ function loadTrackCore(def){
   TL=cs[n0];N=Math.round(TL/2.5);DS=TL/N;
   PX=new Float32Array(N);PZ=new Float32Array(N);PY=new Float32Array(N);TX=new Float32Array(N);TZ=new Float32Array(N);NX=new Float32Array(N);NZ=new Float32Array(N);
   let k=0;for(let i=0;i<N;i++){const s=i*DS;while(cs[k+1]<s)k++;const t=(s-cs[k])/Math.max(1e-6,cs[k+1]-cs[k]),j=(k+1)%n0;PX[i]=lerp(xs[k],xs[j],t);PZ[i]=lerp(zs[k],zs[j],t)}
+  // no kink tighter than the road can follow: a sample that turns on a radius under HW+2.5 m is pulled towards its
+  // neighbours until none is left (otherwise the inside edge of the road and kerb folds over itself), then even spacing again
+  {const Rmin=HW+2.5;let moved=false;for(let it=0;it<600;it++){let bad=0;for(let i=0;i<N;i++){const h=(i-1+N)%N,j=(i+1)%N,ax=PX[i]-PX[h],az=PZ[i]-PZ[h],bx=PX[j]-PX[i],bz=PZ[j]-PZ[i];
+     const ang=Math.abs(Math.atan2(ax*bz-az*bx,ax*bx+az*bz)),len=(Math.hypot(ax,az)+Math.hypot(bx,bz))/2;if(ang*Rmin>len){bad++;PX[i]+=((PX[h]+PX[j])/2-PX[i])*0.5;PZ[i]+=((PZ[h]+PZ[j])/2-PZ[i])*0.5}}
+     if(!bad)break;moved=true}
+   if(moved){const qx=Float64Array.from(PX),qz=Float64Array.from(PZ),c2=new Float64Array(N+1);for(let i=0;i<N;i++){const j=(i+1)%N;c2[i+1]=c2[i]+Math.hypot(qx[j]-qx[i],qz[j]-qz[i])}
+     TL=c2[N];DS=TL/N;let m=0;for(let i=0;i<N;i++){const s0=i*DS;while(c2[m+1]<s0)m++;const t=(s0-c2[m])/Math.max(1e-9,c2[m+1]-c2[m]),j=(m+1)%N;PX[i]=lerp(qx[m],qx[j],t);PZ[i]=lerp(qz[m],qz[j],t)}}}
   for(let i=0;i<N;i++){const j=(i+1)%N,h=(i-1+N)%N;let tx=PX[j]-PX[h],tz=PZ[j]-PZ[h];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;TX[i]=tx;TZ[i]=tz;NX[i]=tz;NZ[i]=-tx}
   const K=new Float32Array(N);for(let i=0;i<N;i++){const j=(i+1)%N;K[i]=Math.atan2(TX[i]*TZ[j]-TZ[i]*TX[j],TX[i]*TX[j]+TZ[i]*TZ[j])/DS}
   KS=smooth(K,8);const kl=smooth(K,22);LINE=new Float32Array(N);for(let i=0;i<N;i++)LINE[i]=clamp(-kl[i]*420,-(HW-1.8),HW-1.8);
@@ -1294,7 +1503,8 @@ function loadTrackCore(def){
   HASH=new Map();for(let i=0;i<N;i++){const key=hashKey(PX[i],PZ[i]);let l=HASH.get(key);if(!l)HASH.set(key,l=[]);l.push(i)}
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<N;i++){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);z0=Math.min(z0,PZ[i]);z1=Math.max(z1,PZ[i])}CX=(x0+x1)/2;CZ=(z0+z1)/2;RAD=Math.hypot(x1-x0,z1-z0)/2;BB=[x0,x1,z0,z1];
   // real elevation profile (from car-position telemetry), sampled at equal lap fractions
-  {const ev=TRACK_ELEV[def.id];if(ev){const K=ev.length,rawY=new Float32Array(N);for(let i=0;i<N;i++){const f=i/N*K,a=Math.floor(f)%K,b=(a+1)%K;const t=f-Math.floor(f),e0=ev[(a-1+K)%K],e1=ev[a],e2=ev[b],e3=ev[(b+1)%K];rawY[i]=0.5*((2*e1)+(-e0+e2)*t+(2*e0-5*e1+4*e2-e3)*t*t+(-e0+3*e1-3*e2+e3)*t*t*t)}PY=smooth(smooth(rawY,5),5)}}
+  {const ev=TRACK_ELEV[def.id];if(ev){const K=ev.length,rawY=new Float32Array(N);for(let i=0;i<N;i++){const f=i/N*K,a=Math.floor(f)%K,b=(a+1)%K;const t=f-Math.floor(f),e0=ev[(a-1+K)%K],e1=ev[a],e2=ev[b],e3=ev[(b+1)%K];rawY[i]=0.5*((2*e1)+(-e0+e2)*t+(2*e0-5*e1+4*e2-e3)*t*t+(-e0+3*e1-3*e2+e3)*t*t*t)}PY=smooth(smooth(rawY,5),5);
+limitGrade()}}
   // banked corners: def.bank {a,b} as lap fractions; 80 m ramps in and out
   BK=new Float32Array(N);if(def.bank){const B=def.bank,a=B.a*TL,b=B.b*TL,ramp=80;let ks=0;for(let i=Math.floor(a/DS);i<b/DS;i++)ks+=KS[i%N];const sg=Math.sign(ks)||1,tb=Math.tan(B.deg*Math.PI/180);
    for(let i=0;i<N;i++){const x=i*DS,w=clamp(Math.min(x-a,b-x)/ramp+0.5,0,1);if(w>0)BK[i]=sg*tb*w*w*(3-2*w)}}
@@ -1304,13 +1514,16 @@ function loadTrackCore(def){
   centers.forEach(([a,b])=>{const hi=PY[a]>=PY[b]?a:b,lo=hi===a?b:a,need=7.5-(PY[hi]-PY[lo]);
     for(let i=0;i<N;i++){const dd=cdist(i,hi)*DS;if(need>0&&dd<250)PY[i]+=need*(dd<50?1:0.5+0.5*Math.cos(Math.PI*(dd-50)/200));if(dd<75)BR[i]=1}
     for(let i=0;i<N;i++)if(Math.hypot(PX[i]-PX[hi],PZ[i]-PZ[hi])<45)XN[i]=1});
+  if(centers.length)limitGrade();
   // barrier offsets, pulled in wherever another part of the circuit runs close by
   const sep=Math.ceil(1.7*(def.wall+HW+6)/DS),minW=HW+4;
   const hitAny=(i,side,d,r)=>{const px=PX[i]+NX[i]*d*side,pz=PZ[i]+NZ[i]*d*side;let hit=false;forNear(px,pz,r,j=>{if(!hit&&cdist(i,j)>sep&&!BR[j]&&(px-PX[j])**2+(pz-PZ[j])**2<r*r)hit=true});return hit};
   // a point at offset d belongs to this section only while it is closer to it than to any other section (plus a gap)
-  const nearer=(i,side,d,m)=>{const px=PX[i]+NX[i]*d*side,pz=PZ[i]+NZ[i]*d*side,r=d+m;let hit=false;forNear(px,pz,r,j=>{if(!hit&&cdist(i,j)>sep&&!BR[j]&&(px-PX[j])**2+(pz-PZ[j])**2<r*r)hit=true});return hit};
+  // hg: extra gap per metre of height difference, so two sections at different heights leave room for a grass slope
+  // between their run-off areas instead of meeting at a tall retaining wall
+  const nearer=(i,side,d,m,hg=0)=>{const px=PX[i]+NX[i]*d*side,pz=PZ[i]+NZ[i]*d*side,r=d+m;let hit=false;forNear(px,pz,r+hg*12,j=>{if(!hit&&cdist(i,j)>sep&&!BR[j]){const rr=r+hg*Math.min(12,Math.abs(PY[i]-PY[j]));if((px-PX[j])**2+(pz-PZ[j])**2<rr*rr)hit=true}});return hit};
   const wallFor=(i,side)=>{if(BR[i])return minW;
-    let d=def.wall;while(d>minW&&nearer(i,side,d,1.6))d-=0.5;if(d>minW||!nearer(i,side,d,1.6))return Math.max(d,minW);
+    let d=def.wall;while(d>minW&&nearer(i,side,d,1.6,1.6))d-=0.5;if(d>minW||!nearer(i,side,d,1.6))return Math.max(d,minW);
     // two sections really close (e.g. Monaco): share the gap with a barrier just off each road edge
     d=minW;while(d>HW+0.6&&nearer(i,side,d,0.7))d-=0.25;return Math.max(d,HW+0.6)};
   const wl=new Float32Array(N),wr=new Float32Array(N);for(let i=0;i<N;i++){wl[i]=wallFor(i,1);wr[i]=wallFor(i,-1)}
@@ -1323,7 +1536,7 @@ function loadTrackCore(def){
   if(!def.pitA){let d=150;for(let s0=0;s0<=420;s0+=DS){if(Math.abs(KS[Math.floor(s0/DS)%N])>1/170){d=s0-30;break}d=s0}def.pitA=Math.round(clamp(d,150,320)/5)*5}
   const Kl=smooth(K,1),inPitZone=i=>wrapS(i*DS+(def.pitB||230))<=(def.pitB||230)+(def.pitA||150);
   const limit=(raw,sgn,pitOld)=>{const a=Float32Array.from(raw);for(let i=0;i<N;i++){const old=pitOld&&inPitZone(i),src=old?KS:Kl,w=old?4:3;let km=0;for(let k=-w;k<=w;k++){const q=src[(i+k+N)%N];if(Math.abs(q)>Math.abs(km))km=q}
-    if(Math.abs(km)>1e-4&&km*sgn<0){const R=1/Math.abs(km);a[i]=Math.min(a[i],old?Math.max(HW+1.2,0.85*R):Math.max(0.76*R,Math.min(HW+1.2,0.9*R)))}}return smooth(ero(a),2)};
+    if(Math.abs(km)>1e-4&&km*sgn<0){const R=1/Math.abs(km);a[i]=Math.min(a[i],Math.max(HW+1.5,old?Math.max(HW+1.2,0.85*R):Math.max(0.76*R,Math.min(HW+1.2,0.9*R))))}}return smooth(ero(a),2)};
   const WLn=limit(wl,1,false),WRn=limit(wr,-1,false);WL=limit(wl,1,true);WR=limit(wr,-1,true);
   // pit complex beside the start straight: pit wall, fast lane, working lane with team boxes, garages right behind
   {const a=wrapS(-(def.pitB||230)),len=(def.pitB||230)+(def.pitA||150),T=55,ix=s0=>Math.floor(wrapS(a+s0)/DS)%N,sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
@@ -1337,12 +1550,42 @@ function loadTrackCore(def){
      let st=0;while(st<N&&cand(st))st++;if(st===N)continue;
      for(let c=1;c<=N;c++){const i0=(st+c)%N;if(!cand(i0))continue;let len=0;while(len<N&&cand((i0+len)%N))len++;
        let kmax=0;for(let q=0;q<len;q++)kmax=Math.max(kmax,Math.abs(KS[(i0+q)%N]));
-       if(kmax>1/34&&len*DS>10){let hx=0,hz=0,hy=0,n=0;for(let q=0;q<len;q++){const i=(i0+q)%N,k=Math.abs(KS[i]);hy+=PY[i];if(k>0.6*kmax){const R=Math.min(1/k,60);hx+=PX[i]+NX[i]*sd*R;hz+=PZ[i]+NZ[i]*sd*R;n++}}
-         hx/=n;hz/=n;hy/=len;let rmin=1e9;for(let q=0;q<len;q++){const i=(i0+q)%N;rmin=Math.min(rmin,Math.hypot(PX[i]-hx,PZ[i]-hz))}
-         if(rmin>HW+3.2&&def.hubWall){ // closed inner island: kerb straight onto a wall that follows the road, no infield surface at all
-           const wIn=HW+1.5,ramp=12;for(let q=-ramp;q<len+ramp;q++){const i=(i0+q+N)%N,t=q<0?(-q)/ramp:q>=len?(q-len+1)/ramp:0,f=t*t*(3-2*t);W[i]=Math.min(W[i],lerp(wIn,W[i],f))}}
-         else if(rmin>HW+3.2){for(let q=0;q<len;q++){const i=(i0+q)%N;T[i]=1;W[i]=Math.max(HW+2.4,Math.hypot(PX[i]-hx,PZ[i]-hz)-0.6)}HUBS.push({x:hx,y:hy,z:hz,sd,i0,len})}}
+       if(kmax>1/34&&len*DS>10){
+         // the fan is clean when the outer ring of every row (just past the kerb) goes round the hub in order and short
+         // of a full turn, and no row comes closer to the hub than the road can bend
+         const ringA=(i,x,z)=>{const dh=Math.hypot(PX[i]-x,PZ[i]-z),ro=Math.min(HW+2.2,dh-1);return Math.atan2(PZ[i]+NZ[i]*sd*ro-z,PX[i]+NX[i]*sd*ro-x)};
+         const fanOK=(s0,l0,x,z)=>{let sg=0,tot=0,pa=0;for(let q=-1;q<=l0;q++){const i=(s0+q+N)%N;if(BR[i]||Math.hypot(PX[i]-x,PZ[i]-z)<HW+3.2)return false;const an=ringA(i,x,z);
+             if(q>-1){let da=an-pa;da-=2*Math.PI*Math.floor(da/(2*Math.PI)+0.5);if(Math.abs(da)>1e-4){if(!sg)sg=Math.sign(da);if(Math.sign(da)!==sg)return false}tot+=Math.abs(da)}pa=an}return tot<5.4};
+         const lat=(a,b)=>Math.abs((PX[b]-PX[a])*NZ[a]-(PZ[b]-PZ[a])*NX[a]);
+         // hub candidates, best first: (1) where the normals of the two end rows cross, so the run-off strips either side end
+         // exactly on the fan's first and last edges; (2) for a 180-degree hairpin, half-way between an end row and the row
+         // straight across from it; (3) the mean centre of curvature. If none gives a clean fan, trim the run and retry.
+         let hub=null;
+         for(let trim=0;trim<=Math.min(8,(len-6)>>1)&&!hub;trim++){const s0=(i0+trim)%N,l0=len-2*trim,cands=[];
+           {const a=(s0-1+N)%N,b=(s0+l0)%N,anx=NX[a]*sd,anz=NZ[a]*sd,bnx=NX[b]*sd,bnz=NZ[b]*sd,ex=PX[b]-PX[a],ez=PZ[b]-PZ[a],den=anx*bnz-anz*bnx;
+            if(Math.abs(den)>0.2){const t=(ex*bnz-ez*bnx)/den,u=(ex*anz-ez*anx)/den;if(t>HW+4&&u>HW+4&&t<70&&u<70)cands.push([PX[a]+anx*t,PZ[a]+anz*t,s0,l0,true])}
+            for(const [fix,mv,dir] of [[a,b,1],[b,a,-1]])for(let k=-10;k<=10;k++){const o=(mv+k+N)%N,e0=dir>0?fix:o,e1=dir>0?o:fix,l1=((e1-e0+N)%N)-1;if(l1<6||l1>len+20)continue;
+              if(NX[fix]*NX[o]+NZ[fix]*NZ[o]<-0.94&&lat(fix,o)<1.5){const cx=(PX[fix]+PX[o])/2,cz=(PZ[fix]+PZ[o])/2,t=(cx-PX[fix])*NX[fix]*sd+(cz-PZ[fix])*NZ[fix]*sd;
+                if(t>HW+4&&t<70)cands.push([cx,cz,(e0+1)%N,l1,true])}}}
+           {let x=0,z=0,n=0,km=0;for(let q=0;q<l0;q++)km=Math.max(km,Math.abs(KS[(s0+q)%N]));for(let q=0;q<l0;q++){const i=(s0+q)%N,k=Math.abs(KS[i]);if(k>0.6*km){const R=Math.min(1/k,60);x+=PX[i]+NX[i]*sd*R;z+=PZ[i]+NZ[i]*sd*R;n++}}
+            if(n)cands.push([x/n,z/n,s0,l0,false])}
+           for(const c of cands)if(fanOK(c[2],c[3],c[0],c[1])){hub=c;break}}
+         if(hub){const [hx,hz,h0,hl,onN]=hub;let hy=0;for(let q=0;q<hl;q++){const i=(h0+q)%N;hy+=PY[i];T[i]=1;W[i]=Math.max(HW+2.4,Math.hypot(PX[i]-hx,PZ[i]-hz)-0.6)}hy/=hl;
+           // the run-off strips either side end where the fan's flat outer half ends (half-way to the hub), then widen again
+           const a=(h0-1+N)%N,b=(h0+hl)%N;
+           for(const [e,dir] of [[a,-1],[b,1]]){const dh=Math.hypot(PX[e]-hx,PZ[e]-hz),ro=Math.min(HW+2.2,dh-1),we=onN?Math.max(ro,(ro+dh)/2-0.25):ro;
+             for(let k=0;k<60;k++){const i=(e+dir*k+N*2)%N;if(T[i])break;W[i]=Math.min(W[i],we+0.3*DS*k)}}
+           HUBS.push({x:hx,y:hy,z:hz,sd,i0:h0,len:hl,onN})}}
        c+=len-1}}
+   // per hub: its rows (one before to one after the tight run), their road heights and prefix sums for hubRing()
+   HUBKL=new Int16Array(N).fill(-1);HUBKR=new Int16Array(N).fill(-1);
+   HUBS.forEach((h,hk)=>{h.rows=[];h.Y=[];for(let q=-1;q<=h.len;q++){const i=(h.i0+q+N)%N;h.rows.push(i);h.Y.push(PY[i])}
+     h.R=h.rows.length;h.Ym=h.Y.reduce((x,y)=>x+y,0)/h.R;h.P=new Float64Array(h.R+1);for(let q=0;q<h.R;q++)h.P[q+1]=h.P[q]+h.Y[q];
+     h.dh=h.rows.map(i=>Math.hypot(PX[i]-h.x,PZ[i]-h.z));h.ro=h.dh.map(d=>Math.min(HW+2.2,d-1));h.rO=h.rows.map((i,q)=>Math.hypot(PX[i]+NX[i]*h.sd*h.ro[q]-h.x,PZ[i]+NZ[i]*h.sd*h.ro[q]-h.z));
+     // angle of every ray (hub -> ring 0 of its row), unwrapped and counted in the direction of travel
+     {const ang=h.rows.map((i,q)=>Math.atan2(PZ[i]+NZ[i]*h.sd*h.ro[q]-h.z,PX[i]+NX[i]*h.sd*h.ro[q]-h.x)),w=a=>a-2*Math.PI*Math.floor(a/(2*Math.PI)+0.5);
+      h.a0=ang[0];h.dir=Math.sign(w(ang[1]-ang[0]))||1;h.A=[0];for(let q=1;q<h.R;q++)h.A.push(h.A[q-1]+h.dir*w(ang[q]-ang[q-1]))}
+     const HK=h.sd>0?HUBKL:HUBKR;for(let q=0;q<h.R-1;q++)HK[h.rows[q]]=hk});
    let dep=5;{let ok=true;while(ok&&dep<12){for(let s0=T;s0<=len-T&&ok;s0+=DS*3)if(hitCorr(ix(s0),side,front+dep+1,1.5))ok=false;if(ok)dep+=1}}
    const PW=HW+1.5,L0=PW+0.7,fast=clamp((front-L0)*0.45,2.6,3.8),L1=L0+fast,W=side>0?WL:WR;
    for(let s0=0;s0<=len;s0+=DS){const i=ix(s0),t=sm(Math.min(s0,len-s0)/T),lim=W[i]<def.wall-0.5?W[i]:1e9;W[i]=t>=1?front:Math.min(lerp(W[i],front,t),Math.max(lim,HW+4))}
@@ -1356,19 +1599,39 @@ function loadTrackCore(def){
   let ymin=1e9,ymax=-1e9,ysum=0;for(let i=0;i<N;i++){ymin=Math.min(ymin,PY[i]);ymax=Math.max(ymax,PY[i]);ysum+=PY[i]}HAVG=ysum/N;HRANGE=ymax-ymin;
   // terrain model: flat across each track corridor, inverse-distance blend between sections, fading to the mean far away
   TCELL=clamp((Math.max(BB[1]-BB[0],BB[3]-BB[2])+900)/300,6,12);TR0=def.wall+3+TCELL*1.5;
-  CAPH=new Map();for(let i=0;i<N;i+=2)if(!BR[i]){const key=Math.floor(PX[i]/30)+','+Math.floor(PZ[i]/30);let l=CAPH.get(key);if(!l)CAPH.set(key,l=[]);l.push(PX[i],PZ[i],PY[i]-0.45-Math.abs(BK[i])*(Math.max(WL[i],WR[i])+1),Math.max(WL[i],WR[i])+3)}
+  CAPH=new Map();for(let i=0;i<N;i+=2)if(!BR[i]){const key=Math.floor(PX[i]/30)+','+Math.floor(PZ[i]/30);let l=CAPH.get(key);if(!l)CAPH.set(key,l=[]);l.push(PX[i],PZ[i],PY[i]-0.45-Math.abs(BK[i])*(Math.max(WL[i],WR[i])+1),WL[i]+1,WR[i]+1,NX[i],NZ[i])}
   {const xs=[],zs=[],ys=[];for(let i=0;i<N;i+=6)if(!BR[i]){xs.push(PX[i]);zs.push(PZ[i]);ys.push(PY[i])}TSX=Float32Array.from(xs);TSZ=Float32Array.from(zs);TSY=Float32Array.from(ys)}
 }
 function terrainH(x,z){let best=1e18,sw=0,sy=0;const n=TSX.length;
   for(let k=0;k<n;k++){const dx=x-TSX[k],dz=z-TSZ[k],d2=dx*dx+dz*dz;if(d2<best)best=d2;const e=Math.sqrt(d2)+20;const w=1/(e*e*e*e);sw+=w;sy+=w*TSY[k]}
   const dn=Math.sqrt(best),f=clamp((dn-150)/300,0,1);let h=lerp(sy/sw,HAVG,f*f*(3-2*f));
-  // never rise above any road within reach: the ground stays below the asphalt and slopes up gently away from it
-  const gx=Math.floor(x/30),gz=Math.floor(z/30);for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const l=CAPH.get((gx+a)+','+(gz+b));if(l)for(let q=0;q<l.length;q+=4){const d=Math.hypot(x-l[q],z-l[q+1]);const cap=l[q+2]+0.3*Math.max(0,d-l[q+3]);if(cap<h)h=cap}}
-  return h}
+  // never rise above any road within reach: the ground stays below the asphalt and may rise (0.7 m per metre) only
+  // from 1 m behind the run-off edge (the drawn mesh is also carved under every surface, see buildTrackScene)
+  // and never drop into a pit beside it either: within reach of a road it stays at most ~1 m under the run-off and then
+  // falls away like an embankment (0.5 m per metre). Where two roads at different heights meet, the cap (lower road) wins.
+  let cap=1e9,flo=-1e9;const gx=Math.floor(x/30),gz=Math.floor(z/30);for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const l=CAPH.get((gx+a)+','+(gz+b));if(l)for(let q=0;q<l.length;q+=7){const d=Math.hypot(x-l[q],z-l[q+1]),e=Math.max(0,d-((x-l[q])*l[q+5]+(z-l[q+1])*l[q+6]>0?l[q+3]:l[q+4]));
+    const c=l[q+2]+0.7*e;if(c<cap)cap=c;const f=l[q+2]-1-0.5*e;if(f>flo)flo=f}}
+  return Math.min(Math.max(h,flo),cap)}
 const wrapS=s=>((s%TL)+TL)%TL;
 const pitRel=s=>wrapS(s-PIT.a);
 const inPit=c=>{const r=pitRel(c.s);return r>PIT.T&&r<PIT.len-PIT.T&&c.d*PIT.side>PIT.PW};
-function at(s,d,out){s=wrapS(s);const f=s/DS,i=Math.floor(f)%N,j=(i+1)%N,t=f-Math.floor(f);const x=lerp(PX[i],PX[j],t),z=lerp(PZ[i],PZ[j],t);let tx=lerp(TX[i],TX[j],t),tz=lerp(TZ[i],TZ[j],t);const l=Math.hypot(tx,tz);tx/=l;tz/=l;out.x=x+tz*d;out.z=z-tx*d;out.y=lerp(PY[i],PY[j],t)+bankY(lerp(BK[i],BK[j],t),d);out.h=Math.atan2(tx,tz);out.i=i;return out}
+function at(s,d,out){s=wrapS(s);const f=s/DS,i=Math.floor(f)%N,j=(i+1)%N,t=f-Math.floor(f);const x=lerp(PX[i],PX[j],t),z=lerp(PZ[i],PZ[j],t);let tx=lerp(TX[i],TX[j],t),tz=lerp(TZ[i],TZ[j],t);const l=Math.hypot(tx,tz);tx/=l;tz/=l;out.x=x+tz*d;out.z=z-tx*d;out.y=surfY(i,t)+bankY(lerp(BK[i],BK[j],t),d);out.h=Math.atan2(tx,tz);out.i=i;return out}
+// height of whatever surface is under track position (s,d): road / kerb / run-off plane, or a tight corner's infield fan
+const _gy={};
+function groundY(s,d){at(s,d,_gy);const i=_gy.i,hk=(d>0?HUBKL:HUBKR)[i],h=hk>=0?HUBS[hk]:null;if(!h||!h.rows)return _gy.y;
+  {const q=(i-h.rows[0]+N)%N,t=clamp((wrapS(s)/DS-Math.floor(wrapS(s)/DS)),0,1);if(Math.abs(d)<=lerp(h.ro[q],h.ro[q+1],t))return _gy.y}
+  // which ray pair the point lies between (by its angle around the hub), and how far in towards the hub
+  const x=_gy.x-h.x,z=_gy.z-h.z,r=Math.hypot(x,z);let a=Math.atan2(z,x)-h.a0;a=h.dir*(a-2*Math.PI*Math.floor(a/(2*Math.PI)+0.5));
+  // outside the first / last ray: the run-off strip (outer half) or the fan's sloping end skirt (inner half, ~1 m per 4 m)
+  if(a<0||a>h.A[h.R-1]){const e=a<0?0:h.R-1,da=a<0?-a:a-h.A[h.R-1],rr=r*Math.cos(da),off=r*Math.sin(da);if(da>Math.PI/2||rr>=h.rO[e]*(h.onN?HUB_F0:1)-0.3)return _gy.y;
+    const kf=clamp((1-rr/h.rO[e])*HUB_K,0,HUB_K),k0=Math.min(HUB_K-1,Math.floor(kf));return lerp(hubRing(h,e,k0),hubRing(h,e,k0+1),kf-k0)-0.25*Math.min(off,4)}
+  let q=0;while(q<h.R-2&&h.A[q+1]<a)q++;const t=clamp((a-h.A[q])/Math.max(1e-6,h.A[q+1]-h.A[q]),0,1);
+  const rq=lerp(h.rO[q],h.rO[q+1],t);if(r>=rq)return lerp(h.Y[q],h.Y[q+1],t);
+  const kf=(1-r/rq)*HUB_K,k0=Math.min(HUB_K-1,Math.floor(kf)),u=kf-k0;
+  const y0=lerp(hubRing(h,q,k0),hubRing(h,q,k0+1),u),y1=lerp(hubRing(h,q+1,k0),hubRing(h,q+1,k0+1),u);return lerp(y0,y1,t)}
+// ground under a world point: its own track position (nearest centreline sample), then groundY. Used for the axles,
+// because near a tight corner "1.7 m ahead along the track" is not where the axle really is when the car is off the line
+function groundAt(x,z,guess){const i=nearest(x,z,guess,24),dx=x-PX[i],dz=z-PZ[i];return groundY(i*DS+dx*TX[i]+dz*TZ[i],dx*NX[i]+dz*NZ[i])}
 function nearest(x,z,guess,win){let best=1e18,bi=guess;for(let k=-win;k<=win;k++){const i=(guess+k+N)%N;const dx=x-PX[i],dz=z-PZ[i];const d=dx*dx+dz*dz;if(d<best){best=d;bi=i}}return bi}
 const inZone=(s,z)=>z.a<z.b?(s>=z.a&&s<=z.b):(s>=z.a||s<=z.b);
 const zoneAt=s=>{for(let k=0;k<ZONES.length;k++)if(inZone(s,ZONES[k]))return k;return -1};
@@ -1388,7 +1651,7 @@ function buildProfile(team){const prof=new Float32Array(N);const mu=PHY.mu*team.
   return prof}
 
 const $=id=>document.getElementById(id);
-const VERSION='2.10.0';
+const VERSION='2.11.1';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 </script>
@@ -1404,7 +1667,7 @@ const playerName=()=>normalizePlayerName(ls.get('grid26.name'));
 const escHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ACTIONS=[['throttle','油門'],['brake','煞車'],['left','左轉'],['right','右轉'],['shiftUp','升檔'],['shiftDown','降檔'],['aero','直道模式 X / Z'],['overtake','Overtake 超車模式'],['ersUp','電能模式 往上'],['ersDown','電能模式 往下'],['camera','切換視角'],['line','賽車線 完整／僅彎道／關閉'],['reset','回到賽道'],['mute','引擎聲開關'],['fullscreen','全螢幕'],['pause','暫停']];
 const DEF_KEYS={throttle:['KeyW','ArrowUp'],brake:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],shiftUp:['KeyE','PageUp'],shiftDown:['KeyQ','PageDown'],aero:['Space',null],overtake:['ShiftLeft','ShiftRight'],ersUp:['KeyF','Equal'],ersDown:['KeyV','Minus'],camera:['KeyC',null],line:['KeyL',null],reset:['KeyR',null],mute:['KeyM',null],fullscreen:['KeyG',null],pause:['Escape','KeyP']};
-const DEF_SET={keys:DEF_KEYS,assist:{gearbox:'auto',aero:'manual',steer:1,weight:1,dead:10,steerMode:'drag',vol:70,line:'full',fps:0,gfx:'mid',launch:'manual',guard:true,touch:'auto',ramp:false,wheelLock:120,autoPit:true},touchLayout:{},touchLayoutM:{},setup:{df:0,gearing:'std',bias:56,ers:'balance',tyre:'M',pitTyre:'M',mode:2,prevMode:2,trim:[0,0,0,0],charge:2}};
+const DEF_SET={keys:DEF_KEYS,assist:{gearbox:'auto',aero:'manual',steer:1,weight:1,dead:10,steerMode:'drag',vol:70,line:'full',fps:0,gfx:'mid',launch:'manual',guard:true,touch:'auto',ramp:false,wheelLock:120,autoPit:true,cpGauge:'small'},touchLayout:{},touchLayoutM:{},setup:{df:0,gearing:'std',bias:56,ers:'balance',tyre:'M',pitTyre:'M',mode:2,prevMode:2,trim:[0,0,0,0],charge:2}};
 let settings=JSON.parse(JSON.stringify(DEF_SET));
 try{const s=JSON.parse(ls.get('grid26.settings')||'null');if(s){Object.assign(settings.assist,s.assist||{});Object.assign(settings.setup,s.setup||{});if(s.touchLayout&&typeof s.touchLayout==='object')settings.touchLayout=s.touchLayout;if(s.touchLayoutM&&typeof s.touchLayoutM==='object')settings.touchLayoutM=s.touchLayoutM;if(s.keys)Object.keys(DEF_KEYS).forEach(k=>{if(Array.isArray(s.keys[k]))settings.keys[k]=s.keys[k]})}}catch(e){}
 {const S=settings.setup;if(!(S.mode>=0&&S.mode<=3))S.mode=2;if(!(S.prevMode>=0&&S.prevMode<=2))S.prevMode=2;if(!Array.isArray(S.trim)||S.trim.length!==4)S.trim=[0,0,0,0]}
@@ -1474,7 +1737,7 @@ function disposeGroup(g){g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.
 // track surfaces are built with RIB_SUB rows per track sample; every surface (road, kerbs, run-off, gravel)
 // goes through the same interpolation, so neighbouring strips share identical edge heights
 const RIB_SUB=2;
-const crY=(i,t)=>{const a=PY[(i-1+N)%N],b=PY[i],c=PY[(i+1)%N],d=PY[(i+2)%N];return 0.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t)};
+const crY=surfY;
 function ribbon(f0,f1,yo,uLen,filter,vs,cols){cols=cols||1;const pos=[],uv=[],idx=[],W=cols+1;let v=0,run=-1;
   for(let c=0;c<=N*RIB_SUB;c++){const i=Math.floor(c/RIB_SUB)%N,t=(c%RIB_SUB)/RIB_SUB,j=(i+1)%N;const on=!filter||(filter(i)&&(t===0||filter(j)));
     if(on){if(run<0)run=v;const d0=t?lerp(f0(i),f0(j),t):f0(i),d1=t?lerp(f1(i),f1(j),t):f1(i),y=(t?crY(i,t):PY[i])+yo,bk=t?lerp(BK[i],BK[j],t):BK[i],u=c*DS/RIB_SUB/uLen;
@@ -1482,7 +1745,15 @@ function ribbon(f0,f1,yo,uLen,filter,vs,cols){cols=cols||1;const pos=[],uv=[],id
     for(let q=0;q<=cols;q++){const d=d0+(d1-d0)*q/cols;pos.push(px+nx*d,y+bankY(bk,d),pz+nz*d);uv.push(u,vs?d/vs:q/cols)}
     v+=W;if(v-run>=2*W){const p=v-2*W;for(let q=0;q<cols;q++){const a=p+q,b=p+W+q;idx.push(a,b,a+1,a+1,b,b+1)}}}else run=-1}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g}
-function wallGeo(side){const pos=[],idx=[];for(let c=0;c<=N;c++){const i=c%N;const TG=side>0?TGL:TGR,d=TG[i]?side*(HW+2):(side>0?WL[i]:-WR[i])+side*0.5;const x=PX[i]+NX[i]*d,z=PZ[i]+NZ[i]*d;const by=bankY(BK[i],d),bot=PY[i]+by-(BR[i]?0.8:25);pos.push(x,bot,z,x,PY[i]+by+1.1,z);if(c>0&&!TG[i]&&!TG[(i-1+N)%N]){const v=c*2;idx.push(v-2,v,v-1,v-1,v,v+1)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g}
+// visible ground mesh height at (x,z): the same triangles the terrain grid is drawn with
+let TGRID=null;
+function meshGroundY(x,z){const g=TGRID;if(!g)return terrainH(x,z)-0.35;const fx=clamp((x-g.x0)/g.sx,0,g.nx-1e-6),fz=clamp((z-g.z0)/g.sz,0,g.nz-1e-6),b=Math.floor(fx),a=Math.floor(fz),u=fx-b,v=fz-a;
+  const y=(aa,bb)=>g.pos[(aa*(g.nx+1)+bb)*3+1],y0=y(a,b),y1=y(a,b+1),y2=y(a+1,b),y3=y(a+1,b+1);return u+v<=1?y0+u*(y1-y0)+v*(y2-y0):y3+(1-u)*(y2-y3)+(1-v)*(y1-y3)}
+// barrier: top 1.1 m over the road, bottom 0.4 m into the ground under it (also checked half-way to both neighbours),
+// so it always stands on the ground and never floats. Inside a tight-corner infield there is no barrier at all.
+function wallGeo(side){const pos=[],idx=[],TG=side>0?TGL:TGR,off=i=>TG[i]?side*(HW+2):(side>0?WL[i]:-WR[i])+side*0.5,xz=i=>{const d=off(i);return [PX[i]+NX[i]*d,PZ[i]+NZ[i]*d]};
+  for(let c=0;c<=N;c++){const i=c%N;const d=off(i),[x,z]=xz(i);const by=bankY(BK[i],d);let bot;
+    if(BR[i])bot=PY[i]+by-0.8;else{const [xa,za]=xz((i-1+N)%N),[xb,zb]=xz((i+1)%N);bot=Math.min(PY[i]+by-0.6,meshGroundY(x,z),meshGroundY((x+xa)/2,(z+za)/2),meshGroundY((x+xb)/2,(z+zb)/2))-0.4}pos.push(x,bot,z,x,PY[i]+by+1.1,z);if(c>0&&!TG[i]&&!TG[(i-1+N)%N]){const v=c*2;idx.push(v-2,v,v-1,v-1,v,v+1)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g}
 function signSpot(s0,side){const i=Math.floor(wrapS(s0)/DS)%N,r=pitRel(s0),pit=side===PIT.side&&(r<PIT.len+15||r>TL-15);
   if(pit){const onWall=r>PIT.T+10&&r<PIT.len-PIT.T-10;return onWall?{off:PIT.PW,lift:1.6,ok:true}:{ok:false}} // no wall on the entry / exit roads
   return {off:(side>0?WL[i]:WR[i])+SIGN_BACK,lift:0,ok:true}}
@@ -1492,6 +1763,7 @@ const SIGN_BACK=1.75,SIGN_CLEAR=2.8;
 function board(text,color){const t=canvasTex(256,128,(c,w,h)=>{c.fillStyle='#10161d';c.fillRect(0,0,w,h);c.fillStyle=color;c.font='800 74px "Saira Condensed",Arial Narrow,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(text,w/2,h/2+4)});return new THREE.Mesh(new THREE.PlaneGeometry(4,2),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}))}
 let rlMesh=null,rlCol=null,rlI0=0,rlN=0;
 const cloudTex=canvasTex(256,96,(c,w,h)=>{for(let k=0;k<9;k++){const x=30+Math.random()*(w-60),y=38+Math.random()*26,r=22+Math.random()*24,g=c.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h)}});
+const lay=(m,n)=>{m.userData.layer=n;return m};
 function buildTrackScene(def){
   if(trackGroup){scene.remove(trackGroup);disposeGroup(trackGroup)}
   loadTrackCore(def);const th=THEMES[def.theme];const G=new THREE.Group();trackGroup=G;gantryLamps=[];
@@ -1502,41 +1774,45 @@ function buildTrackScene(def){
    const pos=new Float32Array((nx+1)*(nz+1)*3),uv=new Float32Array((nx+1)*(nz+1)*2),idx=new Uint32Array(nx*nz*6);let p=0,q=0,r=0;
    for(let a=0;a<=nz;a++)for(let b=0;b<=nx;b++){const x=bx0+b*(bx1-bx0)/nx,z=bz0+a*(bz1-bz0)/nz;pos[p++]=x;pos[p++]=terrainH(x,z)-0.35;pos[p++]=z;uv[q++]=x/50;uv[q++]=z/50}
    for(let a=0;a<nz;a++)for(let b=0;b<nx;b++){const i0=a*(nx+1)+b,i1=i0+1,i2=i0+nx+1,i3=i2+1;idx[r++]=i0;idx[r++]=i2;idx[r++]=i1;idx[r++]=i1;idx[r++]=i2;idx[r++]=i3}
-   const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(pos,3));tg.setAttribute('uv',new THREE.BufferAttribute(uv,2));tg.setIndex(new THREE.BufferAttribute(idx,1));tg.computeVertexNormals();
-   const gm=new THREE.MeshLambertMaterial({map:texGround});G.add(new THREE.Mesh(tg,gm));
+   TGRID={x0:bx0,z0:bz0,sx:(bx1-bx0)/nx,sz:(bz1-bz0)/nz,nx,nz,pos};
+   // carve: the drawn ground stays at least 0.4 m under every road, kerb, run-off and infield point (the three corners of
+   // the triangle under a point drop by exactly the excess; vertices only ever go down, so one pass satisfies every point)
+   {const g=TGRID,tp={},lower=(x,z,ymax)=>{const fx=(x-g.x0)/g.sx,fz=(z-g.z0)/g.sz;if(fx<0||fz<0||fx>=g.nx||fz>=g.nz)return;const y=meshGroundY(x,z);if(y<=ymax)return;
+       const b=Math.floor(fx),a=Math.floor(fz),ex=y-ymax,vs=fx-b+fz-a<=1?[a,b,a,b+1,a+1,b]:[a,b+1,a+1,b,a+1,b+1];for(let k=0;k<6;k+=2)g.pos[(vs[k]*(g.nx+1)+vs[k+1])*3+1]-=ex};
+    for(let c=0;c<N*2;c++){const i=c>>1,j=(i+1)%N,fan=TGL[i]||TGR[i]||TGL[j]||TGR[j];if((c&1)&&!fan)continue; // infield fans: every half row and metre
+      const sv=c*DS/2,dl=WL[i]+(TGL[i]?0:0.25),dr=WR[i]+(TGR[i]?0:0.25),M=Math.ceil((dl+dr)/(fan?1:2.5));
+      for(let k=0;k<=M;k++){const d=-dr+k*(dl+dr)/M;at(sv,d,tp);lower(tp.x,tp.z,groundY(sv,d)-0.4)}}}const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(pos,3));tg.setAttribute('uv',new THREE.BufferAttribute(uv,2));tg.setIndex(new THREE.BufferAttribute(idx,1));tg.computeVertexNormals();
+   const gm=new THREE.MeshLambertMaterial({map:texGround});G.add(lay(new THREE.Mesh(tg,gm),'terrain'));
    const far=5000,flat=(xa,xb,za,zb)=>{const g=new THREE.PlaneGeometry(xb-xa,zb-za);g.rotateX(-Math.PI/2);const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*(xb-xa)/50,u.getY(i)*(zb-za)/50);const m=new THREE.Mesh(g,gm);m.position.set((xa+xb)/2,HAVG-0.35,(za+zb)/2);G.add(m)};
    flat(bx0-far,bx0,bz0-far,bz1+far);flat(bx1,bx1+far,bz0-far,bz1+far);flat(bx0,bx1,bz0-far,bz0);flat(bx0,bx1,bz1,bz1+far)}
   const DSIDE=THREE.DoubleSide;
   const runOut=i=>WL[i]+0.25,runIn=i=>-WR[i]-0.25;
-  {const rm=new THREE.MeshLambertMaterial({map:texRun,side:DSIDE});G.add(new THREE.Mesh(ribbon(()=>HW-0.5,runOut,0.0,14,i=>!TGL[i],14,7),rm));G.add(new THREE.Mesh(ribbon(runIn,()=>-HW+0.5,0.0,14,i=>!TGR[i],14,7),rm));
+  {const rm=new THREE.MeshLambertMaterial({map:texRun,side:DSIDE});G.add(lay(new THREE.Mesh(ribbon(()=>HW-0.5,runOut,0.0,14,i=>!TGL[i],14,7),rm),'runoff'));G.add(lay(new THREE.Mesh(ribbon(runIn,()=>-HW+0.5,0.0,14,i=>!TGR[i],14,7),rm),'runoff'));
    // infield fans for tight corners, with a tyre stack on the hub
    if(HUBS.length){const pos=[],uv=[],idx=[];let v=0;const o=new THREE.Object3D(),col=new THREE.Color(),cyl=new THREE.CylinderGeometry(1.25,1.25,0.4,14),im=new THREE.InstancedMesh(cyl,new THREE.MeshLambertMaterial({color:0xffffff}),HUBS.length*3);
      HUBS.forEach((h,hk)=>{
-       // a ring that keeps the road's own height out past the kerb, then K rings closing in on one shared hub vertex.
-       // Outer ring = exact road height of that row; towards the hub the heights are averaged over a widening window
-       // and blend to the corner's mean height, so a climbing hairpin gives one smooth surface (no folds, no steps).
+       // ring 0 keeps the road height of its row out past the kerb, then HUB_K rings close in on one shared hub vertex
+       // (heights from hubRing(), the same function the cars drive on), so a climbing hairpin is one smooth surface
        const tri=(a,b,c)=>{const ax=pos[b*3]-pos[a*3],az=pos[b*3+2]-pos[a*3+2],bx=pos[c*3]-pos[a*3],bz=pos[c*3+2]-pos[a*3+2];if(az*bx-ax*bz>0)idx.push(a,b,c);else idx.push(a,c,b)};
-       const K=6,rows=[],Y=[];for(let q=-1;q<=h.len;q++){const i=(h.i0+q+N)%N;rows.push(i);Y.push(PY[i])}
-       const R=rows.length,Ym=Y.reduce((x,y)=>x+y,0)/R,ysm=(q,w)=>{let t=0,n=0;for(let k=-w;k<=w;k++){const j=clamp(q+k,0,R-1);t+=Y[j];n++}return t/n};
-       const C=K+1,base=v;
-       rows.forEach((i,q)=>{const dh=Math.hypot(PX[i]-h.x,PZ[i]-h.z),ro=Math.min(HW+2.2,dh-1);
-         {const d=h.sd*(HW-0.5),x=PX[i]+NX[i]*d,z=PZ[i]+NZ[i]*d;pos.push(x,Y[q]+0.01,z);uv.push(x/6,z/6);v++}
+       const K=HUB_K,rows=h.rows,R=h.R,Ym=h.Ym,C=K+1,base=v;
+       rows.forEach((i,q)=>{const ro=h.ro[q];
+         {const d=h.sd*(HW-0.5),x=PX[i]+NX[i]*d,z=PZ[i]+NZ[i]*d;pos.push(x,h.Y[q]+0.01,z);uv.push(x/6,z/6);v++}
          const ox=PX[i]+NX[i]*h.sd*ro,oz=PZ[i]+NZ[i]*h.sd*ro;
-         for(let k=0;k<K;k++){const f=1-k/K,x=lerp(h.x,ox,f),z=lerp(h.z,oz,f),y=Ym+(ysm(q,Math.round((1-f)*R/2.5))-Ym)*f;pos.push(x,y+0.01,z);uv.push(x/6,z/6);v++}});
+         for(let k=0;k<K;k++){const f=1-k/K,x=lerp(h.x,ox,f),z=lerp(h.z,oz,f);pos.push(x,hubRing(h,q,k)+0.01,z);uv.push(x/6,z/6);v++}});
        const hub=v;pos.push(h.x,Ym+0.01,h.z);uv.push(h.x/6,h.z/6);v++;
        for(let q=1;q<R;q++){const p0=base+(q-1)*C,p1=base+q*C;
          for(let k=0;k<C-1;k++){tri(p0+k,p1+k,p0+k+1);tri(p0+k+1,p1+k,p1+k+1)}
          tri(p0+C-1,p1+C-1,hub)}
-       // the two open ends slope down and away like a small embankment, so there is no step to the ground
+       // the two open ends slope down and away like a small embankment into the ground, so there is no step or gap
        const skirt=(q,i,dir)=>{const ids=[];for(let k=0;k<C;k++)ids.push(base+q*C+k);ids.push(hub);const n0=v;
-         ids.forEach(b=>{pos.push(pos[b*3]+dir*TX[i]*4,pos[b*3+1]-2.4,pos[b*3+2]+dir*TZ[i]*4);uv.push(pos[b*3]/6,pos[b*3+2]/6);v++});
+         ids.forEach(b=>{const x=pos[b*3]+dir*TX[i]*4,z=pos[b*3+2]+dir*TZ[i]*4;pos.push(x,Math.min(pos[b*3+1]-1,meshGroundY(x,z)-0.3),z);uv.push(x/6,z/6);v++});
          for(let k=0;k<ids.length-1;k++){tri(ids[k],ids[k+1],n0+k+1);tri(ids[k],n0+k+1,n0+k)}};
        skirt(0,rows[0],-1);skirt(R-1,rows[R-1],1);
        for(let k=0;k<3;k++){o.position.set(h.x,Ym+0.2+k*0.4,h.z);o.updateMatrix();im.setMatrixAt(hk*3+k,o.matrix);col.setHex(k%2?0xeeeeee:0xd4282c);im.setColorAt(hk*3+k,col)}});
      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
      const nrm=g.attributes.normal;for(let k=0;k<nrm.count;k++)nrm.setXYZ(k,0,1,0);
-     G.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:canvasTex(128,128,(c,w,h)=>noise(c,w,h,'#c8b48c',0.16,5200),true),side:THREE.DoubleSide})));G.add(im)}}
-  const roadMat=new THREE.MeshLambertMaterial({map:texAsphalt,side:DSIDE});G.add(new THREE.Mesh(ribbon(()=>-HW,()=>HW,0.03,8,null,8,8),roadMat));
+     G.add(lay(new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:canvasTex(128,128,(c,w,h)=>noise(c,w,h,'#c8b48c',0.16,5200),true),side:THREE.DoubleSide})),'infield'));G.add(im)}}
+  const roadMat=new THREE.MeshLambertMaterial({map:texAsphalt,side:DSIDE});G.add(lay(new THREE.Mesh(ribbon(()=>-HW,()=>HW,0.03,8,null,8,8),roadMat),'road'));
   // rubbered-in racing line
   G.add(new THREE.Mesh(ribbon(i=>LINE[i]-1.7,i=>LINE[i]+1.7,0.055,16,null,0,3),new THREE.MeshBasicMaterial({map:texRubber,transparent:true,depthWrite:false,side:DSIDE})));
   // dynamic racing line: one ribbon over the whole lap, only a window ahead of the car is given alpha each frame
@@ -1546,12 +1822,12 @@ function buildTrackScene(def){
   G.add(new THREE.Mesh(ribbon(()=>HW-0.45,()=>HW-0.2,0.065,10),lineMat));
   G.add(new THREE.Mesh(ribbon(()=>-HW+0.2,()=>-HW+0.45,0.065,10),lineMat));
   const kerbOn=i=>Math.abs(KS[i])>1/260;const kerbMat=new THREE.MeshLambertMaterial({map:texKerb,side:DSIDE});
-  G.add(new THREE.Mesh(ribbon(()=>HW,i=>Math.min(HW+1.3,WL[i]-0.2),0.075,3,kerbOn),kerbMat));
-  G.add(new THREE.Mesh(ribbon(i=>-Math.min(HW+1.3,WR[i]-0.2),()=>-HW,0.075,3,kerbOn),kerbMat));
+  G.add(lay(new THREE.Mesh(ribbon(()=>HW,i=>Math.min(HW+1.3,WL[i]-0.2),0.075,3,kerbOn),kerbMat),'kerb'));
+  G.add(lay(new THREE.Mesh(ribbon(i=>-Math.min(HW+1.3,WR[i]-0.2),()=>-HW,0.075,3,kerbOn),kerbMat),'kerb'));
   const wallMat=new THREE.MeshLambertMaterial({color:def.theme==='city'?0xb9c1c8:0x2f3a46,side:DSIDE});
-  G.add(new THREE.Mesh(wallGeo(1),wallMat),new THREE.Mesh(wallGeo(-1),wallMat));
+  G.add(lay(new THREE.Mesh(wallGeo(1),wallMat),'wall'),lay(new THREE.Mesh(wallGeo(-1),wallMat),'wall'));
   // bridge pillars at crossovers
-  {const pm=new THREE.MeshLambertMaterial({color:0x9aa3ab});for(let i=0;i<N;i+=6)if(BR[i])[-1,1].forEach(sd=>{const off=(sd>0?WL[i]:WR[i])-0.4,x=PX[i]+NX[i]*off*sd,z=PZ[i]+NZ[i]*off*sd;let clear=true;forNear(x,z,30,j=>{if(clear&&!BR[j]&&Math.hypot(x-PX[j],z-PZ[j])<Math.max(WL[j],WR[j])+1.5)clear=false});if(!clear)return;const h=PY[i]-terrainH(x,z)+1;const b=new THREE.Mesh(new THREE.BoxGeometry(1,h,1),pm);b.position.set(x,PY[i]-0.6-h/2,z);G.add(b)})}
+  {const pm=new THREE.MeshLambertMaterial({color:0x9aa3ab});for(let i=0;i<N;i+=6)if(BR[i])[-1,1].forEach(sd=>{const off=(sd>0?WL[i]:WR[i])-0.4,x=PX[i]+NX[i]*off*sd,z=PZ[i]+NZ[i]*off*sd;let clear=true;forNear(x,z,30,j=>{if(clear&&!BR[j]&&Math.hypot(x-PX[j],z-PZ[j])<Math.max(WL[j],WR[j])+1.5)clear=false});if(!clear)return;const h=PY[i]-meshGroundY(x,z)+0.65;const b=new THREE.Mesh(new THREE.BoxGeometry(1,h,1),pm);b.position.set(x,PY[i]-0.6-h/2,z);G.add(b)})}
   // start line, grid slots, gantry
   {const g=new THREE.PlaneGeometry(HW*2,2.4);g.rotateX(-Math.PI/2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*7,uv.getY(i)*1.2);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:texCheck}));const p=at(0,0,{});m.position.set(p.x,p.y+0.07,p.z);m.rotation.set(-Math.atan(GR[p.i]),p.h,0,'YXZ');G.add(m)}
   const gl=Math.min(3,HW-2);
@@ -1608,7 +1884,7 @@ function buildTrackScene(def){
   // grandstands and pit garages along the start straight, only where nothing else runs
   {const standMat=[0,1,2,3,4,5].map(k=>k===2?new THREE.MeshLambertMaterial({map:texSeat}):new THREE.MeshLambertMaterial({color:k<2?0x6b7785:0x56616d}));
    const pitMat=new THREE.MeshLambertMaterial({color:0xd7dde3});
-   const place=(s,side,len,dep,hgt,mat)=>{const i0=Math.floor(wrapS(s)/DS)%N;const off=(side>0?WL[i0]:WR[i0])+dep/2+4;const p=at(s,side*off,{});const fx=Math.sin(p.h),fz=Math.cos(p.h);for(const e of [-len/2,0,len/2])if(trackDist(p.x+fx*e,p.z+fz*e,60)<dep/2+HW+3)return;const m=new THREE.Mesh(new THREE.BoxGeometry(len,hgt,dep),mat);m.position.set(p.x,terrainH(p.x,p.z)+hgt/2-0.6,p.z);m.rotation.y=p.h+Math.PI/2;m.userData.q=1;G.add(m)};
+   const place=(s,side,len,dep,hgt,mat)=>{const i0=Math.floor(wrapS(s)/DS)%N;const off=(side>0?WL[i0]:WR[i0])+dep/2+4;const p=at(s,side*off,{});const fx=Math.sin(p.h),fz=Math.cos(p.h);for(const e of [-len/2,0,len/2])if(trackDist(p.x+fx*e,p.z+fz*e,60)<dep/2+HW+3)return;const m=new THREE.Mesh(new THREE.BoxGeometry(len,hgt,dep),mat);m.position.set(p.x,meshGroundY(p.x,p.z)+0.35+hgt/2-0.6,p.z);m.rotation.y=p.h+Math.PI/2;m.userData.q=1;G.add(m)};
    for(let k=0;k<5;k++)place(-150+k*95,-PIT.side,80,18,14,standMat)}
   // extra trackside detail, switched by graphics quality (userData.q: 1 = medium and up, 2 = high only)
   {const o=new THREE.Object3D(),col=new THREE.Color(),hd=i=>Math.atan2(TX[i],TZ[i]);
@@ -1623,7 +1899,7 @@ function buildTrackScene(def){
    // gravel traps on the outside of corners
    {const tg=canvasTex(128,128,(c,w,h)=>noise(c,w,h,'#c8b48c',0.16,5200),true),gm=new THREE.MeshLambertMaterial({map:tg,side:THREE.DoubleSide});
     const gOn=sg=>i=>!BR[i]&&KS[i]*sg>1/170&&(sg>0?WL[i]:WR[i])>HW+6&&!(sg===PIT.side&&pitRel(i*DS)<=PIT.len);
-    const a=new THREE.Mesh(ribbon(()=>HW+1.7,i=>Math.min(WL[i]-1.6,HW+16),0.025,6,gOn(1),6,4),gm),b=new THREE.Mesh(ribbon(i=>-Math.min(WR[i]-1.6,HW+16),()=>-HW-1.7,0.025,6,gOn(-1),6,4),gm);a.userData.q=b.userData.q=2;G.add(a,b)}
+    const a=lay(new THREE.Mesh(ribbon(()=>HW+1.7,i=>Math.min(WL[i]-1.6,HW+16),0.025,6,gOn(1),6,4),gm),'gravel'),b=lay(new THREE.Mesh(ribbon(i=>-Math.min(WR[i]-1.6,HW+16),()=>-HW-1.7,0.025,6,gOn(-1),6,4),gm),'gravel');a.userData.q=b.userData.q=2;G.add(a,b)}
    // pit crew in front of each garage
    {const L=[];PIT.boxes.forEach((s0,t)=>{for(const e of [-3.4,-1.2,1.2,3.4])L.push([at(s0+e,PIT.side*(PIT.front-0.9),{}),t])});
     const body=new THREE.BoxGeometry(0.46,1.25,0.3);body.translate(0,0.78,0);const head=new THREE.SphereGeometry(0.17,8,6);head.translate(0,1.58,0);
@@ -1636,10 +1912,10 @@ function buildTrackScene(def){
   {const pts=[];let tries=0;const want=th.trees;while(pts.length<want&&tries<want*25){tries++;const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*(RAD+420);const x=CX+Math.cos(a)*r,z=CZ+Math.sin(a)*r;const d=trackDist(x,z,60);if(d>Math.min(def.wall,24)+14)pts.push([x,z,0.7+Math.random()*0.8])}
    if(pts.length){const cone=new THREE.ConeGeometry(4,11,7);cone.translate(0,9,0);const trunk=new THREE.CylinderGeometry(0.5,0.6,4,5);trunk.translate(0,2,0);
     const ic=new THREE.InstancedMesh(cone,new THREE.MeshLambertMaterial({color:0xffffff}),pts.length),it=new THREE.InstancedMesh(trunk,new THREE.MeshLambertMaterial({color:0x5b4532}),pts.length);const o=new THREE.Object3D(),col=new THREE.Color();const base=new THREE.Color(th.tree);
-    G.userData.inst=[ic,it];pts.forEach((p,i)=>{o.position.set(p[0],terrainH(p[0],p[1])-0.5,p[1]);o.scale.setScalar(p[2]);o.rotation.y=Math.random()*6;o.updateMatrix();ic.setMatrixAt(i,o.matrix);it.setMatrixAt(i,o.matrix);col.copy(base).offsetHSL((Math.random()-.5)*0.05,0,(Math.random()-.5)*0.08);ic.setColorAt(i,col)});G.add(ic,it)}
+    G.userData.inst=[ic,it];pts.forEach((p,i)=>{o.position.set(p[0],meshGroundY(p[0],p[1])-0.15,p[1]);o.scale.setScalar(p[2]);o.rotation.y=Math.random()*6;o.updateMatrix();ic.setMatrixAt(i,o.matrix);it.setMatrixAt(i,o.matrix);col.copy(base).offsetHSL((Math.random()-.5)*0.05,0,(Math.random()-.5)*0.08);ic.setColorAt(i,col)});G.add(ic,it)}
    if(th.bld){const bp=[];let t2=0;while(bp.length<th.bld&&t2<th.bld*25){t2++;const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*(RAD+260);const x=CX+Math.cos(a)*r,z=CZ+Math.sin(a)*r;const d=trackDist(x,z,60);if(d>def.wall+18)bp.push([x,z,Math.min(d-def.wall-10,28)])}
     if(bp.length){const bx=new THREE.BoxGeometry(1,1,1);bx.translate(0,0.5,0);const im=new THREE.InstancedMesh(bx,new THREE.MeshLambertMaterial({color:0xffffff}),bp.length);const o=new THREE.Object3D(),col=new THREE.Color();const pal=[0xe9e1d3,0xd8cdb8,0xc9b79c,0xb7c0c6,0xf0ece4,0xd9a98a];
-     (G.userData.inst=G.userData.inst||[]).push(im);bp.forEach((p,i)=>{const w=Math.max(5,Math.min(p[2]*0.9,14+Math.random()*16));o.position.set(p[0],terrainH(p[0],p[1])-1.5,p[1]);o.scale.set(w,10+Math.random()*38,w*(0.7+Math.random()*0.6));o.rotation.y=Math.random()*Math.PI;o.updateMatrix();im.setMatrixAt(i,o.matrix);col.setHex(pal[(Math.random()*pal.length)|0]);im.setColorAt(i,col)});G.add(im)}}
+     (G.userData.inst=G.userData.inst||[]).push(im);bp.forEach((p,i)=>{const w=Math.max(5,Math.min(p[2]*0.9,14+Math.random()*16));o.position.set(p[0],meshGroundY(p[0],p[1])-1.15,p[1]);o.scale.set(w,10+Math.random()*38,w*(0.7+Math.random()*0.6));o.rotation.y=Math.random()*Math.PI;o.updateMatrix();im.setMatrixAt(i,o.matrix);col.setHex(pal[(Math.random()*pal.length)|0]);im.setColorAt(i,col)});G.add(im)}}
    const hillMat=new THREE.MeshLambertMaterial({color:th.hill});for(let k=0;k<18;k++){const a=k/18*Math.PI*2;const r=RAD+1600+Math.random()*700;const h=new THREE.Mesh(new THREE.ConeGeometry(320+Math.random()*320,160+Math.random()*300,6),hillMat);h.position.set(CX+Math.cos(a)*r,HAVG+60,CZ+Math.sin(a)*r);G.add(h)}}
   scene.fog.near=Math.max(500,RAD*0.6);scene.fog.far=RAD*2+2400;
   {const prof=buildProfile(TEAMS[0]),corners=[];let i0=0;while(prof[(i0+1)%N]<prof[i0]-0.01&&i0<N)i0++;
@@ -1751,7 +2027,7 @@ function makeCar0(t,num){
   add(G.torus,carbon,0,0.752,0.44).scale.set(0.215,0.5,0.4);add(G.box,carbon,0,0.8,0.1).scale.set(0.3,0.14,0.16);       // cockpit rim, headrest
   // steering wheel with display, buttons and gloves
   const swT=new THREE.Group();swT.position.set(0,0.755,0.64);swT.rotation.x=0.38;g.add(swT);const sw=new THREE.Group();swT.add(sw);
-  add(G.box,carbon,0,0,0,sw).scale.set(0.2,0.11,0.03);add(G.box,screenMat,0,0.012,-0.017,sw).scale.set(0.085,0.05,0.004);
+  add(G.box,carbon,0,0,0,sw).scale.set(0.2,0.11,0.03);const scr=add(G.box,screenMat,0,0.012,-0.017,sw);scr.scale.set(0.085,0.05,0.004);
   [-1,1].forEach(sd=>{add(G.box,carbon,sd*0.125,-0.005,0,sw).scale.set(0.045,0.14,0.04);add(G.sphere,base,sd*0.128,-0.005,-0.028,sw).scale.set(0.03,0.045,0.035)});
   [[-0.072,0.036],[0.072,0.036],[-0.072,-0.03],[0.072,-0.03]].forEach((q,k)=>add(G.box,btnMats[k],q[0],q[1],-0.017,sw).scale.set(0.016,0.016,0.005));
   rod(V3(0,0.74,0.67),V3(0,0.66,0.95),0.02);
@@ -1780,7 +2056,7 @@ function makeCar0(t,num){
     [1,-1].forEach(o=>{const c=add(G.cover,rimM,sd*o*(w/2-0.012),0,0,wh);c.rotation.y=sd*o*Math.PI/2;const b=add(G.band,bandMat,sd*o*(w/2+0.002),0,0,wh);b.rotation.y=Math.PI/2});
     wheels.push(wh);if(front)steer.push(piv)})});
   add(G.shadow,shadowMat,0,0.08,0);
-  return {group:g,fFlap,rFlap,wheels,steer,head,sw,own:[paint,base,accent,nt,numMat,rimM,codeMat]};
+  return {group:g,fFlap,rFlap,wheels,steer,head,sw,scr,own:[paint,base,accent,nt,numMat,rimM,codeMat]};
 }
 function setAero(model,a){model.fFlap.rotation.x=lerp(0.34,0.05,a);model.rFlap.rotation.x=lerp(0.6,0.08,a)}
 function disposeCar(m){scene.remove(m.group);m.own.forEach(o=>o.dispose())}
@@ -1889,6 +2165,11 @@ function autoPitDrive(c){const r=pitRel(c.s),v=c.v,rb=pitRel(PIT.boxes[opts.team
   let a=Math.atan2(q.x-c.x,q.z-c.z)-c.h;a=((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
   const kap=2*Math.sin(a)/Ld,steerMax=0.34*(settings.assist.steer||1)/(1+Math.abs(v)/24);
   c.steer=clamp(Math.atan(kap*PHY.wb)/steerMax,-1,1);return {thr,brk}}
+// track position of the car, and body height and pitch straight from the ground under the front and rear axles
+// (road, kerb, run-off or infield: groundY gives the one surface height for any cross-section)
+function placeCar(c){c.idx=nearest(c.x,c.z,c.idx,24);const i=c.idx,dx=c.x-PX[i],dz=c.z-PZ[i],along=dx*TX[i]+dz*TZ[i];c.d=dx*NX[i]+dz*NZ[i];c.s=wrapS(i*DS+along);
+  const hb=PHY.wb/2,fx=Math.sin(c.h)*hb,fz=Math.cos(c.h)*hb,yF=groundAt(c.x+fx,c.z+fz,i),yR=groundAt(c.x-fx,c.z-fz,i);
+  c.slope=(yF-yR)/PHY.wb;c.y=Math.max((yF+yR)/2,groundY(c.s,c.d));c.pitch=-Math.atan(c.slope)} // over a crest the floor rests on it instead of sinking in
 function updatePlayer(c,dt){
   const A=settings.assist,S=settings.setup,ratio=RATIO[S.gearing]||1;
   const live=state==='race';const racing=live&&raceT>0;
@@ -1914,9 +2195,7 @@ function updatePlayer(c,dt){
     if(c.lDist>0){c.lDist-=Math.abs(c.v)*dt;if(c.lDist<=0)c.lTr=1}
     if(c.lT>0){c.lT-=dt;if(c.lT<=0){c.lTr=1;c.lPw=1}}
     if(c.lSpin>0){c.lSpin-=dt;const fx=Math.sin(c.h),fz=Math.cos(c.h);for(const sd of [-0.8,0.8])emitSmoke(c.x-fx*1.75+fz*sd,c.y+0.25,c.z-fz*1.75-fx*sd)}}
-  c.idx=nearest(c.x,c.z,c.idx,24);const i=c.idx;const dx=c.x-PX[i],dz=c.z-PZ[i];
-  const along=dx*TX[i]+dz*TZ[i];c.d=dx*NX[i]+dz*NZ[i];c.s=wrapS(i*DS+along);{const f=clamp(along/DS,-1,1);c.y=f>=0?lerp(PY[i],PY[(i+1)%N],f):lerp(PY[i],PY[(i-1+N)%N],-f);c.y+=bankY(BK[i],c.d)}
-  const slope=GR[i]*(Math.sin(c.h)*TX[i]+Math.cos(c.h)*TZ[i]);c.pitch=(c.pitch||0)+(-Math.atan(slope)-(c.pitch||0))*Math.min(1,dt*8);
+  placeCar(c);const i=c.idx,slope=c.slope;
   const ad=Math.abs(c.d);let surfMu=1,surfDrag=0;
   if(live&&gfx().lv>=2&&v>22&&((brk>0.9&&Math.abs(c.steer)>0.45)||ad>HW+1.4)){const fx=Math.sin(c.h),fz=Math.cos(c.h);emitSmoke(c.x-fx*1.75+fz*(Math.random()<.5?-0.8:0.8),c.y+0.2,c.z-fz*1.75)}
   if(ad>HW+1.4){surfMu=0.75;surfDrag=0.04}
@@ -1993,6 +2272,8 @@ function updatePlayer(c,dt){
    let db=c.s-PIT.boxes[opts.team];if(db>TL/2)db-=TL;if(db<-TL/2)db+=TL;
    if(pin&&Math.abs(v)<0.6&&Math.abs(db)<6){c.pitT=(c.pitT||0)+dt;if(c.pitT>2.2&&!c.pitDone){c.pitDone=true;c.tyre=newTyres(settings.setup.pitTyre||c.tyre.comp);c.wear=0;toast('換上新的'+TYRES[c.tyre.comp].n);radio('新胎裝好了，出發！','pit',1)}}else{c.pitT=0;if(Math.abs(db)>8)c.pitDone=false}}
   c.v=v;c.slide=slide;
+  // again from where the car ended up this frame, so the drawn body never lags a frame behind (sinking uphill, floating downhill)
+  placeCar(c);
   if(live)advanceTiming(c,prevS);
 }
 // four deployment modes; each keeps its own ±20% trim. Overtake needs the 1-second detection (see advanceTiming)
@@ -2032,8 +2313,10 @@ function updateAI(c,dt){
   else{const a=PHY.mu*c.team.grip*(PHY.g+k*v*v)+0.5*PHY.rho*CdA*v*v/PHY.m;c.v=Math.max(target,v-a*dt)}
   c.s=wrapS(c.s+c.v*dt);
   const dT=clamp(LINE[i]+c.lane,-(HW-1.1),HW-1.1);c.d+=(dT-c.d)*Math.min(1,dt*1.4*Math.min(1,c.v/14));
-  at(c.s,c.d,tmp);const ph=c.h;c.x=tmp.x;c.z=tmp.z;c.y=tmp.y;let dh=tmp.h-ph;dh=((dh+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;c.h=ph+dh*Math.min(1,dt*12);c.yaw=dh/Math.max(dt,1e-4);
-  c.aero+=((c.xmode?1:0)-c.aero)*Math.min(1,dt*5);c.idx=i;c.pitch=-Math.atan(GR[i]);
+  at(c.s,c.d,tmp);const ph=c.h;c.x=tmp.x;c.z=tmp.z;let dh=tmp.h-ph;dh=((dh+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;c.h=ph+dh*Math.min(1,dt*12);c.yaw=dh/Math.max(dt,1e-4);
+  // body height and pitch from the ground under the front and rear axles
+  {const hb=PHY.wb/2,fx=Math.sin(c.h)*hb,fz=Math.cos(c.h)*hb,yF=groundAt(c.x+fx,c.z+fz,tmp.i),yR=groundAt(c.x-fx,c.z-fz,tmp.i);c.y=Math.max((yF+yR)/2,groundY(c.s,c.d));c.pitch=-Math.atan2(yF-yR,PHY.wb)}
+  c.aero+=((c.xmode?1:0)-c.aero)*Math.min(1,dt*5);c.idx=i;
   advanceTiming(c,prevS);
 }
 function collide(){const p=player;const fx=Math.sin(p.h),fz=Math.cos(p.h);
@@ -2052,10 +2335,22 @@ function collide(){const p=player;const fx=Math.sin(p.h),fz=Math.cos(p.h);
 const rowsEl=$('rows');const rowEls=[];for(let k=0;k<10;k++){const r=document.createElement('div');r.className='trow';r.innerHTML='<span class="p"></span><span class="chip"></span><span class="code"></span><span class="gap"></span>';rowsEl.appendChild(r);rowEls.push(r)}
 // phones: the timing tower shows the top 3 plus you until tapped; the map folds to a small tab when tapped
 let towerFull=false,lapB=0,clL=-1;
+// cockpit view: the steering wheel's own display shows shift lights, gear, speed and battery (player car only)
+function wheelScreen(p){if(camMode!==1||!p||!p.model||!p.model.scr)return;const m=p.model;
+  if(!m.scrCtx){const cv=document.createElement('canvas');cv.width=256;cv.height=150;m.scrCtx=cv.getContext('2d');m.scrTex=new THREE.CanvasTexture(cv);
+    const dark=m.scr.material,face=new THREE.MeshBasicMaterial({map:m.scrTex});m.scr.material=[dark,dark,dark,dark,dark,face];m.own.push(m.scrTex,face)}
+  const c=m.scrCtx,rpm=p.rpm||4000,lit=Math.round(clamp((rpm-7600)/(PHY.rev-7600),0,1)*12),soc=clamp(p.soc/PHY.batt,0,1),g=p.gear||1;
+  // the cockpit rim hides the lower part of the screen from the driver's eye, so everything that matters sits in the top 60 %
+  c.fillStyle='#061018';c.fillRect(0,0,256,150);
+  for(let k=0;k<12;k++){c.fillStyle=k<lit?(k<4?'#35d873':k<8?'#ff4141':'#5aa0ff'):'#18232e';c.beginPath();c.arc(22+k*19.3,12,7,0,7);c.fill()}
+  c.textBaseline='middle';c.fillStyle='#fff';c.textAlign='center';c.font='800 62px Arial,sans-serif';c.fillText(p.v<-0.3?'R':String(g),128,54);
+  c.textAlign='left';c.font='700 30px Arial,sans-serif';c.fillText(String(Math.round(Math.abs(p.v)*3.6)),10,48);c.font='600 12px Arial,sans-serif';c.fillStyle='#8794a3';c.fillText('KPH',12,72);
+  c.textAlign='right';c.fillStyle=otOn?'#ff5ad1':'#ffd23f';c.font='700 24px Arial,sans-serif';c.fillText(Math.round(soc*100)+'%',248,48);c.font='600 12px Arial,sans-serif';c.fillStyle='#8794a3';c.fillText(otOn?'OT':'ERS '+ERS_MODES[settings.setup.mode].n,248,72);
+  c.fillStyle='#18232e';c.fillRect(10,86,236,7);c.fillStyle=otOn?'#ff5ad1':'#ffd23f';c.fillRect(10,86,236*soc,7);m.scrTex.needsUpdate=true}
 // the map sits right under the timing panel and the tyre panel right beside the gauge, whatever their current size
 function hudLayoutVars(){const st=document.documentElement.style,l=$('lap'),c=$('cluster');
-  if(!l.hidden){const b=Math.round(l.getBoundingClientRect().bottom);if(b>0&&b!==lapB){lapB=b;st.setProperty('--lapB',b+'px')}}
-  if(!c.hidden){const x=Math.round(c.getBoundingClientRect().left);if(x!==clL){clL=x;st.setProperty('--clL',x+'px')}}}$('tower').addEventListener('click',()=>{towerFull=!towerFull});
+  if(!l.hidden){const b=Math.round(l.getBoundingClientRect().bottom);if(b>0&&b!==lapB){lapB=b;st.setProperty('--lapB',b+'px');if(typeof scheduleTouchCheck==='function')scheduleTouchCheck()}}
+  if(!c.hidden){const x=Math.round(c.getBoundingClientRect().left);if(x!==clL){clL=x;st.setProperty('--clL',x+'px');if(typeof scheduleTouchCheck==='function')scheduleTouchCheck()}}}$('tower').addEventListener('click',()=>{towerFull=!towerFull});
 $('mini').addEventListener('click',()=>{if(!touchEdit)document.body.classList.toggle('miniOff')});
 const mini=$('miniC'),mctx=mini.getContext('2d');let mB;
 function buildMiniPath(){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<N;i++){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);z0=Math.min(z0,PZ[i]);z1=Math.max(z1,PZ[i])}const sc=Math.min((mini.width-40)/(x1-x0),(mini.height-40)/(z1-z0));mB={x0,z0,sc,ox:(mini.width-(x1-x0)*sc)/2,oz:(mini.height-(z1-z0)*sc)/2};
@@ -2086,8 +2381,8 @@ function updateHUD(dt){const p=player;const vk=Math.round(Math.abs(p.v)*3.6);bli
   const order=[...cars].sort((a,b)=>(b.finished-a.finished)||(a.finished&&b.finished?a.finishT-b.finishT:progress(b)-progress(a)));
   const myPos=order.indexOf(p)+1;$('pos').textContent='P'+myPos;
   if(p.lastPos&&myPos<p.lastPos&&raceT>3)radio(`超車成功，現在 P${myPos}`,'pos',4);p.lastPos=myPos;
-  {const me=order.indexOf(p),tt=opts.mode==='tt';$('tower').classList.toggle('tt',tt);let hid=0,prevH=false;rowEls.forEach((r,k)=>{const h=tt||k>=order.length||(!towerFull&&k>=3&&Math.abs(k-me)>1);r.hidden=h;if(h&&k<order.length&&!tt)hid++;r.dataset.gap=!h&&prevH&&k<order.length?'1':'';prevH=h});const tw=$('tower');tw.classList.toggle('cut',hid>0);tw.classList.toggle('full',towerFull&&order.length>4)}
-  hudLayoutVars();
+  {const me=order.indexOf(p),tt=opts.mode==='tt';$('tower').classList.toggle('tt',tt);let hid=0,prevH=false;rowEls.forEach((r,k)=>{const cp=camMode===1,cmp=document.body.classList.contains('compact'),far=cp?(cmp?k!==me:Math.abs(k-me)>1):(k>=3&&Math.abs(k-me)>1),h=tt||k>=order.length||(!towerFull&&far); /* cockpit: fewer rows so the tower stays above the halo */r.hidden=h;if(h&&k<order.length&&!tt)hid++;r.dataset.gap=!h&&prevH&&k<order.length?'1':'';prevH=h});const tw=$('tower');tw.classList.toggle('cut',hid>0);tw.classList.toggle('full',towerFull&&order.length>4)}
+  hudLayoutVars();wheelScreen(p);
   order.forEach((c,k)=>{const r=rowEls[k];r.className='trow'+(c.me?' me':'');r.children[0].textContent=k+1;r.children[1].style.background=c.team.base;r.children[2].textContent=c.code;
     let g='';if(k===0)g=c.finished?'FINISH':'LEADER';else{const gg=gapBehind(order[k-1],c);g=gg==null?'—':'+'+gg.toFixed(1)}r.children[3].textContent=g});
   if(opts.mode==='tt'){$('tLap').textContent=p.laps<0?'暖胎':p.laps+1;$('tTot').textContent='計時'}else{$('tLap').textContent=clamp(p.laps+1,1,opts.laps);$('tTot').textContent=opts.laps}
@@ -2164,6 +2459,9 @@ function tickAudio(){if(!audio)return;const a=audio,t=a.ac.currentTime,nowP=perf
 const camPos=new THREE.Vector3(),camLook=new THREE.Vector3();
 const CAM_NAME=['追尾視角','第一人稱 · 駕駛艙','車頂視角'],_cv=new THREE.Vector3();
 function cycleCam(){camMode=(camMode+1)%3;ls.set('grid26.cam',camMode);toast(CAM_NAME[camMode])}
+// each view has its own default HUD layout (body.cam0 chase · cam1 cockpit · cam2 roof); switching re-checks the touch layout
+function applyCamClass(){const b=document.body,k=String(camMode);b.classList.toggle('cpbar',settings.assist.cpGauge==='bar');if(b.dataset.cam===k)return;b.dataset.cam=k;
+  ['cam0','cam1','cam2'].forEach((c,i)=>b.classList.toggle(c,i===camMode));if(state==='race'&&typeof scheduleTouchCheck==='function')scheduleTouchCheck()}
 function updateCamera(dt){const p=player;const fx=Math.sin(p.h),fz=Math.cos(p.h);
   const sp=Math.sin(p.pitch||0);
   if(camMode===0){const back=7,up=p.y+2.25+sp*back;camPos.set(p.x-fx*back,up,p.z-fz*back);camera.position.copy(camPos);camLook.set(p.x+fx*6,p.y+0.85-sp*6,p.z+fz*6);camera.lookAt(camLook);camera.fov=62;camera.near=0.3}
@@ -2327,7 +2625,7 @@ function segHTML(id,cur,opts2){return `<div class="seg" id="${id}">`+opts2.map((
 function bindSeg(id,fn){const el=$(id);if(!el)return;[...el.children].forEach(b=>b.onclick=()=>{fn(b.dataset.v);saveSettings();renderSettings()})}
 const onIn=(id,f)=>{const e=$(id);if(e)e.oninput=f};
 function bindAssistCtl(A){
-    bindSeg('sGear',v=>A.gearbox=v);bindSeg('sLine',v=>A.line=v);bindSeg('sFps',v=>A.fps=+v);bindSeg('sMute',v=>setMuted(v==='off'));onIn('sVol',e=>{A.vol=+e.target.value;$('volV').textContent=A.vol+'%';saveSettings()});bindSeg('sGfx',v=>{A.gfx=v;applyGfx()});bindSeg('sLock',v=>{A.wheelLock=+v;drawDz()});onIn('sDead',e=>{A.dead=+e.target.value;$('deadV').textContent=A.dead+'%';drawDz();saveSettings()});bindSeg('sAero',v=>A.aero=v);bindSeg('sRamp',v=>A.ramp=v==='on');bindSeg('sTouch',v=>A.touch=v);bindSeg('sSteerMode',v=>{A.steerMode=v;applySteerMode()});{const et=$('editTouch');if(et)et.onclick=openTouchEdit}
+    bindSeg('sGear',v=>A.gearbox=v);bindSeg('sLine',v=>A.line=v);bindSeg('sFps',v=>A.fps=+v);bindSeg('sMute',v=>setMuted(v==='off'));onIn('sVol',e=>{A.vol=+e.target.value;$('volV').textContent=A.vol+'%';saveSettings()});bindSeg('sGfx',v=>{A.gfx=v;applyGfx()});bindSeg('sLock',v=>{A.wheelLock=+v;drawDz()});onIn('sDead',e=>{A.dead=+e.target.value;$('deadV').textContent=A.dead+'%';drawDz();saveSettings()});bindSeg('sAero',v=>A.aero=v);bindSeg('sRamp',v=>A.ramp=v==='on');bindSeg('sTouch',v=>A.touch=v);bindSeg('sSteerMode',v=>{A.steerMode=v;applySteerMode()});bindSeg('sCpG',v=>A.cpGauge=v);{const et=$('editTouch');if(et)et.onclick=openTouchEdit}
     onIn('sWgt',e=>{A.weight=+e.target.value;$('wgtV').textContent=A.weight.toFixed(2)+'×';saveSettings()});
     onIn('sSteer',e=>{A.steer=+e.target.value;$('steerV').textContent=A.steer.toFixed(2)+'×';saveSettings()});
 }
@@ -2345,6 +2643,7 @@ function renderSettings(){
      `<div class="srow"><div class="lbl">畫面更新率上限</div>${segHTML('sFps',A.fps||0,[['0','不限制'],['60','60 FPS'],['30','30 FPS 省電']])}<p>發熱或想省電時選 30／60。</p></div>`+
      `<div class="srow"><div class="lbl">觸控轉向模式</div>${segHTML('sSteerMode',A.steerMode||'drag',[['drag','左右滑動'],['rotate','旋轉方向盤'],['buttons','左右按鍵']])}<p><b>滑動</b> 按住左右拖 · <b>旋轉</b> 繞中心轉 · <b>按鍵</b> 按住 ◀ ▶ 兩半。</p></div>`+
      `<div class="srow"><div class="lbl">方向盤重量 <b id="wgtV">${(A.weight||1).toFixed(2)}×</b></div><input type="range" id="sWgt" min="0.6" max="1.6" step="0.1" value="${A.weight||1}"><p>越大越沉穩、跟手越慢；車速越快本來就越重。</p></div>`+
+     `<div class="srow"><div class="lbl">第一人稱儀表</div>${segHTML('sCpG',A.cpGauge||'small',[['small','小型轉速表'],['bar','精簡檔位／時速條']])}<p>駕駛艙視角時，方向盤螢幕會顯示檔位與時速。</p></div>`+
      `<div class="srow"><div class="lbl">賽車線顯示</div>${segHTML('sLine',A.line||'full',[['full','完整顯示'],['corner','僅限彎道'],['off','關閉']])}<p><b>綠</b> 全油門 · <b>黃</b> 準備煞車 · <b>紅</b> 立刻重煞；按 L 切換。</p></div>`+
      `<div class="srow"><div class="lbl">引擎聲 <b id="volV">${A.vol==null?70:A.vol}%</b></div>${segHTML('sMute',muted?'off':'on',[['on','開'],['off','關']])}<input type="range" id="sVol" min="0" max="100" step="5" value="${A.vol==null?70:A.vol}" style="margin-top:10px"><p>各車隊引擎聲不同；選車時可試聽，比賽中按 M 開關。</p></div>`;
     bindAssistCtl(A);bindSeg('sLine',v=>A.line=v);return}
@@ -2436,8 +2735,40 @@ function applyTouchLayout(){const L=TLay();TC.forEach(id=>{const el=$(id),l=L[id
 // positioned by their centre in viewport units, so a panel that is still hidden lands in the right place once shown
 function applyHudLayout(){const L=TLay(),act=touchEdit||document.body.classList.contains('touching');TC_HUD.forEach(id=>{const el=$(id),l=L[id],st=el.style;
   if(act&&l){st.left=(l.cx*100).toFixed(3)+'vw';st.top=(l.cy*100).toFixed(3)+'vh';st.right=st.bottom='auto';st.transformOrigin='50% 50%';st.transform=`translate(-50%,-50%) scale(${l.s||1})`}
+  if(act&&l&&el.offsetWidth&&!touchEdit){const r=el.getBoundingClientRect(),b=safeBox(),dx=r.left<b.l?b.l-r.left:r.right>b.r?b.r-r.right:0,dy=r.top<b.t?b.t-r.top:r.bottom>b.b?b.b-r.bottom:0;if(dx||dy){l.cx+=dx/innerWidth;l.cy+=dy/innerHeight;st.left=(l.cx*100).toFixed(3)+'vw';st.top=(l.cy*100).toFixed(3)+'vh';saveSettings()}}
   else st.left=st.top=st.right=st.bottom=st.transform=st.transformOrigin=''})}
-function applyTouchVisibility(){updCompact();const t=settings.assist.touch;const want=t==='on'||(t==='auto'&&matchMedia('(pointer:coarse)').matches);const on=touchEdit||(want&&state==='race'&&!!player);show('touch',on);document.body.classList.toggle('touching',on);document.body.classList.toggle('tcEdit',touchEdit);const man=settings.assist.gearbox==='manual'||touchEdit;show('tUp',man);show('tDn',man);if(touchEdit)show('tClutch',true);$('touch').classList.toggle('edit',touchEdit);show('touchBar',touchEdit);if(on)applyTouchLayout();else applyHudLayout()}
+// ---- layout guard: every touch control (pedals with their invisible touch margin) keeps 8 px from every other
+// control, from the HUD panels, from the safe-area edges and, in the cockpit view, from the halo and the road ahead.
+// Overlapping controls move to the nearest free spot (at run time); a moved custom position is announced once per session.
+const TC_GAP=8;
+function safeBox(){const cs=getComputedStyle($('safeProbe'));return {l:parseFloat(cs.paddingLeft)-0.5,t:parseFloat(cs.paddingTop)-0.5,r:innerWidth-parseFloat(cs.paddingRight)+0.5,b:innerHeight-parseFloat(cs.paddingBottom)+0.5}}
+function ctlRect(el){const r=el.getBoundingClientRect();const q={x0:r.left,y0:r.top,x1:r.right,y1:r.bottom};
+  if(el.classList.contains('pedal')){const a=getComputedStyle(el,'::after');q.x0+=parseFloat(a.left)||0;q.x1-=parseFloat(a.right)||0;q.y0+=parseFloat(a.top)||0;q.y1-=parseFloat(a.bottom)||0}return q}
+const rHit=(a,b,g)=>a.x0<b.x1+g&&b.x0<a.x1+g&&a.y0<b.y1+g&&b.y0<a.y1+g;
+// cockpit no-go zones from the measured halo (vertical field of view is fixed, so the shape only stretches with the aspect ratio):
+// bar top ≈ 33.5% − 19.5·|x'|, bar bottom ≈ 39% − 7.5·|x'|, centre pillar |x'| < .03 down to 60%, road ahead |x'| < .45 between 35% and 58%,
+// where x' = (x/width − .5)·aspect
+function keepOutZones(){if(camMode!==1||state!=='race')return [];const W=innerWidth,H=innerHeight,A=W/H,X=xp=>(0.5+xp/A)*W,out=[];
+  for(let xp=-A/2;xp<A/2;xp+=0.1){const m=Math.abs(xp+0.05);out.push({x0:X(xp),x1:X(xp+0.1),y0:(0.335-0.195*m)*H,y1:(0.39-0.075*m)*H})}
+  out.push({x0:X(-0.03),x1:X(0.03),y0:0.33*H,y1:0.60*H});out.push({x0:X(-0.45),x1:X(0.45),y0:0.35*H,y1:0.58*H});return out}
+let tcNotified=false,tcTimer=0;
+function scheduleTouchCheck(){clearTimeout(tcTimer);tcTimer=setTimeout(()=>{resolveTouchOverlaps();setTimeout(resolveTouchOverlaps,400)},60)}
+function resolveTouchOverlaps(){if(touchEdit||$('touch').hidden||state!=='race')return;applyTouchLayout(); /* start from the saved / default positions every time */const L=TLay(),sb=safeBox(),zones=keepOutZones();
+  const vis=TC.filter(id=>{const e=$(id);return e.offsetWidth&&getComputedStyle(e).display!=='none'&&!e.hidden});
+  const fixed=['tWheel','tThr','tBrake'],order=fixed.filter(id=>vis.includes(id)).concat(vis.filter(id=>!fixed.includes(id)));
+  const hud=['tower','lap','mini','cluster','tyreHud','startl','launchTip'].map(i=>$(i)).filter(e=>e&&!e.hidden&&e.offsetWidth&&getComputedStyle(e).display!=='none').map(e=>{const r=e.getBoundingClientRect();return {x0:r.left,y0:r.top,x1:r.right,y1:r.bottom}});
+  {const rd=getComputedStyle($('radio')),cx=parseFloat(rd.left),mw=parseFloat(rd.maxWidth)||320,ty=parseFloat(rd.top);if(isFinite(cx)&&isFinite(ty))hud.push({x0:cx-mw/2,x1:cx+mw/2,y0:ty,y1:ty+48})} // the message slot is reserved even while empty
+  const placed=[],movedCustom=[];
+  order.forEach(id=>{const el=$(id);let r=ctlRect(el);
+    const bad=q=>q.x0<sb.l||q.y0<sb.t||q.x1>sb.r||q.y1>sb.b||placed.some(p=>rHit(q,p,TC_GAP))||hud.some(p=>rHit(q,p,TC_GAP))||zones.some(z=>rHit(q,z,0));
+    if(!fixed.includes(id)&&bad(r)){let best=null;
+      for(let rad=6,maxR=Math.max(innerWidth,innerHeight);rad<=maxR&&!best;rad+=6){ /* nearest free spot, searched over the whole screen */const n=Math.max(8,Math.round(rad/6));for(let k=0;k<n;k++){const a=k/n*Math.PI*2,dx=Math.round(Math.cos(a)*rad),dy=Math.round(Math.sin(a)*rad),q={x0:r.x0+dx,x1:r.x1+dx,y0:r.y0+dy,y1:r.y1+dy};if(!bad(q)){best=[dx,dy,q];break}}}
+      if(best){const cs=getComputedStyle(el);el.style.left=(parseFloat(cs.left)+best[0])+'px';el.style.top=(parseFloat(cs.top)+best[1])+'px';el.style.right='auto';el.style.bottom='auto';r=best[2];
+        if(L[id])movedCustom.push(TC_NAME[id])}} // runtime only: the saved layout is never rewritten (a spot that is fine in one view may be blocked in another)
+    placed.push(r)});
+  if(movedCustom.length&&!tcNotified){tcNotified=true;toast(movedCustom.length+' 個自訂按鈕和其他元件重疊，已暫時移到最近的空位')}}
+addEventListener('resize',scheduleTouchCheck);
+function applyTouchVisibility(){updCompact();const t=settings.assist.touch;const want=t==='on'||(t==='auto'&&matchMedia('(pointer:coarse)').matches);const on=touchEdit||(want&&state==='race'&&!!player);show('touch',on);document.body.classList.toggle('touching',on);document.body.classList.toggle('tcEdit',touchEdit);const man=settings.assist.gearbox==='manual'||touchEdit;show('tUp',man);show('tDn',man);if(touchEdit)show('tClutch',true);$('touch').classList.toggle('edit',touchEdit);show('touchBar',touchEdit);if(on)applyTouchLayout();else applyHudLayout();if(on&&!touchEdit)scheduleTouchCheck()}
 function tcSelect(id){tcSel=id;TC_ALL.forEach(k=>$(k).classList.toggle('sel',k===id));const l=id&&TLay()[id];$('tbSel').textContent=id?TC_NAME[id]+' 大小':'尚未選取項目';$('tbProf').textContent=tlKey()==='touchLayoutM'?'手機配置':'平板／電腦配置';$('tbSize').value=l?l.s||1:1;$('tbSize').disabled=!id;$('tbVal').textContent=l?Math.round((l.s||1)*100)+'%':'—'}
 function openTouchEdit(){capture=null;show('settings',false);touchEdit=true;TC_ALL.forEach(k=>{$(k).dataset.name=TC_NAME[k]});TC_ALL.forEach(k=>$(k).classList.remove('on'));hudWasHidden=TC_HUD.map(k=>$(k).hidden);TC_HUD.forEach(k=>show(k,true));tcSelect(null);applyTouchVisibility()}
 $('tbDone').onclick=()=>{touchEdit=false;tcSelect(null);if(hudWasHidden)TC_HUD.forEach((k,n)=>show(k,!hudWasHidden[n]));hudWasHidden=null;show('tClutch',false);saveSettings();show('settings',true);renderSettings()};
@@ -2698,7 +3029,7 @@ renderEngBtn();
 /* ================= LOOP ================= */
 let last=performance.now(),menuAng=0;
 let fpsT=0;
-function frame(now){requestAnimationFrame(frame);{const cap=+settings.assist.fps||0;if(cap){if(now-fpsT<1000/cap-2)return;fpsT=now}}{const d=now-fpsL;fpsL=now;if(d>0&&d<2000)fpsAvg+=(1000/d-fpsAvg)*0.08;if(now-fpsShown>500){fpsShown=now;if(!$('settings').hidden)$('setStat').textContent=Math.round(fpsAvg)+' FPS | '+gfx().name}}sunFollow();updateLine();if(state==='menu'||state==='tracks')tickAudio(); /* the track screen must keep updating too, or the last preview note keeps sounding */{const th=state!=='race'&&!touchEdit,te=$('tyreHud');if(te.hidden!==th)te.hidden=th}{const h=state==='race'||state==='results'||!$('menu').hidden||!$('settings').hidden||document.body.classList.contains('compact'),e=$('verTag');if(e.hidden!==h)e.hidden=h}let dt=Math.min(0.05,(now-last)/1000);last=now;tickToast(dt);if(now-menuDragT>2500)menuAng+=dt;if(state!=='menu'&&camera.view&&camera.view.enabled)camera.clearViewOffset();mflowTick();
+function frame(now){requestAnimationFrame(frame);{const cap=+settings.assist.fps||0;if(cap){if(now-fpsT<1000/cap-2)return;fpsT=now}}{const d=now-fpsL;fpsL=now;if(d>0&&d<2000)fpsAvg+=(1000/d-fpsAvg)*0.08;if(now-fpsShown>500){fpsShown=now;if(!$('settings').hidden)$('setStat').textContent=Math.round(fpsAvg)+' FPS | '+gfx().name}}sunFollow();updateLine();if(state==='menu'||state==='tracks')tickAudio(); /* the track screen must keep updating too, or the last preview note keeps sounding */{const th=state!=='race'&&!touchEdit,te=$('tyreHud');if(te.hidden!==th)te.hidden=th}{const h=state==='race'||state==='results'||!$('menu').hidden||!$('settings').hidden||document.body.classList.contains('compact'),e=$('verTag');if(e.hidden!==h)e.hidden=h}let dt=Math.min(0.05,Math.max(0.0005,(now-last)/1000));last=now; /* two frames with the same timestamp must not divide by zero */tickToast(dt);applyCamClass();{const cd=state==='race'&&raceT<0;if(document.body.classList.contains('countdown')!==cd)document.body.classList.toggle('countdown',cd)}if(now-menuDragT>2500)menuAng+=dt;if(state!=='menu'&&camera.view&&camera.view.enabled)camera.clearViewOffset();mflowTick();
   if(state==='menu'){if(menuCar){const b=menuCar.base;const r=7.5*(innerWidth<innerHeight?2.4:1),a=menuAng*0.35+menuYaw;
     if(document.body.classList.contains('mflow')&&mstep===1){const w=innerWidth,h=innerHeight;camera.setViewOffset(w,h,0,h*0.05,w,h)}else if(camera.view&&camera.view.enabled)camera.clearViewOffset();
     camera.position.set(b.x+Math.cos(a)*r,b.y+2.0+Math.sin(a*0.7)*0.4,b.z+Math.sin(a)*r);camera.lookAt(b.x,b.y+0.5,b.z);camera.fov=40;camera.updateProjectionMatrix();setAero(menuCar,(Math.sin(a*1.3)+1)/2)}renderer.render(scene,camera);return}
