@@ -25,7 +25,7 @@ let fpsAvg=60,fpsL=0,fpsShown=0;
 {const C=2*Math.PI*102*0.75;$('launchArc').setAttribute('stroke-dasharray',`0 ${(LAUNCH_LO/13000*C).toFixed(1)} ${((LAUNCH_HI-LAUNCH_LO)/13000*C).toFixed(1)} 2000`)}
 let launchShown=null;
 function tickLaunchUI(){const on=clutchPhase(),held=on&&(input.clutchK||input.clutchT),key=on?(held?2:1):0;
-  if(!touchEdit)show('tClutch',on);
+  if(!touchEdit){const was=!$('tClutch').hidden;show('tClutch',on);if(on&&!was)resolveTouchOverlaps()} // placed (free of the wheel, view button, gauge, tyres) before it is drawn
   if(key===launchShown)return;launchShown=key;show('launchTip',on);$('launchArc').setAttribute('visibility',on?'visible':'hidden');
   if(on)$('launchTip').innerHTML=held?'踩油門，把轉速停在<b>綠色區</b>，燈滅就放開':(tutTouch()?'彈射起步：按住<b>離合器</b>再踩油門':`彈射起步：按住 ${tK('aero')} 再踩油門`)}
 /* ================= RACING LINE ================= */

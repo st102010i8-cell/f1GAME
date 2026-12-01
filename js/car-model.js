@@ -73,7 +73,7 @@ function makeCar0(t,num){
   const rimM=new THREE.MeshStandardMaterial({map:rimTex(t),roughness:0.4,metalness:0.15});
   const codeMat=new THREE.MeshBasicMaterial({map:codeTex(t),transparent:true,depthWrite:false});
   const add=(geo,mat,x=0,y=0,z=0,par=g)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);par.add(m);return m};
-  const rod=(a,b,r,mat=carbon)=>{const d=b.clone().sub(a),m=new THREE.Mesh(G.cyl,mat);m.scale.set(r,d.length(),r);m.position.copy(a).addScaledVector(d,0.5);m.quaternion.setFromUnitVectors(UP,d.normalize());g.add(m)};
+  const rod=(a,b,r,mat=carbon)=>{const d=b.clone().sub(a),m=new THREE.Mesh(G.cyl,mat);m.scale.set(r,d.length(),r);m.position.copy(a).addScaledVector(d,0.5);m.quaternion.setFromUnitVectors(UP,d.normalize());g.add(m);return m};
   // body
   add(G.tub,paint);add(G.spine,paint);G.pod.forEach(p=>add(p,paint));add(G.floor,floorMat,0,0.085,0);
   {const d=add(G.box,floorMat,0,0.19,-2.22);d.scale.set(0.98,0.018,0.5);d.rotation.x=0.36;
@@ -95,7 +95,7 @@ function makeCar0(t,num){
   add(G.box,carbon,0,0,0,sw).scale.set(0.2,0.11,0.03);const scr=add(G.box,screenMat,0,0.012,-0.017,sw);scr.scale.set(0.085,0.05,0.004);
   [-1,1].forEach(sd=>{add(G.box,carbon,sd*0.125,-0.005,0,sw).scale.set(0.045,0.14,0.04);add(G.sphere,base,sd*0.128,-0.005,-0.028,sw).scale.set(0.03,0.045,0.035)});
   [[-0.072,0.036],[0.072,0.036],[-0.072,-0.03],[0.072,-0.03]].forEach((q,k)=>add(G.box,btnMats[k],q[0],q[1],-0.017,sw).scale.set(0.016,0.016,0.005));
-  rod(V3(0,0.74,0.67),V3(0,0.66,0.95),0.02);
+  const col=rod(V3(0,0.74,0.67),V3(0,0.66,0.95),0.02);   // steering column
   // shark fin, exhaust, flap actuator, turning vanes, nose cameras, endplate lights, team lettering, antennas
   add(G.fin,paint);rod(V3(0,0.5,-2.0),V3(0,0.52,-2.27),0.05,exhMat);add(G.box,carbon,0,0.955,-2.2).scale.set(0.07,0.05,0.2);
   [-1,1].forEach(sd=>{const v=add(G.vane,carbon,sd*0.44,0,0.98);v.rotation.y=sd*0.12;add(G.box,carbon,sd*0.2,0.45,1.5).scale.set(0.05,0.035,0.12);add(G.box,lightMat,sd*0.5,0.74,-2.535).scale.set(0.02,0.1,0.015);
@@ -121,7 +121,7 @@ function makeCar0(t,num){
     [1,-1].forEach(o=>{const c=add(G.cover,rimM,sd*o*(w/2-0.012),0,0,wh);c.rotation.y=sd*o*Math.PI/2;const b=add(G.band,bandMat,sd*o*(w/2+0.002),0,0,wh);b.rotation.y=Math.PI/2});
     wheels.push(wh);if(front)steer.push(piv)})});
   add(G.shadow,shadowMat,0,0.08,0);
-  return {group:g,fFlap,rFlap,wheels,steer,head,sw,scr,own:[paint,base,accent,nt,numMat,rimM,codeMat]};
+  return {group:g,fFlap,rFlap,wheels,steer,head,sw,swT,col,body:g.children[0],halo:g.children.find(o=>o.geometry===G.halo),scr,own:[paint,base,accent,nt,numMat,rimM,codeMat]};
 }
 function setAero(model,a){model.fFlap.rotation.x=lerp(0.34,0.05,a);model.rFlap.rotation.x=lerp(0.6,0.08,a)}
 function disposeCar(m){scene.remove(m.group);m.own.forEach(o=>o.dispose())}
