@@ -38,11 +38,18 @@ function autoPitDrive(c){const r=pitRel(c.s),v=c.v,rb=pitRel(PIT.boxes[opts.team
   let a=Math.atan2(q.x-c.x,q.z-c.z)-c.h;a=((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
   const kap=2*Math.sin(a)/Ld,steerMax=0.34*(settings.assist.steer||1)/(1+Math.abs(v)/24);
   c.steer=clamp(Math.atan(kap*PHY.wb)/steerMax,-1,1);return {thr,brk}}
-// track position of the car, and body height and pitch straight from the ground under the front and rear axles
-// (road, kerb, run-off or infield: groundY gives the one surface height for any cross-section)
-function placeCar(c){c.idx=nearest(c.x,c.z,c.idx,24);const i=c.idx,dx=c.x-PX[i],dz=c.z-PZ[i],along=dx*TX[i]+dz*TZ[i];c.d=dx*NX[i]+dz*NZ[i];c.s=wrapS(i*DS+along);
-  const hb=PHY.wb/2,fx=Math.sin(c.h)*hb,fz=Math.cos(c.h)*hb,yF=groundAt(c.x+fx,c.z+fz,i),yR=groundAt(c.x-fx,c.z-fz,i);
-  c.slope=(yF-yR)/PHY.wb;c.y=Math.max((yF+yR)/2,groundY(c.s,c.d));c.pitch=-Math.atan(c.slope)} // over a crest the floor rests on it instead of sinking in
+// track position of a car, continuous between track samples (see trackPos): s along the lap, d across, the segment
+// it is on (idx, t) and the interpolated tangent
+function trackLocate(c){const q=trackPos(c.x,c.z,c.idx|0,c.tq||(c.tq={}));c.idx=q.i;c.s=q.s;c.d=q.d;return q}
+// body height, pitch and roll from the ground under the four contact patches (interpolated road / kerb / run-off /
+// infield heights). Pitch, roll and the small lift over a dip are smoothed a little, by time (1 - e^-30dt); the base
+// height is never smoothed, so the car cannot lag into a climb. Player and computer cars use the same function.
+const WHEEL_X=0.78;
+function rideHeight(c,dt){const hb=PHY.wb/2,fx=Math.sin(c.h),fz=Math.cos(c.h),lx=fz*WHEEL_X,lz=-fx*WHEEL_X,g=c.idx|0; // car +x = the +d side
+  const fl=groundAt(c.x+fx*hb+lx,c.z+fz*hb+lz,g),fr=groundAt(c.x+fx*hb-lx,c.z+fz*hb-lz,g),rl=groundAt(c.x-fx*hb+lx,c.z-fz*hb+lz,g),rr=groundAt(c.x-fx*hb-lx,c.z-fz*hb-lz,g);
+  const yC=groundY(c.s,c.d),fy=(fl+fr)/2,ry=(rl+rr)/2;c.slope=(fy-ry)/PHY.wb;
+  const pitchT=-Math.atan(c.slope),rollT=Math.atan(((fl+rl)-(fr+rr))/(4*WHEEL_X)),liftT=Math.max(0,(fy+ry)/2-yC),k=dt>0?1-Math.exp(-dt*30):1;
+  c.pitch=c.pitch==null?pitchT:c.pitch+(pitchT-c.pitch)*k;c.roll=c.roll==null?rollT:c.roll+(rollT-c.roll)*k;c.lift=c.lift==null?liftT:c.lift+(liftT-c.lift)*k;c.y=yC+c.lift}
 function updatePlayer(c,dt){
   const A=settings.assist,S=settings.setup,ratio=RATIO[S.gearing]||1;
   const live=state==='race';const racing=live&&raceT>0;
@@ -68,7 +75,7 @@ function updatePlayer(c,dt){
     if(c.lDist>0){c.lDist-=Math.abs(c.v)*dt;if(c.lDist<=0)c.lTr=1}
     if(c.lT>0){c.lT-=dt;if(c.lT<=0){c.lTr=1;c.lPw=1}}
     if(c.lSpin>0){c.lSpin-=dt;const fx=Math.sin(c.h),fz=Math.cos(c.h);for(const sd of [-0.8,0.8])emitSmoke(c.x-fx*1.75+fz*sd,c.y+0.25,c.z-fz*1.75-fx*sd)}}
-  placeCar(c);const i=c.idx,slope=c.slope;
+  trackLocate(c);const i=c.idx,slope=c.slope||0;
   const ad=Math.abs(c.d);let surfMu=1,surfDrag=0;
   if(live&&gfx().lv>=2&&v>22&&((brk>0.9&&Math.abs(c.steer)>0.45)||ad>HW+1.4)){const fx=Math.sin(c.h),fz=Math.cos(c.h);emitSmoke(c.x-fx*1.75+fz*(Math.random()<.5?-0.8:0.8),c.y+0.2,c.z-fz*1.75)}
   if(ad>HW+1.4){surfMu=0.75;surfDrag=0.04}
@@ -84,7 +91,7 @@ function updatePlayer(c,dt){
   {if(raceT<0&&!tut)otOn=false;if(otOn&&c.soc<=0){otOn=false;if(live)toast('電池用完，OT 關閉')}const was=c.otActive;c.otActive=otOn&&c.otAvail;if(live&&otOn&&was!==c.otActive)toast(otText())}
   const df=S.df||0;
   const ClA=lerp(PHY.ClA_Z*(1+0.05*df),PHY.ClA_X*(1+0.05*df),c.aero),CdA=lerp(PHY.CdA_Z*(1+0.04*df),PHY.CdA_X*(1+0.03*df),c.aero);
-  const k=0.5*PHY.rho*ClA/PHY.m;const vabs=Math.abs(v),vk=vabs*3.6;const gN=Math.max(PHY.g*0.35,PHY.g+k*v*v+v*v*VK[i]);
+  const k=0.5*PHY.rho*ClA/PHY.m;const vabs=Math.abs(v),vk=vabs*3.6;const gN=Math.max(PHY.g*0.35,PHY.g+k*v*v+v*v*lerpS(VK,c.s));
   const mu=PHY.mu*c.team.grip*surfMu*tyreGrip(c);
   // gearbox
   if(shiftReq>0)shiftUp(c);else if(shiftReq<0)shiftDown(c,ratio);shiftReq=0;
@@ -117,7 +124,7 @@ function updatePlayer(c,dt){
   const steerMax=0.34*(A.steer||1)/(1+vabs/24);const delta=c.steer*steerMax;
   let yaw=v*Math.tan(delta)/PHY.wb;
   const brkUse=Fb/(mu*1.05*gN*PHY.m+1e-6);const turnInBias=1+0.02*(56-bias)*brkUse;
-  const aLatMax=mu*gN*Math.sqrt(Math.max(0.15,1-0.7*brkUse*brkUse))*turnInBias+PHY.g*Math.abs(BK[i]);
+  const aLatMax=mu*gN*Math.sqrt(Math.max(0.15,1-0.7*brkUse*brkUse))*turnInBias+PHY.g*Math.abs(lerpS(BK,c.s));
   let latA=Math.abs(yaw*v),slide=0;
   if(latA>aLatMax&&vabs>1){slide=(latA-aLatMax)/aLatMax;yaw=Math.sign(yaw)*aLatMax/vabs;latA=aLatMax}
   const Fscrub=Math.min(slide,1.5)*PHY.m*3.2;
@@ -134,19 +141,21 @@ function updatePlayer(c,dt){
       ty.w[w]=Math.min(1,ty.w[w]+dt*E*TYK.w*cp.wear*(ty.T[w]>105?1+(ty.T[w]-105)/20:1));aw+=ty.w[w];worst=Math.max(worst,ty.w[w])}
     c.wear=aw/4;if(live&&!tut&&!ty.warned&&worst>0.6){ty.warned=true;radio('Box, box：輪胎壽命剩不到 40%，進站換新胎','box',99)}}
   // barrier
-  const bump=()=>{const th=Math.atan2(TX[i],TZ[i]);let dh=((c.h-th+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;if(Math.abs(dh)>Math.PI/2)dh=dh>0?Math.PI-dh:-Math.PI-dh;const imp=Math.abs(Math.sin(dh));if(c.wallT==null||raceT-c.wallT>0.4)v*=1-0.3*imp;else v-=Math.sign(v)*Math.min(Math.abs(v),2.5*dt);c.wallT=raceT;c.h=th+dh*0.3;c.yaw=0};
-  const d2=(c.x-PX[i])*NX[i]+(c.z-PZ[i])*NZ[i];const W=(d2>0?WL[i]:WR[i])-1.2;
-  if(Math.abs(d2)>W){const sg=Math.sign(d2),ex=Math.abs(d2)-W;c.x-=NX[i]*ex*sg;c.z-=NZ[i]*ex*sg;bump()}
+  // barrier and pit wall: width and normal interpolated between the two samples either side of the car
+  const tq=trackLocate(c),nx=tq.tz,nz=-tq.tx,d2=tq.d,j2=(tq.i+1)%N;
+  const bump=()=>{const th=Math.atan2(tq.tx,tq.tz);let dh=((c.h-th+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;if(Math.abs(dh)>Math.PI/2)dh=dh>0?Math.PI-dh:-Math.PI-dh;const imp=Math.abs(Math.sin(dh));if(c.wallT==null||raceT-c.wallT>0.4)v*=1-0.3*imp;else v-=Math.sign(v)*Math.min(Math.abs(v),2.5*dt);c.wallT=raceT;c.h=th+dh*0.3;c.yaw=0};
+  const W=lerp(d2>0?WL[tq.i]:WR[tq.i],d2>0?WL[j2]:WR[j2],tq.t)-1.2;
+  if(Math.abs(d2)>W){const sg=Math.sign(d2),ex=Math.abs(d2)-W;c.x-=nx*ex*sg;c.z-=nz*ex*sg;bump()}
   // pit wall between the track and the pit lane
   {const r=pitRel(c.s),dd=d2*PIT.side,g=1.2;if(c.pside==null||r<PIT.T||r>PIT.len-PIT.T)c.pside=dd>PIT.PW?1:0;
-   else if(dd<PIT.PW-g)c.pside=0;else if(dd>PIT.PW+g)c.pside=1;else{const ex=((c.pside?PIT.PW+g:PIT.PW-g)-dd)*PIT.side;c.x+=NX[i]*ex;c.z+=NZ[i]*ex;bump()}}
+   else if(dd<PIT.PW-g)c.pside=0;else if(dd>PIT.PW+g)c.pside=1;else{const ex=((c.pside?PIT.PW+g:PIT.PW-g)-dd)*PIT.side;c.x+=nx*ex;c.z+=nz*ex;bump()}}
   // pit lane: speed limiter, and a tyre change when stopped in your own box
   {const pin=inPit(c);c.inPit=pin;if(pin&&v>22.2)v=Math.max(22.2,v-30*dt);
    let db=c.s-PIT.boxes[opts.team];if(db>TL/2)db-=TL;if(db<-TL/2)db+=TL;
    if(pin&&Math.abs(v)<0.6&&Math.abs(db)<6){c.pitT=(c.pitT||0)+dt;if(c.pitT>2.2&&!c.pitDone){c.pitDone=true;c.tyre=newTyres(settings.setup.pitTyre||c.tyre.comp);c.wear=0;toast('換上新的'+TYRES[c.tyre.comp].n);radio('新胎裝好了，出發！','pit',1)}}else{c.pitT=0;if(Math.abs(db)>8)c.pitDone=false}}
   c.v=v;c.slide=slide;
-  // again from where the car ended up this frame, so the drawn body never lags a frame behind (sinking uphill, floating downhill)
-  placeCar(c);
+  // again from where the car ended up this step, so the drawn body never lags behind (sinking uphill, floating downhill)
+  trackLocate(c);rideHeight(c,dt);
   if(live)advanceTiming(c,prevS);
 }
 // four deployment modes; each keeps its own ±20% trim. Overtake needs the 1-second detection (see advanceTiming)

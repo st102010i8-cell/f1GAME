@@ -10,13 +10,17 @@ const THEMES={
 };
 let trackGroup=null,gantryLamps=[],miniPath=null,miniZones=null;
 function disposeGroup(g){g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map&&![texKerb,texCheck,texSeat,...KEEP_TEX].includes(m.map))m.map.dispose();m.dispose()})}})}
-// track surfaces are built with RIB_SUB rows per track sample; every surface (road, kerbs, run-off, gravel)
-// goes through the same interpolation, so neighbouring strips share identical edge heights
-const RIB_SUB=2;
+// track surfaces are built from one shared list of rows: two per track sample (1.25 m) on straights and gentle bends,
+// three (0.83 m) where the radius is under 60 m, so tight corners get round edges. Every surface (road, kerbs, run-off,
+// gravel, lines, rubber) uses the same rows and the same height function, so their edges meet exactly; across the
+// track a surface is flat (or evenly banked), so two columns are enough.
 const crY=surfY;
+let ROWI=null,ROWT=null,ROW0=null,NROW=0;
+function buildRows(){const sub=new Uint8Array(N);let n=0;for(let i=0;i<N;i++){const k=Math.max(Math.abs(KS[i]),Math.abs(KS[(i+1)%N]));sub[i]=k>1/60?Math.ceil(DS/1.0):2;n+=sub[i]}
+  ROWI=new Int32Array(n+1);ROWT=new Float32Array(n+1);ROW0=new Int32Array(N+1);let c=0;for(let i=0;i<N;i++){ROW0[i]=c;for(let k=0;k<sub[i];k++){ROWI[c]=i;ROWT[c]=k/sub[i];c++}}ROW0[N]=c;ROWI[c]=0;ROWT[c]=0;NROW=c+1}
 function ribbon(f0,f1,yo,uLen,filter,vs,cols){cols=cols||1;const pos=[],uv=[],idx=[],W=cols+1;let v=0,run=-1;
-  for(let c=0;c<=N*RIB_SUB;c++){const i=Math.floor(c/RIB_SUB)%N,t=(c%RIB_SUB)/RIB_SUB,j=(i+1)%N;const on=!filter||(filter(i)&&(t===0||filter(j)));
-    if(on){if(run<0)run=v;const d0=t?lerp(f0(i),f0(j),t):f0(i),d1=t?lerp(f1(i),f1(j),t):f1(i),y=(t?crY(i,t):PY[i])+yo,bk=t?lerp(BK[i],BK[j],t):BK[i],u=c*DS/RIB_SUB/uLen;
+  for(let c=0;c<NROW;c++){const i=ROWI[c],t=ROWT[c],j=(i+1)%N;const on=!filter||(filter(i)&&(t===0||filter(j)));
+    if(on){if(run<0)run=v;const d0=t?lerp(f0(i),f0(j),t):f0(i),d1=t?lerp(f1(i),f1(j),t):f1(i),y=(t?crY(i,t):PY[i])+yo,bk=t?lerp(BK[i],BK[j],t):BK[i],u=(c===NROW-1?TL:(i+t)*DS)/uLen;
     let px=PX[i],pz=PZ[i],nx=NX[i],nz=NZ[i];if(t){px=lerp(PX[i],PX[j],t);pz=lerp(PZ[i],PZ[j],t);nx=lerp(NX[i],NX[j],t);nz=lerp(NZ[i],NZ[j],t);const l=Math.hypot(nx,nz)||1;nx/=l;nz/=l}
     for(let q=0;q<=cols;q++){const d=d0+(d1-d0)*q/cols;pos.push(px+nx*d,y+bankY(bk,d),pz+nz*d);uv.push(u,vs?d/vs:q/cols)}
     v+=W;if(v-run>=2*W){const p=v-2*W;for(let q=0;q<cols;q++){const a=p+q,b=p+W+q;idx.push(a,b,a+1,a+1,b,b+1)}}}else run=-1}
@@ -42,7 +46,7 @@ const cloudTex=canvasTex(256,96,(c,w,h)=>{for(let k=0;k<9;k++){const x=30+Math.r
 const lay=(m,n)=>{m.userData.layer=n;return m};
 function buildTrackScene(def){
   if(trackGroup){scene.remove(trackGroup);disposeGroup(trackGroup)}
-  loadTrackCore(def);const th=THEMES[def.theme];const G=new THREE.Group();trackGroup=G;gantryLamps=[];
+  loadTrackCore(def);buildRows();const th=THEMES[def.theme];const G=new THREE.Group();trackGroup=G;gantryLamps=[];
   skyU.top.value.setRGB(...th.top);skyU.hor.value.setRGB(...th.hor);scene.fog.color.setHex(th.fog);sky.position.set(CX,HAVG,CZ);
   const texGround=canvasTex(256,256,(c,w,h)=>{noise(c,w,h,th.ground,0.18,12000);c.globalAlpha=.07;for(let i=0;i<w;i+=32){c.fillStyle=i%64?'#fff':'#000';c.fillRect(i,0,32,h)}},true);
   const texRun=canvasTex(256,256,(c,w,h)=>noise(c,w,h,th.run,0.09,9000),true);
@@ -63,7 +67,7 @@ function buildTrackScene(def){
    flat(bx0-far,bx0,bz0-far,bz1+far);flat(bx1,bx1+far,bz0-far,bz1+far);flat(bx0,bx1,bz0-far,bz0);flat(bx0,bx1,bz1,bz1+far)}
   const DSIDE=THREE.DoubleSide;
   const runOut=i=>WL[i]+0.25,runIn=i=>-WR[i]-0.25;
-  {const rm=new THREE.MeshLambertMaterial({map:texRun,side:DSIDE});G.add(lay(new THREE.Mesh(ribbon(()=>HW-0.5,runOut,0.0,14,i=>!TGL[i],14,7),rm),'runoff'));G.add(lay(new THREE.Mesh(ribbon(runIn,()=>-HW+0.5,0.0,14,i=>!TGR[i],14,7),rm),'runoff'));
+  {const rm=new THREE.MeshLambertMaterial({map:texRun,side:DSIDE});G.add(lay(new THREE.Mesh(ribbon(()=>HW-0.5,runOut,0.0,14,i=>!TGL[i],14,2),rm),'runoff'));G.add(lay(new THREE.Mesh(ribbon(runIn,()=>-HW+0.5,0.0,14,i=>!TGR[i],14,2),rm),'runoff'));
    // infield fans for tight corners, with a tyre stack on the hub
    if(HUBS.length){const pos=[],uv=[],idx=[];let v=0;const o=new THREE.Object3D(),col=new THREE.Color(),cyl=new THREE.CylinderGeometry(1.25,1.25,0.4,14),im=new THREE.InstancedMesh(cyl,new THREE.MeshLambertMaterial({color:0xffffff}),HUBS.length*3);
      HUBS.forEach((h,hk)=>{
@@ -88,11 +92,11 @@ function buildTrackScene(def){
      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
      const nrm=g.attributes.normal;for(let k=0;k<nrm.count;k++)nrm.setXYZ(k,0,1,0);
      G.add(lay(new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:canvasTex(128,128,(c,w,h)=>noise(c,w,h,'#c8b48c',0.16,5200),true),side:THREE.DoubleSide})),'infield'));G.add(im)}}
-  const roadMat=new THREE.MeshLambertMaterial({map:texAsphalt,side:DSIDE});G.add(lay(new THREE.Mesh(ribbon(()=>-HW,()=>HW,0.03,8,null,8,8),roadMat),'road'));
+  const roadMat=new THREE.MeshLambertMaterial({map:texAsphalt,side:DSIDE});G.add(lay(new THREE.Mesh(ribbon(()=>-HW,()=>HW,0.03,8,null,8,2),roadMat),'road'));
   // rubbered-in racing line
   G.add(new THREE.Mesh(ribbon(i=>LINE[i]-1.7,i=>LINE[i]+1.7,0.055,16,null,0,3),new THREE.MeshBasicMaterial({map:texRubber,transparent:true,depthWrite:false,side:DSIDE})));
   // dynamic racing line: one ribbon over the whole lap, only a window ahead of the car is given alpha each frame
-  {const g=ribbon(i=>LINE[i]-0.34,i=>LINE[i]+0.34,0.09,16);rlCol=new Float32Array((N*RIB_SUB+1)*8);g.setAttribute('color',new THREE.BufferAttribute(rlCol,4));
+  {const g=ribbon(i=>LINE[i]-0.34,i=>LINE[i]+0.34,0.09,16);rlCol=new Float32Array(NROW*8);g.setAttribute('color',new THREE.BufferAttribute(rlCol,4));
    rlMesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:DSIDE,fog:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));rlMesh.renderOrder=3;rlMesh.frustumCulled=false;rlMesh.visible=false;rlI0=0;rlN=0;G.add(rlMesh)}
   const lineMat=new THREE.MeshBasicMaterial({color:0xf0f0f0,side:DSIDE});
   G.add(new THREE.Mesh(ribbon(()=>HW-0.45,()=>HW-0.2,0.065,10),lineMat));
@@ -175,7 +179,7 @@ function buildTrackScene(def){
    // gravel traps on the outside of corners
    {const tg=canvasTex(128,128,(c,w,h)=>noise(c,w,h,'#c8b48c',0.16,5200),true),gm=new THREE.MeshLambertMaterial({map:tg,side:THREE.DoubleSide});
     const gOn=sg=>i=>!BR[i]&&KS[i]*sg>1/170&&(sg>0?WL[i]:WR[i])>HW+6&&!(sg===PIT.side&&pitRel(i*DS)<=PIT.len);
-    const a=lay(new THREE.Mesh(ribbon(()=>HW+1.7,i=>Math.min(WL[i]-1.6,HW+16),0.025,6,gOn(1),6,4),gm),'gravel'),b=lay(new THREE.Mesh(ribbon(i=>-Math.min(WR[i]-1.6,HW+16),()=>-HW-1.7,0.025,6,gOn(-1),6,4),gm),'gravel');a.userData.q=b.userData.q=2;G.add(a,b)}
+    const a=lay(new THREE.Mesh(ribbon(()=>HW+1.7,i=>Math.min(WL[i]-1.6,HW+16),0.025,6,gOn(1),6,2),gm),'gravel'),b=lay(new THREE.Mesh(ribbon(i=>-Math.min(WR[i]-1.6,HW+16),()=>-HW-1.7,0.025,6,gOn(-1),6,2),gm),'gravel');a.userData.q=b.userData.q=2;G.add(a,b)}
    // pit crew in front of each garage
    {const L=[];PIT.boxes.forEach((s0,t)=>{for(const e of [-3.4,-1.2,1.2,3.4])L.push([at(s0+e,PIT.side*(PIT.front-0.9),{}),t])});
     const body=new THREE.BoxGeometry(0.46,1.25,0.3);body.translate(0,0.78,0);const head=new THREE.SphereGeometry(0.17,8,6);head.translate(0,1.58,0);
@@ -203,5 +207,9 @@ function buildTrackScene(def){
      for(const dist of [50,100,150,200]){if(dist>gap-40)break;const s0=ci*DS-dist;let side=out,sp=signSpot(s0,side);if(!sp.ok){side=-out;sp=signSpot(s0,side)}if(!sp.ok)continue;const k2=clamp(sp.off/9,1,1.9);
        const p=at(s0,side*sp.off,{}),b=new THREE.Mesh(panel,signMat(dist));b.scale.set(k2,k2,1);b.position.set(p.x,p.y+SIGN_CLEAR+0.6*k2+sp.lift,p.z);b.rotation.y=p.h+Math.PI+side*0.26;G.add(b);
        const ph=SIGN_CLEAR+sp.lift,ps=new THREE.Mesh(post,bmat);ps.scale.y=ph;ps.position.set(p.x,p.y+ph/2,p.z);G.add(ps)}})}
+  // static scenery that shares a material (boards, posts, stands, pit buildings, signs ...) is merged per 250 m cell:
+  // far fewer draw calls, and parts out of view are still culled. Track surfaces, walls and terrain (layer-tagged) and
+  // the racing line stay as they are.
+  G.userData.mergedGeos=mergeChildren(G,o=>o.userData.layer!=null||o===rlMesh||!o.frustumCulled,250);
   scene.add(G);buildMiniPath();
 }

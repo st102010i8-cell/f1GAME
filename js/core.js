@@ -220,9 +220,21 @@ function groundY(s,d){at(s,d,_gy);const i=_gy.i,hk=(d>0?HUBKL:HUBKR)[i],h=hk>=0?
   const rq=lerp(h.rO[q],h.rO[q+1],t);if(r>=rq)return lerp(h.Y[q],h.Y[q+1],t);
   const kf=(1-r/rq)*HUB_K,k0=Math.min(HUB_K-1,Math.floor(kf)),u=kf-k0;
   const y0=lerp(hubRing(h,q,k0),hubRing(h,q,k0+1),u),y1=lerp(hubRing(h,q+1,k0),hubRing(h,q+1,k0+1),u);return lerp(y0,y1,t)}
-// ground under a world point: its own track position (nearest centreline sample), then groundY. Used for the axles,
-// because near a tight corner "1.7 m ahead along the track" is not where the axle really is when the car is off the line
-function groundAt(x,z,guess){const i=nearest(x,z,guess,24),dx=x-PX[i],dz=z-PZ[i];return groundY(i*DS+dx*TX[i]+dz*TZ[i],dx*NX[i]+dz*NZ[i])}
+// any per-sample value at track distance s, linear between the two samples either side (never the nearest sample's)
+function lerpS(arr,s){s=wrapS(s);const f=s/DS,i=Math.floor(f)%N;return lerp(arr[i],arr[(i+1)%N],f-Math.floor(f))}
+// track coordinates of a world point, continuous between samples. The base point and the tangent are both interpolated
+// between the two samples either side, exactly as at() builds them, so trackPos is at()'s inverse: Newton steps on
+// (point - base(t)) . tangent(t) = 0, moving to the neighbouring segment when t leaves [0,1].
+// out: s (along the lap), d (across, + = left), i (segment start sample), t (0..1 within it), tx/tz (unit tangent)
+function trackPos(x,z,guess,out){let i=nearest(x,z,guess,24);if((x-PX[i])*TX[i]+(z-PZ[i])*TZ[i]<0)i=(i-1+N)%N;let t=0.5,bx=0,bz=0,tx=0,tz=1;
+  for(let it=0;it<8;it++){const j=(i+1)%N;bx=PX[i]+(PX[j]-PX[i])*t;bz=PZ[i]+(PZ[j]-PZ[i])*t;tx=TX[i]+(TX[j]-TX[i])*t;tz=TZ[i]+(TZ[j]-TZ[i])*t;const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
+    const ex=x-bx,ez=z-bz,f=ex*tx+ez*tz;if(Math.abs(f)<1e-5)break;
+    const fp=-((PX[j]-PX[i])*tx+(PZ[j]-PZ[i])*tz)+(ex*(TX[j]-TX[i])+ez*(TZ[j]-TZ[i]));let tn=t-f/(fp<-1e-3?fp:-DS);
+    if(tn<0&&it<6){i=(i-1+N)%N;t=Math.min(1,tn+1);continue}if(tn>1&&it<6){i=j;t=Math.max(0,tn-1);continue}t=clamp(tn,0,1)}
+  out.i=i;out.t=t;out.tx=tx;out.tz=tz;out.s=wrapS((i+t)*DS);out.d=(x-bx)*tz-(z-bz)*tx;return out}
+// ground under a world point: its own (interpolated) track position, then groundY. Used for the wheels, because near
+// a tight corner "1.7 m ahead along the track" is not where the axle really is when the car is off the line
+const _ga={};function groundAt(x,z,guess){trackPos(x,z,guess,_ga);return groundY(_ga.s,_ga.d)}
 function nearest(x,z,guess,win){let best=1e18,bi=guess;for(let k=-win;k<=win;k++){const i=(guess+k+N)%N;const dx=x-PX[i],dz=z-PZ[i];const d=dx*dx+dz*dz;if(d<best){best=d;bi=i}}return bi}
 const inZone=(s,z)=>z.a<z.b?(s>=z.a&&s<=z.b):(s>=z.a||s<=z.b);
 const zoneAt=s=>{for(let k=0;k<ZONES.length;k++)if(inZone(s,ZONES[k]))return k;return -1};
@@ -242,5 +254,5 @@ function buildProfile(team){const prof=new Float32Array(N);const mu=PHY.mu*team.
   return prof}
 
 const $=id=>document.getElementById(id);
-const VERSION='2.11.2';
+const VERSION='2.11.3';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
