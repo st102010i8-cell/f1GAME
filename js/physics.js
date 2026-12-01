@@ -38,6 +38,11 @@ function autoPitDrive(c){const r=pitRel(c.s),v=c.v,rb=pitRel(PIT.boxes[opts.team
   let a=Math.atan2(q.x-c.x,q.z-c.z)-c.h;a=((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
   const kap=2*Math.sin(a)/Ld,steerMax=0.34*(settings.assist.steer||1)/(1+Math.abs(v)/24);
   c.steer=clamp(Math.atan(kap*PHY.wb)/steerMax,-1,1);return {thr,brk}}
+// track position of the car, and body height and pitch straight from the ground under the front and rear axles
+// (road, kerb, run-off or infield: groundY gives the one surface height for any cross-section)
+function placeCar(c){c.idx=nearest(c.x,c.z,c.idx,24);const i=c.idx,dx=c.x-PX[i],dz=c.z-PZ[i],along=dx*TX[i]+dz*TZ[i];c.d=dx*NX[i]+dz*NZ[i];c.s=wrapS(i*DS+along);
+  const hb=PHY.wb/2,fx=Math.sin(c.h)*hb,fz=Math.cos(c.h)*hb,yF=groundAt(c.x+fx,c.z+fz,i),yR=groundAt(c.x-fx,c.z-fz,i);
+  c.slope=(yF-yR)/PHY.wb;c.y=Math.max((yF+yR)/2,groundY(c.s,c.d));c.pitch=-Math.atan(c.slope)} // over a crest the floor rests on it instead of sinking in
 function updatePlayer(c,dt){
   const A=settings.assist,S=settings.setup,ratio=RATIO[S.gearing]||1;
   const live=state==='race';const racing=live&&raceT>0;
@@ -63,9 +68,7 @@ function updatePlayer(c,dt){
     if(c.lDist>0){c.lDist-=Math.abs(c.v)*dt;if(c.lDist<=0)c.lTr=1}
     if(c.lT>0){c.lT-=dt;if(c.lT<=0){c.lTr=1;c.lPw=1}}
     if(c.lSpin>0){c.lSpin-=dt;const fx=Math.sin(c.h),fz=Math.cos(c.h);for(const sd of [-0.8,0.8])emitSmoke(c.x-fx*1.75+fz*sd,c.y+0.25,c.z-fz*1.75-fx*sd)}}
-  c.idx=nearest(c.x,c.z,c.idx,24);const i=c.idx;const dx=c.x-PX[i],dz=c.z-PZ[i];
-  const along=dx*TX[i]+dz*TZ[i];c.d=dx*NX[i]+dz*NZ[i];c.s=wrapS(i*DS+along);{const f=clamp(along/DS,-1,1);c.y=f>=0?lerp(PY[i],PY[(i+1)%N],f):lerp(PY[i],PY[(i-1+N)%N],-f);c.y+=bankY(BK[i],c.d)}
-  const slope=GR[i]*(Math.sin(c.h)*TX[i]+Math.cos(c.h)*TZ[i]);c.pitch=(c.pitch||0)+(-Math.atan(slope)-(c.pitch||0))*Math.min(1,dt*8);
+  placeCar(c);const i=c.idx,slope=c.slope;
   const ad=Math.abs(c.d);let surfMu=1,surfDrag=0;
   if(live&&gfx().lv>=2&&v>22&&((brk>0.9&&Math.abs(c.steer)>0.45)||ad>HW+1.4)){const fx=Math.sin(c.h),fz=Math.cos(c.h);emitSmoke(c.x-fx*1.75+fz*(Math.random()<.5?-0.8:0.8),c.y+0.2,c.z-fz*1.75)}
   if(ad>HW+1.4){surfMu=0.75;surfDrag=0.04}
@@ -142,6 +145,8 @@ function updatePlayer(c,dt){
    let db=c.s-PIT.boxes[opts.team];if(db>TL/2)db-=TL;if(db<-TL/2)db+=TL;
    if(pin&&Math.abs(v)<0.6&&Math.abs(db)<6){c.pitT=(c.pitT||0)+dt;if(c.pitT>2.2&&!c.pitDone){c.pitDone=true;c.tyre=newTyres(settings.setup.pitTyre||c.tyre.comp);c.wear=0;toast('換上新的'+TYRES[c.tyre.comp].n);radio('新胎裝好了，出發！','pit',1)}}else{c.pitT=0;if(Math.abs(db)>8)c.pitDone=false}}
   c.v=v;c.slide=slide;
+  // again from where the car ended up this frame, so the drawn body never lags a frame behind (sinking uphill, floating downhill)
+  placeCar(c);
   if(live)advanceTiming(c,prevS);
 }
 // four deployment modes; each keeps its own ±20% trim. Overtake needs the 1-second detection (see advanceTiming)

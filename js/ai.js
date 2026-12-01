@@ -20,8 +20,10 @@ function updateAI(c,dt){
   else{const a=PHY.mu*c.team.grip*(PHY.g+k*v*v)+0.5*PHY.rho*CdA*v*v/PHY.m;c.v=Math.max(target,v-a*dt)}
   c.s=wrapS(c.s+c.v*dt);
   const dT=clamp(LINE[i]+c.lane,-(HW-1.1),HW-1.1);c.d+=(dT-c.d)*Math.min(1,dt*1.4*Math.min(1,c.v/14));
-  at(c.s,c.d,tmp);const ph=c.h;c.x=tmp.x;c.z=tmp.z;c.y=tmp.y;let dh=tmp.h-ph;dh=((dh+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;c.h=ph+dh*Math.min(1,dt*12);c.yaw=dh/Math.max(dt,1e-4);
-  c.aero+=((c.xmode?1:0)-c.aero)*Math.min(1,dt*5);c.idx=i;c.pitch=-Math.atan(GR[i]);
+  at(c.s,c.d,tmp);const ph=c.h;c.x=tmp.x;c.z=tmp.z;let dh=tmp.h-ph;dh=((dh+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;c.h=ph+dh*Math.min(1,dt*12);c.yaw=dh/Math.max(dt,1e-4);
+  // body height and pitch from the ground under the front and rear axles
+  {const hb=PHY.wb/2,fx=Math.sin(c.h)*hb,fz=Math.cos(c.h)*hb,yF=groundAt(c.x+fx,c.z+fz,tmp.i),yR=groundAt(c.x-fx,c.z-fz,tmp.i);c.y=Math.max((yF+yR)/2,groundY(c.s,c.d));c.pitch=-Math.atan2(yF-yR,PHY.wb)}
+  c.aero+=((c.xmode?1:0)-c.aero)*Math.min(1,dt*5);c.idx=i;
   advanceTiming(c,prevS);
 }
 function collide(){const p=player;const fx=Math.sin(p.h),fz=Math.cos(p.h);
