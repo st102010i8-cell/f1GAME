@@ -209,7 +209,7 @@ const inPit=c=>{const r=pitRel(c.s);return r>PIT.T&&r<PIT.len-PIT.T&&c.d*PIT.sid
 function at(s,d,out){s=wrapS(s);const f=s/DS,i=Math.floor(f)%N,j=(i+1)%N,t=f-Math.floor(f);const x=lerp(PX[i],PX[j],t),z=lerp(PZ[i],PZ[j],t);let tx=lerp(TX[i],TX[j],t),tz=lerp(TZ[i],TZ[j],t);const l=Math.hypot(tx,tz);tx/=l;tz/=l;out.x=x+tz*d;out.z=z-tx*d;out.y=surfY(i,t)+bankY(lerp(BK[i],BK[j],t),d);out.h=Math.atan2(tx,tz);out.i=i;return out}
 // height of whatever surface is under track position (s,d): road / kerb / run-off plane, or a tight corner's infield fan
 const _gy={};
-function groundY(s,d){at(s,d,_gy);const i=_gy.i,hk=(d>0?HUBKL:HUBKR)[i];if(hk<0)return _gy.y;const h=HUBS[hk];
+function groundY(s,d){at(s,d,_gy);const i=_gy.i,hk=(d>0?HUBKL:HUBKR)[i],h=hk>=0?HUBS[hk]:null;if(!h||!h.rows)return _gy.y;
   {const q=(i-h.rows[0]+N)%N,t=clamp((wrapS(s)/DS-Math.floor(wrapS(s)/DS)),0,1);if(Math.abs(d)<=lerp(h.ro[q],h.ro[q+1],t))return _gy.y}
   // which ray pair the point lies between (by its angle around the hub), and how far in towards the hub
   const x=_gy.x-h.x,z=_gy.z-h.z,r=Math.hypot(x,z);let a=Math.atan2(z,x)-h.a0;a=h.dir*(a-2*Math.PI*Math.floor(a/(2*Math.PI)+0.5));

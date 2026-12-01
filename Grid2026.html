@@ -1618,7 +1618,7 @@ const inPit=c=>{const r=pitRel(c.s);return r>PIT.T&&r<PIT.len-PIT.T&&c.d*PIT.sid
 function at(s,d,out){s=wrapS(s);const f=s/DS,i=Math.floor(f)%N,j=(i+1)%N,t=f-Math.floor(f);const x=lerp(PX[i],PX[j],t),z=lerp(PZ[i],PZ[j],t);let tx=lerp(TX[i],TX[j],t),tz=lerp(TZ[i],TZ[j],t);const l=Math.hypot(tx,tz);tx/=l;tz/=l;out.x=x+tz*d;out.z=z-tx*d;out.y=surfY(i,t)+bankY(lerp(BK[i],BK[j],t),d);out.h=Math.atan2(tx,tz);out.i=i;return out}
 // height of whatever surface is under track position (s,d): road / kerb / run-off plane, or a tight corner's infield fan
 const _gy={};
-function groundY(s,d){at(s,d,_gy);const i=_gy.i,hk=(d>0?HUBKL:HUBKR)[i];if(hk<0)return _gy.y;const h=HUBS[hk];
+function groundY(s,d){at(s,d,_gy);const i=_gy.i,hk=(d>0?HUBKL:HUBKR)[i],h=hk>=0?HUBS[hk]:null;if(!h||!h.rows)return _gy.y;
   {const q=(i-h.rows[0]+N)%N,t=clamp((wrapS(s)/DS-Math.floor(wrapS(s)/DS)),0,1);if(Math.abs(d)<=lerp(h.ro[q],h.ro[q+1],t))return _gy.y}
   // which ray pair the point lies between (by its angle around the hub), and how far in towards the hub
   const x=_gy.x-h.x,z=_gy.z-h.z,r=Math.hypot(x,z);let a=Math.atan2(z,x)-h.a0;a=h.dir*(a-2*Math.PI*Math.floor(a/(2*Math.PI)+0.5));
@@ -1775,11 +1775,12 @@ function buildTrackScene(def){
    for(let a=0;a<=nz;a++)for(let b=0;b<=nx;b++){const x=bx0+b*(bx1-bx0)/nx,z=bz0+a*(bz1-bz0)/nz;pos[p++]=x;pos[p++]=terrainH(x,z)-0.35;pos[p++]=z;uv[q++]=x/50;uv[q++]=z/50}
    for(let a=0;a<nz;a++)for(let b=0;b<nx;b++){const i0=a*(nx+1)+b,i1=i0+1,i2=i0+nx+1,i3=i2+1;idx[r++]=i0;idx[r++]=i2;idx[r++]=i1;idx[r++]=i1;idx[r++]=i2;idx[r++]=i3}
    TGRID={x0:bx0,z0:bz0,sx:(bx1-bx0)/nx,sz:(bz1-bz0)/nz,nx,nz,pos};
-   // carve: the drawn ground stays at least 0.4 m under every road, kerb, run-off and infield point (both passes lower
-   // the three corners of the triangle under a point by exactly the excess), so it can never show through a surface
+   // carve: the drawn ground stays at least 0.4 m under every road, kerb, run-off and infield point (the three corners of
+   // the triangle under a point drop by exactly the excess; vertices only ever go down, so one pass satisfies every point)
    {const g=TGRID,tp={},lower=(x,z,ymax)=>{const fx=(x-g.x0)/g.sx,fz=(z-g.z0)/g.sz;if(fx<0||fz<0||fx>=g.nx||fz>=g.nz)return;const y=meshGroundY(x,z);if(y<=ymax)return;
        const b=Math.floor(fx),a=Math.floor(fz),ex=y-ymax,vs=fx-b+fz-a<=1?[a,b,a,b+1,a+1,b]:[a,b+1,a+1,b,a+1,b+1];for(let k=0;k<6;k+=2)g.pos[(vs[k]*(g.nx+1)+vs[k+1])*3+1]-=ex};
-    for(let pass=0;pass<2;pass++)for(let c=0;c<N*2;c++){const sv=c*DS/2,i=Math.floor(c/2),dl=WL[i]+(TGL[i]?0:0.25),dr=WR[i]+(TGR[i]?0:0.25),M=Math.ceil((dl+dr)/1.5);
+    for(let c=0;c<N*2;c++){const i=c>>1,j=(i+1)%N,fan=TGL[i]||TGR[i]||TGL[j]||TGR[j];if((c&1)&&!fan)continue; // infield fans: every half row and metre
+      const sv=c*DS/2,dl=WL[i]+(TGL[i]?0:0.25),dr=WR[i]+(TGR[i]?0:0.25),M=Math.ceil((dl+dr)/(fan?1:2.5));
       for(let k=0;k<=M;k++){const d=-dr+k*(dl+dr)/M;at(sv,d,tp);lower(tp.x,tp.z,groundY(sv,d)-0.4)}}}const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(pos,3));tg.setAttribute('uv',new THREE.BufferAttribute(uv,2));tg.setIndex(new THREE.BufferAttribute(idx,1));tg.computeVertexNormals();
    const gm=new THREE.MeshLambertMaterial({map:texGround});G.add(lay(new THREE.Mesh(tg,gm),'terrain'));
    const far=5000,flat=(xa,xb,za,zb)=>{const g=new THREE.PlaneGeometry(xb-xa,zb-za);g.rotateX(-Math.PI/2);const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*(xb-xa)/50,u.getY(i)*(zb-za)/50);const m=new THREE.Mesh(g,gm);m.position.set((xa+xb)/2,HAVG-0.35,(za+zb)/2);G.add(m)};
