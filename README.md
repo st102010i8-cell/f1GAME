@@ -6,7 +6,7 @@
 - 輪胎配方與磨耗、電能模式與 OT、維修區進站（可開啟自動進站）
 - 鍵盤與觸控操作、新手教學、畫質分級、全螢幕（iPhone 可加入主畫面）
 
-目前版本：**v2.9.0**（更新紀錄見 [CHANGELOG.md](CHANGELOG.md)）
+目前版本：**v2.10.0**（更新紀錄見 [CHANGELOG.md](CHANGELOG.md)）
 
 ## 怎麼玩
 
@@ -20,6 +20,14 @@ python3 -m http.server 8000
 ```
 
 然後開 `http://localhost:8000/`。需要網路連線（Three.js 與字型從 CDN 載入）。
+
+## 單一檔案版
+
+`Grid2026.html` 是整個遊戲打包成的單一 HTML 檔（CSS 與程式全部內嵌，Three.js 與字型仍從 CDN 載入），可以直接用瀏覽器開啟或另外存放。修改專案檔案後執行下面的指令重新產生：
+
+```bash
+python3 tools/build_single.py
+```
 
 ## 檔案結構
 

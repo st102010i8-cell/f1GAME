@@ -31,5 +31,6 @@ $('mPrev').onclick=()=>{if(mstep===1)mstep=0;else if(mstep===2)toTeams();else if
 // engine sound switch and hold-to-rev on the team screen
 $('engBtn').onclick=()=>{setMuted(!muted);toast(muted?'引擎聲 關':'引擎聲 開 · '+VOICE_NOTE[opts.team])};
 {const b=$('revBtn'),down=e=>{e.preventDefault();if(muted)setMuted(false);audioWake();previewT=0;revHold=true;b.classList.add('on')},up=()=>{revHold=false;b.classList.remove('on')};
- b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,up));b.addEventListener('contextmenu',e=>e.preventDefault())}
+ b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave','pointerout','lostpointercapture'].forEach(t=>b.addEventListener(t,up));
+ ['blur','pagehide'].forEach(t=>addEventListener(t,up));document.addEventListener('visibilitychange',()=>{if(document.hidden)up()});addEventListener('pointerup',up,true);b.addEventListener('contextmenu',e=>e.preventDefault())}
 renderEngBtn();

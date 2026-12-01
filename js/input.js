@@ -38,7 +38,7 @@ function applyHudLayout(){const L=TLay(),act=touchEdit||document.body.classList.
   else st.left=st.top=st.right=st.bottom=st.transform=st.transformOrigin=''})}
 function applyTouchVisibility(){updCompact();const t=settings.assist.touch;const want=t==='on'||(t==='auto'&&matchMedia('(pointer:coarse)').matches);const on=touchEdit||(want&&state==='race'&&!!player);show('touch',on);document.body.classList.toggle('touching',on);document.body.classList.toggle('tcEdit',touchEdit);const man=settings.assist.gearbox==='manual'||touchEdit;show('tUp',man);show('tDn',man);if(touchEdit)show('tClutch',true);$('touch').classList.toggle('edit',touchEdit);show('touchBar',touchEdit);if(on)applyTouchLayout();else applyHudLayout()}
 function tcSelect(id){tcSel=id;TC_ALL.forEach(k=>$(k).classList.toggle('sel',k===id));const l=id&&TLay()[id];$('tbSel').textContent=id?TC_NAME[id]+' 大小':'尚未選取項目';$('tbProf').textContent=tlKey()==='touchLayoutM'?'手機配置':'平板／電腦配置';$('tbSize').value=l?l.s||1:1;$('tbSize').disabled=!id;$('tbVal').textContent=l?Math.round((l.s||1)*100)+'%':'—'}
-function openTouchEdit(){capture=null;show('settings',false);touchEdit=true;TC_ALL.forEach(k=>$(k).classList.remove('on'));hudWasHidden=TC_HUD.map(k=>$(k).hidden);TC_HUD.forEach(k=>show(k,true));tcSelect(null);applyTouchVisibility()}
+function openTouchEdit(){capture=null;show('settings',false);touchEdit=true;TC_ALL.forEach(k=>{$(k).dataset.name=TC_NAME[k]});TC_ALL.forEach(k=>$(k).classList.remove('on'));hudWasHidden=TC_HUD.map(k=>$(k).hidden);TC_HUD.forEach(k=>show(k,true));tcSelect(null);applyTouchVisibility()}
 $('tbDone').onclick=()=>{touchEdit=false;tcSelect(null);if(hudWasHidden)TC_HUD.forEach((k,n)=>show(k,!hudWasHidden[n]));hudWasHidden=null;show('tClutch',false);saveSettings();show('settings',true);renderSettings()};
 $('tbReset').onclick=()=>{settings[tlKey()]={};tcSelect(null);applyTouchLayout()};
 const tcSize=v=>{if(!tcSel)return;const l=TLay()[tcSel];if(!l)return;l.s=clamp(Math.round(v*100)/100,0.5,1.8);$('tbSize').value=l.s;$('tbVal').textContent=Math.round(l.s*100)+'%';applyTouchLayout()};
@@ -48,7 +48,7 @@ TC_ALL.forEach(id=>{const el=$(id);let grab=null;
   el.addEventListener('pointerdown',e=>{if(!touchEdit)return;e.preventDefault();e.stopPropagation();const r=el.getBoundingClientRect(),old=TLay()[id];
     const l=TLay()[id]={cx:(r.left+r.width/2)/innerWidth,cy:(r.top+r.height/2)/innerHeight,s:old?old.s||1:Math.round(r.width/(el.offsetWidth||r.width)*100)/100};
     grab={dx:e.clientX-l.cx*innerWidth,dy:e.clientY-l.cy*innerHeight};tcSelect(id);try{el.setPointerCapture(e.pointerId)}catch(_){}applyTouchLayout()});
-  el.addEventListener('pointermove',e=>{if(!touchEdit||!grab)return;const l=TLay()[id];l.cx=clamp((e.clientX-grab.dx)/innerWidth,0.04,0.96);l.cy=clamp((e.clientY-grab.dy)/innerHeight,0.05,0.96);applyTouchLayout()});
+  el.addEventListener('pointermove',e=>{if(!touchEdit||!grab)return;const l=TLay()[id];l.cx=Math.round(clamp((e.clientX-grab.dx)/innerWidth,0.04,0.96)*200)/200;l.cy=Math.round(clamp((e.clientY-grab.dy)/innerHeight,0.05,0.96)*200)/200; /* snaps to a 0.5 % grid */applyTouchLayout()});
   const end=()=>{grab=null};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)});
 const padEnders=[];
 // each control follows exactly one pointer id; any way that finger can go away releases it
