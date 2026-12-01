@@ -35,8 +35,40 @@ function applyTouchLayout(){const L=TLay();TC.forEach(id=>{const el=$(id),l=L[id
 // positioned by their centre in viewport units, so a panel that is still hidden lands in the right place once shown
 function applyHudLayout(){const L=TLay(),act=touchEdit||document.body.classList.contains('touching');TC_HUD.forEach(id=>{const el=$(id),l=L[id],st=el.style;
   if(act&&l){st.left=(l.cx*100).toFixed(3)+'vw';st.top=(l.cy*100).toFixed(3)+'vh';st.right=st.bottom='auto';st.transformOrigin='50% 50%';st.transform=`translate(-50%,-50%) scale(${l.s||1})`}
+  if(act&&l&&el.offsetWidth&&!touchEdit){const r=el.getBoundingClientRect(),b=safeBox(),dx=r.left<b.l?b.l-r.left:r.right>b.r?b.r-r.right:0,dy=r.top<b.t?b.t-r.top:r.bottom>b.b?b.b-r.bottom:0;if(dx||dy){l.cx+=dx/innerWidth;l.cy+=dy/innerHeight;st.left=(l.cx*100).toFixed(3)+'vw';st.top=(l.cy*100).toFixed(3)+'vh';saveSettings()}}
   else st.left=st.top=st.right=st.bottom=st.transform=st.transformOrigin=''})}
-function applyTouchVisibility(){updCompact();const t=settings.assist.touch;const want=t==='on'||(t==='auto'&&matchMedia('(pointer:coarse)').matches);const on=touchEdit||(want&&state==='race'&&!!player);show('touch',on);document.body.classList.toggle('touching',on);document.body.classList.toggle('tcEdit',touchEdit);const man=settings.assist.gearbox==='manual'||touchEdit;show('tUp',man);show('tDn',man);if(touchEdit)show('tClutch',true);$('touch').classList.toggle('edit',touchEdit);show('touchBar',touchEdit);if(on)applyTouchLayout();else applyHudLayout()}
+// ---- layout guard: every touch control (pedals with their invisible touch margin) keeps 8 px from every other
+// control, from the HUD panels, from the safe-area edges and, in the cockpit view, from the halo and the road ahead.
+// Overlapping controls move to the nearest free spot (at run time); a moved custom position is announced once per session.
+const TC_GAP=8;
+function safeBox(){const cs=getComputedStyle($('safeProbe'));return {l:parseFloat(cs.paddingLeft)-0.5,t:parseFloat(cs.paddingTop)-0.5,r:innerWidth-parseFloat(cs.paddingRight)+0.5,b:innerHeight-parseFloat(cs.paddingBottom)+0.5}}
+function ctlRect(el){const r=el.getBoundingClientRect();const q={x0:r.left,y0:r.top,x1:r.right,y1:r.bottom};
+  if(el.classList.contains('pedal')){const a=getComputedStyle(el,'::after');q.x0+=parseFloat(a.left)||0;q.x1-=parseFloat(a.right)||0;q.y0+=parseFloat(a.top)||0;q.y1-=parseFloat(a.bottom)||0}return q}
+const rHit=(a,b,g)=>a.x0<b.x1+g&&b.x0<a.x1+g&&a.y0<b.y1+g&&b.y0<a.y1+g;
+// cockpit no-go zones from the measured halo (vertical field of view is fixed, so the shape only stretches with the aspect ratio):
+// bar top ≈ 33.5% − 19.5·|x'|, bar bottom ≈ 39% − 7.5·|x'|, centre pillar |x'| < .03 down to 60%, road ahead |x'| < .45 between 35% and 58%,
+// where x' = (x/width − .5)·aspect
+function keepOutZones(){if(camMode!==1||state!=='race')return [];const W=innerWidth,H=innerHeight,A=W/H,X=xp=>(0.5+xp/A)*W,out=[];
+  for(let xp=-A/2;xp<A/2;xp+=0.1){const m=Math.abs(xp+0.05);out.push({x0:X(xp),x1:X(xp+0.1),y0:(0.335-0.195*m)*H,y1:(0.39-0.075*m)*H})}
+  out.push({x0:X(-0.03),x1:X(0.03),y0:0.33*H,y1:0.60*H});out.push({x0:X(-0.45),x1:X(0.45),y0:0.35*H,y1:0.58*H});return out}
+let tcNotified=false,tcTimer=0;
+function scheduleTouchCheck(){clearTimeout(tcTimer);tcTimer=setTimeout(()=>{resolveTouchOverlaps();setTimeout(resolveTouchOverlaps,400)},60)}
+function resolveTouchOverlaps(){if(touchEdit||$('touch').hidden||state!=='race')return;applyTouchLayout(); /* start from the saved / default positions every time */const L=TLay(),sb=safeBox(),zones=keepOutZones();
+  const vis=TC.filter(id=>{const e=$(id);return e.offsetWidth&&getComputedStyle(e).display!=='none'&&!e.hidden});
+  const fixed=['tWheel','tThr','tBrake'],order=fixed.filter(id=>vis.includes(id)).concat(vis.filter(id=>!fixed.includes(id)));
+  const hud=['tower','lap','mini','cluster','tyreHud','startl','launchTip'].map(i=>$(i)).filter(e=>e&&!e.hidden&&e.offsetWidth&&getComputedStyle(e).display!=='none').map(e=>{const r=e.getBoundingClientRect();return {x0:r.left,y0:r.top,x1:r.right,y1:r.bottom}});
+  {const rd=getComputedStyle($('radio')),cx=parseFloat(rd.left),mw=parseFloat(rd.maxWidth)||320,ty=parseFloat(rd.top);if(isFinite(cx)&&isFinite(ty))hud.push({x0:cx-mw/2,x1:cx+mw/2,y0:ty,y1:ty+48})} // the message slot is reserved even while empty
+  const placed=[],movedCustom=[];
+  order.forEach(id=>{const el=$(id);let r=ctlRect(el);
+    const bad=q=>q.x0<sb.l||q.y0<sb.t||q.x1>sb.r||q.y1>sb.b||placed.some(p=>rHit(q,p,TC_GAP))||hud.some(p=>rHit(q,p,TC_GAP))||zones.some(z=>rHit(q,z,0));
+    if(!fixed.includes(id)&&bad(r)){let best=null;
+      for(let rad=6,maxR=Math.max(innerWidth,innerHeight);rad<=maxR&&!best;rad+=6){ /* nearest free spot, searched over the whole screen */const n=Math.max(8,Math.round(rad/6));for(let k=0;k<n;k++){const a=k/n*Math.PI*2,dx=Math.round(Math.cos(a)*rad),dy=Math.round(Math.sin(a)*rad),q={x0:r.x0+dx,x1:r.x1+dx,y0:r.y0+dy,y1:r.y1+dy};if(!bad(q)){best=[dx,dy,q];break}}}
+      if(best){const cs=getComputedStyle(el);el.style.left=(parseFloat(cs.left)+best[0])+'px';el.style.top=(parseFloat(cs.top)+best[1])+'px';el.style.right='auto';el.style.bottom='auto';r=best[2];
+        if(L[id])movedCustom.push(TC_NAME[id])}} // runtime only: the saved layout is never rewritten (a spot that is fine in one view may be blocked in another)
+    placed.push(r)});
+  if(movedCustom.length&&!tcNotified){tcNotified=true;toast(movedCustom.length+' 個自訂按鈕和其他元件重疊，已暫時移到最近的空位')}}
+addEventListener('resize',scheduleTouchCheck);
+function applyTouchVisibility(){updCompact();const t=settings.assist.touch;const want=t==='on'||(t==='auto'&&matchMedia('(pointer:coarse)').matches);const on=touchEdit||(want&&state==='race'&&!!player);show('touch',on);document.body.classList.toggle('touching',on);document.body.classList.toggle('tcEdit',touchEdit);const man=settings.assist.gearbox==='manual'||touchEdit;show('tUp',man);show('tDn',man);if(touchEdit)show('tClutch',true);$('touch').classList.toggle('edit',touchEdit);show('touchBar',touchEdit);if(on)applyTouchLayout();else applyHudLayout();if(on&&!touchEdit)scheduleTouchCheck()}
 function tcSelect(id){tcSel=id;TC_ALL.forEach(k=>$(k).classList.toggle('sel',k===id));const l=id&&TLay()[id];$('tbSel').textContent=id?TC_NAME[id]+' 大小':'尚未選取項目';$('tbProf').textContent=tlKey()==='touchLayoutM'?'手機配置':'平板／電腦配置';$('tbSize').value=l?l.s||1:1;$('tbSize').disabled=!id;$('tbVal').textContent=l?Math.round((l.s||1)*100)+'%':'—'}
 function openTouchEdit(){capture=null;show('settings',false);touchEdit=true;TC_ALL.forEach(k=>{$(k).dataset.name=TC_NAME[k]});TC_ALL.forEach(k=>$(k).classList.remove('on'));hudWasHidden=TC_HUD.map(k=>$(k).hidden);TC_HUD.forEach(k=>show(k,true));tcSelect(null);applyTouchVisibility()}
 $('tbDone').onclick=()=>{touchEdit=false;tcSelect(null);if(hudWasHidden)TC_HUD.forEach((k,n)=>show(k,!hudWasHidden[n]));hudWasHidden=null;show('tClutch',false);saveSettings();show('settings',true);renderSettings()};
