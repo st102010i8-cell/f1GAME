@@ -6,7 +6,7 @@
 - 輪胎配方與磨耗、電能模式與 OT、維修區進站（可開啟自動進站）
 - 鍵盤與觸控操作、新手教學、畫質分級、全螢幕（iPhone 可加入主畫面）
 
-目前版本：**v2.11.1**（更新紀錄見 [CHANGELOG.md](CHANGELOG.md)）
+目前版本：**v2.11.2**（更新紀錄見 [CHANGELOG.md](CHANGELOG.md)）
 
 ## 怎麼玩
 
@@ -64,6 +64,7 @@ icons/                主畫面圖示
 - 新增檔案時，記得在 `index.html` 加上對應的 `<script src="js/檔名.js"></script>`。
 - 最上層不要宣告名為 `top`、`location`、`document`、`window` 的變數（會跟瀏覽器內建衝突）。
 - 改版時同步更新 `js/core.js` 的 `VERSION` 與 `CHANGELOG.md`。
+- `index.html` 的 CSS／JS 網址後面帶 `?v=版本號`（避免手機沿用舊檔），執行 `python3 tools/build_single.py` 會自動改成目前的 `VERSION`。
 
 ## 版本規則
 

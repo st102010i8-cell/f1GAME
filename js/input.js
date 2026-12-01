@@ -46,28 +46,43 @@ function ctlRect(el){const r=el.getBoundingClientRect();const q={x0:r.left,y0:r.
   if(el.classList.contains('pedal')){const a=getComputedStyle(el,'::after');q.x0+=parseFloat(a.left)||0;q.x1-=parseFloat(a.right)||0;q.y0+=parseFloat(a.top)||0;q.y1-=parseFloat(a.bottom)||0}return q}
 const rHit=(a,b,g)=>a.x0<b.x1+g&&b.x0<a.x1+g&&a.y0<b.y1+g&&b.y0<a.y1+g;
 // cockpit no-go zones from the measured halo (vertical field of view is fixed, so the shape only stretches with the aspect ratio):
-// bar top ≈ 33.5% − 19.5·|x'|, bar bottom ≈ 39% − 7.5·|x'|, centre pillar |x'| < .03 down to 60%, road ahead |x'| < .45 between 35% and 58%,
+// bar top ≈ 33.5% − 19.5·|x'|, bar bottom ≈ 40% − 7.5·|x'| (measured again with the eye at z 0.28), centre pillar |x'| < .03 down to 60%, road ahead |x'| < .45 between 35% and 58%,
 // where x' = (x/width − .5)·aspect
 function keepOutZones(){if(camMode!==1||state!=='race')return [];const W=innerWidth,H=innerHeight,A=W/H,X=xp=>(0.5+xp/A)*W,out=[];
-  for(let xp=-A/2;xp<A/2;xp+=0.1){const m=Math.abs(xp+0.05);out.push({x0:X(xp),x1:X(xp+0.1),y0:(0.335-0.195*m)*H,y1:(0.39-0.075*m)*H})}
+  for(let xp=-A/2;xp<A/2;xp+=0.1){const m=Math.abs(xp+0.05);out.push({x0:X(xp),x1:X(xp+0.1),y0:(0.335-0.195*m)*H,y1:(0.40-0.075*m)*H})}
   out.push({x0:X(-0.03),x1:X(0.03),y0:0.33*H,y1:0.60*H});out.push({x0:X(-0.45),x1:X(0.45),y0:0.35*H,y1:0.58*H});return out}
 let tcNotified=false,tcTimer=0;
 function scheduleTouchCheck(){clearTimeout(tcTimer);tcTimer=setTimeout(()=>{resolveTouchOverlaps();setTimeout(resolveTouchOverlaps,400)},60)}
 function resolveTouchOverlaps(){if(touchEdit||$('touch').hidden||state!=='race')return;applyTouchLayout(); /* start from the saved / default positions every time */const L=TLay(),sb=safeBox(),zones=keepOutZones();
   const vis=TC.filter(id=>{const e=$(id);return e.offsetWidth&&getComputedStyle(e).display!=='none'&&!e.hidden});
-  const fixed=['tWheel','tThr','tBrake'],order=fixed.filter(id=>vis.includes(id)).concat(vis.filter(id=>!fixed.includes(id)));
+  // the clutch only shows on the grid: it is placed last, so it moves out of everyone's way and nothing moves for it
+  const fixed=['tWheel','tThr','tBrake'],order=fixed.filter(id=>vis.includes(id)).concat(vis.filter(id=>!fixed.includes(id)&&id!=='tClutch'),vis.includes('tClutch')?['tClutch']:[]);
   const hud=['tower','lap','mini','cluster','tyreHud','startl','launchTip'].map(i=>$(i)).filter(e=>e&&!e.hidden&&e.offsetWidth&&getComputedStyle(e).display!=='none').map(e=>{const r=e.getBoundingClientRect();return {x0:r.left,y0:r.top,x1:r.right,y1:r.bottom}});
   {const rd=getComputedStyle($('radio')),cx=parseFloat(rd.left),mw=parseFloat(rd.maxWidth)||320,ty=parseFloat(rd.top);if(isFinite(cx)&&isFinite(ty))hud.push({x0:cx-mw/2,x1:cx+mw/2,y0:ty,y1:ty+48})} // the message slot is reserved even while empty
-  const placed=[],movedCustom=[];
+  const placed=[],movedCustom=[],spotOf={};
   order.forEach(id=>{const el=$(id);let r=ctlRect(el);
     const bad=q=>q.x0<sb.l||q.y0<sb.t||q.x1>sb.r||q.y1>sb.b||placed.some(p=>rHit(q,p,TC_GAP))||hud.some(p=>rHit(q,p,TC_GAP))||zones.some(z=>rHit(q,z,0));
+    const moveTo=q=>{const cs=getComputedStyle(el);el.style.left=(parseFloat(cs.left)+q.x0-r.x0)+'px';el.style.top=(parseFloat(cs.top)+q.y0-r.y0)+'px';el.style.right='auto';el.style.bottom='auto';r=q};
+    // clutch without a saved spot: the free space right of the steering area (bottom-aligned, then centred), else
+    // straight above it; every spot keeps 8 px (plus a little air) from the wheel, view button, gauge and tyre panel
+    if(id==='tClutch'&&spotOf.tWheel&&(!L.tClutch||bad(r))){const w=spotOf.tWheel,cw=r.x1-r.x0,ch=r.y1-r.y0,G=TC_GAP+4,mid=(w.x0+w.x1)/2;
+      const spot=[[w.x1+G,w.y1-ch],[w.x1+G,(w.y0+w.y1-ch)/2],[w.x0,w.y0-G-ch],[mid-cw/2,w.y0-G-ch],[w.x1-cw,w.y0-G-ch]].map(([x,y])=>({x0:x,y0:y,x1:x+cw,y1:y+ch})).find(q=>!bad(q));
+      if(spot){if(L.tClutch)movedCustom.push(TC_NAME[id]);moveTo(spot)}}
     if(!fixed.includes(id)&&bad(r)){let best=null;
       for(let rad=6,maxR=Math.max(innerWidth,innerHeight);rad<=maxR&&!best;rad+=6){ /* nearest free spot, searched over the whole screen */const n=Math.max(8,Math.round(rad/6));for(let k=0;k<n;k++){const a=k/n*Math.PI*2,dx=Math.round(Math.cos(a)*rad),dy=Math.round(Math.sin(a)*rad),q={x0:r.x0+dx,x1:r.x1+dx,y0:r.y0+dy,y1:r.y1+dy};if(!bad(q)){best=[dx,dy,q];break}}}
       if(best){const cs=getComputedStyle(el);el.style.left=(parseFloat(cs.left)+best[0])+'px';el.style.top=(parseFloat(cs.top)+best[1])+'px';el.style.right='auto';el.style.bottom='auto';r=best[2];
         if(L[id])movedCustom.push(TC_NAME[id])}} // runtime only: the saved layout is never rewritten (a spot that is fine in one view may be blocked in another)
-    placed.push(r)});
+    placed.push(r);spotOf[id]=r});
   if(movedCustom.length&&!tcNotified){tcNotified=true;toast(movedCustom.length+' 個自訂按鈕和其他元件重疊，已暫時移到最近的空位')}}
 addEventListener('resize',scheduleTouchCheck);
+// guard: twice a second during a race, re-check the movable controls (a panel that grew, a button that appeared, a
+// changed view) and re-run the layout only when one of them is closer than 8 px to something or off the safe area
+let tcGuardT=0;
+function tickTouchGuard(dt){if((tcGuardT-=dt)>0)return;tcGuardT=0.5;if(touchEdit||$('touch').hidden||state!=='race')return;
+  const sb=safeBox(),zones=keepOutZones(),R=id=>{const e=$(id);return e&&!e.hidden&&e.offsetWidth&&getComputedStyle(e).display!=='none'?ctlRect(e):null};
+  const ctl=TC.map(id=>[id,R(id)]).filter(x=>x[1]),hud=['tower','lap','mini','cluster','tyreHud','startl','launchTip'].map(R).filter(Boolean),fixed=['tWheel','tThr','tBrake'];
+  const bad=ctl.some(([id,q],k)=>!fixed.includes(id)&&(q.x0<sb.l||q.y0<sb.t||q.x1>sb.r||q.y1>sb.b||hud.some(p=>rHit(q,p,TC_GAP-0.5))||zones.some(z=>rHit(q,z,0))||ctl.some(([j,p],m)=>m!==k&&rHit(q,p,TC_GAP-0.5))));
+  if(bad)resolveTouchOverlaps()}
 function applyTouchVisibility(){updCompact();const t=settings.assist.touch;const want=t==='on'||(t==='auto'&&matchMedia('(pointer:coarse)').matches);const on=touchEdit||(want&&state==='race'&&!!player);show('touch',on);document.body.classList.toggle('touching',on);document.body.classList.toggle('tcEdit',touchEdit);const man=settings.assist.gearbox==='manual'||touchEdit;show('tUp',man);show('tDn',man);if(touchEdit)show('tClutch',true);$('touch').classList.toggle('edit',touchEdit);show('touchBar',touchEdit);if(on)applyTouchLayout();else applyHudLayout();if(on&&!touchEdit)scheduleTouchCheck()}
 function tcSelect(id){tcSel=id;TC_ALL.forEach(k=>$(k).classList.toggle('sel',k===id));const l=id&&TLay()[id];$('tbSel').textContent=id?TC_NAME[id]+' 大小':'尚未選取項目';$('tbProf').textContent=tlKey()==='touchLayoutM'?'手機配置':'平板／電腦配置';$('tbSize').value=l?l.s||1:1;$('tbSize').disabled=!id;$('tbVal').textContent=l?Math.round((l.s||1)*100)+'%':'—'}
 function openTouchEdit(){capture=null;show('settings',false);touchEdit=true;TC_ALL.forEach(k=>{$(k).dataset.name=TC_NAME[k]});TC_ALL.forEach(k=>$(k).classList.remove('on'));hudWasHidden=TC_HUD.map(k=>$(k).hidden);TC_HUD.forEach(k=>show(k,true));tcSelect(null);applyTouchVisibility()}
@@ -104,6 +119,18 @@ const padBrk=pad($('tBrake'),e=>{input.brkT=pedalVal($('tBrake'),e);$('tBrake').
 let wAng=0,wTgt=0,wHeld=false,wPrev=0;
 const wheelLock=()=>(settings.assist.wheelLock||120)*Math.PI/180;
 function drawDz(){const A=settings.assist,a=(A.dead==null?10:A.dead)/100*(A.wheelLock||120)*Math.PI/180,x=96*Math.sin(a),y=100-96*Math.cos(a);$('dzArc').setAttribute('d',a<0.005?'':`M ${(100-x).toFixed(1)} ${y.toFixed(1)} A 96 96 0 0 1 ${(100+x).toFixed(1)} ${y.toFixed(1)}`)}
+// the classic flat F1 wheel (grips left and right, screen, yellow shift light, green / red buttons), viewBox 200 x 200.
+// Written from here as well, so a page cached before this version still shows it; rotation, the dead-zone arc and the
+// three steering modes all work on this same #wheelSvg element
+const WHEEL_SVG=`<circle cx="100" cy="100" r="96" fill="none" stroke="rgba(232,237,243,.28)" stroke-width="2" stroke-dasharray="3 9"/>
+<path d="M30 78 Q30 52 56 52 L144 52 Q170 52 170 78 L170 132 Q170 150 152 150 L138 150 Q128 150 126 138 L124 126 L76 126 L74 138 Q72 150 62 150 L48 150 Q30 150 30 132 Z" fill="rgba(26,35,48,.94)" stroke="rgba(232,237,243,.6)" stroke-width="2"/>
+<rect x="74" y="66" width="52" height="34" rx="4" fill="#0b1016" stroke="#3a4757"/>
+<rect x="94" y="45" width="12" height="11" rx="2" fill="#f2b33d"/>
+<circle cx="50" cy="76" r="5" fill="#35d873"/><circle cx="150" cy="76" r="5" fill="#ff4141"/>
+<circle cx="62" cy="92" r="4" fill="#8794a3"/><circle cx="138" cy="92" r="4" fill="#8794a3"/>
+<rect x="34" y="102" width="14" height="42" rx="6" fill="rgba(232,237,243,.2)"/>
+<rect x="152" y="102" width="14" height="42" rx="6" fill="rgba(232,237,243,.2)"/>`;
+$('wheelSvg').innerHTML=WHEEL_SVG;
 const wheelRender=()=>{$('wheelSvg').style.transform=`rotate(${wAng.toFixed(4)}rad)`};
 function wheelAng(e){const r=$('tWheel').getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);return Math.hypot(dx,dy)<r.width*0.09?null:Math.atan2(dy,dx)}
 // the finger sets a target; the wheel follows with damping and a turn-rate limit, and self-centres on release

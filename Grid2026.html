@@ -1,8 +1,31 @@
 <!doctype html>
 <!--
-  Grid 2026 · v2.11.1（單一檔案版，由 tools/build_single.py 從專案檔案產生）
+  Grid 2026 · v2.11.2（單一檔案版，由 tools/build_single.py 從專案檔案產生）
 
 版本規則：主版.功能.修正（大改版 +1.0.0，加功能 +0.1.0，修問題 +0.0.1）
+
+## 2.11.2
+
+觸控轉向區的方向盤
+- 固定使用舊款扁平 F1 方向盤（左右握把、中間螢幕、上方黃色換檔燈、左右綠紅按鈕，viewBox 200×200，id 仍是 wheelSvg）；圖示由程式寫入，就算瀏覽器還留著舊版頁面也會顯示這一款
+- 旋轉、死區弧線、三種觸控轉向模式照常；「左右按鍵」模式仍隱藏圖示、顯示 ◀ ▶
+- index.html 載入的 CSS／JS 加上版本號（?v=版本），更新後手機與主畫面捷徑不會再混用舊檔（tools/build_single.py 會自動同步版本號）
+
+起跑「離合器」鈕
+- 離合器鈕出現的同一個畫面就排好位置：優先放在轉向區右側的空位（底部對齊，其次垂直置中），再來是轉向區正上方；與轉向區、視角鈕、轉速表、輪胎面板及其他按鈕至少間隔 8 像素，並扣掉安全區域（含底部）
+- 玩家自訂的離合器位置只要沒有重疊就照用；有重疊時暫時移開，存檔不會被改寫
+- 起步完成後照舊自動隱藏
+
+第一人稱視角
+- 隱藏車手頭部與頭盔，以及鏡頭前 0.3 公尺以內、會出現在畫面裡的車體零件（座艙開口、座艙邊緣、轉向柱）；改畫一塊距離 0.3 公尺以外的深色腳部空間
+- 鏡頭放在車手眼睛位置（座艙內、方向盤後方、略高於座艙邊緣），朝向正前方，不再隨轉向偏擺；在傾斜彎跟著車身一起傾斜，Halo 在畫面上的位置固定
+- 3D 方向盤移到鏡頭前方 0.48 公尺的同一條視線上（原本 0.36 公尺，滿舵時手套會掃過鏡頭），面向駕駛，只繞自己的轉向軸旋轉；畫面中最近的自車零件距離鏡頭 0.31 公尺
+- 近裁切面 camera.near 改為 0.05；切回追尾（0.3）、車頂（0.2）與選單視角時恢復原本設定與顯示
+- Halo 禁放區依新的眼睛位置重新量測（橫桿下緣放寬 1%），HUD 與按鈕都不會放在橫桿與中柱上，前方路面保持淨空
+
+觸控版面
+- 比賽中每 0.5 秒檢查一次可移動的按鈕，與其他按鈕、HUD、安全區域或駕駛艙禁放區的間距不足 8 像素時才重新排列（例如右側 X 鈕與小地圖）
+- 切換視角時，排名表列數、面板位置與按鈕位置在同一個畫面內一起更新，不會短暫重疊
 
 ## 2.11.1
 
@@ -1651,7 +1674,7 @@ function buildProfile(team){const prof=new Float32Array(N);const mu=PHY.mu*team.
   return prof}
 
 const $=id=>document.getElementById(id);
-const VERSION='2.11.1';
+const VERSION='2.11.2';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 </script>
@@ -2008,7 +2031,7 @@ function makeCar0(t,num){
   const rimM=new THREE.MeshStandardMaterial({map:rimTex(t),roughness:0.4,metalness:0.15});
   const codeMat=new THREE.MeshBasicMaterial({map:codeTex(t),transparent:true,depthWrite:false});
   const add=(geo,mat,x=0,y=0,z=0,par=g)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);par.add(m);return m};
-  const rod=(a,b,r,mat=carbon)=>{const d=b.clone().sub(a),m=new THREE.Mesh(G.cyl,mat);m.scale.set(r,d.length(),r);m.position.copy(a).addScaledVector(d,0.5);m.quaternion.setFromUnitVectors(UP,d.normalize());g.add(m)};
+  const rod=(a,b,r,mat=carbon)=>{const d=b.clone().sub(a),m=new THREE.Mesh(G.cyl,mat);m.scale.set(r,d.length(),r);m.position.copy(a).addScaledVector(d,0.5);m.quaternion.setFromUnitVectors(UP,d.normalize());g.add(m);return m};
   // body
   add(G.tub,paint);add(G.spine,paint);G.pod.forEach(p=>add(p,paint));add(G.floor,floorMat,0,0.085,0);
   {const d=add(G.box,floorMat,0,0.19,-2.22);d.scale.set(0.98,0.018,0.5);d.rotation.x=0.36;
@@ -2030,7 +2053,7 @@ function makeCar0(t,num){
   add(G.box,carbon,0,0,0,sw).scale.set(0.2,0.11,0.03);const scr=add(G.box,screenMat,0,0.012,-0.017,sw);scr.scale.set(0.085,0.05,0.004);
   [-1,1].forEach(sd=>{add(G.box,carbon,sd*0.125,-0.005,0,sw).scale.set(0.045,0.14,0.04);add(G.sphere,base,sd*0.128,-0.005,-0.028,sw).scale.set(0.03,0.045,0.035)});
   [[-0.072,0.036],[0.072,0.036],[-0.072,-0.03],[0.072,-0.03]].forEach((q,k)=>add(G.box,btnMats[k],q[0],q[1],-0.017,sw).scale.set(0.016,0.016,0.005));
-  rod(V3(0,0.74,0.67),V3(0,0.66,0.95),0.02);
+  const col=rod(V3(0,0.74,0.67),V3(0,0.66,0.95),0.02);   // steering column
   // shark fin, exhaust, flap actuator, turning vanes, nose cameras, endplate lights, team lettering, antennas
   add(G.fin,paint);rod(V3(0,0.5,-2.0),V3(0,0.52,-2.27),0.05,exhMat);add(G.box,carbon,0,0.955,-2.2).scale.set(0.07,0.05,0.2);
   [-1,1].forEach(sd=>{const v=add(G.vane,carbon,sd*0.44,0,0.98);v.rotation.y=sd*0.12;add(G.box,carbon,sd*0.2,0.45,1.5).scale.set(0.05,0.035,0.12);add(G.box,lightMat,sd*0.5,0.74,-2.535).scale.set(0.02,0.1,0.015);
@@ -2056,7 +2079,7 @@ function makeCar0(t,num){
     [1,-1].forEach(o=>{const c=add(G.cover,rimM,sd*o*(w/2-0.012),0,0,wh);c.rotation.y=sd*o*Math.PI/2;const b=add(G.band,bandMat,sd*o*(w/2+0.002),0,0,wh);b.rotation.y=Math.PI/2});
     wheels.push(wh);if(front)steer.push(piv)})});
   add(G.shadow,shadowMat,0,0.08,0);
-  return {group:g,fFlap,rFlap,wheels,steer,head,sw,scr,own:[paint,base,accent,nt,numMat,rimM,codeMat]};
+  return {group:g,fFlap,rFlap,wheels,steer,head,sw,swT,col,body:g.children[0],halo:g.children.find(o=>o.geometry===G.halo),scr,own:[paint,base,accent,nt,numMat,rimM,codeMat]};
 }
 function setAero(model,a){model.fFlap.rotation.x=lerp(0.34,0.05,a);model.rFlap.rotation.x=lerp(0.6,0.08,a)}
 function disposeCar(m){scene.remove(m.group);m.own.forEach(o=>o.dispose())}
@@ -2362,7 +2385,7 @@ function drawMini(){const c=mctx;c.clearRect(0,0,mini.width,mini.height);c.lineC
   {const [x,y]=mp(PX[0],PZ[0]);c.fillStyle='#e8edf3';c.fillRect(x-2,y-2,5,5)}
   cars.forEach(o=>{if(o.me)return;const [x,y]=mp(o.x,o.z);c.fillStyle=o.team.base;c.strokeStyle='#0b1016';c.lineWidth=1.5;c.beginPath();c.arc(x,y,4.5,0,7);c.fill();c.stroke()});
   {const [x,y]=mp(player.x,player.z);c.fillStyle='#f2b33d';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(x,y,6,0,7);c.fill();c.stroke()}}
-let hudT=0,blink=0;
+let hudT=0,blink=0,camLayoutDue=false; // camLayoutDue: set on a view switch, so the touch layout is redone in that same frame
 const REV_C=2*Math.PI*94*0.75,SOC_C=2*Math.PI*82*0.75;
 {let h='';for(let k=0;k<=13;k++){const a=(135+270*k/13)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);h+=`<line x1="${(110+c*100.5).toFixed(1)}" y1="${(110+s*100.5).toFixed(1)}" x2="${(110+c*105).toFixed(1)}" y2="${(110+s*105).toFixed(1)}" stroke="${k>=12?'#ff4141':'#8794a3'}" stroke-width="${k%2?1:2}"/>`}$('ticks').innerHTML=h}
 function updateHUD(dt){const p=player;const vk=Math.round(Math.abs(p.v)*3.6);blink+=dt;
@@ -2382,7 +2405,7 @@ function updateHUD(dt){const p=player;const vk=Math.round(Math.abs(p.v)*3.6);bli
   const myPos=order.indexOf(p)+1;$('pos').textContent='P'+myPos;
   if(p.lastPos&&myPos<p.lastPos&&raceT>3)radio(`超車成功，現在 P${myPos}`,'pos',4);p.lastPos=myPos;
   {const me=order.indexOf(p),tt=opts.mode==='tt';$('tower').classList.toggle('tt',tt);let hid=0,prevH=false;rowEls.forEach((r,k)=>{const cp=camMode===1,cmp=document.body.classList.contains('compact'),far=cp?(cmp?k!==me:Math.abs(k-me)>1):(k>=3&&Math.abs(k-me)>1),h=tt||k>=order.length||(!towerFull&&far); /* cockpit: fewer rows so the tower stays above the halo */r.hidden=h;if(h&&k<order.length&&!tt)hid++;r.dataset.gap=!h&&prevH&&k<order.length?'1':'';prevH=h});const tw=$('tower');tw.classList.toggle('cut',hid>0);tw.classList.toggle('full',towerFull&&order.length>4)}
-  hudLayoutVars();wheelScreen(p);
+  hudLayoutVars();wheelScreen(p);if(camLayoutDue){camLayoutDue=false;resolveTouchOverlaps()}
   order.forEach((c,k)=>{const r=rowEls[k];r.className='trow'+(c.me?' me':'');r.children[0].textContent=k+1;r.children[1].style.background=c.team.base;r.children[2].textContent=c.code;
     let g='';if(k===0)g=c.finished?'FINISH':'LEADER';else{const gg=gapBehind(order[k-1],c);g=gg==null?'—':'+'+gg.toFixed(1)}r.children[3].textContent=g});
   if(opts.mode==='tt'){$('tLap').textContent=p.laps<0?'暖胎':p.laps+1;$('tTot').textContent='計時'}else{$('tLap').textContent=clamp(p.laps+1,1,opts.laps);$('tTot').textContent=opts.laps}
@@ -2461,15 +2484,40 @@ const CAM_NAME=['追尾視角','第一人稱 · 駕駛艙','車頂視角'],_cv=n
 function cycleCam(){camMode=(camMode+1)%3;ls.set('grid26.cam',camMode);toast(CAM_NAME[camMode])}
 // each view has its own default HUD layout (body.cam0 chase · cam1 cockpit · cam2 roof); switching re-checks the touch layout
 function applyCamClass(){const b=document.body,k=String(camMode);b.classList.toggle('cpbar',settings.assist.cpGauge==='bar');if(b.dataset.cam===k)return;b.dataset.cam=k;
-  ['cam0','cam1','cam2'].forEach((c,i)=>b.classList.toggle(c,i===camMode));if(state==='race'&&typeof scheduleTouchCheck==='function')scheduleTouchCheck()}
+  ['cam0','cam1','cam2'].forEach((c,i)=>b.classList.toggle(c,i===camMode));hudT=0;camLayoutDue=true; /* tower rows, panel positions and touch layout all change in this same frame */if(state==='race'&&typeof scheduleTouchCheck==='function')scheduleTouchCheck()}
+// cockpit view (player car only), car-local metres (+z forward): the eye sits where the driver's eyes are, inside the
+// cockpit behind the steering wheel and a little above the rim, and looks straight ahead along the car.
+// The steering wheel is moved onto the same line of sight 0.48 m in front of the eye (it was 0.36 m, where a full-lock
+// turn swung a glove right across the lens); its face points at the eye and it only turns about its own column axis.
+const CP_EYE=new THREE.Vector3(0,0.875,0.28),CP_AHEAD=new THREE.Vector3(0,0.8,30),CP_SW=new THREE.Vector3(0,0.715,0.753),CP_SW0=new THREE.Vector3(0,0.755,0.64),CP_NEAR=0.3;
+// small parts with any point closer than 0.3 m in front of the eye and inside the view (cockpit opening, rim, ...);
+// the monocoque shell and the halo stay: they frame the view from the side and never come into it
+function cockpitParts(m){if(m.cpNear)return m.cpNear;const g=m.group,inv=new THREE.Matrix4(),mt=new THREE.Matrix4(),v=new THREE.Vector3(),out=[];g.updateMatrixWorld(true);inv.copy(g.matrixWorld).invert();
+  const skip=o=>{if(o===m.body||o===m.halo||o===m.col)return true;for(let q=o;q&&q!==g;q=q.parent)if(q===m.head||q===m.swT)return true;return false};
+  g.traverse(o=>{if(!o.isMesh||skip(o))return;mt.multiplyMatrices(inv,o.matrixWorld);const pa=o.geometry.attributes.position;
+    for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i).applyMatrix4(mt).sub(CP_EYE);if(v.z>0&&v.length()<CP_NEAR&&Math.abs(v.x)<2.2*v.z&&Math.abs(v.y)<0.9*v.z){out.push(o);break}}});
+  return m.cpNear=out}
+// with the cockpit opening hidden (it starts right under the eye), the footwell ahead of 0.3 m is drawn instead: a dark
+// patch lying 6 mm on top of the monocoque under the wheel, so the view still looks into the cockpit
+function cockpitWell(m){if(m.cpWell)return m.cpWell;const g=m.group,rc=new THREE.Raycaster(),dn=new THREE.Vector3(0,-1,0),pos=[],idx=[],cx=0,cz=0.6975,rx=0.15,rz=0.1325,S=24,RINGS=3;
+  g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),wp=new THREE.Vector3();
+  const yAt=(x,z)=>{wp.set(x,2,z).applyMatrix4(g.matrixWorld);rc.set(wp,dn.set(0,-1,0).transformDirection(g.matrixWorld));const h=rc.intersectObject(m.body,false);return h.length?h[0].point.applyMatrix4(inv).y+0.006:0.74};
+  pos.push(cx,yAt(cx,cz),cz);for(let r=1;r<=RINGS;r++)for(let k=0;k<S;k++){const a=k/S*Math.PI*2,x=cx+Math.cos(a)*rx*r/RINGS,z=cz+Math.sin(a)*rz*r/RINGS;pos.push(x,yAt(x,z),z)}
+  for(let k=0;k<S;k++)idx.push(0,1+(k+1)%S,1+k);
+  for(let r=1;r<RINGS;r++)for(let k=0;k<S;k++){const a=1+(r-1)*S+k,b=1+(r-1)*S+(k+1)%S,c=1+r*S+k,d=1+r*S+(k+1)%S;idx.push(a,b,c,b,d,c)}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();
+  const mat=new THREE.MeshBasicMaterial({color:0x07090c,side:THREE.DoubleSide}) /* unlit: reads as a dark cavity, not a grey disc */,w=new THREE.Mesh(geo,mat);w.visible=false;g.add(w);m.own.push(geo,mat);return m.cpWell=w}
+function cockpitView(m,on){if(!!m.cpOn===on)return;m.cpOn=on;m.head.visible=!on;m.col.visible=!on;cockpitParts(m).forEach(o=>o.visible=!on);cockpitWell(m).visible=on;m.swT.position.copy(on?CP_SW:CP_SW0)}
 function updateCamera(dt){const p=player;const fx=Math.sin(p.h),fz=Math.cos(p.h);
   const sp=Math.sin(p.pitch||0);
-  if(camMode===0){const back=7,up=p.y+2.25+sp*back;camPos.set(p.x-fx*back,up,p.z-fz*back);camera.position.copy(camPos);camLook.set(p.x+fx*6,p.y+0.85-sp*6,p.z+fz*6);camera.lookAt(camLook);camera.fov=62;camera.near=0.3}
-  else{const g=p.model.group,fp=camMode===1;g.updateMatrixWorld(true);camera.position.copy(_cv.set(0,fp?0.875:1.17,fp?0.3:-0.32)).applyMatrix4(g.matrixWorld);camLook.set(fp?p.steer*2.4:0,fp?0.8:0.95,30).applyMatrix4(g.matrixWorld);camera.lookAt(camLook);camera.fov=fp?76:70;camera.near=fp?0.06:0.2}
+  if(camMode===0){const back=7,up=p.y+2.25+sp*back;camPos.set(p.x-fx*back,up,p.z-fz*back);camera.position.copy(camPos);camLook.set(p.x+fx*6,p.y+0.85-sp*6,p.z+fz*6);camera.up.set(0,1,0);camera.lookAt(camLook);camera.fov=62;camera.near=0.3}
+  else if(camMode===1){const g=p.model.group;g.updateMatrixWorld(true);camera.position.copy(CP_EYE).applyMatrix4(g.matrixWorld);camLook.copy(CP_AHEAD).applyMatrix4(g.matrixWorld);
+    camera.up.set(0,1,0).applyQuaternion(g.quaternion);camera.lookAt(camLook);camera.fov=76;camera.near=0.05} // rolls with the car on a banked turn, so the halo stays put on screen
+  else{const g=p.model.group;g.updateMatrixWorld(true);camera.position.copy(_cv.set(0,1.17,-0.32)).applyMatrix4(g.matrixWorld);camLook.set(0,0.95,30).applyMatrix4(g.matrixWorld);camera.up.set(0,1,0);camera.lookAt(camLook);camera.fov=70;camera.near=0.2}
   camera.updateProjectionMatrix()}
 // on a banked corner the car leans with the road (local +x is the +d side, so +roll lifts it)
 const carRoll=c=>{const b=BK[c.idx|0]||0;return b?Math.atan(b):0};
-function syncModels(dt){cars.forEach(c=>{const g=c.model.group;g.position.set(c.x,c.y,c.z);g.rotation.set(c.pitch||0,c.h,carRoll(c),'YXZ');c.model.head.visible=!(c.me&&camMode===1&&state!=='menu');setAero(c.model,c.aero);
+function syncModels(dt){cars.forEach(c=>{const g=c.model.group;g.position.set(c.x,c.y,c.z);g.rotation.set(c.pitch||0,c.h,carRoll(c),'YXZ');if(c.me)cockpitView(c.model,camMode===1&&state!=='menu');setAero(c.model,c.aero);
   c.wheelRot+=c.v*dt/0.36;c.model.wheels.forEach(w=>w.rotation.x=c.wheelRot);
   const sa=c.me?c.steer*0.34/(1+Math.abs(c.v)/24):clamp(c.yaw*PHY.wb/Math.max(c.v,5),-0.3,0.3);c.model.steer.forEach(s=>s.rotation.y=sa);c.model.sw.rotation.z=-sa*4.2})}
 
@@ -2746,28 +2794,43 @@ function ctlRect(el){const r=el.getBoundingClientRect();const q={x0:r.left,y0:r.
   if(el.classList.contains('pedal')){const a=getComputedStyle(el,'::after');q.x0+=parseFloat(a.left)||0;q.x1-=parseFloat(a.right)||0;q.y0+=parseFloat(a.top)||0;q.y1-=parseFloat(a.bottom)||0}return q}
 const rHit=(a,b,g)=>a.x0<b.x1+g&&b.x0<a.x1+g&&a.y0<b.y1+g&&b.y0<a.y1+g;
 // cockpit no-go zones from the measured halo (vertical field of view is fixed, so the shape only stretches with the aspect ratio):
-// bar top ≈ 33.5% − 19.5·|x'|, bar bottom ≈ 39% − 7.5·|x'|, centre pillar |x'| < .03 down to 60%, road ahead |x'| < .45 between 35% and 58%,
+// bar top ≈ 33.5% − 19.5·|x'|, bar bottom ≈ 40% − 7.5·|x'| (measured again with the eye at z 0.28), centre pillar |x'| < .03 down to 60%, road ahead |x'| < .45 between 35% and 58%,
 // where x' = (x/width − .5)·aspect
 function keepOutZones(){if(camMode!==1||state!=='race')return [];const W=innerWidth,H=innerHeight,A=W/H,X=xp=>(0.5+xp/A)*W,out=[];
-  for(let xp=-A/2;xp<A/2;xp+=0.1){const m=Math.abs(xp+0.05);out.push({x0:X(xp),x1:X(xp+0.1),y0:(0.335-0.195*m)*H,y1:(0.39-0.075*m)*H})}
+  for(let xp=-A/2;xp<A/2;xp+=0.1){const m=Math.abs(xp+0.05);out.push({x0:X(xp),x1:X(xp+0.1),y0:(0.335-0.195*m)*H,y1:(0.40-0.075*m)*H})}
   out.push({x0:X(-0.03),x1:X(0.03),y0:0.33*H,y1:0.60*H});out.push({x0:X(-0.45),x1:X(0.45),y0:0.35*H,y1:0.58*H});return out}
 let tcNotified=false,tcTimer=0;
 function scheduleTouchCheck(){clearTimeout(tcTimer);tcTimer=setTimeout(()=>{resolveTouchOverlaps();setTimeout(resolveTouchOverlaps,400)},60)}
 function resolveTouchOverlaps(){if(touchEdit||$('touch').hidden||state!=='race')return;applyTouchLayout(); /* start from the saved / default positions every time */const L=TLay(),sb=safeBox(),zones=keepOutZones();
   const vis=TC.filter(id=>{const e=$(id);return e.offsetWidth&&getComputedStyle(e).display!=='none'&&!e.hidden});
-  const fixed=['tWheel','tThr','tBrake'],order=fixed.filter(id=>vis.includes(id)).concat(vis.filter(id=>!fixed.includes(id)));
+  // the clutch only shows on the grid: it is placed last, so it moves out of everyone's way and nothing moves for it
+  const fixed=['tWheel','tThr','tBrake'],order=fixed.filter(id=>vis.includes(id)).concat(vis.filter(id=>!fixed.includes(id)&&id!=='tClutch'),vis.includes('tClutch')?['tClutch']:[]);
   const hud=['tower','lap','mini','cluster','tyreHud','startl','launchTip'].map(i=>$(i)).filter(e=>e&&!e.hidden&&e.offsetWidth&&getComputedStyle(e).display!=='none').map(e=>{const r=e.getBoundingClientRect();return {x0:r.left,y0:r.top,x1:r.right,y1:r.bottom}});
   {const rd=getComputedStyle($('radio')),cx=parseFloat(rd.left),mw=parseFloat(rd.maxWidth)||320,ty=parseFloat(rd.top);if(isFinite(cx)&&isFinite(ty))hud.push({x0:cx-mw/2,x1:cx+mw/2,y0:ty,y1:ty+48})} // the message slot is reserved even while empty
-  const placed=[],movedCustom=[];
+  const placed=[],movedCustom=[],spotOf={};
   order.forEach(id=>{const el=$(id);let r=ctlRect(el);
     const bad=q=>q.x0<sb.l||q.y0<sb.t||q.x1>sb.r||q.y1>sb.b||placed.some(p=>rHit(q,p,TC_GAP))||hud.some(p=>rHit(q,p,TC_GAP))||zones.some(z=>rHit(q,z,0));
+    const moveTo=q=>{const cs=getComputedStyle(el);el.style.left=(parseFloat(cs.left)+q.x0-r.x0)+'px';el.style.top=(parseFloat(cs.top)+q.y0-r.y0)+'px';el.style.right='auto';el.style.bottom='auto';r=q};
+    // clutch without a saved spot: the free space right of the steering area (bottom-aligned, then centred), else
+    // straight above it; every spot keeps 8 px (plus a little air) from the wheel, view button, gauge and tyre panel
+    if(id==='tClutch'&&spotOf.tWheel&&(!L.tClutch||bad(r))){const w=spotOf.tWheel,cw=r.x1-r.x0,ch=r.y1-r.y0,G=TC_GAP+4,mid=(w.x0+w.x1)/2;
+      const spot=[[w.x1+G,w.y1-ch],[w.x1+G,(w.y0+w.y1-ch)/2],[w.x0,w.y0-G-ch],[mid-cw/2,w.y0-G-ch],[w.x1-cw,w.y0-G-ch]].map(([x,y])=>({x0:x,y0:y,x1:x+cw,y1:y+ch})).find(q=>!bad(q));
+      if(spot){if(L.tClutch)movedCustom.push(TC_NAME[id]);moveTo(spot)}}
     if(!fixed.includes(id)&&bad(r)){let best=null;
       for(let rad=6,maxR=Math.max(innerWidth,innerHeight);rad<=maxR&&!best;rad+=6){ /* nearest free spot, searched over the whole screen */const n=Math.max(8,Math.round(rad/6));for(let k=0;k<n;k++){const a=k/n*Math.PI*2,dx=Math.round(Math.cos(a)*rad),dy=Math.round(Math.sin(a)*rad),q={x0:r.x0+dx,x1:r.x1+dx,y0:r.y0+dy,y1:r.y1+dy};if(!bad(q)){best=[dx,dy,q];break}}}
       if(best){const cs=getComputedStyle(el);el.style.left=(parseFloat(cs.left)+best[0])+'px';el.style.top=(parseFloat(cs.top)+best[1])+'px';el.style.right='auto';el.style.bottom='auto';r=best[2];
         if(L[id])movedCustom.push(TC_NAME[id])}} // runtime only: the saved layout is never rewritten (a spot that is fine in one view may be blocked in another)
-    placed.push(r)});
+    placed.push(r);spotOf[id]=r});
   if(movedCustom.length&&!tcNotified){tcNotified=true;toast(movedCustom.length+' 個自訂按鈕和其他元件重疊，已暫時移到最近的空位')}}
 addEventListener('resize',scheduleTouchCheck);
+// guard: twice a second during a race, re-check the movable controls (a panel that grew, a button that appeared, a
+// changed view) and re-run the layout only when one of them is closer than 8 px to something or off the safe area
+let tcGuardT=0;
+function tickTouchGuard(dt){if((tcGuardT-=dt)>0)return;tcGuardT=0.5;if(touchEdit||$('touch').hidden||state!=='race')return;
+  const sb=safeBox(),zones=keepOutZones(),R=id=>{const e=$(id);return e&&!e.hidden&&e.offsetWidth&&getComputedStyle(e).display!=='none'?ctlRect(e):null};
+  const ctl=TC.map(id=>[id,R(id)]).filter(x=>x[1]),hud=['tower','lap','mini','cluster','tyreHud','startl','launchTip'].map(R).filter(Boolean),fixed=['tWheel','tThr','tBrake'];
+  const bad=ctl.some(([id,q],k)=>!fixed.includes(id)&&(q.x0<sb.l||q.y0<sb.t||q.x1>sb.r||q.y1>sb.b||hud.some(p=>rHit(q,p,TC_GAP-0.5))||zones.some(z=>rHit(q,z,0))||ctl.some(([j,p],m)=>m!==k&&rHit(q,p,TC_GAP-0.5))));
+  if(bad)resolveTouchOverlaps()}
 function applyTouchVisibility(){updCompact();const t=settings.assist.touch;const want=t==='on'||(t==='auto'&&matchMedia('(pointer:coarse)').matches);const on=touchEdit||(want&&state==='race'&&!!player);show('touch',on);document.body.classList.toggle('touching',on);document.body.classList.toggle('tcEdit',touchEdit);const man=settings.assist.gearbox==='manual'||touchEdit;show('tUp',man);show('tDn',man);if(touchEdit)show('tClutch',true);$('touch').classList.toggle('edit',touchEdit);show('touchBar',touchEdit);if(on)applyTouchLayout();else applyHudLayout();if(on&&!touchEdit)scheduleTouchCheck()}
 function tcSelect(id){tcSel=id;TC_ALL.forEach(k=>$(k).classList.toggle('sel',k===id));const l=id&&TLay()[id];$('tbSel').textContent=id?TC_NAME[id]+' 大小':'尚未選取項目';$('tbProf').textContent=tlKey()==='touchLayoutM'?'手機配置':'平板／電腦配置';$('tbSize').value=l?l.s||1:1;$('tbSize').disabled=!id;$('tbVal').textContent=l?Math.round((l.s||1)*100)+'%':'—'}
 function openTouchEdit(){capture=null;show('settings',false);touchEdit=true;TC_ALL.forEach(k=>{$(k).dataset.name=TC_NAME[k]});TC_ALL.forEach(k=>$(k).classList.remove('on'));hudWasHidden=TC_HUD.map(k=>$(k).hidden);TC_HUD.forEach(k=>show(k,true));tcSelect(null);applyTouchVisibility()}
@@ -2804,6 +2867,18 @@ const padBrk=pad($('tBrake'),e=>{input.brkT=pedalVal($('tBrake'),e);$('tBrake').
 let wAng=0,wTgt=0,wHeld=false,wPrev=0;
 const wheelLock=()=>(settings.assist.wheelLock||120)*Math.PI/180;
 function drawDz(){const A=settings.assist,a=(A.dead==null?10:A.dead)/100*(A.wheelLock||120)*Math.PI/180,x=96*Math.sin(a),y=100-96*Math.cos(a);$('dzArc').setAttribute('d',a<0.005?'':`M ${(100-x).toFixed(1)} ${y.toFixed(1)} A 96 96 0 0 1 ${(100+x).toFixed(1)} ${y.toFixed(1)}`)}
+// the classic flat F1 wheel (grips left and right, screen, yellow shift light, green / red buttons), viewBox 200 x 200.
+// Written from here as well, so a page cached before this version still shows it; rotation, the dead-zone arc and the
+// three steering modes all work on this same #wheelSvg element
+const WHEEL_SVG=`<circle cx="100" cy="100" r="96" fill="none" stroke="rgba(232,237,243,.28)" stroke-width="2" stroke-dasharray="3 9"/>
+<path d="M30 78 Q30 52 56 52 L144 52 Q170 52 170 78 L170 132 Q170 150 152 150 L138 150 Q128 150 126 138 L124 126 L76 126 L74 138 Q72 150 62 150 L48 150 Q30 150 30 132 Z" fill="rgba(26,35,48,.94)" stroke="rgba(232,237,243,.6)" stroke-width="2"/>
+<rect x="74" y="66" width="52" height="34" rx="4" fill="#0b1016" stroke="#3a4757"/>
+<rect x="94" y="45" width="12" height="11" rx="2" fill="#f2b33d"/>
+<circle cx="50" cy="76" r="5" fill="#35d873"/><circle cx="150" cy="76" r="5" fill="#ff4141"/>
+<circle cx="62" cy="92" r="4" fill="#8794a3"/><circle cx="138" cy="92" r="4" fill="#8794a3"/>
+<rect x="34" y="102" width="14" height="42" rx="6" fill="rgba(232,237,243,.2)"/>
+<rect x="152" y="102" width="14" height="42" rx="6" fill="rgba(232,237,243,.2)"/>`;
+$('wheelSvg').innerHTML=WHEEL_SVG;
 const wheelRender=()=>{$('wheelSvg').style.transform=`rotate(${wAng.toFixed(4)}rad)`};
 function wheelAng(e){const r=$('tWheel').getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);return Math.hypot(dx,dy)<r.width*0.09?null:Math.atan2(dy,dx)}
 // the finger sets a target; the wheel follows with damping and a turn-rate limit, and self-centres on release
@@ -2856,7 +2931,7 @@ let fpsAvg=60,fpsL=0,fpsShown=0;
 {const C=2*Math.PI*102*0.75;$('launchArc').setAttribute('stroke-dasharray',`0 ${(LAUNCH_LO/13000*C).toFixed(1)} ${((LAUNCH_HI-LAUNCH_LO)/13000*C).toFixed(1)} 2000`)}
 let launchShown=null;
 function tickLaunchUI(){const on=clutchPhase(),held=on&&(input.clutchK||input.clutchT),key=on?(held?2:1):0;
-  if(!touchEdit)show('tClutch',on);
+  if(!touchEdit){const was=!$('tClutch').hidden;show('tClutch',on);if(on&&!was)resolveTouchOverlaps()} // placed (free of the wheel, view button, gauge, tyres) before it is drawn
   if(key===launchShown)return;launchShown=key;show('launchTip',on);$('launchArc').setAttribute('visibility',on?'visible':'hidden');
   if(on)$('launchTip').innerHTML=held?'踩油門，把轉速停在<b>綠色區</b>，燈滅就放開':(tutTouch()?'彈射起步：按住<b>離合器</b>再踩油門':`彈射起步：按住 ${tK('aero')} 再踩油門`)}
 /* ================= RACING LINE ================= */
@@ -3032,8 +3107,8 @@ let fpsT=0;
 function frame(now){requestAnimationFrame(frame);{const cap=+settings.assist.fps||0;if(cap){if(now-fpsT<1000/cap-2)return;fpsT=now}}{const d=now-fpsL;fpsL=now;if(d>0&&d<2000)fpsAvg+=(1000/d-fpsAvg)*0.08;if(now-fpsShown>500){fpsShown=now;if(!$('settings').hidden)$('setStat').textContent=Math.round(fpsAvg)+' FPS | '+gfx().name}}sunFollow();updateLine();if(state==='menu'||state==='tracks')tickAudio(); /* the track screen must keep updating too, or the last preview note keeps sounding */{const th=state!=='race'&&!touchEdit,te=$('tyreHud');if(te.hidden!==th)te.hidden=th}{const h=state==='race'||state==='results'||!$('menu').hidden||!$('settings').hidden||document.body.classList.contains('compact'),e=$('verTag');if(e.hidden!==h)e.hidden=h}let dt=Math.min(0.05,Math.max(0.0005,(now-last)/1000));last=now; /* two frames with the same timestamp must not divide by zero */tickToast(dt);applyCamClass();{const cd=state==='race'&&raceT<0;if(document.body.classList.contains('countdown')!==cd)document.body.classList.toggle('countdown',cd)}if(now-menuDragT>2500)menuAng+=dt;if(state!=='menu'&&camera.view&&camera.view.enabled)camera.clearViewOffset();mflowTick();
   if(state==='menu'){if(menuCar){const b=menuCar.base;const r=7.5*(innerWidth<innerHeight?2.4:1),a=menuAng*0.35+menuYaw;
     if(document.body.classList.contains('mflow')&&mstep===1){const w=innerWidth,h=innerHeight;camera.setViewOffset(w,h,0,h*0.05,w,h)}else if(camera.view&&camera.view.enabled)camera.clearViewOffset();
-    camera.position.set(b.x+Math.cos(a)*r,b.y+2.0+Math.sin(a*0.7)*0.4,b.z+Math.sin(a)*r);camera.lookAt(b.x,b.y+0.5,b.z);camera.fov=40;camera.updateProjectionMatrix();setAero(menuCar,(Math.sin(a*1.3)+1)/2)}renderer.render(scene,camera);return}
-  if(state==='tracks'){const a=menuAng*0.06,r=RAD*1.05+250;camera.position.set(CX+Math.cos(a)*r,HAVG+RAD*0.75+250,CZ+Math.sin(a)*r);camera.lookAt(CX,HAVG,CZ);camera.fov=45;camera.updateProjectionMatrix();renderer.render(scene,camera);return}
+    camera.position.set(b.x+Math.cos(a)*r,b.y+2.0+Math.sin(a*0.7)*0.4,b.z+Math.sin(a)*r);camera.up.set(0,1,0);camera.near=0.3;camera.lookAt(b.x,b.y+0.5,b.z);camera.fov=40;camera.updateProjectionMatrix();setAero(menuCar,(Math.sin(a*1.3)+1)/2)}renderer.render(scene,camera);return}
+  if(state==='tracks'){const a=menuAng*0.06,r=RAD*1.05+250;camera.position.set(CX+Math.cos(a)*r,HAVG+RAD*0.75+250,CZ+Math.sin(a)*r);camera.up.set(0,1,0);camera.near=0.3;camera.lookAt(CX,HAVG,CZ);camera.fov=45;camera.updateProjectionMatrix();renderer.render(scene,camera);return}
   if(state==='race'&&!paused){
     const steps=2,h=dt/steps;
     for(let s=0;s<(tut&&tut.frz?0:steps);s++){
@@ -3045,7 +3120,7 @@ function frame(now){requestAnimationFrame(frame);{const cap=+settings.assist.fps
       if(raceT>0)cars.forEach(record);
     }
     if(endTimer>0){endTimer-=dt;if(endTimer<=0)showResults()}
-    syncModels(dt);updateCamera(dt);updateHUD(dt);tickRadio(dt);tickWheel(dt);tickAudio();tickSmoke(dt);tickFlame(dt);tickLaunchUI();if(tut)tutTick(dt);
+    syncModels(dt);updateCamera(dt);updateHUD(dt);tickRadio(dt);tickWheel(dt);tickTouchGuard(dt);tickAudio();tickSmoke(dt);tickFlame(dt);tickLaunchUI();if(tut)tutTick(dt);
   }else if(state==='results'&&player){updatePlayer(player,dt);cars.forEach(c=>{if(!c.me)updateAI(c,dt)});raceT+=dt;syncModels(dt);updateCamera(dt);tickAudio()}
   else tickAudio();
   renderer.render(scene,camera)}
