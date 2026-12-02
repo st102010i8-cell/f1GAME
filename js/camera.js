@@ -34,12 +34,19 @@ function cockpitView(m,on){if(!!m.cpOn===on)return;m.cpOn=on;m.head.visible=!on;
 // fraction per frame, so it moves the same at 30, 45 or 60 FPS; the roof and cockpit views ride on the drawn car
 let chaseCar=null,chaseYaw=0,chaseY=0;
 const angDiff=(a,b)=>{let d=(a-b)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;return d};
+// the chase camera never goes through a barrier, or through the pit wall and its 3 m debris fence to the other side
+// from the car (it is pulled sideways back inside, in track coordinates)
+const _cq={},_cp={};
+function chaseClamp(p){const q=trackPos(camPos.x,camPos.z,p.idx|0,_cq),j=(q.i+1)%N;let d=q.d;
+  const wl=lerp(WL[q.i],WL[j],q.t)+0.1,wr=lerp(WR[q.i],WR[j],q.t)+0.1;d=clamp(d,-wr,wl);
+  if(PIT){const rr=pitRel(q.s);if(rr>PIT.T-2&&rr<PIT.len-PIT.T+2){const dd=d*PIT.side,inLane=p.pside===1;if(inLane&&dd<PIT.PW+0.45)d=(PIT.PW+0.45)*PIT.side;else if(!inLane&&dd>PIT.PW-0.45)d=(PIT.PW-0.45)*PIT.side}}
+  if(d!==q.d){at(q.s,d,_cp);camPos.x=_cp.x;camPos.z=_cp.z}}
 function updateCamera(dt){const p=player,r=p.r||p;
   const sp=Math.sin(r.pitch||0);
   if(camMode===0){const back=7,upT=r.y+2.25+sp*back;
     if(chaseCar!==p||Math.abs(angDiff(r.h,chaseYaw))>1.2){chaseCar=p;chaseYaw=r.h;chaseY=upT}
     else{chaseYaw+=angDiff(r.h,chaseYaw)*(1-Math.exp(-dt*10));chaseY+=(upT-chaseY)*(1-Math.exp(-dt*12))}
-    const fx=Math.sin(chaseYaw),fz=Math.cos(chaseYaw);camPos.set(r.x-fx*back,chaseY,r.z-fz*back);camera.position.copy(camPos);camLook.set(r.x+fx*6,r.y+0.85-sp*6,r.z+fz*6);camera.up.set(0,1,0);camera.lookAt(camLook);camera.fov=62;camera.near=0.3}
+    const fx=Math.sin(chaseYaw),fz=Math.cos(chaseYaw);camPos.set(r.x-fx*back,chaseY,r.z-fz*back);chaseClamp(p);camera.position.copy(camPos);camLook.set(r.x+fx*6,r.y+0.85-sp*6,r.z+fz*6);camera.up.set(0,1,0);camera.lookAt(camLook);camera.fov=62;camera.near=0.3}
   else if(camMode===1){chaseCar=null;const g=p.model.group;g.updateMatrixWorld(true);camera.position.copy(CP_EYE).applyMatrix4(g.matrixWorld);camLook.copy(CP_AHEAD).applyMatrix4(g.matrixWorld);
     camera.up.set(0,1,0).applyQuaternion(g.quaternion);camera.lookAt(camLook);camera.fov=76;camera.near=0.05} // rolls with the car on a banked turn, so the halo stays put on screen
   else{chaseCar=null;const g=p.model.group;g.updateMatrixWorld(true);camera.position.copy(_cv.set(0,1.17,-0.32)).applyMatrix4(g.matrixWorld);camLook.set(0,0.95,30).applyMatrix4(g.matrixWorld);camera.up.set(0,1,0);camera.lookAt(camLook);camera.fov=70;camera.near=0.2}

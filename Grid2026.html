@@ -1,8 +1,41 @@
 <!doctype html>
 <!--
-  Grid 2026 · v2.12.0（單一檔案版，由 tools/build_single.py 從專案檔案產生）
+  Grid 2026 · v2.13.0（單一檔案版，由 tools/build_single.py 從專案檔案產生）
 
 版本規則：主版.功能.修正（大改版 +1.0.0，加功能 +0.1.0，修問題 +0.0.1）
+
+## 2.13.0
+
+左右方向鍵分開調整（新功能）
+- 「左右按鍵」轉向模式的 ◀ ▶ 拆成兩個獨立按鈕：在「調整觸控配置」中可以各自拖曳位置、各自調整大小，各有外框，按下時發亮
+- 預設位置維持左右並排，看起來與原本相同（手機、平板、桌機）
+- 手指從一個鍵滑到另一個鍵會直接切換方向，兩鍵分開擺也一樣，放開手指才結束
+- 「左右滑動」與「旋轉方向盤」模式照舊使用方向盤轉向區；兩鍵與方向盤轉向區的位置、大小分開記住，互不影響
+- 舊存檔只有一組轉向區時，依它的位置與大小換算出兩鍵的初始位置與大小，不重設成預設值
+- 起跑的離合器鈕改放在兩鍵合起來的範圍旁邊；防重疊檢查、新手教學的提示框與說明、設定裡的模式說明也改成兩個鍵
+
+自動進站誤觸發
+- 原因：舊的觸發條件是「維修區入口起 60 公尺內、車子中心超過路邊 0.6 公尺、車速大於 2 m/s」。這段範圍和主賽道外側的路緣石（超過路邊 0.6–1.3 公尺）與緩衝區重疊：摩納哥入口在彎中，重疊約 40 公尺，匈牙利約 53 公尺。貼著維修區那一側開就會被接管，接管後的路線從路緣石斜切進維修道，追尾鏡頭被拉進維修牆上的防護網
+- 實測 13 條賽道（貼路邊、貼到牆線、壓到緩衝區後再回來）：舊條件有 12 條會誤觸發，新條件 0 條
+- 新條件：車子必須已經過維修牆起點（入口白線併入維修道的位置），在維修牆的維修道那一側，而且整台車越過牆線，才會觸發。在主賽道上（含路緣石與緩衝區）任何位置都不會觸發
+- 遊戲沒有「要求進站」的機制，所以以「實際開進維修道」為唯一條件；沒開進維修道就是正常行駛
+- 車子在維修牆起點前的判定改回「車子中心在牆線的哪一側」：碰到牆頭時往近的那側推開，不會被大幅橫移
+- 取消：自動進站途中（停進工作區之前），油門踩超過 85% 或轉向超過 60% 並持續 0.25 秒，就把控制權交還玩家。接管當下原本就按著的輸入，要先放開一次（或過 1 秒）才算，所以在彎道入口轉著方向開進來不會一進來就取消。取消後到離開維修區前不會再接管；維修道兩側都有牆，取消後由玩家沿維修道（限速 80 km/h）開到出口回到賽道
+- 自動進站的路線維持沿入口道、維修道、工作區、出口道行駛，全程不穿牆（13 條賽道實測離牆最小 0.95 公尺）
+- 追尾鏡頭限制在賽道護欄內，並且只留在車子所在的那一側維修牆內，不會穿進維修牆、防護網或護欄（13 條賽道實測鏡頭離牆最小 0.77 公尺）
+- 自動進站時用短換檔（約 8,800 轉升檔）；起步時以車速換算轉速判斷換檔，不會在 1、2 檔之間來回跳
+
+胎溫
+- 原因 1：後輪的「空轉加熱」是 0.5×油門×(1－車速/180 km/h)，不管輪胎有沒有真的打滑。60 km/h 全油門時，後輪平衡溫度約 123°C
+- 原因 2：轉向超過抓地極限時，「滑動」以要求的轉向量是抓地的幾倍來算，四輪一起加熱。按鍵（◀ ▶、鍵盤）一按就是滿舵，高速時可達抓地的 2 倍以上，但實際只多出約 3° 轉向角。用按鍵正常跑一圈，平均胎溫 151–162°C
+- 原因 3：低速時散熱慢（60 km/h 約 27 秒才降一半溫差），先前累積的熱會一直留著；1 檔 9,000 轉、60 km/h 正是這種狀態
+- 修正：後輪只有在驅動力真的超過抓地力（低速打滑）時才加熱；滑動改用實際多出的轉向角（相對於輪胎最佳滑移角）來算，主要加在前輪；撞牆或貼著護欄時（0.3 秒內），過彎與滑動的發熱只算 1/4；維修道限速時不算打滑
+- 自動變速箱：舊版只要低一檔的轉速低於 10,600 轉就降檔，60 km/h 一定在 1 檔、約 9,000 轉。改成部分油門提早升檔（從約 8,600 轉起，油門越深越晚升；全油門照舊 11,650 轉升檔），60 km/h 巡航改用 2 檔、約 5,500 轉；全油門與煞車時的換檔照舊
+- 實測（中性胎，13 條賽道各跑一圈）：
+  - 類比轉向、正常速度：平均 77–89°C、最高 93–116°C（舊版平均 80–101°C、最高 100–128°C）
+  - 一直按住按鍵猛刮的極端開法：平均 102–115°C、最高 124–133°C，只有前輪偏熱（舊版平均 155–179°C、最高 175–233°C）
+  - 頂著護欄全油門 20 秒：最高 81–92°C（舊版 143–160°C）
+  - 60 km/h 巡航：2 檔、約 5,500 轉（舊版 1 檔、約 8,900 轉）
 
 ## 2.12.0
 
@@ -1208,6 +1241,18 @@ body.compact.cam1 #launchTip{top:calc(var(--st) + 78px);padding:3px 10px;max-wid
 /* performance panel (Settings · 顯示效能資訊): small, left edge, never takes touches */
 #perfHud{position:fixed;z-index:70;left:calc(max(6px,var(--sal)) + 2px);top:40%;pointer-events:none;white-space:pre;font:600 10px/1.35 var(--f-mono);color:#e8edf3;background:rgba(11,16,22,.72);border:1px solid rgba(232,237,243,.25);border-radius:6px;padding:3px 6px}
 
+/* buttons steering mode: ◀ and ▶ are two separate keys (each can be moved and sized in 調整觸控配置); by default they
+   sit side by side where the steering square is, 8 px apart, so it looks as before */
+#touch > #tLeft,#touch > #tRight{bottom:calc(18px + var(--sab));width:84px;height:176px;border-radius:16px;font-size:34px}
+#touch > #tLeft{left:max(18px,var(--sal))}
+#touch > #tRight{left:calc(max(18px,var(--sal)) + 92px)}
+body.compact #touch > #tLeft,body.compact #touch > #tRight{bottom:var(--sb);width:calc((var(--wh) - 8px) / 2);height:var(--wh);font-size:30px}
+body.compact #touch > #tLeft{left:var(--sl)}
+body.compact #touch > #tRight{left:calc(var(--sl) + (var(--wh) - 8px) / 2 + 8px)}
+body #touch > .tc.steerKey,body.compact #touch > .tc.steerKey{background:rgba(11,16,22,.38);border:1.5px solid rgba(232,237,243,.6)}
+body #touch > .tc.steerKey.on,body.compact #touch > .tc.steerKey.on{background:rgba(242,179,61,.6);border-color:var(--signal);color:#0b1016;box-shadow:0 0 0 2px rgba(242,179,61,.4),0 0 18px rgba(242,179,61,.5)}
+#touch > .steerKey b{pointer-events:none;font-weight:700}
+
 </style>
 <meta name="theme-color" content="#0b1016">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1278,6 +1323,8 @@ body.compact.cam1 #launchTip{top:calc(var(--st) + 78px);padding:3px 10px;max-wid
     <rect x="34" y="102" width="14" height="42" rx="6" fill="rgba(232,237,243,.2)"/>
     <rect x="152" y="102" width="14" height="42" rx="6" fill="rgba(232,237,243,.2)"/>
   </svg></div>
+  <div class="tc steerKey" id="tLeft" aria-label="左轉鍵" hidden><b>◀</b></div>
+  <div class="tc steerKey" id="tRight" aria-label="右轉鍵" hidden><b>▶</b></div>
   <div class="tc pedal" id="tBrake" aria-label="煞車踏板"><div class="fill"></div><span>煞車</span></div>
   <div class="tc pedal" id="tThr" aria-label="油門踏板"><div class="fill"></div><span>油門</span></div>
   <div class="tc" id="tUp" aria-label="升檔">▲ 升</div>
@@ -1729,7 +1776,7 @@ function buildProfile(team){const prof=new Float32Array(N);const mu=PHY.mu*team.
   return prof}
 
 const $=id=>document.getElementById(id);
-const VERSION='2.12.0';
+const VERSION='2.13.0';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 </script>
@@ -2255,15 +2302,27 @@ const newTyres=k=>({comp:TYRES[k]?k:'M',w:[0,0,0,0],T:[80,80,80,80],warned:false
 const tyWearF=w=>{const life=1-w;return life>0.4?1-0.06*(1-life)/0.6:0.94-0.22*(0.4-life)/0.4};
 const tyTempF=T=>T<70?0.98-0.08*Math.min(1,(70-T)/30):T<85?0.98+0.02*(T-70)/15:T<=105?1:T<=115?1-0.02*(T-105)/10:Math.max(0.86,0.98-0.10*(T-115)/20);
 function tyreGrip(c){const ty=c.tyre;if(!ty)return 1;let a=0;for(let w=0;w<4;w++)a+=tyWearF(ty.w[w])*tyTempF(ty.T[w]);return TYRES[ty.comp].grip*a/4}
-// ---- auto pit: once the car leaves the track at the pit entry, the team drives it to the box and back out ----
+// ---- auto pit: once the car is really in the pit lane, the team drives it to the box and back out ----
 // path in pit coordinates r = distance from the pit entry; dd = lateral offset towards the pit side
 function autoPitPath(c,r){const P=PIT,fast=(P.L0+P.L1)/2,rb=pitRel(P.boxes[opts.team]),sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
   if(r<P.T)return lerp(c.apIn,fast,sm((r-c.apR0)/Math.max(8,P.T-c.apR0)));
   if(c.ap==='in'){if(r<rb-28)return fast;return lerp(fast,P.mid,sm((r-(rb-28))/22))}
   if(r<rb)return P.mid;if(r<rb+24)return lerp(P.mid,fast,sm((r-rb)/24));
   if(r<P.len-P.T)return fast;return lerp(fast,HW-2.5,sm((r-(P.len-P.T))/P.T))}
-function autoPitCheck(c,live){if(!live||settings.assist.autoPit===false||!PIT||tut)return;const r=pitRel(c.s),dd=c.d*PIT.side;
-  if(!c.ap){if(r<PIT.T+5&&dd>HW+0.6&&Math.abs(c.v)>2&&raceT>0){c.ap='in';c.apIn=dd;c.apR0=r;c.pitDone=false;radio('自動進站：交給車隊，保持雙手放鬆','pit',1);toast('自動進站中')}return}
+// Takes over only when the whole car is in the pit lane proper: past the start of the pit wall (r >= PIT.T), on the lane
+// side of it (c.pside: it can only become 1 by driving down the entry road, the wall keeps it), and with the car's inner
+// edge (1 m from its centre) clear of the wall line. Nowhere on the track, its kerbs or its run-off can trigger it - the
+// old rule (first 60 m of the pit zone, centre 0.6 m past the road edge) fired on the kerb at a corner by the pit entry.
+// A car that was handed back (cancelled) is not taken over again until it has left the pit area.
+function autoPitCheck(c,live,dt){if(!live||settings.assist.autoPit===false||!PIT||tut)return;const r=pitRel(c.s),dd=c.d*PIT.side;
+  if(c.apBlock&&(r>PIT.len+10&&r<TL-60))c.apBlock=false;
+  if(!c.ap){if(!c.apBlock&&c.pside===1&&r>=PIT.T&&r<PIT.T+60&&dd-1>PIT.PW&&c.v>2&&raceT>0){c.ap='in';c.apIn=dd;c.apR0=r;c.pitDone=false;c.apT0=raceT;c.apArm=false;c.apHold=0;radio('自動進站：交給車隊，保持雙手放鬆','pit',1);toast('自動進站中 · 踩油門或用力轉向可取消')}return}
+  // hand back on demand: firm throttle (>85 %) or steering (>60 %) held for a quarter of a second, before the car has
+  // stopped in the box. Input that was already held when it took over (steering through a curved entry) only counts
+  // once it has been let go, or after a second, so it does not cancel the stop by itself.
+  if(c.ap==='in'&&!c.pitDone&&!(c.pitT>0)){const want=c.apUserThr>0.85||Math.abs(c.apUserSteer)>0.6;if(!want)c.apArm=true;
+    c.apHold=want&&(c.apArm||raceT-c.apT0>1)?(c.apHold||0)+(dt||0):0;
+    if(c.apHold>0.25){c.ap=null;c.apBlock=true;toast('已取消自動進站，交還控制（維修道限速 80 km/h）');radio('收到，取消進站，維修道限速照常','pit',1);return}}
   if(c.ap==='in'&&c.pitDone)c.ap='out';
   if(c.ap==='out'&&r>PIT.len-PIT.T*0.35&&dd<HW-1){c.ap=null;toast('回到賽道，交還控制');radio('出站完成，換你開了','pit',1)}
   if(r>PIT.len+40&&r<TL-40){c.ap=null}} // safety: never keep control outside the pit area
@@ -2302,7 +2361,8 @@ function updatePlayer(c,dt){
    if(input.steerTOn){const dz=(A.dead==null?10:A.dead)/100+0.03*hs,a=Math.abs(st);st=a<dz?0:Math.sign(st)*Math.pow((a-dz)/(1-dz),1+0.45*hs)} // wider, softer centre at speed
    const k=(input.steerTOn?lerp(16,9,hs):st?lerp(6,3.4,hs):lerp(4.5,9,hs))/W,maxR=lerp(5.5,2.6,hs)/W; // lag + rate limit; key release = self-aligning, stronger at speed
    c.steer+=clamp((st-c.steer)*Math.min(1,dt*k),-maxR*dt,maxR*dt)}
-  autoPitCheck(c,live);if(c.ap){const ap=autoPitDrive(c);thr=ap.thr;brk=ap.brk;c.xmode=false;otOn=false;input.clutchK=input.clutchT=0}
+  c.apUserThr=thr;c.apUserSteer=input.steerTOn?input.steerT:(Math.max(input.left,input.tL)-Math.max(input.right,input.tR));
+  autoPitCheck(c,live,dt);if(c.ap){const ap=autoPitDrive(c);thr=ap.thr;brk=ap.brk;c.xmode=false;otOn=false;input.clutchK=input.clutchT=0}
   let v=c.v;const prevS=c.s;
   // launch: hold the clutch on the grid, rev into the window, let go when the lights go out
   let clutchHold=false;{const cin=clutchOn()&&(input.clutchK||input.clutchT),thrIn=thr;
@@ -2336,7 +2396,11 @@ function updatePlayer(c,dt){
   const mu=PHY.mu*c.team.grip*surfMu*tyreGrip(c);
   // gearbox
   if(shiftReq>0)shiftUp(c);else if(shiftReq<0)shiftDown(c,ratio);shiftReq=0;
-  if(A.gearbox==='auto'||c.ap){if(c.rpm>11650&&c.gear<8&&thr>0.2)shiftUp(c);else if(c.gear>1&&rpmFor(vk,c.gear-1,ratio)<10600)shiftDown(c,ratio)}
+  // automatic: full throttle shifts at 11 650 rpm as before; part throttle and the pit lane short-shift (from ~8 600 rpm), so
+  // the car no longer cruises along in 1st at 9 000 rpm; under braking it still drops a gear as soon as it is below 10 600,
+  // and flooring it at low speed kicks down a gear for the best pull
+  if(A.gearbox==='auto'||c.ap){const lane=c.inPit||!!c.ap,up=lane?8800:lerp(8600,11650,clamp((thr-0.3)/0.55,0,1));
+    if(rpmFor(vk,c.gear,ratio)>up&&c.gear<8&&(thr>0.2||lane))shiftUp(c); /* road-speed rpm, never the clutch-slip rpm of a standing start (that made it hunt 1st/2nd) */else if(c.gear>1&&rpmFor(vk,c.gear-1,ratio)<(brk>0.1?10600:up-1050))shiftDown(c,ratio)}
   else if(vk<14&&c.gear>1)c.gear=1;
   c.shiftCut=Math.max(0,c.shiftCut-dt);
   let rpm=rpmFor(vk,c.gear,ratio);if(c.gear===1&&vk<60)rpm=Math.max(rpm,4000+thr*6500*(1-vk/60));
@@ -2348,7 +2412,9 @@ function updatePlayer(c,dt){
   let clip=0;if(thr>0.9&&vk>275&&!c.otActive)clip=200e3*clamp((vk-275)/40,0,1); // "super-clipping": ICE charges the battery at the end of long straights
   const Pice=cut?0:Math.max(0,PHY.ice*c.team.power*powerFrac(rpm)*thr-clip*0.5);
   const trac=mu*gN*PHY.m*0.62*(c.lTr||1);
-  const Fd=v<0?Math.min((PHY.ice*0.3*thr)/Math.max(vabs,3),trac):Math.min((Pice+ers)*(c.lPw||1)/Math.max(vabs,4),trac);
+  const Fdem=v<0?(PHY.ice*0.3*thr)/Math.max(vabs,3):(Pice+ers)*(c.lPw||1)/Math.max(vabs,4),Fd=Math.min(Fdem,trac);
+  // wheelspin (tyre heat from the rears): only while the car is really accelerating at the traction limit at low speed
+  let spin=v>=0&&thr>0.3&&Fdem>trac?clamp(Fdem/trac-1,0,1)*clamp(1-vabs/50,0,1):0;
   const engBrake=thr<0.05&&v>3?PHY.m*PHY.g*0.07*(rpm/PHY.rev):0;
   const resist=vabs<0.05?0:0.5*PHY.rho*CdA*v*v+(PHY.Crr+surfDrag)*PHY.m*PHY.g+engBrake;
   const bias=S.bias||56,biasEff=1-0.012*Math.abs(bias-56);
@@ -2377,7 +2443,16 @@ function updatePlayer(c,dt){
   c.x+=Math.sin(c.h)*v*dt;c.z+=Math.cos(c.h)*v*dt;
   // tyres: each wheel heats and wears with its own load (fronts under braking, rears under power, outside pair in corners)
   if(c.tyre){const ty=c.tyre,cp=TYRES[ty.comp],latN=Math.min(1.3,latA/45),sg=yaw>0?1:-1,bu=Math.min(1,brkUse);let aw=0,worst=0;
-    for(let w=0;w<4;w++){const fr=w<2,ld=1+(w%2?1:-1)*0.4*sg*latN,E=(fr?0.55:0.5)*latN*ld+(fr?0.5*bu:0.5*thr*clamp(1-vabs/50,0,1))+Math.min(slide,1)*0.6;
+    // pressed against a barrier the car is not really cornering or sliding: the wall takes it, not the tyres. In the pit
+    // lane the speed limiter cuts the power, so there is no wheelspin either.
+    // Sliding (understeer scrub) heat: the tyre's extra slip angle beyond what the corner needs, as a share of its peak slip
+    // angle (~0.1 rad), on top of the cornering load. `slide` is the yaw asked for over the grip limit, which at speed
+    // grossly overstates the slip: full lock at 250 km/h is ~2.3x the grip but only ~3 degrees past the needed steering
+    // angle - and on/off steering (keys, the touch arrows) does that on every correction, which cooked all four tyres in
+    // normal driving. Long hard scrubbing still overheats the fronts (+60-100 % heat), and they cool once it stops.
+    const sx=Math.min(1.5,slide*aLatMax*PHY.wb/Math.max(vabs*vabs,25)/0.1);
+    const wall=c.wallT!=null&&raceT-c.wallT<0.3?0.25:1,sp=c.inPit&&vabs>21?0:spin*wall;
+    for(let w=0;w<4;w++){const fr=w<2,ld=1+(w%2?1:-1)*0.4*sg*latN,E=(fr?0.55:0.5)*latN*ld*(1+(fr?1:0.5)*sx)*wall+(fr?0.5*bu:0.45*sp);
       ty.T[w]+=dt*(TYK.h*cp.heat*E-TYK.c*(ty.T[w]-40)*(1+vabs/90));
       ty.w[w]=Math.min(1,ty.w[w]+dt*E*TYK.w*cp.wear*(ty.T[w]>105?1+(ty.T[w]-105)/20:1));aw+=ty.w[w];worst=Math.max(worst,ty.w[w])}
     c.wear=aw/4;if(live&&!tut&&!ty.warned&&worst>0.6){ty.warned=true;radio('Box, box：輪胎壽命剩不到 40%，進站換新胎','box',99)}}
@@ -2388,7 +2463,11 @@ function updatePlayer(c,dt){
   const W=lerp(d2>0?WL[tq.i]:WR[tq.i],d2>0?WL[j2]:WR[j2],tq.t)-1.2;
   if(Math.abs(d2)>W){const sg=Math.sign(d2),ex=Math.abs(d2)-W;c.x-=nx*ex*sg;c.z-=nz*ex*sg;bump()}
   // pit wall between the track and the pit lane
-  {const r=pitRel(c.s),dd=d2*PIT.side,g=1.2;if(c.pside==null||r<PIT.T||r>PIT.len-PIT.T)c.pside=dd>PIT.PW?1:0;
+  {const r=pitRel(c.s),dd=d2*PIT.side,g=1.2;
+   // which side of the pit wall the car is on: before the wall starts, the side of the wall line its centre is on (so a car
+   // that meets the nose is pushed the shorter way). The wall line is 1.5 m past the road edge, so a car on the track, its
+   // kerb or the run-off before it stays on the track side; only a car already out on the entry road ends up in the lane
+   if(c.pside==null||r<PIT.T||r>PIT.len-PIT.T)c.pside=dd>PIT.PW?1:0;
    else if(dd<PIT.PW-g)c.pside=0;else if(dd>PIT.PW+g)c.pside=1;else{const ex=((c.pside?PIT.PW+g:PIT.PW-g)-dd)*PIT.side;c.x+=nx*ex;c.z+=nz*ex;bump()}}
   // pit lane: speed limiter, and a tyre change when stopped in your own box
   {const pin=inPit(c);c.inPit=pin;if(pin&&v>22.2)v=Math.max(22.2,v-30*dt);
@@ -2613,12 +2692,19 @@ function cockpitView(m,on){if(!!m.cpOn===on)return;m.cpOn=on;m.head.visible=!on;
 // fraction per frame, so it moves the same at 30, 45 or 60 FPS; the roof and cockpit views ride on the drawn car
 let chaseCar=null,chaseYaw=0,chaseY=0;
 const angDiff=(a,b)=>{let d=(a-b)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;return d};
+// the chase camera never goes through a barrier, or through the pit wall and its 3 m debris fence to the other side
+// from the car (it is pulled sideways back inside, in track coordinates)
+const _cq={},_cp={};
+function chaseClamp(p){const q=trackPos(camPos.x,camPos.z,p.idx|0,_cq),j=(q.i+1)%N;let d=q.d;
+  const wl=lerp(WL[q.i],WL[j],q.t)+0.1,wr=lerp(WR[q.i],WR[j],q.t)+0.1;d=clamp(d,-wr,wl);
+  if(PIT){const rr=pitRel(q.s);if(rr>PIT.T-2&&rr<PIT.len-PIT.T+2){const dd=d*PIT.side,inLane=p.pside===1;if(inLane&&dd<PIT.PW+0.45)d=(PIT.PW+0.45)*PIT.side;else if(!inLane&&dd>PIT.PW-0.45)d=(PIT.PW-0.45)*PIT.side}}
+  if(d!==q.d){at(q.s,d,_cp);camPos.x=_cp.x;camPos.z=_cp.z}}
 function updateCamera(dt){const p=player,r=p.r||p;
   const sp=Math.sin(r.pitch||0);
   if(camMode===0){const back=7,upT=r.y+2.25+sp*back;
     if(chaseCar!==p||Math.abs(angDiff(r.h,chaseYaw))>1.2){chaseCar=p;chaseYaw=r.h;chaseY=upT}
     else{chaseYaw+=angDiff(r.h,chaseYaw)*(1-Math.exp(-dt*10));chaseY+=(upT-chaseY)*(1-Math.exp(-dt*12))}
-    const fx=Math.sin(chaseYaw),fz=Math.cos(chaseYaw);camPos.set(r.x-fx*back,chaseY,r.z-fz*back);camera.position.copy(camPos);camLook.set(r.x+fx*6,r.y+0.85-sp*6,r.z+fz*6);camera.up.set(0,1,0);camera.lookAt(camLook);camera.fov=62;camera.near=0.3}
+    const fx=Math.sin(chaseYaw),fz=Math.cos(chaseYaw);camPos.set(r.x-fx*back,chaseY,r.z-fz*back);chaseClamp(p);camera.position.copy(camPos);camLook.set(r.x+fx*6,r.y+0.85-sp*6,r.z+fz*6);camera.up.set(0,1,0);camera.lookAt(camLook);camera.fov=62;camera.near=0.3}
   else if(camMode===1){chaseCar=null;const g=p.model.group;g.updateMatrixWorld(true);camera.position.copy(CP_EYE).applyMatrix4(g.matrixWorld);camLook.copy(CP_AHEAD).applyMatrix4(g.matrixWorld);
     camera.up.set(0,1,0).applyQuaternion(g.quaternion);camera.lookAt(camLook);camera.fov=76;camera.near=0.05} // rolls with the car on a banked turn, so the halo stays put on screen
   else{chaseCar=null;const g=p.model.group;g.updateMatrixWorld(true);camera.position.copy(_cv.set(0,1.17,-0.32)).applyMatrix4(g.matrixWorld);camLook.set(0,0.95,30).applyMatrix4(g.matrixWorld);camera.up.set(0,1,0);camera.lookAt(camLook);camera.fov=70;camera.near=0.2}
@@ -2802,7 +2888,7 @@ function renderSettings(){
      `<div class="srow"><div class="lbl">畫面畫質</div>${segHTML('sGfx',A.gfx||'mid',[['low','低 省電流暢'],['mid','中 均衡'],['high','高 高畫質']])}<p><b>低</b> 1 倍解析度、無陰影特效，最省電 · <b>中</b> 1.5 倍、看台與環境、無即時陰影 · <b>高</b> 2 倍、車輛周圍即時陰影與完整特效。</p></div>`+
      `<div class="srow"><div class="lbl">畫面更新率上限</div>${segHTML('sFps',A.fps||0,[['0','不限制'],['60','60 FPS'],['30','30 FPS 省電']])}<p>發熱或想省電時選 30／60。跑不到目標更新率時會自動降低解析度。</p></div>`+
      `<div class="srow"><div class="lbl">顯示效能資訊</div>${segHTML('sPerf',A.perf?'on':'off',[['off','關閉'],['on','開啟']])}<p>在畫面左側顯示 FPS、每格耗時、物理每秒步數、繪製呼叫數、三角形數與目前的解析度倍率。</p></div>`+
-     `<div class="srow"><div class="lbl">觸控轉向模式</div>${segHTML('sSteerMode',A.steerMode||'drag',[['drag','左右滑動'],['rotate','旋轉方向盤'],['buttons','左右按鍵']])}<p><b>滑動</b> 按住左右拖 · <b>旋轉</b> 繞中心轉 · <b>按鍵</b> 按住 ◀ ▶ 兩半。</p></div>`+
+     `<div class="srow"><div class="lbl">觸控轉向模式</div>${segHTML('sSteerMode',A.steerMode||'drag',[['drag','左右滑動'],['rotate','旋轉方向盤'],['buttons','左右按鍵']])}<p><b>滑動</b> 按住左右拖 · <b>旋轉</b> 繞中心轉 · <b>按鍵</b> 按住 ◀ 或 ▶（兩鍵可在「調整觸控配置」分開擺放、各自調大小）。</p></div>`+
      `<div class="srow"><div class="lbl">方向盤重量 <b id="wgtV">${(A.weight||1).toFixed(2)}×</b></div><input type="range" id="sWgt" min="0.6" max="1.6" step="0.1" value="${A.weight||1}"><p>越大越沉穩、跟手越慢；車速越快本來就越重。</p></div>`+
      `<div class="srow"><div class="lbl">第一人稱儀表</div>${segHTML('sCpG',A.cpGauge||'small',[['small','小型轉速表'],['bar','精簡檔位／時速條']])}<p>駕駛艙視角時，方向盤螢幕會顯示檔位與時速。</p></div>`+
      `<div class="srow"><div class="lbl">賽車線顯示</div>${segHTML('sLine',A.line||'full',[['full','完整顯示'],['corner','僅限彎道'],['off','關閉']])}<p><b>綠</b> 全油門 · <b>黃</b> 準備煞車 · <b>紅</b> 立刻重煞；按 L 切換。</p></div>`+
@@ -2831,7 +2917,7 @@ function renderSettings(){
      `<div class="srow"><div class="lbl">方向盤死區 <b id="deadV">${A.dead==null?10:A.dead}%</b></div><input type="range" id="sDead" min="0" max="25" step="1" value="${A.dead==null?10:A.dead}"><p>此角度內的晃動不轉向（方向盤上方的黃弧）。</p></div>`+
      `<div class="srow"><div class="lbl">鍵盤油門漸進</div>${segHTML('sRamp',A.ramp?'on':'off',[['off','關（一按全油門）'],['on','開（約 0.3 秒到全油門）']])}<p>出彎較不易打滑。</p></div>`+
      `<div class="srow"><div class="lbl">觸控操作</div>${segHTML('sTouch',A.touch,[['auto','自動偵測'],['on','永遠顯示'],['off','隱藏']])}<p>按得越高踩得越深，兩個踏板之間可直接滑過。</p></div>`+
-     `<div class="srow"><div class="lbl">觸控轉向模式</div>${segHTML('sSteerMode',A.steerMode||'drag',[['drag','左右滑動'],['rotate','旋轉方向盤'],['buttons','左右按鍵']])}<p><b>滑動</b> 按住左右拖 · <b>旋轉</b> 繞中心轉 · <b>按鍵</b> 按住 ◀ ▶ 兩半。</p></div>`+
+     `<div class="srow"><div class="lbl">觸控轉向模式</div>${segHTML('sSteerMode',A.steerMode||'drag',[['drag','左右滑動'],['rotate','旋轉方向盤'],['buttons','左右按鍵']])}<p><b>滑動</b> 按住左右拖 · <b>旋轉</b> 繞中心轉 · <b>按鍵</b> 按住 ◀ 或 ▶（兩鍵可在「調整觸控配置」分開擺放、各自調大小）。</p></div>`+
      `<div class="srow"><div class="lbl">方向盤轉角（轉到底需要的角度）</div>${segHTML('sLock',A.wheelLock,[['90','90° 靈敏'],['120','120° 預設'],['180','180° 細膩']])}</div>`+
      `<div class="srow"><div class="lbl">觸控按鈕配置</div><button class="btn ghost" id="editTouch" type="button">調整按鈕與儀表位置、大小</button><p>拖曳按鈕、儀表與地圖到順手的位置，並調整大小。</p></div>`;
     bindAssistCtl(A);groupRows($('pane-assist'),'as',[['畫面與音效',[0,1,2],true],['轉向手感',[3,4,5,6],false],['觸控操作',[7,8,9,10],false]]);
@@ -2885,7 +2971,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{const act=KEYMAP[e.code];if(act==='aero'||act==='overtake')input.clutchK=0;if(act==='throttle')input.thrK=0;else if(act==='brake')input.brkK=0;else if(act==='left')input.left=0;else if(act==='right')input.right=0;else if(act==='overtake')input.ot=0});
 addEventListener('blur',()=>{Object.assign(input,{thrK:0,brkK:0,left:0,right:0,ot:0});if(state==='race'&&raceT>0&&!paused){paused=true;screen('pause')}});
 // touch: steering wheel, analog pedals, buttons — all repositionable
-const TC=['tWheel','tBrake','tThr','tUp','tDn','tX','tOT','tMode','tClutch','tCam'],TC_NAME={tClutch:'離合器（起跑）',tMode:'電能模式',tERSp:'電能微調 +',tERSm:'電能微調 −',tCam:'切換視角',tWheel:'方向盤',tBrake:'煞車踏板',tThr:'油門踏板',tUp:'升檔',tDn:'降檔',tX:'直道模式',tOT:'Overtake',cluster:'儀表板',mini:'賽道地圖',tyreHud:'輪胎狀態'};
+const TC=['tWheel','tLeft','tRight','tBrake','tThr','tUp','tDn','tX','tOT','tMode','tClutch','tCam'],TC_NAME={tLeft:'左轉鍵 ◀',tRight:'右轉鍵 ▶',tClutch:'離合器（起跑）',tMode:'電能模式',tERSp:'電能微調 +',tERSm:'電能微調 −',tCam:'切換視角',tWheel:'方向盤',tBrake:'煞車踏板',tThr:'油門踏板',tUp:'升檔',tDn:'降檔',tX:'直道模式',tOT:'Overtake',cluster:'儀表板',mini:'賽道地圖',tyreHud:'輪胎狀態'};
 // HUD panels that can be moved too; their saved spot only applies while the touch controls are in use
 const TC_HUD=['cluster','mini','tyreHud'],TC_ALL=TC.concat(TC_HUD);
 // phones (short or narrow landscape screens) get their own compact defaults and their own saved layout,
@@ -2895,7 +2981,7 @@ const tlKey=()=>document.body.classList.contains('compact')?'touchLayoutM':'touc
 const TLay=()=>settings[tlKey()]||(settings[tlKey()]={});
 function updCompact(){const c=isCompact(),b=document.body.classList;if(b.contains('compact')!==c){b.toggle('compact',c);if(touchEdit)tcSelect(null)}}
 let touchEdit=false,tcSel=null,hudWasHidden=null;updCompact();
-function applyTouchLayout(){const L=TLay();TC.forEach(id=>{const el=$(id),l=L[id];if(l&&el.offsetWidth){el.style.left=(l.cx*innerWidth-el.offsetWidth/2)+'px';el.style.top=(l.cy*innerHeight-el.offsetHeight/2)+'px';el.style.right='auto';el.style.bottom='auto';el.style.transform=`scale(${l.s||1})`}else if(!l){el.style.left=el.style.top=el.style.right=el.style.bottom=el.style.transform=''}});applyHudLayout()}
+function applyTouchLayout(){const L=TLay();if(steerMode()==='buttons')splitSteerKeys(L);TC.forEach(id=>{const el=$(id),l=L[id];if(l&&el.offsetWidth){el.style.left=(l.cx*innerWidth-el.offsetWidth/2)+'px';el.style.top=(l.cy*innerHeight-el.offsetHeight/2)+'px';el.style.right='auto';el.style.bottom='auto';el.style.transform=`scale(${l.s||1})`}else if(!l){el.style.left=el.style.top=el.style.right=el.style.bottom=el.style.transform=''}});applyHudLayout()}
 // positioned by their centre in viewport units, so a panel that is still hidden lands in the right place once shown
 function applyHudLayout(){const L=TLay(),act=touchEdit||document.body.classList.contains('touching');TC_HUD.forEach(id=>{const el=$(id),l=L[id],st=el.style;
   if(act&&l){st.left=(l.cx*100).toFixed(3)+'vw';st.top=(l.cy*100).toFixed(3)+'vh';st.right=st.bottom='auto';st.transformOrigin='50% 50%';st.transform=`translate(-50%,-50%) scale(${l.s||1})`}
@@ -2920,7 +3006,7 @@ function scheduleTouchCheck(){clearTimeout(tcTimer);tcTimer=setTimeout(()=>{reso
 function resolveTouchOverlaps(){if(touchEdit||$('touch').hidden||state!=='race')return;applyTouchLayout(); /* start from the saved / default positions every time */const L=TLay(),sb=safeBox(),zones=keepOutZones();
   const vis=TC.filter(id=>{const e=$(id);return e.offsetWidth&&getComputedStyle(e).display!=='none'&&!e.hidden});
   // the clutch only shows on the grid: it is placed last, so it moves out of everyone's way and nothing moves for it
-  const fixed=['tWheel','tThr','tBrake'],order=fixed.filter(id=>vis.includes(id)).concat(vis.filter(id=>!fixed.includes(id)&&id!=='tClutch'),vis.includes('tClutch')?['tClutch']:[]);
+  const fixed=['tWheel','tLeft','tRight','tThr','tBrake'],order=fixed.filter(id=>vis.includes(id)).concat(vis.filter(id=>!fixed.includes(id)&&id!=='tClutch'),vis.includes('tClutch')?['tClutch']:[]);
   const hud=['tower','lap','mini','cluster','tyreHud','startl','launchTip'].map(i=>$(i)).filter(e=>e&&!e.hidden&&e.offsetWidth&&getComputedStyle(e).display!=='none').map(e=>{const r=e.getBoundingClientRect();return {x0:r.left,y0:r.top,x1:r.right,y1:r.bottom}});
   {const rd=getComputedStyle($('radio')),cx=parseFloat(rd.left),mw=parseFloat(rd.maxWidth)||320,ty=parseFloat(rd.top);if(isFinite(cx)&&isFinite(ty))hud.push({x0:cx-mw/2,x1:cx+mw/2,y0:ty,y1:ty+48})} // the message slot is reserved even while empty
   const placed=[],movedCustom=[],spotOf={};
@@ -2929,7 +3015,8 @@ function resolveTouchOverlaps(){if(touchEdit||$('touch').hidden||state!=='race')
     const moveTo=q=>{const cs=getComputedStyle(el);el.style.left=(parseFloat(cs.left)+q.x0-r.x0)+'px';el.style.top=(parseFloat(cs.top)+q.y0-r.y0)+'px';el.style.right='auto';el.style.bottom='auto';r=q};
     // clutch without a saved spot: the free space right of the steering area (bottom-aligned, then centred), else
     // straight above it; every spot keeps 8 px (plus a little air) from the wheel, view button, gauge and tyre panel
-    if(id==='tClutch'&&spotOf.tWheel&&(!L.tClutch||bad(r))){const w=spotOf.tWheel,cw=r.x1-r.x0,ch=r.y1-r.y0,G=TC_GAP+4,mid=(w.x0+w.x1)/2;
+    const steerArea=spotOf.tWheel||(spotOf.tLeft&&spotOf.tRight?{x0:Math.min(spotOf.tLeft.x0,spotOf.tRight.x0),y0:Math.min(spotOf.tLeft.y0,spotOf.tRight.y0),x1:Math.max(spotOf.tLeft.x1,spotOf.tRight.x1),y1:Math.max(spotOf.tLeft.y1,spotOf.tRight.y1)}:spotOf.tLeft||spotOf.tRight);
+    if(id==='tClutch'&&steerArea&&(!L.tClutch||bad(r))){const w=steerArea,cw=r.x1-r.x0,ch=r.y1-r.y0,G=TC_GAP+4,mid=(w.x0+w.x1)/2;
       const spot=[[w.x1+G,w.y1-ch],[w.x1+G,(w.y0+w.y1-ch)/2],[w.x0,w.y0-G-ch],[mid-cw/2,w.y0-G-ch],[w.x1-cw,w.y0-G-ch]].map(([x,y])=>({x0:x,y0:y,x1:x+cw,y1:y+ch})).find(q=>!bad(q));
       if(spot){if(L.tClutch)movedCustom.push(TC_NAME[id]);moveTo(spot)}}
     if(!fixed.includes(id)&&bad(r)){let best=null;
@@ -2944,7 +3031,7 @@ addEventListener('resize',scheduleTouchCheck);
 let tcGuardT=0;
 function tickTouchGuard(dt){if((tcGuardT-=dt)>0)return;tcGuardT=0.5;if(touchEdit||$('touch').hidden||state!=='race')return;
   const sb=safeBox(),zones=keepOutZones(),R=id=>{const e=$(id);return e&&!e.hidden&&e.offsetWidth&&getComputedStyle(e).display!=='none'?ctlRect(e):null};
-  const ctl=TC.map(id=>[id,R(id)]).filter(x=>x[1]),hud=['tower','lap','mini','cluster','tyreHud','startl','launchTip'].map(R).filter(Boolean),fixed=['tWheel','tThr','tBrake'];
+  const ctl=TC.map(id=>[id,R(id)]).filter(x=>x[1]),hud=['tower','lap','mini','cluster','tyreHud','startl','launchTip'].map(R).filter(Boolean),fixed=['tWheel','tLeft','tRight','tThr','tBrake'];
   const bad=ctl.some(([id,q],k)=>!fixed.includes(id)&&(q.x0<sb.l||q.y0<sb.t||q.x1>sb.r||q.y1>sb.b||hud.some(p=>rHit(q,p,TC_GAP-0.5))||zones.some(z=>rHit(q,z,0))||ctl.some(([j,p],m)=>m!==k&&rHit(q,p,TC_GAP-0.5))));
   if(bad)resolveTouchOverlaps()}
 function applyTouchVisibility(){updCompact();const t=settings.assist.touch;const want=t==='on'||(t==='auto'&&matchMedia('(pointer:coarse)').matches);const on=touchEdit||(want&&state==='race'&&!!player);show('touch',on);document.body.classList.toggle('touching',on);document.body.classList.toggle('tcEdit',touchEdit);const man=settings.assist.gearbox==='manual'||touchEdit;show('tUp',man);show('tDn',man);if(touchEdit)show('tClutch',true);$('touch').classList.toggle('edit',touchEdit);show('touchBar',touchEdit);if(on)applyTouchLayout();else applyHudLayout();if(on&&!touchEdit)scheduleTouchCheck()}
@@ -2999,8 +3086,15 @@ const wheelRender=()=>{$('wheelSvg').style.transform=`rotate(${wAng.toFixed(4)}r
 function wheelAng(e){const r=$('tWheel').getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);return Math.hypot(dx,dy)<r.width*0.09?null:Math.atan2(dy,dx)}
 // the finger sets a target; the wheel follows with damping and a turn-rate limit, and self-centres on release
 let wX=0;const steerMode=()=>settings.assist.steerMode||'drag';
-function wheelBtnRender(){const b=$('wheelBtns').children;b[0].classList.toggle('on',!!input.tL);b[1].classList.toggle('on',!!input.tR)}
-function applySteerMode(){const btn=steerMode()==='buttons';show('wheelBtns',btn);$('wheelSvg').style.display=btn?'none':'';$('wheelDz').style.display=btn?'none':'';wAng=wTgt=0;wHeld=false;input.tL=input.tR=0;wheelBtnRender()}
+function wheelBtnRender(){$('tLeft').classList.toggle('on',!!input.tL);$('tRight').classList.toggle('on',!!input.tR)}
+// buttons mode shows two separate keys (◀ tLeft, ▶ tRight), each with its own saved spot and size; the slide and rotate
+// modes show the wheel area (tWheel). The two sets are saved under their own names, so one never moves the other.
+function applySteerMode(){const btn=steerMode()==='buttons';show('wheelBtns',false);$('wheelSvg').style.display='';$('wheelDz').style.display='';show('tWheel',!btn);show('tLeft',btn);show('tRight',btn);
+  wAng=wTgt=0;wHeld=false;input.tL=input.tR=0;wheelBtnRender();if(!$('touch').hidden)applyTouchLayout()}
+// an older save has one spot and size for the whole steering square: split it into the two keys (left half, right half,
+// 8 px apart, same scale) the first time the buttons mode is laid out with that profile, instead of resetting them
+function splitSteerKeys(L){if(!L||!L.tWheel||L.tLeft||L.tRight)return false;const H=$('tLeft').offsetHeight;if(!H)return false;const sc=L.tWheel.s||1,half=(H-8)/2*sc,dx=(half/2+4*sc)/innerWidth;
+  L.tLeft={cx:Math.round((L.tWheel.cx-dx)*1000)/1000,cy:L.tWheel.cy,s:sc};L.tRight={cx:Math.round((L.tWheel.cx+dx)*1000)/1000,cy:L.tWheel.cy,s:sc};saveSettings();return true}
 pad($('tWheel'),e=>{const m=steerMode(),r=$('tWheel').getBoundingClientRect(),L=wheelLock();
   if(m==='buttons'){const left=e.clientX<r.left+r.width/2;input.tL=left?1:0;input.tR=left?0:1;wheelBtnRender();return} // sliding across the middle swaps sides
   if(m==='rotate'){const a=wheelAng(e);if(a==null)return;if(!wHeld){wHeld=true;wPrev=a;wTgt=wAng}let d=a-wPrev;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;wPrev=a;wTgt=clamp(wTgt+d,-L,L);return}
@@ -3009,6 +3103,9 @@ function tickWheel(dt){const L=wheelLock(),v=player?Math.abs(player.v):0,hs=clam
   if(wHeld){const maxW=lerp(9,4.2,hs)/W*L/2.094;wAng+=clamp((wTgt-wAng)*Math.min(1,dt*lerp(22,12,hs)/W),-maxW*dt,maxW*dt)}
   else if(wAng!==0){wAng*=Math.exp(-dt*(2.2+7.5*clamp(v/60,0,1))/W);if(Math.abs(wAng)<0.012)wAng=0;wTgt=wAng}
   const on=wHeld||wAng!==0;if(on||input.steerTOn){input.steerTOn=on;input.steerT=-wAng/L;wheelRender()}}
+// the two steering keys: press = full lock that way; a finger sliding from one key onto the other switches straight over,
+// even when they have been moved apart
+const padSL=pad($('tLeft'),()=>{input.tL=1;input.tR=0},()=>{input.tL=0},0,()=>padSR),padSR=pad($('tRight'),()=>{input.tR=1;input.tL=0},()=>{input.tR=0},0,()=>padSL); // like the old square: a press only ends when the finger lifts, however far apart the keys are
 tap($('tUp'),()=>{shiftReq=1});tap($('tDn'),()=>{shiftReq=-1});tap($('tX'),()=>{xPress=true});tap($('tOT'),()=>toggleOT());$('tMode').addEventListener('pointerdown',e=>{if(touchEdit)return;e.preventDefault();const b=e.target.closest('b');if(b){setMode(+b.dataset.m);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),220)}});tap($('tCam'),()=>cycleCam());
 addEventListener('resize',applyTouchVisibility);
 
@@ -3145,7 +3242,7 @@ const TUT=[
   run:p=>{const v=Math.max(0,Math.round(p.v*3.6));return [v>=150,`目前 ${v} / 150 km/h`]}},
  {t:'煞車',hi:()=>tutTouch()?['tBrake']:[],b:()=>(tutTouch()?'按住<b>煞車踏板</b>':`按住 ${tK('brake')}`)+'，把時速降到 <b>60 km/h 以下</b>。賽車線變<b>紅色</b>就是該重煞的地方。',
   run:(p,dt,st)=>{if(Math.max(input.brkK,input.brkT)>0.3)st.b=1;const v=Math.max(0,Math.round(p.v*3.6));return [!!st.b&&v<60,`目前 ${v} km/h，目標 60 以下`]}},
- {t:'轉向',hi:()=>tutTouch()?['tWheel']:[],b:()=>(tutTouch()?({drag:'在左下的<b>正方形轉向區</b>按住後左右滑動，放開會自動回正。',rotate:'按住左下的<b>方向盤</b>，繞著中心轉動，放開會自動回正。',buttons:'左下的正方形分成<b>◀</b>、<b>▶</b>兩半，按住就會轉向，可以直接滑到另一邊。'})[steerMode()]:`用 ${tK('left')} 左轉、${tK('right')} 右轉。`)+'左右各轉一次。記得<b>先煞車、再進彎</b>。',
+ {t:'轉向',hi:()=>tutTouch()?(steerMode()==='buttons'?['tLeft','tRight']:['tWheel']):[],b:()=>(tutTouch()?({drag:'在左下的<b>正方形轉向區</b>按住後左右滑動，放開會自動回正。',rotate:'按住左下的<b>方向盤</b>，繞著中心轉動，放開會自動回正。',buttons:'按住左下的<b>◀</b> 或 <b>▶</b> 鍵就會轉向，手指可以直接滑到另一個鍵。'})[steerMode()]:`用 ${tK('left')} 左轉、${tK('right')} 右轉。`)+'左右各轉一次。記得<b>先煞車、再進彎</b>。',
   run:(p,dt,st)=>{if(p.steer>0.5)st.l=(st.l||0)+dt;if(p.steer<-0.5)st.r=(st.r||0)+dt;const L=st.l>0.3,R=st.r>0.3;return [L&&R,`左轉 ${L?'✓':'—'}　右轉 ${R?'✓':'—'}`]}},
  {t:'換檔',info:()=>settings.assist.gearbox!=='manual',hi:()=>tutTouch()&&settings.assist.gearbox==='manual'?['tUp','tDn']:['cluster'],
   b:()=>settings.assist.gearbox==='manual'?`你用的是<b>手動換檔</b>：${tutTouch()?'「▲ 升」升檔、「▼ 降」降檔':`${tK('shiftUp')} 升檔、${tK('shiftDown')} 降檔`}。轉速弧線快滿時升檔。加速並升到 <b>3 檔</b>。`:`目前是<b>自動換檔</b>，不用管；想手動可到「設定 → 輔助與起跑」切換。`,

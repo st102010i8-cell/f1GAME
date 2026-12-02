@@ -873,3 +873,15 @@ body.compact.cam1 #launchTip{top:calc(var(--st) + 78px);padding:3px 10px;max-wid
 
 /* performance panel (Settings · 顯示效能資訊): small, left edge, never takes touches */
 #perfHud{position:fixed;z-index:70;left:calc(max(6px,var(--sal)) + 2px);top:40%;pointer-events:none;white-space:pre;font:600 10px/1.35 var(--f-mono);color:#e8edf3;background:rgba(11,16,22,.72);border:1px solid rgba(232,237,243,.25);border-radius:6px;padding:3px 6px}
+
+/* buttons steering mode: ◀ and ▶ are two separate keys (each can be moved and sized in 調整觸控配置); by default they
+   sit side by side where the steering square is, 8 px apart, so it looks as before */
+#touch > #tLeft,#touch > #tRight{bottom:calc(18px + var(--sab));width:84px;height:176px;border-radius:16px;font-size:34px}
+#touch > #tLeft{left:max(18px,var(--sal))}
+#touch > #tRight{left:calc(max(18px,var(--sal)) + 92px)}
+body.compact #touch > #tLeft,body.compact #touch > #tRight{bottom:var(--sb);width:calc((var(--wh) - 8px) / 2);height:var(--wh);font-size:30px}
+body.compact #touch > #tLeft{left:var(--sl)}
+body.compact #touch > #tRight{left:calc(var(--sl) + (var(--wh) - 8px) / 2 + 8px)}
+body #touch > .tc.steerKey,body.compact #touch > .tc.steerKey{background:rgba(11,16,22,.38);border:1.5px solid rgba(232,237,243,.6)}
+body #touch > .tc.steerKey.on,body.compact #touch > .tc.steerKey.on{background:rgba(242,179,61,.6);border-color:var(--signal);color:#0b1016;box-shadow:0 0 0 2px rgba(242,179,61,.4),0 0 18px rgba(242,179,61,.5)}
+#touch > .steerKey b{pointer-events:none;font-weight:700}

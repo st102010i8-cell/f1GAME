@@ -14,7 +14,7 @@ const TUT=[
   run:p=>{const v=Math.max(0,Math.round(p.v*3.6));return [v>=150,`目前 ${v} / 150 km/h`]}},
  {t:'煞車',hi:()=>tutTouch()?['tBrake']:[],b:()=>(tutTouch()?'按住<b>煞車踏板</b>':`按住 ${tK('brake')}`)+'，把時速降到 <b>60 km/h 以下</b>。賽車線變<b>紅色</b>就是該重煞的地方。',
   run:(p,dt,st)=>{if(Math.max(input.brkK,input.brkT)>0.3)st.b=1;const v=Math.max(0,Math.round(p.v*3.6));return [!!st.b&&v<60,`目前 ${v} km/h，目標 60 以下`]}},
- {t:'轉向',hi:()=>tutTouch()?['tWheel']:[],b:()=>(tutTouch()?({drag:'在左下的<b>正方形轉向區</b>按住後左右滑動，放開會自動回正。',rotate:'按住左下的<b>方向盤</b>，繞著中心轉動，放開會自動回正。',buttons:'左下的正方形分成<b>◀</b>、<b>▶</b>兩半，按住就會轉向，可以直接滑到另一邊。'})[steerMode()]:`用 ${tK('left')} 左轉、${tK('right')} 右轉。`)+'左右各轉一次。記得<b>先煞車、再進彎</b>。',
+ {t:'轉向',hi:()=>tutTouch()?(steerMode()==='buttons'?['tLeft','tRight']:['tWheel']):[],b:()=>(tutTouch()?({drag:'在左下的<b>正方形轉向區</b>按住後左右滑動，放開會自動回正。',rotate:'按住左下的<b>方向盤</b>，繞著中心轉動，放開會自動回正。',buttons:'按住左下的<b>◀</b> 或 <b>▶</b> 鍵就會轉向，手指可以直接滑到另一個鍵。'})[steerMode()]:`用 ${tK('left')} 左轉、${tK('right')} 右轉。`)+'左右各轉一次。記得<b>先煞車、再進彎</b>。',
   run:(p,dt,st)=>{if(p.steer>0.5)st.l=(st.l||0)+dt;if(p.steer<-0.5)st.r=(st.r||0)+dt;const L=st.l>0.3,R=st.r>0.3;return [L&&R,`左轉 ${L?'✓':'—'}　右轉 ${R?'✓':'—'}`]}},
  {t:'換檔',info:()=>settings.assist.gearbox!=='manual',hi:()=>tutTouch()&&settings.assist.gearbox==='manual'?['tUp','tDn']:['cluster'],
   b:()=>settings.assist.gearbox==='manual'?`你用的是<b>手動換檔</b>：${tutTouch()?'「▲ 升」升檔、「▼ 降」降檔':`${tK('shiftUp')} 升檔、${tK('shiftDown')} 降檔`}。轉速弧線快滿時升檔。加速並升到 <b>3 檔</b>。`:`目前是<b>自動換檔</b>，不用管；想手動可到「設定 → 輔助與起跑」切換。`,

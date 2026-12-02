@@ -21,7 +21,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{const act=KEYMAP[e.code];if(act==='aero'||act==='overtake')input.clutchK=0;if(act==='throttle')input.thrK=0;else if(act==='brake')input.brkK=0;else if(act==='left')input.left=0;else if(act==='right')input.right=0;else if(act==='overtake')input.ot=0});
 addEventListener('blur',()=>{Object.assign(input,{thrK:0,brkK:0,left:0,right:0,ot:0});if(state==='race'&&raceT>0&&!paused){paused=true;screen('pause')}});
 // touch: steering wheel, analog pedals, buttons — all repositionable
-const TC=['tWheel','tBrake','tThr','tUp','tDn','tX','tOT','tMode','tClutch','tCam'],TC_NAME={tClutch:'離合器（起跑）',tMode:'電能模式',tERSp:'電能微調 +',tERSm:'電能微調 −',tCam:'切換視角',tWheel:'方向盤',tBrake:'煞車踏板',tThr:'油門踏板',tUp:'升檔',tDn:'降檔',tX:'直道模式',tOT:'Overtake',cluster:'儀表板',mini:'賽道地圖',tyreHud:'輪胎狀態'};
+const TC=['tWheel','tLeft','tRight','tBrake','tThr','tUp','tDn','tX','tOT','tMode','tClutch','tCam'],TC_NAME={tLeft:'左轉鍵 ◀',tRight:'右轉鍵 ▶',tClutch:'離合器（起跑）',tMode:'電能模式',tERSp:'電能微調 +',tERSm:'電能微調 −',tCam:'切換視角',tWheel:'方向盤',tBrake:'煞車踏板',tThr:'油門踏板',tUp:'升檔',tDn:'降檔',tX:'直道模式',tOT:'Overtake',cluster:'儀表板',mini:'賽道地圖',tyreHud:'輪胎狀態'};
 // HUD panels that can be moved too; their saved spot only applies while the touch controls are in use
 const TC_HUD=['cluster','mini','tyreHud'],TC_ALL=TC.concat(TC_HUD);
 // phones (short or narrow landscape screens) get their own compact defaults and their own saved layout,
@@ -31,7 +31,7 @@ const tlKey=()=>document.body.classList.contains('compact')?'touchLayoutM':'touc
 const TLay=()=>settings[tlKey()]||(settings[tlKey()]={});
 function updCompact(){const c=isCompact(),b=document.body.classList;if(b.contains('compact')!==c){b.toggle('compact',c);if(touchEdit)tcSelect(null)}}
 let touchEdit=false,tcSel=null,hudWasHidden=null;updCompact();
-function applyTouchLayout(){const L=TLay();TC.forEach(id=>{const el=$(id),l=L[id];if(l&&el.offsetWidth){el.style.left=(l.cx*innerWidth-el.offsetWidth/2)+'px';el.style.top=(l.cy*innerHeight-el.offsetHeight/2)+'px';el.style.right='auto';el.style.bottom='auto';el.style.transform=`scale(${l.s||1})`}else if(!l){el.style.left=el.style.top=el.style.right=el.style.bottom=el.style.transform=''}});applyHudLayout()}
+function applyTouchLayout(){const L=TLay();if(steerMode()==='buttons')splitSteerKeys(L);TC.forEach(id=>{const el=$(id),l=L[id];if(l&&el.offsetWidth){el.style.left=(l.cx*innerWidth-el.offsetWidth/2)+'px';el.style.top=(l.cy*innerHeight-el.offsetHeight/2)+'px';el.style.right='auto';el.style.bottom='auto';el.style.transform=`scale(${l.s||1})`}else if(!l){el.style.left=el.style.top=el.style.right=el.style.bottom=el.style.transform=''}});applyHudLayout()}
 // positioned by their centre in viewport units, so a panel that is still hidden lands in the right place once shown
 function applyHudLayout(){const L=TLay(),act=touchEdit||document.body.classList.contains('touching');TC_HUD.forEach(id=>{const el=$(id),l=L[id],st=el.style;
   if(act&&l){st.left=(l.cx*100).toFixed(3)+'vw';st.top=(l.cy*100).toFixed(3)+'vh';st.right=st.bottom='auto';st.transformOrigin='50% 50%';st.transform=`translate(-50%,-50%) scale(${l.s||1})`}
@@ -56,7 +56,7 @@ function scheduleTouchCheck(){clearTimeout(tcTimer);tcTimer=setTimeout(()=>{reso
 function resolveTouchOverlaps(){if(touchEdit||$('touch').hidden||state!=='race')return;applyTouchLayout(); /* start from the saved / default positions every time */const L=TLay(),sb=safeBox(),zones=keepOutZones();
   const vis=TC.filter(id=>{const e=$(id);return e.offsetWidth&&getComputedStyle(e).display!=='none'&&!e.hidden});
   // the clutch only shows on the grid: it is placed last, so it moves out of everyone's way and nothing moves for it
-  const fixed=['tWheel','tThr','tBrake'],order=fixed.filter(id=>vis.includes(id)).concat(vis.filter(id=>!fixed.includes(id)&&id!=='tClutch'),vis.includes('tClutch')?['tClutch']:[]);
+  const fixed=['tWheel','tLeft','tRight','tThr','tBrake'],order=fixed.filter(id=>vis.includes(id)).concat(vis.filter(id=>!fixed.includes(id)&&id!=='tClutch'),vis.includes('tClutch')?['tClutch']:[]);
   const hud=['tower','lap','mini','cluster','tyreHud','startl','launchTip'].map(i=>$(i)).filter(e=>e&&!e.hidden&&e.offsetWidth&&getComputedStyle(e).display!=='none').map(e=>{const r=e.getBoundingClientRect();return {x0:r.left,y0:r.top,x1:r.right,y1:r.bottom}});
   {const rd=getComputedStyle($('radio')),cx=parseFloat(rd.left),mw=parseFloat(rd.maxWidth)||320,ty=parseFloat(rd.top);if(isFinite(cx)&&isFinite(ty))hud.push({x0:cx-mw/2,x1:cx+mw/2,y0:ty,y1:ty+48})} // the message slot is reserved even while empty
   const placed=[],movedCustom=[],spotOf={};
@@ -65,7 +65,8 @@ function resolveTouchOverlaps(){if(touchEdit||$('touch').hidden||state!=='race')
     const moveTo=q=>{const cs=getComputedStyle(el);el.style.left=(parseFloat(cs.left)+q.x0-r.x0)+'px';el.style.top=(parseFloat(cs.top)+q.y0-r.y0)+'px';el.style.right='auto';el.style.bottom='auto';r=q};
     // clutch without a saved spot: the free space right of the steering area (bottom-aligned, then centred), else
     // straight above it; every spot keeps 8 px (plus a little air) from the wheel, view button, gauge and tyre panel
-    if(id==='tClutch'&&spotOf.tWheel&&(!L.tClutch||bad(r))){const w=spotOf.tWheel,cw=r.x1-r.x0,ch=r.y1-r.y0,G=TC_GAP+4,mid=(w.x0+w.x1)/2;
+    const steerArea=spotOf.tWheel||(spotOf.tLeft&&spotOf.tRight?{x0:Math.min(spotOf.tLeft.x0,spotOf.tRight.x0),y0:Math.min(spotOf.tLeft.y0,spotOf.tRight.y0),x1:Math.max(spotOf.tLeft.x1,spotOf.tRight.x1),y1:Math.max(spotOf.tLeft.y1,spotOf.tRight.y1)}:spotOf.tLeft||spotOf.tRight);
+    if(id==='tClutch'&&steerArea&&(!L.tClutch||bad(r))){const w=steerArea,cw=r.x1-r.x0,ch=r.y1-r.y0,G=TC_GAP+4,mid=(w.x0+w.x1)/2;
       const spot=[[w.x1+G,w.y1-ch],[w.x1+G,(w.y0+w.y1-ch)/2],[w.x0,w.y0-G-ch],[mid-cw/2,w.y0-G-ch],[w.x1-cw,w.y0-G-ch]].map(([x,y])=>({x0:x,y0:y,x1:x+cw,y1:y+ch})).find(q=>!bad(q));
       if(spot){if(L.tClutch)movedCustom.push(TC_NAME[id]);moveTo(spot)}}
     if(!fixed.includes(id)&&bad(r)){let best=null;
@@ -80,7 +81,7 @@ addEventListener('resize',scheduleTouchCheck);
 let tcGuardT=0;
 function tickTouchGuard(dt){if((tcGuardT-=dt)>0)return;tcGuardT=0.5;if(touchEdit||$('touch').hidden||state!=='race')return;
   const sb=safeBox(),zones=keepOutZones(),R=id=>{const e=$(id);return e&&!e.hidden&&e.offsetWidth&&getComputedStyle(e).display!=='none'?ctlRect(e):null};
-  const ctl=TC.map(id=>[id,R(id)]).filter(x=>x[1]),hud=['tower','lap','mini','cluster','tyreHud','startl','launchTip'].map(R).filter(Boolean),fixed=['tWheel','tThr','tBrake'];
+  const ctl=TC.map(id=>[id,R(id)]).filter(x=>x[1]),hud=['tower','lap','mini','cluster','tyreHud','startl','launchTip'].map(R).filter(Boolean),fixed=['tWheel','tLeft','tRight','tThr','tBrake'];
   const bad=ctl.some(([id,q],k)=>!fixed.includes(id)&&(q.x0<sb.l||q.y0<sb.t||q.x1>sb.r||q.y1>sb.b||hud.some(p=>rHit(q,p,TC_GAP-0.5))||zones.some(z=>rHit(q,z,0))||ctl.some(([j,p],m)=>m!==k&&rHit(q,p,TC_GAP-0.5))));
   if(bad)resolveTouchOverlaps()}
 function applyTouchVisibility(){updCompact();const t=settings.assist.touch;const want=t==='on'||(t==='auto'&&matchMedia('(pointer:coarse)').matches);const on=touchEdit||(want&&state==='race'&&!!player);show('touch',on);document.body.classList.toggle('touching',on);document.body.classList.toggle('tcEdit',touchEdit);const man=settings.assist.gearbox==='manual'||touchEdit;show('tUp',man);show('tDn',man);if(touchEdit)show('tClutch',true);$('touch').classList.toggle('edit',touchEdit);show('touchBar',touchEdit);if(on)applyTouchLayout();else applyHudLayout();if(on&&!touchEdit)scheduleTouchCheck()}
@@ -135,8 +136,15 @@ const wheelRender=()=>{$('wheelSvg').style.transform=`rotate(${wAng.toFixed(4)}r
 function wheelAng(e){const r=$('tWheel').getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);return Math.hypot(dx,dy)<r.width*0.09?null:Math.atan2(dy,dx)}
 // the finger sets a target; the wheel follows with damping and a turn-rate limit, and self-centres on release
 let wX=0;const steerMode=()=>settings.assist.steerMode||'drag';
-function wheelBtnRender(){const b=$('wheelBtns').children;b[0].classList.toggle('on',!!input.tL);b[1].classList.toggle('on',!!input.tR)}
-function applySteerMode(){const btn=steerMode()==='buttons';show('wheelBtns',btn);$('wheelSvg').style.display=btn?'none':'';$('wheelDz').style.display=btn?'none':'';wAng=wTgt=0;wHeld=false;input.tL=input.tR=0;wheelBtnRender()}
+function wheelBtnRender(){$('tLeft').classList.toggle('on',!!input.tL);$('tRight').classList.toggle('on',!!input.tR)}
+// buttons mode shows two separate keys (◀ tLeft, ▶ tRight), each with its own saved spot and size; the slide and rotate
+// modes show the wheel area (tWheel). The two sets are saved under their own names, so one never moves the other.
+function applySteerMode(){const btn=steerMode()==='buttons';show('wheelBtns',false);$('wheelSvg').style.display='';$('wheelDz').style.display='';show('tWheel',!btn);show('tLeft',btn);show('tRight',btn);
+  wAng=wTgt=0;wHeld=false;input.tL=input.tR=0;wheelBtnRender();if(!$('touch').hidden)applyTouchLayout()}
+// an older save has one spot and size for the whole steering square: split it into the two keys (left half, right half,
+// 8 px apart, same scale) the first time the buttons mode is laid out with that profile, instead of resetting them
+function splitSteerKeys(L){if(!L||!L.tWheel||L.tLeft||L.tRight)return false;const H=$('tLeft').offsetHeight;if(!H)return false;const sc=L.tWheel.s||1,half=(H-8)/2*sc,dx=(half/2+4*sc)/innerWidth;
+  L.tLeft={cx:Math.round((L.tWheel.cx-dx)*1000)/1000,cy:L.tWheel.cy,s:sc};L.tRight={cx:Math.round((L.tWheel.cx+dx)*1000)/1000,cy:L.tWheel.cy,s:sc};saveSettings();return true}
 pad($('tWheel'),e=>{const m=steerMode(),r=$('tWheel').getBoundingClientRect(),L=wheelLock();
   if(m==='buttons'){const left=e.clientX<r.left+r.width/2;input.tL=left?1:0;input.tR=left?0:1;wheelBtnRender();return} // sliding across the middle swaps sides
   if(m==='rotate'){const a=wheelAng(e);if(a==null)return;if(!wHeld){wHeld=true;wPrev=a;wTgt=wAng}let d=a-wPrev;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;wPrev=a;wTgt=clamp(wTgt+d,-L,L);return}
@@ -145,6 +153,9 @@ function tickWheel(dt){const L=wheelLock(),v=player?Math.abs(player.v):0,hs=clam
   if(wHeld){const maxW=lerp(9,4.2,hs)/W*L/2.094;wAng+=clamp((wTgt-wAng)*Math.min(1,dt*lerp(22,12,hs)/W),-maxW*dt,maxW*dt)}
   else if(wAng!==0){wAng*=Math.exp(-dt*(2.2+7.5*clamp(v/60,0,1))/W);if(Math.abs(wAng)<0.012)wAng=0;wTgt=wAng}
   const on=wHeld||wAng!==0;if(on||input.steerTOn){input.steerTOn=on;input.steerT=-wAng/L;wheelRender()}}
+// the two steering keys: press = full lock that way; a finger sliding from one key onto the other switches straight over,
+// even when they have been moved apart
+const padSL=pad($('tLeft'),()=>{input.tL=1;input.tR=0},()=>{input.tL=0},0,()=>padSR),padSR=pad($('tRight'),()=>{input.tR=1;input.tL=0},()=>{input.tR=0},0,()=>padSL); // like the old square: a press only ends when the finger lifts, however far apart the keys are
 tap($('tUp'),()=>{shiftReq=1});tap($('tDn'),()=>{shiftReq=-1});tap($('tX'),()=>{xPress=true});tap($('tOT'),()=>toggleOT());$('tMode').addEventListener('pointerdown',e=>{if(touchEdit)return;e.preventDefault();const b=e.target.closest('b');if(b){setMode(+b.dataset.m);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),220)}});tap($('tCam'),()=>cycleCam());
 addEventListener('resize',applyTouchVisibility);
 

@@ -14,15 +14,27 @@ const newTyres=k=>({comp:TYRES[k]?k:'M',w:[0,0,0,0],T:[80,80,80,80],warned:false
 const tyWearF=w=>{const life=1-w;return life>0.4?1-0.06*(1-life)/0.6:0.94-0.22*(0.4-life)/0.4};
 const tyTempF=T=>T<70?0.98-0.08*Math.min(1,(70-T)/30):T<85?0.98+0.02*(T-70)/15:T<=105?1:T<=115?1-0.02*(T-105)/10:Math.max(0.86,0.98-0.10*(T-115)/20);
 function tyreGrip(c){const ty=c.tyre;if(!ty)return 1;let a=0;for(let w=0;w<4;w++)a+=tyWearF(ty.w[w])*tyTempF(ty.T[w]);return TYRES[ty.comp].grip*a/4}
-// ---- auto pit: once the car leaves the track at the pit entry, the team drives it to the box and back out ----
+// ---- auto pit: once the car is really in the pit lane, the team drives it to the box and back out ----
 // path in pit coordinates r = distance from the pit entry; dd = lateral offset towards the pit side
 function autoPitPath(c,r){const P=PIT,fast=(P.L0+P.L1)/2,rb=pitRel(P.boxes[opts.team]),sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
   if(r<P.T)return lerp(c.apIn,fast,sm((r-c.apR0)/Math.max(8,P.T-c.apR0)));
   if(c.ap==='in'){if(r<rb-28)return fast;return lerp(fast,P.mid,sm((r-(rb-28))/22))}
   if(r<rb)return P.mid;if(r<rb+24)return lerp(P.mid,fast,sm((r-rb)/24));
   if(r<P.len-P.T)return fast;return lerp(fast,HW-2.5,sm((r-(P.len-P.T))/P.T))}
-function autoPitCheck(c,live){if(!live||settings.assist.autoPit===false||!PIT||tut)return;const r=pitRel(c.s),dd=c.d*PIT.side;
-  if(!c.ap){if(r<PIT.T+5&&dd>HW+0.6&&Math.abs(c.v)>2&&raceT>0){c.ap='in';c.apIn=dd;c.apR0=r;c.pitDone=false;radio('自動進站：交給車隊，保持雙手放鬆','pit',1);toast('自動進站中')}return}
+// Takes over only when the whole car is in the pit lane proper: past the start of the pit wall (r >= PIT.T), on the lane
+// side of it (c.pside: it can only become 1 by driving down the entry road, the wall keeps it), and with the car's inner
+// edge (1 m from its centre) clear of the wall line. Nowhere on the track, its kerbs or its run-off can trigger it - the
+// old rule (first 60 m of the pit zone, centre 0.6 m past the road edge) fired on the kerb at a corner by the pit entry.
+// A car that was handed back (cancelled) is not taken over again until it has left the pit area.
+function autoPitCheck(c,live,dt){if(!live||settings.assist.autoPit===false||!PIT||tut)return;const r=pitRel(c.s),dd=c.d*PIT.side;
+  if(c.apBlock&&(r>PIT.len+10&&r<TL-60))c.apBlock=false;
+  if(!c.ap){if(!c.apBlock&&c.pside===1&&r>=PIT.T&&r<PIT.T+60&&dd-1>PIT.PW&&c.v>2&&raceT>0){c.ap='in';c.apIn=dd;c.apR0=r;c.pitDone=false;c.apT0=raceT;c.apArm=false;c.apHold=0;radio('自動進站：交給車隊，保持雙手放鬆','pit',1);toast('自動進站中 · 踩油門或用力轉向可取消')}return}
+  // hand back on demand: firm throttle (>85 %) or steering (>60 %) held for a quarter of a second, before the car has
+  // stopped in the box. Input that was already held when it took over (steering through a curved entry) only counts
+  // once it has been let go, or after a second, so it does not cancel the stop by itself.
+  if(c.ap==='in'&&!c.pitDone&&!(c.pitT>0)){const want=c.apUserThr>0.85||Math.abs(c.apUserSteer)>0.6;if(!want)c.apArm=true;
+    c.apHold=want&&(c.apArm||raceT-c.apT0>1)?(c.apHold||0)+(dt||0):0;
+    if(c.apHold>0.25){c.ap=null;c.apBlock=true;toast('已取消自動進站，交還控制（維修道限速 80 km/h）');radio('收到，取消進站，維修道限速照常','pit',1);return}}
   if(c.ap==='in'&&c.pitDone)c.ap='out';
   if(c.ap==='out'&&r>PIT.len-PIT.T*0.35&&dd<HW-1){c.ap=null;toast('回到賽道，交還控制');radio('出站完成，換你開了','pit',1)}
   if(r>PIT.len+40&&r<TL-40){c.ap=null}} // safety: never keep control outside the pit area
@@ -61,7 +73,8 @@ function updatePlayer(c,dt){
    if(input.steerTOn){const dz=(A.dead==null?10:A.dead)/100+0.03*hs,a=Math.abs(st);st=a<dz?0:Math.sign(st)*Math.pow((a-dz)/(1-dz),1+0.45*hs)} // wider, softer centre at speed
    const k=(input.steerTOn?lerp(16,9,hs):st?lerp(6,3.4,hs):lerp(4.5,9,hs))/W,maxR=lerp(5.5,2.6,hs)/W; // lag + rate limit; key release = self-aligning, stronger at speed
    c.steer+=clamp((st-c.steer)*Math.min(1,dt*k),-maxR*dt,maxR*dt)}
-  autoPitCheck(c,live);if(c.ap){const ap=autoPitDrive(c);thr=ap.thr;brk=ap.brk;c.xmode=false;otOn=false;input.clutchK=input.clutchT=0}
+  c.apUserThr=thr;c.apUserSteer=input.steerTOn?input.steerT:(Math.max(input.left,input.tL)-Math.max(input.right,input.tR));
+  autoPitCheck(c,live,dt);if(c.ap){const ap=autoPitDrive(c);thr=ap.thr;brk=ap.brk;c.xmode=false;otOn=false;input.clutchK=input.clutchT=0}
   let v=c.v;const prevS=c.s;
   // launch: hold the clutch on the grid, rev into the window, let go when the lights go out
   let clutchHold=false;{const cin=clutchOn()&&(input.clutchK||input.clutchT),thrIn=thr;
@@ -95,7 +108,11 @@ function updatePlayer(c,dt){
   const mu=PHY.mu*c.team.grip*surfMu*tyreGrip(c);
   // gearbox
   if(shiftReq>0)shiftUp(c);else if(shiftReq<0)shiftDown(c,ratio);shiftReq=0;
-  if(A.gearbox==='auto'||c.ap){if(c.rpm>11650&&c.gear<8&&thr>0.2)shiftUp(c);else if(c.gear>1&&rpmFor(vk,c.gear-1,ratio)<10600)shiftDown(c,ratio)}
+  // automatic: full throttle shifts at 11 650 rpm as before; part throttle and the pit lane short-shift (from ~8 600 rpm), so
+  // the car no longer cruises along in 1st at 9 000 rpm; under braking it still drops a gear as soon as it is below 10 600,
+  // and flooring it at low speed kicks down a gear for the best pull
+  if(A.gearbox==='auto'||c.ap){const lane=c.inPit||!!c.ap,up=lane?8800:lerp(8600,11650,clamp((thr-0.3)/0.55,0,1));
+    if(rpmFor(vk,c.gear,ratio)>up&&c.gear<8&&(thr>0.2||lane))shiftUp(c); /* road-speed rpm, never the clutch-slip rpm of a standing start (that made it hunt 1st/2nd) */else if(c.gear>1&&rpmFor(vk,c.gear-1,ratio)<(brk>0.1?10600:up-1050))shiftDown(c,ratio)}
   else if(vk<14&&c.gear>1)c.gear=1;
   c.shiftCut=Math.max(0,c.shiftCut-dt);
   let rpm=rpmFor(vk,c.gear,ratio);if(c.gear===1&&vk<60)rpm=Math.max(rpm,4000+thr*6500*(1-vk/60));
@@ -107,7 +124,9 @@ function updatePlayer(c,dt){
   let clip=0;if(thr>0.9&&vk>275&&!c.otActive)clip=200e3*clamp((vk-275)/40,0,1); // "super-clipping": ICE charges the battery at the end of long straights
   const Pice=cut?0:Math.max(0,PHY.ice*c.team.power*powerFrac(rpm)*thr-clip*0.5);
   const trac=mu*gN*PHY.m*0.62*(c.lTr||1);
-  const Fd=v<0?Math.min((PHY.ice*0.3*thr)/Math.max(vabs,3),trac):Math.min((Pice+ers)*(c.lPw||1)/Math.max(vabs,4),trac);
+  const Fdem=v<0?(PHY.ice*0.3*thr)/Math.max(vabs,3):(Pice+ers)*(c.lPw||1)/Math.max(vabs,4),Fd=Math.min(Fdem,trac);
+  // wheelspin (tyre heat from the rears): only while the car is really accelerating at the traction limit at low speed
+  let spin=v>=0&&thr>0.3&&Fdem>trac?clamp(Fdem/trac-1,0,1)*clamp(1-vabs/50,0,1):0;
   const engBrake=thr<0.05&&v>3?PHY.m*PHY.g*0.07*(rpm/PHY.rev):0;
   const resist=vabs<0.05?0:0.5*PHY.rho*CdA*v*v+(PHY.Crr+surfDrag)*PHY.m*PHY.g+engBrake;
   const bias=S.bias||56,biasEff=1-0.012*Math.abs(bias-56);
@@ -136,7 +155,16 @@ function updatePlayer(c,dt){
   c.x+=Math.sin(c.h)*v*dt;c.z+=Math.cos(c.h)*v*dt;
   // tyres: each wheel heats and wears with its own load (fronts under braking, rears under power, outside pair in corners)
   if(c.tyre){const ty=c.tyre,cp=TYRES[ty.comp],latN=Math.min(1.3,latA/45),sg=yaw>0?1:-1,bu=Math.min(1,brkUse);let aw=0,worst=0;
-    for(let w=0;w<4;w++){const fr=w<2,ld=1+(w%2?1:-1)*0.4*sg*latN,E=(fr?0.55:0.5)*latN*ld+(fr?0.5*bu:0.5*thr*clamp(1-vabs/50,0,1))+Math.min(slide,1)*0.6;
+    // pressed against a barrier the car is not really cornering or sliding: the wall takes it, not the tyres. In the pit
+    // lane the speed limiter cuts the power, so there is no wheelspin either.
+    // Sliding (understeer scrub) heat: the tyre's extra slip angle beyond what the corner needs, as a share of its peak slip
+    // angle (~0.1 rad), on top of the cornering load. `slide` is the yaw asked for over the grip limit, which at speed
+    // grossly overstates the slip: full lock at 250 km/h is ~2.3x the grip but only ~3 degrees past the needed steering
+    // angle - and on/off steering (keys, the touch arrows) does that on every correction, which cooked all four tyres in
+    // normal driving. Long hard scrubbing still overheats the fronts (+60-100 % heat), and they cool once it stops.
+    const sx=Math.min(1.5,slide*aLatMax*PHY.wb/Math.max(vabs*vabs,25)/0.1);
+    const wall=c.wallT!=null&&raceT-c.wallT<0.3?0.25:1,sp=c.inPit&&vabs>21?0:spin*wall;
+    for(let w=0;w<4;w++){const fr=w<2,ld=1+(w%2?1:-1)*0.4*sg*latN,E=(fr?0.55:0.5)*latN*ld*(1+(fr?1:0.5)*sx)*wall+(fr?0.5*bu:0.45*sp);
       ty.T[w]+=dt*(TYK.h*cp.heat*E-TYK.c*(ty.T[w]-40)*(1+vabs/90));
       ty.w[w]=Math.min(1,ty.w[w]+dt*E*TYK.w*cp.wear*(ty.T[w]>105?1+(ty.T[w]-105)/20:1));aw+=ty.w[w];worst=Math.max(worst,ty.w[w])}
     c.wear=aw/4;if(live&&!tut&&!ty.warned&&worst>0.6){ty.warned=true;radio('Box, box：輪胎壽命剩不到 40%，進站換新胎','box',99)}}
@@ -147,7 +175,11 @@ function updatePlayer(c,dt){
   const W=lerp(d2>0?WL[tq.i]:WR[tq.i],d2>0?WL[j2]:WR[j2],tq.t)-1.2;
   if(Math.abs(d2)>W){const sg=Math.sign(d2),ex=Math.abs(d2)-W;c.x-=nx*ex*sg;c.z-=nz*ex*sg;bump()}
   // pit wall between the track and the pit lane
-  {const r=pitRel(c.s),dd=d2*PIT.side,g=1.2;if(c.pside==null||r<PIT.T||r>PIT.len-PIT.T)c.pside=dd>PIT.PW?1:0;
+  {const r=pitRel(c.s),dd=d2*PIT.side,g=1.2;
+   // which side of the pit wall the car is on: before the wall starts, the side of the wall line its centre is on (so a car
+   // that meets the nose is pushed the shorter way). The wall line is 1.5 m past the road edge, so a car on the track, its
+   // kerb or the run-off before it stays on the track side; only a car already out on the entry road ends up in the lane
+   if(c.pside==null||r<PIT.T||r>PIT.len-PIT.T)c.pside=dd>PIT.PW?1:0;
    else if(dd<PIT.PW-g)c.pside=0;else if(dd>PIT.PW+g)c.pside=1;else{const ex=((c.pside?PIT.PW+g:PIT.PW-g)-dd)*PIT.side;c.x+=nx*ex;c.z+=nz*ex;bump()}}
   // pit lane: speed limiter, and a tyre change when stopped in your own box
   {const pin=inPit(c);c.inPit=pin;if(pin&&v>22.2)v=Math.max(22.2,v-30*dt);
