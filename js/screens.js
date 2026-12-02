@@ -168,8 +168,9 @@ function renderSettings(){
      `<div class="srow"><div class="lbl">方向盤重量 <b id="wgtV">${(A.weight||1).toFixed(2)}×</b></div><input type="range" id="sWgt" min="0.6" max="1.6" step="0.1" value="${A.weight||1}"><p>越大越沉穩、跟手越慢；車速越快本來就越重。</p></div>`+
      `<div class="srow"><div class="lbl">第一人稱儀表</div>${segHTML('sCpG',A.cpGauge||'small',[['small','小型轉速表'],['bar','精簡檔位／時速條']])}<p>駕駛艙視角時，方向盤螢幕會顯示檔位與時速。</p></div>`+
      `<div class="srow"><div class="lbl">賽車線顯示</div>${segHTML('sLine',A.line||'full',[['full','完整顯示'],['corner','僅限彎道'],['off','關閉']])}<p><b>綠</b> 全油門 · <b>黃</b> 準備煞車 · <b>紅</b> 立刻重煞；按 L 切換。</p></div>`+
+     `<div class="srow"><div class="lbl">賽車線樣式</div>${segHTML('sLineStyle',A.lineStyle==='flat'?'flat':'3d',[['3d','立體'],['flat','平面']])}<p><b>立體</b> 一節節 V 形箭頭、貼著路面起伏 · <b>平面</b> 連續光帶。低畫質時立體箭頭改用簡化形狀（無斜切、無側面光影）。</p></div>`+
      `<div class="srow"><div class="lbl">引擎聲 <b id="volV">${A.vol==null?70:A.vol}%</b></div>${segHTML('sMute',muted?'off':'on',[['on','開'],['off','關']])}<input type="range" id="sVol" min="0" max="100" step="5" value="${A.vol==null?70:A.vol}" style="margin-top:10px"><p>各車隊引擎聲不同；選車時可試聽，比賽中按 M 開關。</p></div>`;
-    bindAssistCtl(A);bindSeg('sLine',v=>A.line=v);return}
+    bindAssistCtl(A);bindSeg('sLine',v=>A.line=v);bindSeg('sLineStyle',v=>{A.lineStyle=v;renderPauseLine()});return}
 
   if(curTab==='keys'){
     $('pane-keys').innerHTML=`<p class="note" style="margin-bottom:8px">點一下按鍵格子，再按下新的鍵即可更換。Esc 取消，Backspace 清除。同一個鍵只能對應一個動作。</p>`+
@@ -199,12 +200,13 @@ function renderSettings(){
   }else if(curTab==='aids'){const A=settings.assist;
     $('pane-aids').innerHTML=`<p class="note" style="margin-bottom:8px">可以依習慣開關的輔助都集中在這裡。</p>`+
      `<div class="srow"><div class="lbl">賽車線顯示</div>${segHTML('sLine',A.line||'full',[['full','完整顯示'],['corner','僅限彎道'],['off','關閉']])}<p><b>綠</b> 全油門 · <b>黃</b> 準備煞車 · <b>紅</b> 立刻重煞；按 L 切換。</p></div>`+
+     `<div class="srow"><div class="lbl">賽車線樣式</div>${segHTML('sLineStyle',A.lineStyle==='flat'?'flat':'3d',[['3d','立體'],['flat','平面']])}<p><b>立體</b> 一節節 V 形箭頭、貼著路面起伏 · <b>平面</b> 連續光帶。低畫質時立體箭頭改用簡化形狀（無斜切、無側面光影）。</p></div>`+
      `<div class="srow"><div class="lbl">起跑方式</div>${segHTML('sLaunch',A.launch||'manual',[['manual','手動離合器彈射'],['auto','自動起步']])}<p>手動：紅燈時按住離合器、轉速停在綠區，燈滅放開（完美起步抓地 +30%）。自動：燈滅踩油門。</p></div>`+
      `<div class="srow"><div class="lbl">自動進站</div>${segHTML('sAutoPit',A.autoPit===false?'off':'on',[['on','開'],['off','關']])}<p>駛入維修道後由車隊限速、換胎、出站，再交還控制。</p></div>`+
      `<div class="srow"><div class="lbl">變速箱</div>${segHTML('sGear',A.gearbox,[['auto','自動換檔'],['manual','手動換檔']])}<p>手動用 E／Q 換檔；換檔燈閃紫色時升檔。</p></div>`+
      `<div class="srow"><div class="lbl">直道模式（主動空力）</div>${segHTML('sAero',A.aero,[['manual','手動'],['auto','自動']])}<p>只在直道模式區可用，踩煞車會自動收翼。</p></div>`+
      `<div class="srow"><div class="lbl">煞車優先（防誤觸）</div>${segHTML('sGuard',A.guard===false?'off':'on',[['on','開'],['off','關']])}<p>觸控煞車超過 15% 時切斷油門，避免兩指誤觸。</p></div>`;
-    bindSeg('sLine',v=>A.line=v);bindSeg('sLaunch',v=>A.launch=v);bindSeg('sGear',v=>A.gearbox=v);bindSeg('sAero',v=>A.aero=v);bindSeg('sGuard',v=>A.guard=v==='on');bindSeg('sAutoPit',v=>A.autoPit=v==='on');groupRows($('pane-aids'),'ai',[['駕駛輔助',[0,3,4,5],true],['起跑與進站',[1,2],false]]);
+    bindSeg('sLine',v=>A.line=v);bindSeg('sLineStyle',v=>{A.lineStyle=v;renderPauseLine()});bindSeg('sLaunch',v=>A.launch=v);bindSeg('sGear',v=>A.gearbox=v);bindSeg('sAero',v=>A.aero=v);bindSeg('sGuard',v=>A.guard=v==='on');bindSeg('sAutoPit',v=>A.autoPit=v==='on');groupRows($('pane-aids'),'ai',[['駕駛輔助',[0,1,4,5,6],true],['起跑與進站',[2,3],false]]);
   }else{const S=settings.setup;
     const ratio=RATIO[S.gearing];const est=(df)=>{const CdA=PHY.CdA_X*(1+0.03*df);return Math.round(Math.cbrt((PHY.ice+PHY.ers*0.15)/(0.5*PHY.rho*CdA))*3.6)};
     $('pane-setup').innerHTML=
