@@ -9,7 +9,7 @@ function applyGfx(){const q=gfx();renderer.setPixelRatio(Math.min(devicePixelRat
   if(trackGroup){trackGroup.traverse(o=>{if(o.userData.q!=null)o.visible=q.lv>=o.userData.q;if(o.isMesh&&!o.isInstancedMesh&&o.material&&o.material.isMeshLambertMaterial)o.receiveShadow=true});
     (trackGroup.userData.inst||[]).forEach(m=>{if(m.userData.full==null)m.userData.full=m.count;m.count=Math.max(1,Math.ceil(m.userData.full*q.trees))})}
   smokePts.visible=q.smoke>0;chevronQuality()}
-function sunFollow(){const p=state==='menu'?(menuCar&&menuCar.base):player&&(player.r||player);if(!p)return;sun.position.set(p.x-60,p.y+90,p.z+45);sun.target.position.set(p.x,p.y,p.z);sun.target.updateMatrixWorld()}
+function sunFollow(){if(state==='menu')return;const p=player&&(player.r||player);if(!p)return;sun.position.set(p.x-60,p.y+90,p.z+45);sun.target.position.set(p.x,p.y,p.z);sun.target.updateMatrixWorld()}
 // tyre smoke: a small pool of soft points
 const SM_N=48,smPos=new Float32Array(SM_N*3),smCol=new Float32Array(SM_N*4),smP=[];let smNext=0,smSkip=0;
 for(let i=0;i<SM_N;i++){smP.push({life:0,vx:0,vy:0,vz:0});smPos[i*3+1]=-999}

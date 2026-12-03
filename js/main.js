@@ -45,9 +45,7 @@ function frame(now){requestAnimationFrame(frame);
   const frameMs=Math.min(250,now-last);let dt=Math.min(0.05,Math.max(0.0005,frameMs/1000));last=now; /* two frames with the same timestamp must not divide by zero */
   perfTick(now,frameMs);if(state==='race'&&!paused)dynResolution(frameMs,dt);
   tickToast(dt);applyCamClass();{const cd=state==='race'&&raceT<0;if(document.body.classList.contains('countdown')!==cd)document.body.classList.toggle('countdown',cd)}if(now-menuDragT>2500)menuAng+=dt;if(state!=='menu'&&camera.view&&camera.view.enabled)camera.clearViewOffset();mflowTick();
-  if(state==='menu'){if(menuCar){const b=menuCar.base;const r=7.5*(innerWidth<innerHeight?2.4:1),a=menuAng*0.35+menuYaw;
-    if(document.body.classList.contains('mflow')&&mstep===1){const w=innerWidth,h=innerHeight;camera.setViewOffset(w,h,0,h*0.05,w,h)}else if(camera.view&&camera.view.enabled)camera.clearViewOffset();
-    camera.position.set(b.x+Math.cos(a)*r,b.y+2.0+Math.sin(a*0.7)*0.4,b.z+Math.sin(a)*r);camera.up.set(0,1,0);camera.near=0.3;camera.lookAt(b.x,b.y+0.5,b.z);camera.fov=40;camera.updateProjectionMatrix();setAero(menuCar,(Math.sin(a*1.3)+1)/2)}draw();return}
+  if(state==='menu'){garageTick();garageDraw();return} // the team screen draws its own garage scene (garage.js)
   if(state==='tracks'){const a=menuAng*0.06,r=RAD*1.05+250;camera.position.set(CX+Math.cos(a)*r,HAVG+RAD*0.75+250,CZ+Math.sin(a)*r);camera.up.set(0,1,0);camera.near=0.3;camera.lookAt(CX,HAVG,CZ);camera.fov=45;camera.updateProjectionMatrix();draw();return}
   if(state==='race'&&!paused){
     runPhysics(frameMs/1000,!!(tut&&tut.frz));
@@ -59,7 +57,7 @@ function frame(now){requestAnimationFrame(frame);
 function draw(){renderer.render(scene,camera);PERF.calls=renderer.info.render.calls;PERF.tris=renderer.info.render.triangles}
 
 /* ================= BOOT ================= */
-renderTyrePick();renderStats();renderSetupSummary();ensureTrack();buildMenuCar();drawDz();applyGfx();applySteerMode();PERF.ratio=renderer.getPixelRatio();
+renderTyrePick();renderStats();renderSetupSummary();ensureTrack();garageEnter({intro:true});drawDz();applyGfx();applySteerMode();PERF.ratio=renderer.getPixelRatio();
 if(ls.get('grid26.tutNoAsk')!=='1')show('tutAsk',true);
 document.querySelectorAll('.ver').forEach(e=>e.textContent='(v '+VERSION+')');
 requestAnimationFrame(frame);

@@ -885,3 +885,35 @@ body.compact #touch > #tRight{left:calc(var(--sl) + (var(--wh) - 8px) / 2 + 8px)
 body #touch > .tc.steerKey,body.compact #touch > .tc.steerKey{background:rgba(11,16,22,.38);border:1.5px solid rgba(232,237,243,.6)}
 body #touch > .tc.steerKey.on,body.compact #touch > .tc.steerKey.on{background:rgba(242,179,61,.6);border-color:var(--signal);color:#0b1016;box-shadow:0 0 0 2px rgba(242,179,61,.4),0 0 18px rgba(242,179,61,.5)}
 #touch > .steerKey b{pointer-events:none;font-weight:700}
+/* team screen garage intro (garage.js): the menu, step bar and version tag fade out while the intro runs; one tap skips it */
+#menu,#mNav,#verTag{transition:opacity .55s ease}
+body.garIntro #menu,body.garIntro #mNav,body.garIntro #verTag{opacity:0;pointer-events:none!important}
+body.garIntro #menu *,body.garIntro #mNav *{pointer-events:none!important}
+#garSkip{position:fixed;left:50%;bottom:calc(18px + var(--sab,0px));transform:translateX(-50%);z-index:97;padding:8px 16px;border-radius:999px;background:rgba(13,17,23,.62);border:1px solid rgba(232,237,243,.14);color:#e8edf3;font:600 13px/1.2 var(--f-body);letter-spacing:.12em;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .35s ease}
+body.garIntro #garSkip{opacity:1}
+@media (prefers-reduced-motion:reduce){#menu,#mNav,#verTag,#garSkip{transition:none}}
+/* wide screens (iPad landscape, desktop): the team list and the info column sit at the sides and the garage shows in the
+   middle (garage.js frames the car in that strip) */
+body:not(.compact) #menu{--colW:clamp(330px,32vw,430px);background:linear-gradient(90deg,rgba(11,16,22,.92) 0,rgba(11,16,22,.84) calc(var(--colW) + 6px),rgba(11,16,22,0) calc(var(--colW) + 110px),rgba(11,16,22,0) calc(100% - var(--colW) - 110px),rgba(11,16,22,.84) calc(100% - var(--colW) - 6px),rgba(11,16,22,.92) 100%)}
+body:not(.compact) #menu .menuSheet{width:100%;max-width:none;grid-template-columns:minmax(0,var(--colW)) minmax(0,var(--colW));justify-content:space-between;gap:20px}
+body:not(.compact) #menu .topbar{flex-wrap:wrap;justify-content:flex-start;row-gap:8px}
+body:not(.compact) #menu .topbar .eyebrow{flex:1 0 100%}
+body:not(.compact) #menu .tools{justify-content:flex-start}
+body:not(.compact) #menu h1{font-size:clamp(40px,5vw,70px);margin:6px 0 10px}
+body:not(.compact) #menu .lede{font-size:13px;line-height:1.6;margin-bottom:14px}
+body:not(.compact) #menu .team{padding:8px 12px 8px 14px}
+body:not(.compact) #menu .team .tbars{margin-top:3px}
+body:not(.compact) #menu .team .tv{margin-top:2px}
+body:not(.compact) #menu,body:not(.compact) #menu .menuSheet{touch-action:pan-y;cursor:grab}
+body:not(.compact) #menu .menuMain,body:not(.compact) #menu .side{cursor:auto}
+body:not(.compact) #menu .carHint{display:block}
+/* narrower wide screens (iPad 1024×768, small laptop windows): slightly smaller team cards so nothing wraps */
+@media (max-width:1100px){body:not(.compact) #menu{--colW:clamp(330px,35vw,370px)}
+ body:not(.compact) #menu .team{grid-template-columns:36px minmax(0,1fr) auto;gap:10px}
+ body:not(.compact) #menu .team .sw{width:36px;height:25px}
+ body:not(.compact) #menu .team .tn{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body:not(.compact) #menu .team .tbars{gap:8px}
+ body:not(.compact) #menu .team .tbars span{white-space:nowrap}
+ body:not(.compact) #menu .team .tbars i{width:34px}
+ body:not(.compact) #menu .team .tp{font-size:11px}
+ body:not(.compact) #menu .team .tp b{font-size:14px}}
