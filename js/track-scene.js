@@ -44,8 +44,10 @@ function board(text,color){const t=canvasTex(256,128,(c,w,h)=>{c.fillStyle='#101
 let rlMesh=null,rlCol=null,rlI0=0,rlN=0;
 const cloudTex=canvasTex(256,96,(c,w,h)=>{for(let k=0;k<9;k++){const x=30+Math.random()*(w-60),y=38+Math.random()*26,r=22+Math.random()*24,g=c.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h)}});
 const lay=(m,n)=>{m.userData.layer=n;return m};
+let TEAM_MARKS=[];
+function markTeam(){TEAM_MARKS.forEach((m,k)=>{if(m)m.visible=k===opts.team})}
 function buildTrackScene(def){
-  if(trackGroup){scene.remove(trackGroup);disposeGroup(trackGroup)}
+  if(trackGroup){scene.remove(trackGroup);disposeGroup(trackGroup)}TEAM_MARKS=[];
   loadTrackCore(def);buildRows();const th=THEMES[def.theme];const G=new THREE.Group();trackGroup=G;gantryLamps=[];
   skyU.top.value.setRGB(...th.top);skyU.hor.value.setRGB(...th.hor);scene.fog.color.setHex(th.fog);sky.position.set(CX,HAVG,CZ);
   const texGround=canvasTex(256,256,(c,w,h)=>{noise(c,w,h,th.ground,0.18,12000);c.globalAlpha=.07;for(let i=0;i<w;i+=32){c.fillStyle=i%64?'#fff':'#000';c.fillRect(i,0,32,h)}},true);
@@ -138,7 +140,9 @@ function buildTrackScene(def){
    const bw=Math.max(1.6,P.front-P.L1-0.7),dark=new THREE.MeshLambertMaterial({color:0x2b323a}),amber=new THREE.MeshBasicMaterial({color:new THREE.Color(0xf2b33d).convertSRGBToLinear()});
    P.boxes.forEach((bs,k)=>{const tm=new THREE.MeshBasicMaterial({color:new THREE.Color(TEAMS[k].base).convertSRGBToLinear()});
      mark(bs+5,P.mid,bw,0.16,lineMat);mark(bs-5,P.mid,bw,0.16,lineMat);mark(bs,P.mid-bw/2,0.16,10,lineMat);mark(bs,P.mid+bw/2,0.16,10,lineMat);mark(bs+5.5,P.mid,bw,0.7,tm);
-     if(k===opts.team){mark(bs+4.7,P.mid,bw-0.4,0.3,amber,0.08);mark(bs-4.7,P.mid,bw-0.4,0.3,amber,0.08);mark(bs,P.mid-bw/2+0.35,0.3,9.1,amber,0.08);mark(bs,P.mid+bw/2-0.35,0.3,9.1,amber,0.08)}
+     // the player's box is outlined in amber: every box gets its outline with its own material, and only the selected
+     // team's one is visible (markTeam), so a team change never rebuilds the track
+     {const am=amber.clone();TEAM_MARKS[k]=am;mark(bs+4.7,P.mid,bw-0.4,0.3,am,0.08);mark(bs-4.7,P.mid,bw-0.4,0.3,am,0.08);mark(bs,P.mid-bw/2+0.35,0.3,9.1,am,0.08);mark(bs,P.mid+bw/2-0.35,0.3,9.1,am,0.08)}
      const p=at(bs,sd*P.PW,{}),grp=new THREE.Group();grp.position.set(p.x,p.y,p.z);grp.rotation.y=p.h+Math.PI/2;
      const roof=new THREE.Mesh(new THREE.BoxGeometry(4.4,0.1,1.7),new THREE.MeshLambertMaterial({color:new THREE.Color(TEAMS[k].base).convertSRGBToLinear()}));roof.position.y=2.9;grp.add(roof);
      const desk=new THREE.Mesh(new THREE.BoxGeometry(3.8,0.5,0.6),dark);desk.position.y=1.3;grp.add(desk);[-2,2].forEach(x=>{const po=new THREE.Mesh(new THREE.BoxGeometry(0.1,1.9,0.1),dark);po.position.set(x,1.95,0);grp.add(po)});G.add(grp)});

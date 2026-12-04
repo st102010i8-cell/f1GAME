@@ -7,7 +7,10 @@ const SCREENS=['menu','trackScreen','pause','results'];
 function screen(id){SCREENS.forEach(s=>show(s,s===id));if(id==='pause'&&typeof renderPauseLine==='function')renderPauseLine()}
 // flying start: as far back as the start straight stays straight (80–420 m)
 function flyDist(){let d=0;while(d<420&&Math.abs(KS[Math.floor(wrapS(-d-30)/DS)%N])<1/350)d+=DS;return Math.max(80,d)}
-function startRace(){audioSilence();
+// every way into a race goes through the loading veil (flow.js); `after` runs once the race is set up, before its first frame
+function startRace(after){flowRace(typeof after==='function'?after:null)}
+// the race set-up itself (run by the loader behind the veil, one frame after the cars were built)
+function startRaceNow(){audioSilence();
   ls.set('grid26.team',opts.team);if(!tutSave)ls.set('grid26.track',TRACKS[opts.track].id);
   garageLeave();
   ensureTrack();PROFILES=TEAMS.map(buildProfile);
@@ -36,22 +39,33 @@ function showResults(){state='results';Object.assign(input,{thrK:0,brkK:0,left:0
 function clearRace(){tutEnd();HUDS.forEach(h=>show(h,false));show('startl',false);cars.forEach(c=>disposeCar(c.model));cars=[];player=null;paused=false;applyTouchVisibility()}
 // phone step flow: 0 name, 1 team + car, 2 track, 3 leaderboard (see mobileflow.js)
 let mstep=0;
-// back from the track screen (上一步) the garage shows at once; any other way in plays the intro
-function toTeams(fromTracks){mstep=1;audioSilence();clearRace();state='menu';ensureTrack();garageEnter({intro:fromTracks!==true});screen('menu')}
-function toTracks(){mstep=2;audioSilence();clearRace();state='tracks';garageLeave();ensureTrack();renderTrackDetail();screen('trackScreen')}
+// back from the track screen (上一步) the garage shows at once (a short cross-fade); any other way in plays the intro;
+// both go through flow.js, which also keeps the garage alive while the track screen is open
+function toTeams(fromTracks){flowToTeams(fromTracks===true)}
+function toTracks(){flowToTracks()}
 
 /* ---- team select ---- */
 const teamsEl=$('teams');
 TEAMS.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='team';b.id='team-'+t.code;b.setAttribute('aria-pressed',String(i===opts.team));
   b.style.setProperty('--tc',t.base);const pw=Math.round(t.power*1000-900),gr=Math.round(t.grip*1000-900);b.innerHTML=`<span class="sw" style="background:${t.base}"><i style="background:${t.acc}"></i></span><span><div class="tn">${t.name}</div><div class="tm">${t.tilt}</div><div class="tbars"><span>動力<i><b style="width:${pw}%"></b></i></span><span>下壓力<i><b style="width:${gr}%"></b></i></span></div><div class="tv">♪ ${VOICE_NOTE[i]}</div></span><span class="tp">對應積分 P${t.rank}<b>${t.pts} 分</b></span>`;
-  b.onclick=()=>{opts.team=i;[...teamsEl.children].forEach((e,k)=>e.setAttribute('aria-pressed',String(k===i)));renderStats();audioSilence();garageTeam(i);previewVoice()};teamsEl.appendChild(b)});
+  b.onclick=()=>{if(opts.team===i){audioSilence();previewVoice();return}opts.team=i;[...teamsEl.children].forEach((e,k)=>e.setAttribute('aria-pressed',String(k===i)));renderStats();audioSilence();garageTeam(i);markTeam();previewVoice()};teamsEl.appendChild(b)});
+// the selected team's panel: built once, then only its texts change; the bars ease from the old values to the new ones
+// (0.4 s, 0.2 s in the static garage) by a scaleX transform, so nothing in the layout moves while they do
+const STAT_DEF=[['動力',t=>Math.round(t.power*1000-900),100],['下壓力',t=>Math.round(t.grip*1000-900),100],['綜合',t=>Math.round(t.pace*1000-860),112]];
+const statTw={bars:null,vals:null,from:[0,0,0],to:[0,0,0],cur:[0,0,0],t:1,d:0.4};
 function renderStats(){const t=TEAMS[opts.team];$('selName').textContent=t.name.toUpperCase()+' · #'+t.nums[0];
   $('selSw').style.background=`linear-gradient(180deg,${t.base} 0 62%,${t.acc} 62% 100%)`;
-  const pw=Math.round(t.power*1000-900),gr=Math.round(t.grip*1000-900),ov=Math.round(t.pace*1000-860);
-  $('stats').innerHTML=[['動力',pw,100],['下壓力',gr,100],['綜合',ov,112]].map(([n,v,mx])=>`<div class="stat"><span class="sl">${n}</span><div class="t"><div class="f" style="width:${v/mx*100}%"></div></div><span class="v">${v}<i>/${mx}</i></span></div>`).join('')+
-   `<div class="kvgrid" style="margin-top:12px">${[['軸距','3,400','mm'],['車寬','1,900','mm'],['最低重量','768','kg'],['動力','400 + 350','kW'],['變速箱','8','速'],['電池可用','4.0','MJ']].map(([l,v,u])=>`<div><span>${l}</span><b>${v}<i>${u}</i></b></div>`).join('')}</div>`;
+  const T=statTw;
+  if(!T.bars){$('stats').innerHTML=STAT_DEF.map(([n,,mx])=>`<div class="stat"><span class="sl">${n}</span><div class="t"><div class="f"></div></div><span class="v"><b></b><i>/${mx}</i></span></div>`).join('')+
+     `<div class="kvgrid" style="margin-top:12px">${[['軸距','3,400','mm'],['車寬','1,900','mm'],['最低重量','768','kg'],['動力','400 + 350','kW'],['變速箱','8','速'],['電池可用','4.0','MJ']].map(([l,v,u])=>`<div><span>${l}</span><b>${v}<i>${u}</i></b></div>`).join('')}</div>`;
+    T.bars=[...$('stats').querySelectorAll('.stat .f')];T.vals=[...$('stats').querySelectorAll('.stat .v b')];
+    STAT_DEF.forEach(([,f,mx],k)=>{T.cur[k]=T.to[k]=f(t)/mx;T.bars[k].style.transform=`scaleX(${T.cur[k].toFixed(4)})`})}
+  STAT_DEF.forEach(([,f,mx],k)=>{const v=f(t);T.vals[k].textContent=v;T.from[k]=T.cur[k];T.to[k]=v/mx});T.t=0;T.d=garMotion()?0.4:0.2;
   $('selNote').innerHTML=`<span class="selVoice">♪ 引擎聲：${escHTML(VOICE_NOTE[opts.team])}</span>對應 2026 車隊積分榜第 ${t.rank} 名（${t.pts} 分，巴西站後）。動力與下壓力的取捨是遊戲平衡設定。`;renderCtaSum();
   $('mTeam').innerHTML=`<span class="selSw" style="background:linear-gradient(180deg,${t.base} 0 62%,${t.acc} 62% 100%)"></span><div class="mtx"><div class="mtn">${escHTML(t.name)} <span>#${t.nums[0]}</span></div><div class="mtm">${escHTML(t.tilt)}</div><div class="mtv">♪ ${escHTML(VOICE_NOTE[opts.team])}</div></div><div class="mtp">P${t.rank}<b>${t.pts} 分</b></div>`}
+// called every frame by the main loop (frame-time clock, eased in and out; a new team mid-way starts from where the bars are)
+function tickStats(dt){const T=statTw;if(!T.bars||T.t>=T.d)return;T.t=Math.min(T.d,T.t+dt);const k=ezIO3(T.t/T.d);
+  for(let i=0;i<T.bars.length;i++){T.cur[i]=T.from[i]+(T.to[i]-T.from[i])*k;T.bars[i].style.transform='scaleX('+T.cur[i].toFixed(4)+')'}}
 function renderCtaSum(){const t=TEAMS[opts.team],el=$('ctaSum');if(el)el.innerHTML=`已選 <b>${escHTML(t.name)} #${t.nums[0]}</b> · 車手 <b>${escHTML(playerName())}</b>`}
 function renderSetupSummary(){const S=settings.setup,A=settings.assist;$('setupSum').innerHTML=[['下壓力',(S.df>0?'+':'')+S.df],['齒比',{short:'短',std:'標準',long:'長'}[S.gearing]],['煞車平衡',S.bias+'% 前'],['電能模式',ERS_MODES[S.mode].n+' · '+ERS_MODES[S.mode].kw+' kW'],['變速箱',A.gearbox==='auto'?'自動':'手動'],['能量回收','×'+S.charge]].map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}
 // player name field on the team screen: saved as typed, shown everywhere through normalizePlayerName
@@ -163,7 +177,7 @@ function renderSettings(){
     $('pane-quick').innerHTML=`<p class="note" style="margin-bottom:6px">最常調整的設定；其他選項在後面的分頁。</p>`+
      `<div class="srow"><div class="lbl">畫面畫質</div>${segHTML('sGfx',A.gfx||'mid',[['low','低 省電流暢'],['mid','中 均衡'],['high','高 高畫質']])}<p><b>低</b> 1 倍解析度、無陰影特效，最省電 · <b>中</b> 1.5 倍、看台與環境、無即時陰影 · <b>高</b> 2 倍、車輛周圍即時陰影與完整特效。</p></div>`+
      `<div class="srow"><div class="lbl">畫面更新率上限</div>${segHTML('sFps',A.fps||0,[['0','不限制'],['60','60 FPS'],['30','30 FPS 省電']])}<p>發熱或想省電時選 30／60。跑不到目標更新率時會自動降低解析度。</p></div>`+
-     `<div class="srow"><div class="lbl">顯示效能資訊</div>${segHTML('sPerf',A.perf?'on':'off',[['off','關閉'],['on','開啟']])}<p>在畫面左側顯示 FPS、每格耗時、物理每秒步數、繪製呼叫數、三角形數與目前的解析度倍率。</p></div>`+
+     `<div class="srow"><div class="lbl">顯示效能資訊</div>${segHTML('sPerf',A.perf?'on':'off',[['off','關閉'],['on','開啟']])}<p>在畫面左側顯示 FPS、平均與最長的每格耗時、每格的 JS 耗時、近 4 秒的每格耗時圖（紅線是 33 毫秒）與超過 33 毫秒的格數，以及繪製呼叫數、三角形數、解析度倍率（比賽中另有物理每秒步數）。選單、車庫、選賽道與比賽都會顯示。</p></div>`+
      `<div class="srow"><div class="lbl">選車展示動畫</div>${segHTML('sShow',A.showcase===false?'off':'on',[['on','開'],['off','關（靜態車庫）']])}<p>進入選車隊畫面時鐵捲門升起、燈光亮起、鏡頭推進並環繞；換車隊時舊車退出、新車開進。點一下畫面可跳過開場。系統開啟「減少動態效果」時一律使用靜態車庫。</p></div>`+
      `<div class="srow"><div class="lbl">觸控轉向模式</div>${segHTML('sSteerMode',A.steerMode||'drag',[['drag','左右滑動'],['rotate','旋轉方向盤'],['buttons','左右按鍵']])}<p><b>滑動</b> 按住左右拖 · <b>旋轉</b> 繞中心轉 · <b>按鍵</b> 按住 ◀ 或 ▶（兩鍵可在「調整觸控配置」分開擺放、各自調大小）。</p></div>`+
      `<div class="srow"><div class="lbl">方向盤重量 <b id="wgtV">${(A.weight||1).toFixed(2)}×</b></div><input type="range" id="sWgt" min="0.6" max="1.6" step="0.1" value="${A.weight||1}"><p>越大越沉穩、跟手越慢；車速越快本來就越重。</p></div>`+
@@ -188,7 +202,7 @@ function renderSettings(){
      `<div class="srow"><div class="lbl">引擎聲 <b id="volV">${A.vol==null?70:A.vol}%</b></div>${segHTML('sMute',muted?'off':'on',[['on','開'],['off','關']])}<input type="range" id="sVol" min="0" max="100" step="5" value="${A.vol==null?70:A.vol}" style="margin-top:10px"><p>各車隊引擎聲不同；選車時可試聽，比賽中按 M 開關。</p></div>`+
      `<div class="srow"><div class="lbl">畫面畫質</div>${segHTML('sGfx',A.gfx||'mid',[['low','低 省電流暢'],['mid','中 均衡'],['high','高 高畫質']])}<p><b>低</b> 1 倍解析度、無陰影特效，最省電 · <b>中</b> 1.5 倍、看台與環境、無即時陰影 · <b>高</b> 2 倍、車輛周圍即時陰影與完整特效。</p></div>`+
      `<div class="srow"><div class="lbl">畫面更新率上限</div>${segHTML('sFps',A.fps||0,[['0','不限制'],['60','60 FPS'],['30','30 FPS 省電']])}<p>發熱或想省電時選 30／60。跑不到目標更新率時會自動降低解析度。</p></div>`+
-     `<div class="srow"><div class="lbl">顯示效能資訊</div>${segHTML('sPerf',A.perf?'on':'off',[['off','關閉'],['on','開啟']])}<p>在畫面左側顯示 FPS、每格耗時、物理每秒步數、繪製呼叫數、三角形數與目前的解析度倍率。</p></div>`+
+     `<div class="srow"><div class="lbl">顯示效能資訊</div>${segHTML('sPerf',A.perf?'on':'off',[['off','關閉'],['on','開啟']])}<p>在畫面左側顯示 FPS、平均與最長的每格耗時、每格的 JS 耗時、近 4 秒的每格耗時圖（紅線是 33 毫秒）與超過 33 毫秒的格數，以及繪製呼叫數、三角形數、解析度倍率（比賽中另有物理每秒步數）。選單、車庫、選賽道與比賽都會顯示。</p></div>`+
      `<div class="srow"><div class="lbl">選車展示動畫</div>${segHTML('sShow',A.showcase===false?'off':'on',[['on','開'],['off','關（靜態車庫）']])}<p>進入選車隊畫面時鐵捲門升起、燈光亮起、鏡頭推進並環繞；換車隊時舊車退出、新車開進。點一下畫面可跳過開場。系統開啟「減少動態效果」時一律使用靜態車庫。</p></div>`+
      `<div class="srow"><div class="lbl">轉向靈敏度 <b id="steerV">${A.steer.toFixed(2)}×</b></div><input type="range" id="sSteer" min="0.6" max="1.4" step="0.05" value="${A.steer}"></div>`+
      `<div class="srow"><div class="lbl">方向盤重量 <b id="wgtV">${(A.weight||1).toFixed(2)}×</b></div><input type="range" id="sWgt" min="0.6" max="1.6" step="0.1" value="${A.weight||1}"><p>越大越沉穩、跟手越慢；車速越快本來就越重。</p></div>`+

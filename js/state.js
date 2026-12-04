@@ -7,7 +7,8 @@ let cars=[],player=null,PROFILES=[],state='menu',raceT=0,goT=0,lightsT=0,lightsO
 let fastest={t:Infinity,car:null},bestSec=[Infinity,Infinity,Infinity];
 const input={tL:0,tR:0,clutchK:0,clutchT:0,thrK:0,brkK:0,left:0,right:0,ot:0,thrT:0,brkT:0,steerT:0,steerTOn:false,thr:0};
 let menuCar=null,builtTrack=-1;
-let builtTeam=-1;function ensureTrack(){if(builtTrack!==opts.track||builtTeam!==opts.team){buildTrackScene(TRACKS[opts.track]);applyGfx();builtTrack=opts.track;builtTeam=opts.team}}
+// the track scene is rebuilt only for another track (the team only changes which box outline is shown, see markTeam)
+function ensureTrack(){if(builtTrack!==opts.track){buildTrackScene(TRACKS[opts.track]);applyGfx();builtTrack=opts.track}markTeam()}
 
 function spawnCars(){
   cars.forEach(c=>disposeCar(c.model));cars=[];
@@ -16,7 +17,7 @@ function spawnCars(){
   order.sort((a,b)=>TEAMS[b.ti].pace+(b.k?-0.004:0)-(TEAMS[a.ti].pace+(a.k?-0.004:0)));order.splice(7,0,me);
   if(opts.mode==='tt'){order.length=0;order.push(me)}
   const gl=Math.min(3,HW-2);
-  order.forEach((o,gp)=>{const t=TEAMS[o.ti];const model=makeCar(t,t.nums[o.k]);scene.add(model.group);
+  order.forEach((o,gp)=>{const t=TEAMS[o.ti];const model=carPoolTake(o.ti,o.k)||makeCar(t,t.nums[o.k]);scene.add(model.group);
     const isMe=o===me;const s0=-15-gp*8,d0=gp%2?-gl:gl;const p=at(s0,d0,{});
     const c={team:t,ti:o.ti,num:t.nums[o.k],name:isMe?playerName():t.drivers[o.k],code:isMe?playerName():t.code,me:isMe,model,
       x:p.x,y:p.y,z:p.z,h:p.h,v:0,s:wrapS(s0),d:d0,idx:p.i,laps:-1,lapStart:0,lapTimes:[],best:Infinity,secT:[0,0,0],pbS:[Infinity,Infinity,Infinity],secStart:0,secCol:['idle','idle','idle'],
@@ -24,6 +25,12 @@ function spawnCars(){
       gear:1,rpm:4000,shiftCut:0,skill:clamp(t.pace*opts.diff+(o.k?-0.006:0),0.8,1.012),lane:0,laneT:0,offT:0,wheelRot:0,lastPos:0};
     cars.push(c);if(isMe)player=c});
 }
+// the cars of the next race, built one per frame behind the loading veil (flow.js) and taken by spawnCars
+let carPool=[];
+function raceCarList(){if(opts.mode==='tt')return [{ti:opts.team,k:0}];const l=[];TEAMS.forEach((t,ti)=>t.nums.forEach((n,k)=>l.push({ti,k})));return l}
+function carPoolAdd(o){const t=TEAMS[o.ti];carPool.push({ti:o.ti,k:o.k,model:makeCar(t,t.nums[o.k])})}
+function carPoolTake(ti,k){const i=carPool.findIndex(p=>p.ti===ti&&p.k===k);if(i<0)return null;return carPool.splice(i,1)[0].model}
+function carPoolClear(){carPool.forEach(p=>disposeCar(p.model));carPool=[]}
 const progress=c=>c.laps*TL+c.s;
 function record(c){const key=Math.floor(progress(c)/20);if(!c.hist.has(key))c.hist.set(key,raceT)}
 function gapBehind(a,b){const t=a.hist.get(Math.floor(progress(b)/20));return t==null?null:raceT-t}

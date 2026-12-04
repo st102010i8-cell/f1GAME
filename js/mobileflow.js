@@ -11,18 +11,22 @@ const mflowModal=()=>!$('settings').hidden||!$('fsHelp').hidden||!$('tutAsk').hi
 const MF_EYE=[['#menu .topbar .eyebrow','步驟 1 / 4 · 車手名稱','步驟 2 / 4 · 選擇車隊'],['#trackScreen .topbar .eyebrow','步驟 3 / 4 · 選擇賽道'],['#lb .eyebrow','步驟 4 / 4 · 計時賽排行榜']];
 function mflowEyebrows(on){MF_EYE.forEach(([sel,...txt])=>{const el=document.querySelector(sel);if(!el)return;if(el.dataset.orig==null)el.dataset.orig=el.textContent;
   el.textContent=!on?el.dataset.orig:sel.startsWith('#menu')?txt[mstep===0?0:1]:sel.startsWith('#lb')&&mstep!==3?el.dataset.orig:txt[0]})}
-function mflowTick(){const on=mflowOn(),modal=on&&mflowModal(),step=on?mstep:-1,go=$('go').textContent,sig=on+'|'+modal+'|'+step+'|'+go;if(sig===mflowSig)return;mflowSig=sig;
-  document.body.classList.toggle('mflow',on);document.body.classList.toggle('mmodal',modal);document.body.dataset.mstep=on?String(mstep):'';show('mNav',on&&!modal);mflowEyebrows(on);if(!on)return;
+// checked every frame without building anything: the bar is redrawn only when one of these four changes (mflowSig = ''
+// forces it once); during a step transition flow.js sets both steps (data-mstep="1 2"), so the leaving screen keeps its look
+const mflowLast={on:null,modal:null,step:null,go:null,attr:null};
+function mflowTick(){const on=mflowOn(),modal=on&&mflowModal(),step=on?mstep:-1,go=$('go').textContent,attr=on?(FL.mstepAttr||String(mstep)):'',L0=mflowLast;
+  if(mflowSig!==''&&L0.on===on&&L0.modal===modal&&L0.step===step&&L0.go===go&&L0.attr===attr)return;mflowSig='x';L0.on=on;L0.modal=modal;L0.step=step;L0.go=go;L0.attr=attr;
+  document.body.classList.toggle('mflow',on);document.body.classList.toggle('mmodal',modal);if(document.body.dataset.mstep!==attr)document.body.dataset.mstep=attr;show('mNav',on&&!modal);mflowEyebrows(on);garFrostReset();if(!on)return;
   const L=[['',`下一步 · 選車隊`],['上一步','下一步 · 選賽道'],['上一步 · 車隊','下一步 · 排行榜'],['上一步 · 賽道',go]][mstep]||['',''];
   $('mPrev').textContent=L[0];$('mPrev').style.visibility=L[0]?'visible':'hidden';$('mNext').textContent=L[1];
   [...$('mDots').children].forEach((d,k)=>d.classList.toggle('on',k===mstep));
   // each page starts at its top
   const ov=mstep<2?$('menu'):mstep===2?$('trackScreen'):$('lb');if(ov)ov.scrollTop=0}
-$('mNext').onclick=()=>{if(mstep===0){$('pName').blur();mstep=1}
+$('mNext').onclick=()=>{if(FL.nav)return;if(mstep===0){$('pName').blur();flowStep(1)}
   else if(mstep===1)toTracks();
   else if(mstep===2)showLB();
   else if(mstep===3){show('lb',false);mstep=2;$('go').click()}};
-$('mPrev').onclick=()=>{if(mstep===1){mstep=0;audioSilence()}else if(mstep===2)toTeams(true);else if(mstep===3){show('lb',false);mstep=2}};
+$('mPrev').onclick=()=>{if(FL.nav)return;if(mstep===1)flowStep(0);else if(mstep===2)toTeams(true);else if(mstep===3){show('lb',false);mstep=2}};
 // rotate the preview car by dragging the free part of the screen (the menu passes touches through there)
 {let px=null;const cv=$('gl'),mv=$('menu');
  const start=(el,e)=>{px=e.clientX;menuDragT=performance.now();try{el.setPointerCapture(e.pointerId)}catch(_){}},

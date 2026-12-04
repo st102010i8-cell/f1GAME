@@ -6,7 +6,7 @@
 <title>Grid 2026 方程式賽車</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="css/style.css?v=2.15.0">
+<link rel="stylesheet" href="css/style.css?v=2.17.0">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b1016">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,7 +18,7 @@
 </head>
 <body>
 <div id="safeProbe" aria-hidden="true"></div>
-<div id="perfHud" aria-hidden="true" hidden></div>
+<div id="perfHud" aria-hidden="true" hidden><div id="perfTxt"></div><canvas id="perfGraph" width="336" height="84"></canvas></div>
 <canvas id="gl" aria-label="3D 賽道畫面"></canvas>
 
 <div class="hud box" id="tower" hidden><div class="hdr"><span id="pos">P8</span><span>LAP <span id="tLap">1</span> / <span id="tTot">3</span></span></div><div id="rows"></div></div>
@@ -236,6 +236,7 @@
 
 <!-- SETTINGS -->
 <div id="garSkip" aria-hidden="true">點一下畫面跳過</div>
+<div id="veil" role="status" aria-live="polite"><div class="spin" aria-hidden="true"></div><div id="veilT">載入中…</div></div>
 <nav id="mNav" hidden aria-label="步驟導覽"><button class="btn ghost" id="mPrev" type="button">上一步</button><div class="mDots" id="mDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div><button class="btn" id="mNext" type="button">下一步</button></nav>
 <div class="ov dim" id="fsHelp" hidden style="z-index:95">
   <div class="res card">
@@ -265,26 +266,28 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/data/tracks.js?v=2.15.0"></script>
-<script src="js/core.js?v=2.15.0"></script>
-<script src="js/settings.js?v=2.15.0"></script>
-<script src="js/renderer.js?v=2.15.0"></script>
-<script src="js/track-scene.js?v=2.15.0"></script>
-<script src="js/car-model.js?v=2.15.0"></script>
-<script src="js/state.js?v=2.15.0"></script>
-<script src="js/physics.js?v=2.15.0"></script>
-<script src="js/ai.js?v=2.15.0"></script>
-<script src="js/hud.js?v=2.15.0"></script>
-<script src="js/audio.js?v=2.15.0"></script>
-<script src="js/camera.js?v=2.15.0"></script>
-<script src="js/screens.js?v=2.15.0"></script>
-<script src="js/input.js?v=2.15.0"></script>
-<script src="js/graphics.js?v=2.15.0"></script>
-<script src="js/tutorial.js?v=2.15.0"></script>
-<script src="js/fullscreen.js?v=2.15.0"></script>
-<script src="js/mobileflow.js?v=2.15.0"></script>
-<script src="js/garage.js?v=2.15.0"></script>
-<script src="js/crew.js?v=2.15.0"></script>
-<script src="js/main.js?v=2.15.0"></script>
+<script src="js/data/tracks.js?v=2.17.0"></script>
+<script src="js/core.js?v=2.17.0"></script>
+<script src="js/settings.js?v=2.17.0"></script>
+<script src="js/renderer.js?v=2.17.0"></script>
+<script src="js/track-scene.js?v=2.17.0"></script>
+<script src="js/car-model.js?v=2.17.0"></script>
+<script src="js/state.js?v=2.17.0"></script>
+<script src="js/physics.js?v=2.17.0"></script>
+<script src="js/ai.js?v=2.17.0"></script>
+<script src="js/hud.js?v=2.17.0"></script>
+<script src="js/audio.js?v=2.17.0"></script>
+<script src="js/camera.js?v=2.17.0"></script>
+<script src="js/screens.js?v=2.17.0"></script>
+<script src="js/input.js?v=2.17.0"></script>
+<script src="js/graphics.js?v=2.17.0"></script>
+<script src="js/tutorial.js?v=2.17.0"></script>
+<script src="js/fullscreen.js?v=2.17.0"></script>
+<script src="js/mobileflow.js?v=2.17.0"></script>
+<script src="js/flow.js?v=2.17.0"></script>
+<script src="js/garage-set.js?v=2.17.0"></script>
+<script src="js/garage.js?v=2.17.0"></script>
+<script src="js/crew.js?v=2.17.0"></script>
+<script src="js/main.js?v=2.17.0"></script>
 </body>
 </html>
