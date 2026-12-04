@@ -95,7 +95,11 @@ function garBuild(){
     p(sideL,-HW+sideL/2,-HD+off,0);p(sideL,HW-sideL/2,-HD+off,0);p(GAR_D,-HW+off,0,Math.PI/2);p(GAR_D,HW-off,0,-Math.PI/2);p(fl,-HW+fl/2,HD-off,Math.PI);p(fl,HW-fl/2,HD-off,Math.PI)};
   strip(M.dark,0.18,0.36,0.01);strip(M.accent,1.32,0.09,0.012);
   // banners: one above the passage, one on each side wall, one hanging above the car, one outside over the door
-  {const bg=garOwn(G,new THREE.PlaneGeometry(1,1));const ban=(w,h,x,y,z,ry)=>{const m=garMesh(G,room,bg,M.banner,x,y,z,ry);m.scale.set(w,h,1);return m};
+  // every banner inside the room is also kept as four screen-projectable corners (G.banQ, for the menu's frosted backing;
+  // the tyre racks add their eight box corners there as well)
+  G.banQ=[];
+  {const bg=garOwn(G,new THREE.PlaneGeometry(1,1));const ban=(w,h,x,y,z,ry,out)=>{const m=garMesh(G,room,bg,M.banner,x,y,z,ry);m.scale.set(w,h,1);
+     if(!out){const c=Math.cos(ry||0),s=Math.sin(ry||0);G.banQ.push([[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>new THREE.Vector3(x+u*w/2*c,y+v*h/2,z-u*w/2*s)))}return m};
    ban(9.6,1.6,0,4.55,-HD+0.03,0);ban(7.2,1.2,-HW+0.03,2.45,-0.6,Math.PI/2);ban(7.2,1.2,HW-0.03,2.45,-0.6,-Math.PI/2);
    // a four-sided team banner hanging above the car: in view from every orbit angle (on wide screens it sits in the free
    // strip between the menu columns)
@@ -107,7 +111,7 @@ function garBuild(){
    const out=HD+0.02,cw=30,ch=6.8;
    garMesh(G,room,garPlane(G,cw-DW,ch,2,2),M.clad,-(DW+(cw-DW)/2),ch/2,out,0);garMesh(G,room,garPlane(G,cw-DW,ch,2,2),M.clad,DW+(cw-DW)/2,ch/2,out,0);
    garMesh(G,room,garPlane(G,GAR_DOOR_W,ch-GAR_DOOR_H,2,2),M.clad,0,(ch+GAR_DOOR_H)/2,out,0);
-   ban(7.2,1.2,0,5.7,out+0.02,0)}
+   ban(7.2,1.2,0,5.7,out+0.02,0,true)}
   garMesh(G,room,garPlane(G,60,34),M.apron,0,-0.005,HD+17,0,-Math.PI/2);
   garMesh(G,room,garPlane(G,60,0.16),M.line,0,0.002,HD+4.2,0,-Math.PI/2);garMesh(G,room,garPlane(G,60,0.16),M.line,0,0.002,HD+9,0,-Math.PI/2);
   // the passage behind the back wall (dark; fog finishes it)
@@ -146,16 +150,19 @@ function garBuild(){
       [0.45,1.23].forEach(y=>{for(let k=0;k<4;k++){const z=z0+k*0.78;
         const b=garMesh(G,props,cyl,M.team,x,y,z);b.scale.set(0.37,0.38,0.37);b.rotation.z=Math.PI/2;
         const a=garMesh(G,props,cyl,M.accent,x,y,z);a.scale.set(0.375,0.06,0.375);a.rotation.z=Math.PI/2;
-        const h=garMesh(G,props,cylLo,rub,x,y,z);h.scale.set(0.2,0.395,0.2);h.rotation.z=Math.PI/2}})};
+        const h=garMesh(G,props,cylLo,rub,x,y,z);h.scale.set(0.2,0.395,0.2);h.rotation.z=Math.PI/2}});
+      // the tyre stacks are busy behind text too (bright blankets on bright walls): their box joins the frosted-backing test
+      G.banQ.push([0.06,1.6].flatMap(y=>[z0-0.45,z0+2.79].flatMap(z=>[-0.25,0.25].map(dx=>new THREE.Vector3(x+dx,y,z)))))};
     rack(-HW+0.55,3.0);rack(HW-0.55,-8.2);
     G.own.push(...mergeChildren(props))}
+  crewBuild(G); // the crew and what they hold (crew.js)
   G.own.push(...mergeChildren(room,o=>o===G.door));
   return G}
 
 // team colours: walls, stripe, drawers, blankets and the banners
 function garColour(G,i){const t=TEAMS[i];G.colT=i;
   G.mat.wall.color.copy(garCol(t.base)).lerp(new THREE.Color(1,1,1),0.08);G.mat.accent.color.copy(garCol(t.acc));G.mat.team.color.copy(garCol(t.base));
-  garBannerDraw(G.banCv.getContext('2d'),G.banCv.width,G.banCv.height,t);G.banTex.needsUpdate=true}
+  garBannerDraw(G.banCv.getContext('2d'),G.banCv.width,G.banCv.height,t);G.banTex.needsUpdate=true;crewColour(G,t)}
 // the car of team i, with tyre bands in the selected starting compound
 function garCar(G,i,z){if(menuCar){disposeCar(menuCar);menuCar=null}
   const t=TEAMS[i];menuCar=makeCar(t,t.nums[0]);menuCar.base={x:0,y:0,z:0,h:0};
@@ -189,8 +196,8 @@ function garageTeam(i){const G=GRG;if(!G)return;if(G.intro)garIntroEnd();
   G.sw.to=i;
   // already driving in: swap the incoming car and the colours right away, keep its place on the way in
   if(G.sw.swapped&&G.carT!==i){const z=G.carZ;garColour(G,i);garCar(G,i,z)}}
-function garIntroStart(){const G=GRG;if(!G)return;G.intro={t:0};G.doorK=0;G.rowK=[0,0,0];G.orbK=0;G.orbit=GAR_A0;menuYaw=0}
-function garIntroEnd(){const G=GRG;if(!G)return;G.intro=null;G.doorK=1;G.rowK=[1,1,1];G.orbK=1;document.body.classList.remove('garIntro')}
+function garIntroStart(){const G=GRG;if(!G)return;G.intro={t:0};if(G.crew)G.crew.dirty=true;G.doorK=0;G.rowK=[0,0,0];G.orbK=0;G.orbit=GAR_A0;menuYaw=0}
+function garIntroEnd(){const G=GRG;if(!G)return;G.intro=null;if(G.crew)G.crew.dirty=true;G.doorK=1;G.rowK=[1,1,1];G.orbK=1;document.body.classList.remove('garIntro')}
 function garageSkip(){if(GRG&&GRG.intro)garIntroEnd()}
 // the tyre compound picked on the track screen also shows on the garage car
 function garageTyre(){if(menuCar&&menuCar.band&&TYRES[settings.setup.tyre]){menuCar.band.color.set(TYRES[settings.setup.tyre].col);menuCar.tyre=settings.setup.tyre}}
@@ -228,7 +235,7 @@ function garageTick(){const G=GRG;if(!G)return;const now=performance.now(),dt=G.
   // orbit: slow and automatic (paused for a moment after a drag); still when motion is off
   if(motion&&!G.intro&&now-menuDragT>2500)G.orbit+=dt*GAR_SPIN*G.orbK;
   else if(motion&&G.intro&&G.orbK>0&&!G.pause)G.orbit+=dt*GAR_SPIN*G.orbK;
-  garApply(G);garCamera(G)}
+  crewTick(G,dt,now,motion);garApply(G);garCamera(G);garFrost(G,now)}
 
 // free strip between the two menu columns on wide screens (iPad landscape, desktop), re-measured a few times a second
 const garGapC={t:-1e9,v:null};
@@ -236,19 +243,33 @@ function garGap(){const now=performance.now();if(now-garGapC.t<400)return garGap
   if(!document.body.classList.contains('compact')&&!$('menu').hidden){const a=document.querySelector('#menu .menuMain'),b=document.querySelector('#menu .side');
     if(a&&b){const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();if(rb.left-ra.right>140)v={l:ra.right,r:rb.left}}}
   return garGapC.v=v}
+// orbit framing: wide = iPad / desktop (the car and its crew fit the strip between the menu columns), step = phone team step
+const GAR_CAM={wide:{r:10.2,cy:3.2,ly:0.42,lz:0.5,span:6.2},step:{r:9.6,cy:2.5,ly:0.7,lz:0,offY:0.06}};
 function garCamera(G){const W=innerWidth,H=Math.max(1,innerHeight),asp=W/H,port=W<H,gap=port?null:garGap(),D2R=Math.PI/180;
-  let r=8,fov=40,offX=0,offY=0,cy=1.75,ly=0.85;
+  let r=8,fov=40,offX=0,offY=0,cy=1.75,ly=0.85,lz=0;
   if(port){r=8.6;cy=1.95;ly=0.5;fov=Math.min(75,2*Math.atan(Math.tan(20*D2R)*1.9/asp)/D2R)}
-  else if(gap){r=9.2;cy=1.95;ly=0.5;const want=(gap.r-gap.l)*0.9;fov=clamp(2*Math.atan(5.0*W/want/(2*r*asp))/D2R,40,74);offX=W/2-(gap.l+gap.r)/2} // the car fits the strip
-  else if(document.body.classList.contains('mflow')&&mstep===1){r=9.2;offY=H*0.06}
+  else if(gap){const C=GAR_CAM.wide;r=C.r;cy=C.cy;ly=C.ly;lz=C.lz;const want=(gap.r-gap.l)*0.9;fov=clamp(2*Math.atan(C.span*W/want/(2*r*asp))/D2R,40,74);offX=W/2-(gap.l+gap.r)/2}
+  else if(document.body.classList.contains('mflow')&&mstep===1){const C=GAR_CAM.step;r=C.r;cy=C.cy;ly=C.ly;lz=C.lz;offY=H*C.offY}
   const a=G.orbit+menuYaw;
-  const P=G.cam.set(Math.cos(a)*r,cy+Math.sin(a*0.7)*0.15,Math.sin(a)*r),L=G.look.set(0,ly,0);
+  const P=G.cam.set(Math.cos(a)*r,cy+Math.sin(a*0.7)*0.15,lz+Math.sin(a)*r),L=G.look.set(0,ly,lz);
   if(G.intro){const t=G.intro.t,k=garSmooth(t/3.2),kl=garSmooth((t-0.9)/1.9);
     const y0=2.2,z0=GAR_D/2+12;P.set(P.x*k,y0+(P.y-y0)*k,z0+(P.z-z0)*k);
     L.set(0,2.7+(ly-2.7)*kl,GAR_D/2*(1-kl))}
   if(offX||offY)camera.setViewOffset(W,H,offX,offY,W,H);else if(camera.view&&camera.view.enabled)camera.clearViewOffset();
   camera.position.copy(P);camera.up.set(0,1,0);camera.near=0.2;camera.lookAt(L);camera.fov=fov;camera.updateProjectionMatrix();
   if(menuCar)setAero(menuCar,(Math.sin(a*1.3)+1)/2)}
+// a faint frosted backing (16 % tint and a light blur, see style.css) only behind the menu panels that a team banner or a
+// tyre rack shows through right now, so their text stays readable over the big lettering and the bright blankets; every
+// other panel stays clear
+const GAR_FROST='#menu .card,#menu .driverRow,#menu .team,#mTeam,#carCtl,#menu .lede,#menu .eyebrow,#menu .tools .mini-btn,#menu .ctaSum,#menu .disclaim';
+const garFrostC={t:-1e9,els:[],rects:[]},_gfv=new THREE.Vector3();
+function garFrost(G,now){if(now-(G.frostT||0)<120)return;G.frostT=now;const C=garFrostC;
+  if(now-C.t>400){C.t=now;C.els=[...document.querySelectorAll(GAR_FROST)];C.rects=C.els.map(e=>e.getBoundingClientRect())}
+  const W=innerWidth,H=innerHeight,boxes=[];camera.updateMatrixWorld();
+  G.banQ.forEach(q=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of q){_gfv.copy(p).applyMatrix4(camera.matrixWorldInverse);if(_gfv.z>-0.2)return;_gfv.applyMatrix4(camera.projectionMatrix);
+      const x=(_gfv.x+1)/2*W,y=(1-_gfv.y)/2*H;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+    if(x1>0&&x0<W&&y1>0&&y0<H)boxes.push([x0-2,y0-2,x1+2,y1+2])});
+  C.els.forEach((e,i)=>{const r=C.rects[i],on=r.width>0&&boxes.some(b=>r.left<b[2]&&r.right>b[0]&&r.top<b[3]&&r.bottom>b[1]);if(e.classList.contains('frost')!==on)e.classList.toggle('frost',on)})}
 function garageDraw(){if(!GRG){draw();return}renderer.render(GRG.scene,camera);PERF.calls=renderer.info.render.calls;PERF.tris=renderer.info.render.triangles}
 
 // tap anywhere (or any key) skips the intro; the tap does nothing else
