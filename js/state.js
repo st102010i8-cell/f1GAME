@@ -7,8 +7,13 @@ let cars=[],player=null,PROFILES=[],state='menu',raceT=0,goT=0,lightsT=0,lightsO
 let fastest={t:Infinity,car:null},bestSec=[Infinity,Infinity,Infinity];
 const input={tL:0,tR:0,clutchK:0,clutchT:0,thrK:0,brkK:0,left:0,right:0,ot:0,thrT:0,brkT:0,steerT:0,steerTOn:false,thr:0};
 let menuCar=null,builtTrack=-1;
-// the track scene is rebuilt only for another track (the team only changes which box outline is shown, see markTeam)
-function ensureTrack(){if(builtTrack!==opts.track){buildTrackScene(TRACKS[opts.track]);applyGfx();builtTrack=opts.track}markTeam()}
+// the track scene is rebuilt only for another track (the team only changes which box outline is shown, see markTeam);
+// a preview build of this track still in progress (track screen) is finished, one of another track dropped first, and
+// the track data (centre line, heights ...) is loaded again if the track screen's low-quality preview loaded another's
+function ensureTrack(){if(typeof tpSettle==='function')tpSettle(true);const def=TRACKS[opts.track];
+  if(builtTrack!==opts.track||!trackGroup){buildTrackScene(def);applyGfx();builtTrack=opts.track}else if(TRK!==def)loadTrackCore(def);markTeam()}
+// only the track data (no scene): for numbers that need the centre line, e.g. the leaderboard's reference laps
+function trackCore(){if(typeof tpSettle==='function'&&TP.gen&&TP.genFor!==opts.track)tpSettle(false);const def=TRACKS[opts.track];if(TRK!==def)loadTrackCore(def)}
 
 function spawnCars(){
   cars.forEach(c=>disposeCar(c.model));cars=[];

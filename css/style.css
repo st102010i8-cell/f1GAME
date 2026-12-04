@@ -421,7 +421,6 @@ body.compact .driverRow .dh{display:none}
 .revBtn.on{background:var(--signal);color:#0b1016}
 .carHint{display:none;font-size:11px;color:var(--dim)}
 .tdExtra{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:12.5px;color:var(--dim)}
-.trkBest b{font-family:var(--f-mono);color:var(--ink)}
 /* ================= phone step flow (body.compact.mflow) ================= */
 #mNav{position:fixed;z-index:96;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:8px max(10px,var(--sar)) max(8px,var(--sab)) max(10px,var(--sal));background:linear-gradient(180deg,rgba(11,16,22,0),rgba(11,16,22,.92) 30%)}
 #mNav .btn{width:auto;flex:1;min-height:46px;padding:8px 12px;font-size:16px}
@@ -474,23 +473,6 @@ body.mflow[data-mstep~="1"] #menu .team .tn{font-size:14px;white-space:nowrap}
 body.mflow[data-mstep~="1"] #menu .team .tm,body.mflow[data-mstep~="1"] #menu .team .tp{display:none}
 @media (orientation:portrait){body.mflow[data-mstep~="1"] #carCtl{top:calc(var(--st) + 86px);left:var(--sl);right:auto;max-width:calc(100vw - var(--sl) - var(--sr))}}
 /* --- track page: list and details each scroll on their own, sized to the space above the bar --- */
-body.mflow[data-mstep~="2"] #trackScreen{overflow:hidden;padding-bottom:0}
-body.mflow[data-mstep~="2"] #trackScreen .sheet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px;width:100%;margin:0;align-items:stretch;height:calc(100vh - var(--st) - var(--navH) - 4px);height:calc(100dvh - var(--st) - var(--navH) - 4px)}
-body.mflow[data-mstep~="2"] #trackScreen .sheet > div{min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:6px}
-body.mflow[data-mstep~="2"] #trackScreen h2:not(#tdName),body.mflow[data-mstep~="2"] #trackScreen .lede,body.mflow[data-mstep~="2"] #trackScreen .side > .row2{display:none}
-body.mflow[data-mstep~="2"] .trks{grid-template-columns:1fr;gap:6px;max-height:none;overflow:visible;padding-right:0}
-body.mflow[data-mstep~="2"] .trk{grid-template-columns:50px minmax(0,1fr);gap:8px;padding:5px 9px}
-body.mflow[data-mstep~="2"] .trk canvas{width:50px;height:38px}
-body.mflow[data-mstep~="2"] .trk .n{font-size:14px}
-body.mflow[data-mstep~="2"] .trk .c{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body.mflow[data-mstep~="2"] .trk .m{margin-top:1px;font-size:10px}
-body.mflow[data-mstep~="2"] #trackScreen .card{padding:9px 11px}
-body.mflow[data-mstep~="2"] #trkBig{width:auto;max-width:100%;height:26vh;height:26dvh;margin:0 auto 6px}
-body.mflow[data-mstep~="2"] #tdName{font-size:21px;margin:0}
-body.mflow[data-mstep~="2"] #tdDesc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:4px 0 6px!important;font-size:11px}
-body.mflow[data-mstep~="2"] #tdSpec{font-size:11px;gap:2px 10px}
-body.mflow[data-mstep~="2"] #tdSpec b{font-size:12px}
-@media (orientation:portrait){body.mflow[data-mstep~="2"] #trackScreen .sheet{grid-template-columns:1fr;grid-template-rows:minmax(0,.85fr) minmax(0,1.15fr)}}
 /* --- denser menus and settings on phones --- */
 body.compact .card{padding:11px 13px}
 body.compact h2{font-size:26px}
@@ -669,36 +651,6 @@ body.compact #tut{top:calc(var(--st) + 40px);max-height:calc(100vh - var(--st) -
 #mTeam .mtv{font-size:10.5px;color:var(--signal);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.mflow[data-mstep~="1"] #menu .team .tbars,body.mflow[data-mstep~="1"] #menu .team .tv{display:none}
 @media (orientation:portrait){body.mflow[data-mstep~="1"] #carCtl{top:calc(var(--st) + 100px)}}
-/* track detail: info block + grouped options */
-.optGrp{border-top:1px solid var(--rule);margin-top:12px;padding-top:2px}
-.ogt{font:700 11px var(--f-display);letter-spacing:.16em;color:var(--signal);margin-top:8px}
-/* phone track page: compact 3-column grid of all tracks, details in two columns, nothing scrolls on 844×390 */
-body.mflow[data-mstep~="2"] #trackScreen .topbar{margin-bottom:4px}
-body.mflow[data-mstep~="2"] .trks{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-body.mflow[data-mstep~="2"] .trk{grid-template-columns:30px minmax(0,1fr);gap:6px;padding:4px 6px;align-items:center}
-body.mflow[data-mstep~="2"] .trk canvas{width:30px;height:23px}
-body.mflow[data-mstep~="2"] .trk .n{font-size:11px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-body.mflow[data-mstep~="2"] .trk .c{display:none}
-body.mflow[data-mstep~="2"] .trk .m{font-size:9px;margin-top:1px;gap:4px;white-space:nowrap;overflow:hidden}
-body.mflow[data-mstep~="2"] #trackScreen .side > .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:10px;align-content:start;padding:8px 10px}
-body.mflow[data-mstep~="2"] #trkBig{width:min(100%,calc(30vh * 1.6));width:min(100%,calc(30dvh * 1.6));height:auto;max-height:none;margin:0 auto 4px}
-body.mflow[data-mstep~="2"] #tdRef,body.mflow[data-mstep~="2"] #tdDesc,body.mflow[data-mstep~="2"] #ttNote,body.mflow[data-mstep~="2"] #diffNote,body.mflow[data-mstep~="2"] #tyreNote{display:none!important}
-body.mflow[data-mstep~="2"] #tdRank{font-size:9.5px}
-body.mflow[data-mstep~="2"] #tdName{font-size:17px}
-body.mflow[data-mstep~="2"] #tdSpec{grid-template-columns:1fr 1fr;font-size:10px;gap:1px 8px}
-body.mflow[data-mstep~="2"] #tdSpec b{font-size:11px}
-body.mflow[data-mstep~="2"] .tdExtra{flex-wrap:wrap;gap:4px;margin-top:5px;font-size:10.5px}
-body.mflow[data-mstep~="2"] .tdExtra .mini-btn{min-height:32px;font-size:11.5px;padding:4px 10px}
-body.mflow[data-mstep~="2"] .optGrp{margin-top:0;padding-top:0;border:0}
-body.mflow[data-mstep~="2"] .optGrp + .optGrp{margin-top:6px}
-body.mflow[data-mstep~="2"] .ogt{font-size:9.5px;margin:0 0 2px}
-body.mflow[data-mstep~="2"] #trackScreen .optl{margin:4px 0 3px;font-size:10px}
-body.mflow[data-mstep~="2"] #trackScreen .seg{gap:3px}
-body.mflow[data-mstep~="2"] #trackScreen .seg button{min-height:28px;padding:3px 4px;font-size:11px;min-width:0}
-body.mflow[data-mstep~="2"] #optDiff button{flex:1 1 22%}
-body.mflow[data-mstep~="2"] #lbOpen1{min-height:30px;font-size:12px;margin-top:4px!important;padding:4px}
-@media (max-height:340px){body.mflow[data-mstep~="2"] .trks{grid-template-columns:repeat(4,minmax(0,1fr))}body.mflow[data-mstep~="2"] .trk canvas{width:26px;height:20px}}
-@media (orientation:portrait){body.mflow[data-mstep~="2"] #trackScreen .side > .card{grid-template-columns:1fr}}
 /* pause menu: resume first and biggest, options grouped */
 .pauseCard{width:min(760px,100%)}
 .pHead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
@@ -729,7 +681,6 @@ body.compact .resSum b{font-size:15px}
 .res tr.me td{background:rgba(242,179,61,.1)}
 /* narrow phones: the X / OT / shift row sits 10 px higher so it clears the gauge */
 @media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{bottom:calc(var(--sb) + 33vh + 22px)}}
-body.mflow[data-mstep~="2"] .trk .n{overflow-wrap:anywhere;word-break:break-word}
 /* the floating version tag is retired: every screen shows the version in its own header (team, track, pause) */
 #verTag{display:none!important}
 /* ================= v2.11 layout guard, per-view HUD ================= */
@@ -968,3 +919,179 @@ body.mflow[data-mstep~="0"] .mDots i:not(.on),body.mflow[data-mstep~="1"] .mDots
 .stat .f{width:100%;transform-origin:0 50%}
 /* performance panel: numbers and a frame-time graph (last ~4 s, the line marks 33 ms) */
 #perfHud canvas{display:block;width:168px;height:42px;margin-top:3px;border-radius:3px;background:rgba(0,0,0,.25)}
+
+/* ================= v2.18 track select: a see-through menu over the aerial preview of the selected track ================= */
+/* same rules as the team screen (v2.15): no dark gradient, transparent panels with a thin outline, soft dark text shadow,
+   a thin dark edge on numbers and small text, the selected item marked by a bright outline and a coloured bar on the left,
+   option buttons transparent with a thin outline (selected = solid yellow), and a faint frosted backing (≤ 16 % tint) that
+   track-preview.js turns on only behind items whose background is bright. */
+#tpFade{position:fixed;inset:0;background:#0d1218;pointer-events:none}
+#trackScreen{--dim:#d3dae2;--line:rgba(232,237,243,.34);--line-lo:rgba(232,237,243,.3);--line-hi:rgba(232,237,243,.62);
+  --colL:clamp(350px,32vw,450px);--colR:clamp(330px,30vw,410px);--pad:max(16px,var(--sal));--padR:max(16px,var(--sar));
+  background:none!important;text-shadow:var(--tsh);overflow:hidden;padding:0;display:block}
+#trackScreen :is(.eyebrow,.verChip,.lede,.tm,.rank,.note,.optl,.spec,.trk .n,.trk .c,.trk .m,.tsBest span,#tdName){text-shadow:var(--tsh-edge)}
+/* grid: title row · list | free middle (the 3D picture) | panel · bottom bar aligned to the two columns */
+#trackScreen .tsGrid{position:absolute;inset:0;display:grid;grid-template-columns:var(--colL) minmax(0,1fr) var(--colR);
+  grid-template-rows:auto minmax(0,1fr) auto;column-gap:20px;row-gap:10px;
+  padding:max(12px,var(--sat)) var(--padR) max(14px,var(--sab)) var(--pad);box-sizing:border-box}
+#trackScreen .tsHead{grid-column:1 / -1;grid-row:1;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:0;min-width:0}
+#trackScreen .tsTitle{min-width:0;padding:2px 8px;margin:-2px -8px;border-radius:8px}
+#trackScreen .tsTitle h2{font-size:clamp(22px,2.3vw,30px);line-height:1;margin:3px 0 0;white-space:nowrap}
+#trackScreen .tsHead .tools{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;flex:none}
+#trackScreen .tsList{grid-column:1;grid-row:2;min-height:0;display:flex;flex-direction:column;gap:6px}
+#trackScreen .tsSide{grid-column:3;grid-row:2;min-height:0;display:flex;flex-direction:column}
+#trackScreen .tsBar{grid-column:1 / -1;grid-row:3;display:grid;grid-template-columns:var(--colL) minmax(0,1fr) var(--colR);column-gap:20px;align-items:end}
+#trackScreen .tsBar #backTeams{grid-column:1}
+#trackScreen .tsBar #go{grid-column:3}
+/* track list: every track on one screen, two columns, rows only as tall as their content */
+#trackScreen .trks{max-height:none;overflow-y:auto;overflow-x:hidden;padding:2px 3px 2px 2px;margin:-2px -3px -2px -2px;gap:6px;
+  grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;scrollbar-width:thin;overscroll-behavior:contain}
+#trackScreen .tsLede{order:2;font-size:11px;line-height:1.45;margin:0;max-width:none;padding:2px 6px;margin-left:-6px;margin-right:-6px;border-radius:6px}
+#trackScreen .trk{position:relative;grid-template-columns:60px minmax(0,1fr);gap:9px;padding:6px 9px 6px 13px;border-radius:8px;min-height:0;
+  background:transparent;border:1px solid var(--line-lo);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#trackScreen .trk::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:4px;border-radius:0 3px 3px 0;background:var(--signal);opacity:0;transition:opacity .15s}
+#trackScreen .trk:hover{border-color:var(--line-hi)}
+#trackScreen .trk[aria-pressed="true"]{background:transparent;border-color:var(--signal);box-shadow:0 0 0 1px var(--signal),0 0 12px rgba(242,179,61,.4)}
+#trackScreen .trk[aria-pressed="true"]::before{opacity:1;width:6px;top:6px;bottom:6px}
+#trackScreen .trk[aria-pressed="true"] .n{color:#fff}
+#trackScreen .trk canvas{width:60px;height:45px}
+#trackScreen .trk .n{font-size:16px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#trackScreen .trk .n.long{font-size:13.5px;letter-spacing:-.005em}
+#trackScreen .trk .c{font-size:11px;margin-top:2px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#trackScreen .trk .m{font-size:10.5px;margin-top:3px;color:var(--dim);gap:6px;white-space:nowrap}
+#trackScreen .stars i{color:rgba(232,237,243,.38)}
+/* panel: outline + name on top, then the two tabs; the panes share one grid cell and cross-fade */
+#trackScreen .tdPanel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;border-radius:10px;padding:12px 14px 12px;
+  background:transparent;border:1px solid var(--line);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#trackScreen .tdHead{display:grid;grid-template-columns:minmax(0,1fr);flex:none}
+#trkBig{background:transparent;border-radius:6px;margin:0 0 6px;aspect-ratio:auto;width:100%;height:auto;max-height:min(24vh,200px);object-fit:contain}
+#trackScreen #tdRank{font-size:10.5px;color:var(--dim)}
+#trackScreen #tdName{font:700 24px/1.05 var(--f-display);letter-spacing:.02em;color:#fff;text-transform:none;margin:1px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#trackScreen #tdRef{font-size:11.5px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#trackScreen .tdTabs{display:flex;gap:4px;flex:none;border-bottom:1px solid rgba(232,237,243,.26);margin:8px 0 0}
+#trackScreen .tdTabs .tab{flex:1;min-height:40px;padding:6px 8px;color:var(--dim);font:600 14px var(--f-body);text-shadow:var(--tsh);background:transparent;border-bottom-width:3px}
+#trackScreen .tdTabs .tab:hover{color:#fff}
+#trackScreen .tdTabs .tab[aria-selected="true"]{color:#fff;border-bottom-color:var(--signal)}
+#trackScreen .tdPanes{flex:1 1 auto;min-height:0;display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr)}
+#trackScreen .tdPane{grid-area:1 / 1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:10px 2px 2px;scrollbar-width:thin;overscroll-behavior:contain}
+#trackScreen #tdDesc{font-size:12.5px;line-height:1.6;color:#e3e8ee;margin:0 0 10px}
+#trackScreen #tdSpec{grid-template-columns:1fr 1fr;gap:8px 14px;font-size:11.5px;color:var(--dim)}
+#trackScreen #tdSpec > div{border-bottom:1px solid rgba(232,237,243,.2);padding-bottom:5px}
+#trackScreen #tdSpec b{font:600 19px var(--f-mono);color:#fff;margin-top:1px;text-shadow:var(--tsh-edge);font-variant-numeric:tabular-nums}
+#trackScreen #tdSpec .tsBest{grid-column:1 / -1;border-bottom:0}
+#trackScreen #tdSpec .tsBest b{color:var(--green)}
+#trackScreen #tdSpec .tsBest span{display:block;font-size:11px;color:var(--dim);margin-top:1px}
+#trackScreen .tdExtra{margin-top:10px;justify-content:flex-start}
+/* race settings */
+#trackScreen .optRow{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:12px}
+#tdPaneSet.tt .optRow{grid-template-columns:minmax(0,1fr)}
+#trackScreen .optl{margin:10px 0 5px;font-size:12px;color:var(--dim)}
+#trackScreen .optRow .optl{margin-top:0}
+#trackScreen .optl b{color:#fff;text-shadow:var(--tsh-edge)}
+#trackScreen .seg{gap:5px}
+#trackScreen .seg button{min-height:40px;min-width:0;padding:5px 6px;border-radius:6px;background:transparent;border:1px solid rgba(232,237,243,.5);color:#fff;text-shadow:var(--tsh);font:600 13px var(--f-body)}
+#trackScreen .seg button:hover{border-color:rgba(232,237,243,.9)}
+#trackScreen .seg button[aria-pressed="true"]{background:var(--signal);border-color:var(--signal);color:#0b1016;text-shadow:none}
+#trackScreen #optDiff{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#trackScreen .note{font-size:11.5px;line-height:1.5;color:#dbe1e8;margin-top:5px}
+#trackScreen #lbOpen1{margin-top:8px;min-height:40px;font-size:14px}
+/* buttons: transparent with a thin outline; the start button stays solid yellow */
+#trackScreen .mini-btn{background:transparent;border-color:rgba(232,237,243,.55);color:#fff;text-shadow:var(--tsh)}
+#trackScreen .mini-btn:hover{border-color:rgba(232,237,243,.9)}
+#trackScreen #goSetup2{border-color:rgba(242,179,61,.85);color:var(--signal)}
+#trackScreen .btn{text-shadow:none;min-height:50px}
+#trackScreen .btn.ghost{background:transparent;border:1px solid rgba(232,237,243,.6);color:#fff;text-shadow:var(--tsh)}
+#trackScreen .btn.ghost:hover{border-color:rgba(232,237,243,.95)}
+#trackScreen #go{box-shadow:0 4px 18px rgba(0,0,0,.35)}
+/* the faint frosted backing (track-preview.js) */
+#trackScreen :is(.trk,.tdPanel,.tsTitle,.tools .mini-btn,.tsLede,#backTeams){transition:background-color .35s,-webkit-backdrop-filter .35s,backdrop-filter .35s,border-color .15s,box-shadow .15s}
+#trackScreen .frost.frost{background-color:rgba(9,12,16,.16);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#trackScreen .frost2.frost2{background-color:rgba(9,12,16,.2);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+/* shorter desktop / tablet windows: tighter rows so everything still fits without scrolling */
+@media (max-height:860px){
+  #trackScreen .tsGrid{row-gap:8px}
+  #trackScreen .trk{padding:5px 8px 5px 12px}
+  #trackScreen .trk canvas{width:54px;height:40px}
+  #trackScreen .trk .n{font-size:15px}
+  #trackScreen .trk .n.long{font-size:13px}
+  #trkBig{max-height:min(21vh,170px)}
+  #trackScreen #tdName{font-size:22px}
+  #trackScreen #tdDesc{font-size:12px;line-height:1.55;margin-bottom:8px}
+  #trackScreen #tdSpec b{font-size:17px}
+  #trackScreen .tdTabs .tab{min-height:38px}
+  #trackScreen .seg button{min-height:38px}
+  #trackScreen .optl{margin:8px 0 4px}
+  #trackScreen .btn{min-height:46px;padding:8px 14px}
+}
+@media (max-height:720px){
+  #trackScreen .trk .c{display:none}
+  #trackScreen .trk canvas{width:46px;height:34px}
+  #trackScreen .tsLede{display:none}
+  #trkBig{max-height:17vh}
+  #trackScreen .tdPanel{padding:9px 12px}
+  #trackScreen .note{font-size:11px;line-height:1.4}
+}
+/* narrow desktop windows that are still not "compact": the panel column gets the room the middle had */
+@media (max-width:1060px){
+  #trackScreen{--colL:minmax(0,1fr);--colR:clamp(320px,40vw,380px)}
+  #trackScreen .tsGrid{grid-template-columns:minmax(0,1fr) 0 var(--colR);column-gap:14px}
+  #trackScreen .tsBar{grid-template-columns:minmax(0,1fr) 0 var(--colR);column-gap:14px}
+  #trackScreen .tsBar #backTeams{justify-self:start;width:min(100%,300px)}
+}
+
+/* ---- phone (body.compact: the bottom step bar replaces the buttons): all tracks as a compact 3-column grid on the left,
+   the panel on the right shows the info and the settings side by side (no tabs), nothing scrolls ---- */
+body.compact #trackScreen .tsGrid{grid-template-columns:minmax(0,46fr) minmax(0,54fr);grid-template-rows:auto minmax(0,1fr);column-gap:10px;row-gap:4px;
+  padding:var(--st) var(--sr) var(--sb) var(--sl)}
+body.mflow #trackScreen .tsGrid{padding-bottom:calc(var(--navH) + 4px)}
+body.compact #trackScreen .tsHead{grid-column:1 / -1;align-items:center}
+body.compact #trackScreen .tsTitle h2,body.compact #trackScreen .tsLede,body.compact #trackScreen .tsBar{display:none}
+body.mflow #trackScreen .tsHead .tools{display:none}
+body.compact #trackScreen .tsList{grid-column:1}
+body.compact #trackScreen .tsSide{grid-column:2}
+body.compact #trackScreen .trks{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-content:start}
+body.compact #trackScreen .trk{grid-template-columns:30px minmax(0,1fr);gap:5px;padding:3px 5px 3px 8px;border-radius:6px}
+body.compact #trackScreen .trk::before{top:5px;bottom:5px;width:3px}
+body.compact #trackScreen .trk[aria-pressed="true"]::before{width:4px;top:4px;bottom:4px}
+body.compact #trackScreen .trk canvas{width:30px;height:23px}
+body.compact #trackScreen .trk .n{font-size:11.5px;line-height:1.15;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+body.compact #trackScreen .trk .c{display:none}
+body.compact #trackScreen .trk .m{font-size:9px;margin-top:1px;gap:3px}
+body.compact #trackScreen .trk .m .stars{font-size:8.5px;letter-spacing:0}
+body.compact #trackScreen .tdPanel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:auto minmax(0,1fr);column-gap:10px;padding:7px 9px;border-radius:8px}
+body.compact #trackScreen .tdHead{grid-column:1;grid-row:1}
+body.compact #trackScreen .tdTabs{display:none}
+body.compact #trackScreen .tdPanes{display:contents}
+body.compact #trackScreen .tdPane{opacity:1!important;visibility:visible!important;overflow:hidden;padding:0}
+body.compact #trackScreen #tdPaneInfo{grid-column:1;grid-row:2;padding-top:4px}
+body.compact #trackScreen #tdPaneSet{grid-column:2;grid-row:1 / span 2}
+body.compact #trkBig{max-height:21vh;max-height:21dvh;margin-bottom:2px}
+body.compact #trackScreen #tdRank{font-size:9px}
+body.compact #trackScreen #tdName{font-size:16px}
+body.compact #trackScreen #tdRef,body.compact #trackScreen #tdDesc,body.compact #trackScreen .note,body.compact #trackScreen #lbOpen1{display:none}
+body.compact #trackScreen #tdSpec{gap:2px 8px;font-size:9.5px}
+body.compact #trackScreen #tdSpec > div{padding-bottom:2px}
+body.compact #trackScreen #tdSpec b{font-size:12.5px}
+body.compact #trackScreen #tdSpec .tsBest span{font-size:9px}
+body.compact #trackScreen .tdExtra{margin-top:4px}
+body.compact #trackScreen .tdExtra .mini-btn{min-height:30px;font-size:11.5px;padding:3px 10px}
+body.compact #trackScreen .optRow{gap:6px}
+body.compact #trackScreen .optl{margin:5px 0 2px;font-size:10px}
+body.compact #trackScreen .seg{gap:3px}
+body.compact #trackScreen .seg button{min-height:29px;padding:2px 3px;font-size:11.5px}
+@media (max-height:340px){
+  body.compact #trackScreen .trks{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body.compact #trackScreen .trk canvas{display:none}
+  body.compact #trackScreen .trk{grid-template-columns:minmax(0,1fr)}
+  body.compact #trackScreen .seg button{min-height:26px}
+}
+/* phone held upright: one column that scrolls (the usual way to read a tall page) */
+@media (orientation:portrait){
+  body.compact #trackScreen{overflow-y:auto}
+  body.compact #trackScreen .tsGrid{position:relative;inset:auto;min-height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto}
+  body.compact #trackScreen .tsList,body.compact #trackScreen .tsSide{grid-column:1}
+  body.compact #trackScreen .tsSide{grid-row:3}
+}
+body.mflow[data-mstep~="2"] #mNav{background:none;text-shadow:var(--tsh)}
+body.mflow[data-mstep~="2"] #mNav .btn.ghost{background:transparent;border-color:rgba(232,237,243,.6);color:#fff;text-shadow:var(--tsh)}
+body.mflow[data-mstep~="2"] #mNav .btn:not(.ghost){text-shadow:none}

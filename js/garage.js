@@ -262,7 +262,7 @@ function garageLeave(){const G=GRG;GRG=null;if(!G){menuCar=null;return}
   G.cars.forEach(m=>disposeCar(m));menuCar=null;
   [G.key,G.spot,...G.points].forEach(l=>{if(l&&l.shadow&&l.shadow.map){l.shadow.map.dispose();l.shadow.map=null}});
   G.own.forEach(o=>o.dispose());G.own.length=0;G.scene.clear&&G.scene.clear();
-  document.body.classList.remove('garIntro');garFrostReset();if(camera.view&&camera.view.enabled)camera.clearViewOffset()}
+  document.body.classList.remove('garIntro');if(FL.ch.skip)flSet(FL.ch.skip,0);garFrostReset();if(camera.view&&camera.view.enabled)camera.clearViewOffset()}
 // a team click: retarget the car lane and the colour blend (motion), or a quick cross-fade (static garage)
 function garageTeam(i){const G=GRG;if(!G||!G.ready||G.T===i&&G.bt<0)return;
   if(!garMotion()){flowCrossfade(()=>{if(GRG)garSnapTeam(GRG,i)});return}

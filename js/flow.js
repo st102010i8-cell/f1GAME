@@ -10,9 +10,12 @@
 //    a texture, the scene underneath is switched, and the copy, laid over the new scene, fades out. There is never a
 //    black or empty frame in between. A new cross-fade during one copies the half-faded picture, so it stays continuous.
 //  · team → tracks (0.6 s): the menu fades and slides out, the camera eases back from the car while the orbit eases to a
-//    halt (0 – 0.3 s), then the garage cross-fades into the track view while the track screen fades in (to 0.6 s)
+//    halt (0 – 0.3 s), then the garage cross-fades into the selected track seen from the air (track-preview.js; the drone
+//    climbs into place) while the track screen fades in (to 0.6 s)
 //  · tracks → team (0.45 s): the track view cross-fades into the garage orbit (no intro), the camera eases in from a
 //    little way back, the menu fades and slides in
+//  · tracks → race: the menu fades, the drone turns to the start line and comes down towards it, the loading veil covers
+//    the second half of that, the race is set up behind it (on the track already built for the preview) and shown when ready
 //  · start of a race, and back to the team screen after a race: a loading veil (spinner, short note) fades in, the work
 //    is done one piece per frame behind it (garage released, track, cars, shader compile, first upload, first frame),
 //    then the veil fades out on a finished picture: no model ever appears piece by piece
@@ -96,9 +99,10 @@ function flowAfterDraw(){flSnapDraw();const P=FL.pend;if(!P)return;FL.pend=null;
   let ok=false;try{flSnapSize();renderer.copyFramebufferToTexture(S.at,S.tex);ok=true}catch(e){}
   S.shown=ok;flSet(c,ok?1:0);P.fn();if(ok)flAnim(c,0,0,0,P.fade,0,()=>{S.shown=false})}
 // the loading veil: fades in, then runs one step per frame (a step returning false runs again next frame), then fades out
-function flLoad(text,steps,done){const v=FL.ch.veil,m=flowMotion();$('veilT').textContent=text;FL.nav=true;
+// (delay / dur: when the veil starts and how long it takes to cover, e.g. after the track screen's descent has begun)
+function flLoad(text,steps,done,delay,dur){const v=FL.ch.veil,m=flowMotion();$('veilT').textContent=text;FL.nav=true;
   if($('veil').hidden){flSet(v,0);$('veil').hidden=false}
-  FL.steps=null;flAnim(v,1,0,0,m?0.22:0.2,0,()=>{FL.steps=steps;FL.stepI=0;FL.stepsDone=done})}
+  FL.steps=null;flAnim(v,1,0,0,dur||(m?0.22:0.2),delay||0,()=>{FL.steps=steps;FL.stepI=0;FL.stepsDone=done})}
 function flVeilOut(after){const v=FL.ch.veil;flAnim(v,0,0,0,flowMotion()?0.35:0.2,0,()=>{$('veil').hidden=true;after&&after()})}
 function flStepTick(){if(!FL.steps)return;const v=FL.ch.veil;if(v.on||v.o<1)return;
   const s=FL.steps[FL.stepI];let r=true;try{r=s()}catch(e){console.error(e)}
@@ -123,30 +127,30 @@ function flShowOnly(keep){flScreens.forEach(s=>{if(keep.indexOf(s)<0&&!$(s).hidd
 // team screen → track screen
 function flowToTracks(){if(FL.nav)return;audioSilence();
   const C=FL.ch,G=GRG,m=flowMotion(),fromMenu=state==='menu'&&G&&G.ready;
-  renderTrackDetail();flSet(C.tracks,0);
+  renderTrackDetail();flSet(C.tracks,0);if(C.skip.o>0||C.skip.on)flAnim(C.skip,0,0,0,0.15); // the intro's skip hint never follows onto the track screen
   if(!fromMenu){ // from the results screen (or with no garage): the race view cross-fades into the track view
     FL.nav=true;['results','pause'].forEach(n=>{if(!$(n).hidden)flAnim(C[n],0,0,0,m?0.25:0.2)});
-    flowCrossfade(()=>{clearRace();if(GRG)garageLeave();state='tracks';mstep=2;ensureTrack();$('trackScreen').hidden=false;flAnim(C.tracks,1,0,0,m?0.35:0.2,0,()=>{flShowOnly(['trackScreen']);flSet(C.results,1);flSet(C.pause,1);FL.nav=false})},m?0.35:0.2);return}
-  FL.nav=true;FL.mstepAttr='1 2';mflowSig='';$('trackScreen').hidden=false;
+    flowCrossfade(()=>{clearRace();if(GRG)garageLeave();state='tracks';mstep=2;ensureTrack();tpPrepare();tpEnter();$('trackScreen').hidden=false;flAnim(C.tracks,1,0,0,m?0.35:0.2,0,()=>{flShowOnly(['trackScreen']);flSet(C.results,1);flSet(C.pause,1);FL.nav=false})},m?0.35:0.2);return}
+  FL.nav=true;FL.mstepAttr='1 2';mflowSig='';$('trackScreen').hidden=false;tpPrepare();
   const end=()=>{flShowOnly(['trackScreen']);flMenuReset();FL.mstepAttr=null;mflowSig='';FL.nav=false};
-  if(!m){flMenuOut(0.2,0);flAnim(C.tracks,1,0,0,0.2);flowCrossfade(()=>{state='tracks';mstep=2;mflowSig=''},0.2);flSeq([[0.2,end]]);return}
+  if(!m){flMenuOut(0.2,0);flAnim(C.tracks,1,0,0,0.2);flowCrossfade(()=>{state='tracks';mstep=2;mflowSig='';tpEnter()},0.2);flSeq([[0.2,end]]);return}
   flMenuOut(0.25,0);
   // the camera eases back and the orbit eases to a halt, so the picture is at rest when it is handed to the cross-fade
   flVal(()=>G.dolly,v=>{G.dolly=v},1,0.3);flVal(()=>G.hold,v=>{G.hold=v},1,0.3);
   flAnim(C.tracks,1,0,0,0.48,0.12);
-  flSeq([[0.3,()=>flowCrossfade(()=>{state='tracks';mstep=2;mflowSig=''},0.3)],[0.6,end]])}
+  flSeq([[0.3,()=>flowCrossfade(()=>{state='tracks';mstep=2;mflowSig='';tpEnter()},0.3)],[0.6,end]])}
 // back to the team screen: from the track screen the garage is still there (cross-fade, no intro); from anywhere else
 // (results, pause, the tutorial, or no garage) the garage is built behind the veil and the intro plays
 function flowToTeams(fromTracks){if(FL.nav)return;audioSilence();const C=FL.ch,m=flowMotion();
   const G=GRG,ready=state==='tracks'&&G&&G.ready&&G.lv===gfx().lv&&fromTracks;
   if(ready){FL.nav=true;FL.mstepAttr='1 2';mflowSig='';
     flAnim(C.tracks,0,0,0,m?0.35:0.2);
-    flowCrossfade(()=>{state='menu';mstep=1;mflowSig='';flMenuHide();$('menu').hidden=false;
+    flowCrossfade(()=>{tpLeave(false);state='menu';mstep=1;mflowSig='';flMenuHide();$('menu').hidden=false;
       G.hold=0;garageEnter({intro:false,dolly:m?0.35:0});if(m)flVal(()=>G.dolly,v=>{G.dolly=v},0,0.45);
       flMenuIn(m?0.35:0.2,m?0.1:0)},m?0.35:0.2);
     flSeq([[m?0.5:0.22,()=>{flShowOnly(['menu']);flSet(C.tracks,1);FL.mstepAttr=null;mflowSig='';FL.nav=false}]]);return}
   flLoad('載入車庫…',[
-    ()=>{clearRace();state='menu';mstep=1;mflowSig='';flShowOnly(['menu']);flMenuReset();flSet(C.tracks,1);flSet(C.results,1);flSet(C.pause,1)},
+    ()=>{tpLeave(false);clearRace();state='menu';mstep=1;mflowSig='';flShowOnly(['menu']);flMenuReset();flSet(C.tracks,1);flSet(C.results,1);flSet(C.pause,1)},
     ()=>{if(GRG&&GRG.lv!==gfx().lv)garageLeave();if(!GRG)GRG=garBuild()},
     ()=>garBuildStep(GRG),
     ()=>{ensureTrack()},
@@ -164,14 +168,16 @@ function flowStep(to){if(FL.nav||mstep===to)return;FL.nav=true;const C=FL.ch,d=f
     flMenuHide();if(!flowMotion())flSet(C.menu,0);flMenuIn(d,0);flAnim(C.nav,1,0,0,d);flSeq([[d,()=>{FL.nav=false}]])}]])}
 // start a race (go, again, restart, track change in the pause menu, tutorial): everything is loaded behind the veil;
 // `after` runs once the race is set up, before its first frame
-function flowRace(after){if(FL.nav)return;audioSilence();const C=FL.ch,list=raceCarList();
-  FL.hold=true;
-  const steps=[()=>{garageLeave();carPoolClear()},()=>{ensureTrack();PROFILES=TEAMS.map(buildProfile)}];
+function flowRace(after){if(FL.nav)return;audioSilence();const C=FL.ch,list=raceCarList(),m=flowMotion();
+  FL.hold=true;let delay=0,dur=m?0.22:0.2;
+  // from the track screen: the menu fades and the drone heads down to the start line; the veil covers the second half
+  if(state==='tracks'&&TP.on){flAnim(C.tracks,0,0,0,m?0.3:0.2);if(m&&tpDescend(0.8)){delay=0.42;dur=0.38}}
+  const steps=[()=>{tpLeave(true);garageLeave();carPoolClear()},()=>{ensureTrack();PROFILES=TEAMS.map(buildProfile)}];
   list.forEach(o=>steps.push(()=>carPoolAdd(o)));
   steps.push(()=>{startRaceNow();flShowOnly([]);flSet(C.tracks,1);flSet(C.results,1);flSet(C.pause,1);flMenuReset();if(after)after()},
     ()=>{try{renderer.compile(scene,camera)}catch(e){}},
     ()=>{raceWarmFrame()});
-  flLoad('載入賽道…',steps,()=>flVeilOut(()=>{FL.hold=false;FL.nav=false}))}
+  flLoad('載入賽道…',steps,()=>flVeilOut(()=>{FL.hold=false;FL.nav=false}),delay,dur)}
 const flowHoldRace=()=>FL.hold;
 // first start: the veil is up from the first paint; fonts (for the banners), track, compile and upload of the track
 // scene, the garage piece by piece, then the veil fades out on the closed garage door
@@ -179,8 +185,8 @@ function flowBoot(){const C=FL.ch,t0=performance.now();flSet(C.veil,1);FL.nav=tr
   try{document.fonts&&document.fonts.load('italic 800 84px "Saira Condensed"')}catch(e){}
   FL.steps=[()=>!document.fonts||document.fonts.check('italic 800 84px "Saira Condensed"')||performance.now()-t0>1200,
     ()=>{ensureTrack()},
-    ()=>{tracksCam();try{renderer.compile(scene,camera)}catch(e){}},
-    ()=>{tracksCam();warmRender(scene,camera)},
+    ()=>{tpPrepare();tracksCam();try{renderer.compile(scene,camera);if(TP.lo)renderer.compile(TP.lo.scene,camera)}catch(e){}}, // the track screen's car too
+    ()=>{tracksCam();warmRender(scene,camera);tpCarHide()},
     ()=>{if(!GRG)GRG=garBuild()},
     ()=>garBuildStep(GRG),
     ()=>{garageEnter({intro:true})}];
