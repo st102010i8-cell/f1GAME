@@ -53,12 +53,12 @@ function tutNext(){if(!tut)return;if(TUT[tut.i].final)tutFree();else tutGo(tut.i
 // leave the guided part but stay on track; options are restored when the session is cleared
 function tutFree(){tutExit();tut=null;show('tut',false);tutHi([]);if(player)player.laps=-1;show('tower',true);radio('自由練習。按暫停可以回到主選單','free',1)}
 function tutEnd(){tutExit();tut=null;show('tut',false);tutHi([]);if(tutSave){Object.assign(opts,tutSave);tutSave=null}}
-function startTutorial(){tutAskClose();tutExit();
+function startTutorial(){if(FL.nav)return;tutAskClose();tutExit();
   if(!tutSave)tutSave={track:opts.track,mode:opts.mode,ttStart:opts.ttStart};
   opts.track=0;opts.mode='tt';opts.ttStart='pit';
   tut={i:-1,st:{},frz:true,okT:0};
-  startRace();show('tower',false);$('radio').classList.remove('on');
-  tutPlace(-30);player.laps=-1;tutGo(0)}
+  // the race loads behind the veil (flow.js); the lesson is set up before its first frame
+  startRace(()=>{show('tower',false);$('radio').classList.remove('on');tutPlace(-30);player.laps=-1;tutGo(0)})}
 $('tutNext').onclick=e=>{e.currentTarget.blur();tutNext()};
 $('tutSkip').onclick=e=>{e.currentTarget.blur();toTeams()};
 $('openTut').onclick=startTutorial;$('tutYes').onclick=startTutorial;
