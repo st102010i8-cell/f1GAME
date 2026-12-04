@@ -1,20 +1,23 @@
 'use strict';
 /* Grid 2026 — 選車隊畫面車庫裡的維修人員 */
 /* ================= GARAGE CREW ================= */
-// Seven low-poly crew members around the garage car (four on low quality), in the selected team's kit: shirt and
+// Eight low-poly crew members around the garage car (four on low quality), in the selected team's kit: shirt and
 // helmet / cap in the team colour, sleeves in the second colour, dark trousers, gloves. All box parts of all crew are one
 // InstancedMesh with a colour per instance; heads, helmets and caps one each (four draw calls for the whole crew),
 // placed from a small skeleton per person: legs and torso by angles,
-// arms by two-bone IK to a hand target, so hands stay on the tyre stack, the jack, the laptop, the tablet or the wing.
+// arms by two-bone IK to a hand target, so hands stay on the tyre blanket, the jack, the laptop, the keyboard, the tablet
+// or the wing.
 // Every station is outside the car's path through the garage (|x| > 1.05: the car backs out through the rear passage
 // and drives in on the centre line during a team change); the two who touch the car pull their hands back while it moves.
 // Each person moves like a small agent on the garage clock: speed eases up (2 m/s²) and down (1.6 m/s², so they stop
 // exactly on their mark), feet follow the distance actually covered, the body turns on a spring, and stopping ends with
 // a small sway of the upper body. Intro: they stand back and walk to their stations once the lights are on. Team change:
 // the four wheel crew stand up, step back to the sides while the cars swap and walk back to kneel once the new car has
-// stopped; the jack man, the technician and the engineer stay. Low quality: everyone is placed at once (no walking),
+// stopped; the jack man, the technician and the engineers stay (the one at the engineers' desk is seated from the start
+// and never walks). Low quality: everyone is placed at once (no walking),
 // only the hands come off the car while it moves. Idle (mid / high quality, motion allowed): breathing, a look around now
 // and then, one wipes the front wing. Nothing is allocated per frame (poses and targets are reused objects).
+// High quality: the crew and what they hold cast soft shadows (the garage's spot light).
 // Everything (geometry, materials, instance buffers) is listed in GRG.own and disposed with the garage.
 const CREW_UP=0.28,CREW_LO=0.27;                // upper arm, forearm (to the hand bone)
 const CREW_VMAX=1.25,CREW_ACC=2.0,CREW_DEC=1.6,CREW_STRIDE=0.72; // walking: top speed, speed up / slow down (m/s²), metres per step
@@ -22,16 +25,18 @@ const CREW_KNEEL=0.4,CREW_RISE=0.3,CREW_ASIDE=2.5;   // station pose blend in / 
 // stations (garage metres; the car's nose is +z) — yaw: the way the person faces (0 = +z)
 const CREW_DEF=[
   // the wheel crew kneel at the outer corner of each tyre (front ones ahead of it, rear ones behind it), so the car's side
-  // stays in view; hands on the tyre and on the wing end or on a spare tyre in its blanket lying beside them
-  {k:'fr',pose:'kneel',x:1.56,z:2.32,yaw:-Math.PI/2,hat:'helm',low:true,from:[3.8,3.4],skin:0,R:[1.0,0.55,1.95],L:[1.03,0.42,2.46]},
-  {k:'fl',pose:'kneel',x:-1.56,z:2.32,yaw:Math.PI/2,hat:'helm',low:false,from:[-3.8,3.4],skin:3,L:[-1.0,0.55,1.95],R:[-1.03,0.42,2.46],wipe:true},
-  {k:'rr',pose:'kneel',x:1.56,z:-2.2,yaw:-Math.PI/2,hat:'helm',low:false,from:[3.9,-1.2],skin:5,L:[1.0,0.55,-1.85],R:[1.62,0.47,-2.72],spare:[1.68,-2.97]},
-  {k:'rl',pose:'kneel',x:-1.56,z:-2.2,yaw:Math.PI/2,hat:'helm',low:true,from:[-3.9,-1.2],skin:1,R:[-1.0,0.55,-1.85],L:[-1.62,0.47,-2.72],spare:[-1.68,-2.97]},
+  // stays in view; hands on the tyre blanket and on the wing end or on a spare tyre in its blanket lying beside them
+  {k:'fr',pose:'kneel',x:1.56,z:2.32,yaw:-Math.PI/2,hat:'helm',low:true,from:[3.8,3.4],skin:0,R:[1.02,0.55,1.95],L:[1.03,0.42,2.46]},
+  {k:'fl',pose:'kneel',x:-1.56,z:2.32,yaw:Math.PI/2,hat:'helm',low:false,from:[-3.8,3.4],skin:3,L:[-1.02,0.55,1.95],R:[-1.03,0.42,2.46],wipe:true},
+  {k:'rr',pose:'kneel',x:1.56,z:-2.2,yaw:-Math.PI/2,hat:'helm',low:false,from:[3.9,-1.2],skin:5,L:[1.02,0.55,-1.85],R:[1.62,0.47,-2.72],spare:[1.68,-2.97]},
+  {k:'rl',pose:'kneel',x:-1.56,z:-2.2,yaw:Math.PI/2,hat:'helm',low:true,from:[-3.9,-1.2],skin:1,R:[-1.02,0.55,-1.85],L:[-1.62,0.47,-2.72],spare:[-1.68,-2.97]},
   // the front jack man, off to the side of the nose so it stays in view from the front; the jack's cradle sits across the nose
   {k:'jack',pose:'jack',x:-1.05,z:3.55,face:[-0.08,2.84],hat:'helm',low:true,from:[-3.0,5.8],skin:4},
-  // a technician at a laptop trolley by the tool carts, and the race engineer (headset, tablet) at the pit wall
-  {k:'tech',pose:'laptop',x:-8.9,z:-6.0,yaw:-Math.PI/2,hat:'cap',low:false,from:[-7.0,-3.6],skin:2,cart:[-9.5,-6.0]},
+  // a technician at a laptop on the left worktop (between the wall screens), the race engineer (headset, tablet) at the
+  // back, and a data engineer seated at the engineers' desk (keyboard and mouse, headset; mid / high, where the desk is)
+  {k:'tech',pose:'laptop',x:-10.05,z:6.3,yaw:-Math.PI/2,hat:'cap',low:false,from:[-7.4,4.2],skin:2,cart:[-10.52,6.3],bench:true},
   {k:'eng',pose:'tablet',x:-3.4,z:-10.4,face:[0,-2],hat:'cap',phones:true,low:true,from:[-3.0,-7.6],skin:7},
+  {k:'desk',pose:'seat',x:-9.85,z:-7.0,yaw:-Math.PI/2,hat:'cap',phones:true,low:false,fixed:true,from:[-9.85,-7.0],skin:6},
 ];
 const CREW_SKIN=['#e6bf9f','#c08b68','#8b5b3d','#f0d0b5','#a8714f','#6c4430','#d8a885','#b6805f'];
 
@@ -66,7 +71,10 @@ function crewPoses(d){
     return {work:crewP(Object.assign({},leg,{hy:0,hp:0.3,L:crewLocal(d,...d.L),R:crewLocal(d,...d.R)})),
       ready:crewP(Object.assign({},leg,{lean:0.12,hy:0,hp:0.12,L:[0.17,0.6,0.42],R:[0.01,0.58,0.38]}))}}
   if(d.pose==='jack'){const P=crewP({h:0.87,lean:0.46,hp:0.18,lh:-0.62,lk:0.78,la:-0.12,rh:0.12,rk:0.52,ra:-0.36,L:[0.13,0.72,0.56],R:[-0.13,0.72,0.56],Lp:[1,-0.6,-0.3],Rp:[-1,-0.6,-0.3]});return {work:P,ready:P}}
-  if(d.pose==='laptop'){const P=crewP({lean:0.14,hy:0.05,hp:0.5,R:crewLocal(d,d.cart[0]+0.04,1.0,d.cart[1]-0.07),L:crewLocal(d,d.cart[0]+0.24,1.05,d.cart[1]+0.22),Lp:[1,-0.4,-0.6],Rp:[-1,-0.4,-0.6]});return {work:P,ready:P}}
+  if(d.pose==='laptop'){const y=d.bench?1.11:1.0,P=crewP({lean:d.bench?0.24:0.14,hy:0.05,hp:0.5,R:crewLocal(d,d.cart[0]+0.04,y,d.cart[1]-0.07),L:crewLocal(d,d.cart[0]+0.24,y+0.05,d.cart[1]+0.22),Lp:[1,-0.4,-0.6],Rp:[-1,-0.4,-0.6]});return {work:P,ready:P}}
+  // seated at the desk: thighs level on the chair, shins down under the desk, hands on the keyboard and the mouse
+  if(d.pose==='seat'){const P=crewP({h:0.55,lean:0.1,hy:0,hp:0.12,lh:-1.42,lk:1.36,la:0.06,rh:-1.38,rk:1.44,ra:0.02,lz:0.07,rz:0.07,
+    L:crewLocal(d,-10.13,0.84,-6.92),R:crewLocal(d,-10.14,0.83,-7.31),Lp:[1,-0.5,-0.4],Rp:[-1,-0.5,-0.4]});return {work:P,ready:P}}
   const P=crewP({lean:0.03,hy:0,hp:0.42,L:[0.13,1.1,0.3],R:[-0.13,1.1,0.3],Lp:[1,-0.8,-0.3],Rp:[-1,-0.8,-0.3]});return {work:P,ready:P}}
 // poses are plain numbers and four small arrays; these write into a reused pose instead of making new ones
 const CREW_F=['h','lean','side','twist','hy','hp','lh','lk','la','rh','rk','ra','lz','rz'],CREW_A=['L','R','Lp','Rp'];
@@ -122,13 +130,14 @@ function crewBuild(G){const lv=G.lv,C=G.crew={list:[],meshes:[],dirty:true,ready
       const a=new THREE.Mesh(box,M.dark);a.scale.set(0.27,0.012,0.19);tb.add(a);const b=new THREE.Mesh(box,M.screen);b.scale.set(0.24,0.004,0.16);b.position.y=0.008;tb.add(b)}
     if(d.wipe){const c=new THREE.Mesh(box,M.cloth);c.scale.set(0.13,0.02,0.11);c.position.set(0,-0.1,0.02);m.rig.hdR.add(c);m.cloth=c}});
   const col=new THREE.Color();
-  Object.keys(slots).forEach(key=>{const [geo,mat]=KEY[key],list=slots[key],im=new THREE.InstancedMesh(geo,mat,list.length);im.frustumCulled=false;im.userData.slots=list;
+  Object.keys(slots).forEach(key=>{const [geo,mat]=KEY[key],list=slots[key],im=new THREE.InstancedMesh(geo,mat,list.length);im.frustumCulled=false;im.userData.slots=list;im.castShadow=lv>=2;
     if(key==='skin')list.forEach((s,k)=>im.setColorAt(k,col.set(CREW_SKIN[s.m.d.skin]).convertSRGBToLinear()));
     if(key==='kit'){C.kit=im;crewKit(C)}
     group.add(im);C.meshes.push(im);G.own.push(im)});
   crewProps(G,C,box,M);C.pal={pants:TEAMS.map(t=>garCol(t.base).multiplyScalar(0.22).add(garCol('#15181c').multiplyScalar(0.8)))};
   crewSnap(G)}
-// things the crew hold: tyre stacks in blankets, the front jack, a laptop trolley (merged per material; the team
+// things the crew hold: spare tyres in blankets, the front jack, a laptop (on a trolley, or on the worktop) (merged per
+// material, casting shadows on high quality; the team
 // colours come from the garage's own team / accent materials, so a team change recolours them too)
 function crewProps(G,C,box,M){const P=new THREE.Group();G.room.add(P);C.props=P;const tm=G.mat.team,am=G.mat.accent;
   const cyl=garOwn(G,new THREE.CylinderGeometry(1,1,1,18)),cylLo=garOwn(G,new THREE.CylinderGeometry(1,1,1,10));
@@ -140,9 +149,12 @@ function crewProps(G,C,box,M){const P=new THREE.Group();G.room.add(P);C.props=P;
       const grip=put(box,M.rub,h[0],h[1],h[2],0.4,0.04,0.04);grip.rotation.y=d.yaw;
       put(box,tm,c[0],0.1,c[2],0.5,0.07,0.14);put(box,am,c[0],0.14,c[2],0.44,0.02,0.1);
       [-0.2,0.2].forEach(a=>put(cylLo,M.rub,c[0]+a,0.05,c[2]+0.09,0.05,0.05,0.05,0,0,Math.PI/2))}
-    if(d.cart){const [x,z]=d.cart;put(box,M.dark,x,0.5,z,0.5,0.8,0.62);put(box,M.metal,x,0.915,z,0.54,0.03,0.66);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>put(cylLo,M.rub,x+a*0.2,0.05,z+b*0.25,0.05,0.05,0.05,0,0,Math.PI/2));
+    if(d.cart&&d.bench){const [x,z]=d.cart,y=0.11;put(box,M.dark,x+0.02,0.94+y,z-0.05,0.26,0.018,0.36);
+      const sc=put(box,M.dark,x-0.1,1.05+y,z-0.05,0.016,0.23,0.36);sc.rotation.z=0.3;const sf=put(box,M.screen,x-0.09,1.05+y,z-0.05,0.006,0.2,0.33);sf.rotation.z=0.3}
+    else if(d.cart){const [x,z]=d.cart;put(box,M.dark,x,0.5,z,0.5,0.8,0.62);put(box,M.metal,x,0.915,z,0.54,0.03,0.66);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>put(cylLo,M.rub,x+a*0.2,0.05,z+b*0.25,0.05,0.05,0.05,0,0,Math.PI/2));
       put(box,tm,x+0.255,0.62,z,0.01,0.5,0.56);put(box,M.dark,x+0.02,0.94,z-0.05,0.26,0.018,0.36);
       const sc=put(box,M.dark,x-0.1,1.05,z-0.05,0.016,0.23,0.36);sc.rotation.z=0.3;const sf=put(box,M.screen,x-0.09,1.05,z-0.05,0.006,0.2,0.33);sf.rotation.z=0.3}});
+  if(G.lv>=2)P.children.forEach(o=>o.castShadow=true);
   G.own.push(...mergeChildren(P))}
 
 // team kit: shirt and helmet in the team colour, sleeves and chest band in the second colour, trousers dark with a hint
@@ -156,7 +168,8 @@ function crewKit(C){const im=C.kit;if(!im)return;const sl=im.userData.slots;for(
 function crewSnap(G){const C=G.crew;if(!C)return;C.list.forEach(m=>{const d=m.d;m.x=m.tx=d.x;m.z=m.tz=d.z;m.yaw=m.tyaw=d.yaw;m.yv=0;m.v=0;m.vPk=0;m.stK=1;m.swT=9;m.tSt=true;m.go=true});C.dirty=true}
 // intro: everyone stands back at their starting point, facing their station, until their walk begins
 function crewIntro(G){const C=G.crew;if(!C)return;if(G.lv<1){crewSnap(G);return}
-  C.list.forEach(m=>{const d=m.d,[fx,fz]=d.from;m.x=m.tx=fx;m.z=m.tz=fz;m.yaw=m.tyaw=Math.atan2(d.x-fx,d.z-fz);m.yv=0;m.v=0;m.vPk=0;m.stK=0;m.swT=9;m.tSt=false;m.go=false});C.dirty=true}
+  C.list.forEach(m=>{const d=m.d,[fx,fz]=d.from;if(d.fixed){m.x=m.tx=d.x;m.z=m.tz=d.z;m.yaw=m.tyaw=d.yaw;m.yv=0;m.v=0;m.vPk=0;m.stK=1;m.swT=9;m.tSt=true;m.go=true;return}
+    m.x=m.tx=fx;m.z=m.tz=fz;m.yaw=m.tyaw=Math.atan2(d.x-fx,d.z-fz);m.yv=0;m.v=0;m.vPk=0;m.stK=0;m.swT=9;m.tSt=false;m.go=false});C.dirty=true}
 const crewAng=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // where person m should be now: the station, or (wheel crew, while the cars swap) a step back to the side
 function crewTarget(G,m){const d=m.d,kneel=d.pose==='kneel';let x=d.x,z=d.z,st=true;
