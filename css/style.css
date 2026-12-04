@@ -917,3 +917,46 @@ body:not(.compact) #menu .carHint{display:block}
  body:not(.compact) #menu .team .tbars i{width:34px}
  body:not(.compact) #menu .team .tp{font-size:11px}
  body:not(.compact) #menu .team .tp b{font-size:14px}}
+/* ================= v2.15 team screen: see-through menu over the garage =================
+   no dark wash over the garage and no panel fills: panels keep a thin outline, all text a soft dark shadow (small text
+   and numbers a thin dark edge as well), so it reads on dark walls and on bright ones (lime, cream) alike. Only the team
+   screen (#menu, and the phone step bar on its two steps) changes; tracks, pause, settings and dialogs keep their panels. */
+:root{--tsh:0 1px 2px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.55);--tsh-edge:0 0 1px rgba(0,0,0,.95),0 0 1px rgba(0,0,0,.95),0 1px 2px rgba(0,0,0,.9),0 0 7px rgba(0,0,0,.6)}
+#menu{--dim:#d3dae2;background:none!important;text-shadow:var(--tsh)}
+#menu :is(.eyebrow,.verChip,.lede,.dl,.dh,.tm,.tv,.tp,.tbars span,.stat,.kvgrid,.note,.ctaSum,.disclaim,.carHint,.mtm,.mtv,.mtp,.selVoice){text-shadow:var(--tsh-edge)}
+#menu .glass,#menu .card,#menu .team{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border:1px solid rgba(232,237,243,.34)}
+/* team cards: outline only; the selected one gets a bright outline and a full-strength colour bar */
+#menu .team{border-color:rgba(232,237,243,.3)}
+#menu .team:hover{border-color:rgba(232,237,243,.62)}
+#menu .team::before{opacity:.6;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+#menu .team[aria-pressed="true"]{background:transparent;border-color:var(--signal);box-shadow:0 0 0 1px var(--signal),0 0 12px rgba(242,179,61,.4)}
+#menu .team[aria-pressed="true"]::before{opacity:1;width:6px;top:6px;bottom:6px}
+#menu .team[aria-pressed="true"] .tn{color:#fff}
+/* buttons: outline only (the yellow "next" button and the held rev button stay filled) */
+#menu .mini-btn{background:transparent;border-color:rgba(232,237,243,.55);color:#fff}
+#menu .mini-btn:hover{border-color:rgba(232,237,243,.9)}
+#menu #goSetup,#menu .revBtn{border-color:rgba(242,179,61,.85);color:var(--signal)}
+#menu .revBtn.on{background:var(--signal);color:#0b1016;text-shadow:none}
+#menu #engBtn[aria-pressed="false"]{color:var(--dim)}
+#menu .btn{text-shadow:none}
+/* driver name: thin outline, caret, white text with a dark edge */
+#menu .driverRow input{background:transparent;border:1px solid rgba(232,237,243,.6);color:#fff;caret-color:var(--signal);text-shadow:var(--tsh-edge)}
+#menu .driverRow input::placeholder{color:#d9e0e7;opacity:1;text-shadow:var(--tsh-edge)}
+/* bars and rules: outlines instead of dark tracks */
+#menu .stat .t,#menu .tbars i{background:transparent;box-shadow:inset 0 0 0 1px rgba(232,237,243,.42),0 0 3px rgba(0,0,0,.6)}
+#menu .stat .f,#menu .tbars b{box-shadow:0 0 3px rgba(0,0,0,.45)}
+#menu .kvgrid > div{border-bottom-color:rgba(232,237,243,.22)}
+#menu .stat .v i,#menu .kvgrid b i{color:#cdd5de}
+#menu .tv{color:#dde5ed}
+#menu .disclaim{color:#c9d1da}
+#menu .selSw,#menu .sw{box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+/* phone: the step bar on the name and team steps has no dark band either */
+body.mflow[data-mstep="0"] #mNav,body.mflow[data-mstep="1"] #mNav{background:none;text-shadow:var(--tsh)}
+body.mflow[data-mstep="0"] #mNav .btn.ghost,body.mflow[data-mstep="1"] #mNav .btn.ghost{background:transparent;border-color:rgba(232,237,243,.6);color:#fff}
+body.mflow[data-mstep="0"] #mNav .btn:not(.ghost),body.mflow[data-mstep="1"] #mNav .btn:not(.ghost){text-shadow:none}
+body.mflow[data-mstep="0"] .mDots i:not(.on),body.mflow[data-mstep="1"] .mDots i:not(.on){background:rgba(232,237,243,.55);box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+/* the one exception to "no fill": a faint frosted backing (16 % tint, light blur) that garage.js turns on only behind the
+   panels a team banner shows through, so their text stays readable over the banner lettering; it fades in and out */
+#menu :is(.card,.driverRow,.team,.glass,.tools .mini-btn,.lede,.eyebrow,.ctaSum,.disclaim){transition:background-color .35s,-webkit-backdrop-filter .35s,backdrop-filter .35s,border-color .15s,box-shadow .15s}
+#menu :is(.lede,.eyebrow,.ctaSum,.disclaim){padding-left:6px;padding-right:6px;margin-left:-6px;margin-right:-6px;border-radius:6px}
+#menu .frost.frost{background-color:rgba(9,12,16,.16);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
