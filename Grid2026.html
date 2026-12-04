@@ -1,8 +1,38 @@
 <!doctype html>
 <!--
-  Grid 2026 · v2.13.0（單一檔案版，由 tools/build_single.py 從專案檔案產生）
+  Grid 2026 · v2.14.0（單一檔案版，由 tools/build_single.py 從專案檔案產生）
 
 版本規則：主版.功能.修正（大改版 +1.0.0，加功能 +0.1.0，修問題 +0.0.1）
+
+## 2.14.0
+
+選車隊畫面的車庫展示（新功能）
+- 選車隊畫面的車停在一間車庫裡：地板有維修格標線（外框、中線、四輪與千斤頂位置），後牆與兩側牆是目前車隊的顏色，後牆、兩側牆、車頂上方的四面吊掛橫幅與門外招牌都寫著車隊代號、名稱與車號；周圍有工具車（抽屜是車隊顏色）、蓋著保溫毯的輪胎架（每架 8 顆）、天花板三排燈架
+- 換車隊時，牆面、腰線、抽屜、保溫毯與所有橫幅一起換成新車隊的顏色與文字
+- 車子的輪胎色帶顯示目前選的起跑配方：紅＝軟胎、黃＝中性胎、白＝硬胎；在選賽道畫面改配方後回來會立刻更新
+- 開場動畫（每次進入選車隊畫面）：鐵捲門升起 → 天花板燈由前往後一排排亮起（各閃一下） → 鏡頭從門外推進 → 停在車前方斜角，開始慢速環繞；全長 3.6 秒。播放時選單先隱藏、最後 0.6 秒淡入；畫面下方顯示「點一下畫面跳過」，點一下或按任一鍵立刻跳到結束畫面，這一下不會觸發其他操作
+- 從選賽道畫面按「上一步」回來不重播開場，直接顯示車庫；從比賽結束回到選車隊、跳過新手教學、手機版從「車手名稱」進到「選擇車隊」都會播放
+- 開場在新手教學詢問框、設定、全螢幕說明開著時會停住，關掉後才繼續
+- 換車隊動畫（約 1 秒）：燈光變暗 → 原本的車倒車退進後方通道 → 新車從通道開出來停進維修格 → 燈光恢復；輪子跟著轉動。動畫不擋操作：清單、按鈕、引擎聲按鈕隨時可按，資訊卡片立刻更新
+- 快速連點不排隊：舊車還在退出時連點，只會開進最後選的那台；新車正在開進來時再點，直接換成最後選的車並繼續開進來，不重新播放
+- 保留拖曳旋轉車輛；拖曳後自動環繞暫停 2.5 秒。iPad 與電腦版也可以拖曳中間的車庫畫面旋轉（拖曳卡片不會轉）
+- 引擎聲試聽：換車隊時，按住催油門的聲音立刻停止，接著播放新車隊約 1.7 秒的試聽；離開選車隊畫面（下一步、手機版回到車手名稱）時所有引擎聲立刻歸零，不會殘留
+
+版面
+- 手機橫向（844×390）：維持原本的分步版面（上方車隊卡片與引擎聲按鈕、下方車隊列與上一步／下一步），車子放在兩者之間的空白帶，不被遮住
+- iPad 橫向與電腦（寬度 932 以上、高度 600 以上）：車隊清單與資訊卡片改成左右兩欄、中間留給車庫，鏡頭會把車子框在中間這一段；1180×820 下五支車隊、資訊卡片與「下一步 · 選擇賽道」不必捲動就全部看得到，元件之間沒有重疊。標題、說明文字與車隊卡片略為縮小，工具列（全螢幕、新手教學、設定）改到「步驟」標題下一行
+
+設定與效能
+- 「設定 → 常用」與「設定 → 駕駛與觸控 → 畫面與音效」新增「選車展示動畫」：開（預設）／關，選擇會記住。關閉時直接顯示靜態車庫與車子：沒有開場、換車隊立即切換、不自動環繞（仍可拖曳旋轉）。播放中途關掉也會立刻停在結果
+- 系統開啟「減少動態效果」時，一律使用靜態版本
+- 低畫質：車庫只有牆面、地板、橫幅、鐵捲門與車子，沒有工具車、輪胎架與燈架，照明改成一盞環境光加一盞平行光；中、高畫質加上燈架與三盞點光源。在選車隊畫面改畫質會立刻重建車庫（不重播開場）
+- 車庫是獨立的場景，只在選車隊畫面繪製；車庫約 70 次繪製呼叫、1.5 萬個三角形，比原本在賽道上展示車輛少
+- 離開選車隊畫面時，車庫的幾何、材質與貼圖全部釋放：實測來回進出後記憶體回到相同數字（幾何 117、貼圖 44），進入比賽後場景裡沒有任何車庫物件
+- 離開車庫前，先在賽道燈光下把車畫一次（1 個像素），開賽第一格不必重新編譯車輛的著色器
+- 實測比賽中（同一賽道、同一畫質，與 v2.13.0 比較）：繪製呼叫 500／500、三角形 33.5 萬／33.5 萬、場景物件 832／832、記憶體相同，每格時間相同（誤差內）；開賽第一格的時間也相同
+
+修正
+- 「設定 → 駕駛與觸控」的分組錯位：v2.11.3 加入「顯示效能資訊」後，它被歸到「轉向手感」，「鍵盤油門漸進」被歸到「觸控操作」，「觸控按鈕配置」沒有分組。現在「畫面與音效」5 項、「轉向手感」4 項、「觸控操作」4 項
 
 ## 2.13.0
 
@@ -1252,6 +1282,38 @@ body.compact #touch > #tRight{left:calc(var(--sl) + (var(--wh) - 8px) / 2 + 8px)
 body #touch > .tc.steerKey,body.compact #touch > .tc.steerKey{background:rgba(11,16,22,.38);border:1.5px solid rgba(232,237,243,.6)}
 body #touch > .tc.steerKey.on,body.compact #touch > .tc.steerKey.on{background:rgba(242,179,61,.6);border-color:var(--signal);color:#0b1016;box-shadow:0 0 0 2px rgba(242,179,61,.4),0 0 18px rgba(242,179,61,.5)}
 #touch > .steerKey b{pointer-events:none;font-weight:700}
+/* team screen garage intro (garage.js): the menu, step bar and version tag fade out while the intro runs; one tap skips it */
+#menu,#mNav,#verTag{transition:opacity .55s ease}
+body.garIntro #menu,body.garIntro #mNav,body.garIntro #verTag{opacity:0;pointer-events:none!important}
+body.garIntro #menu *,body.garIntro #mNav *{pointer-events:none!important}
+#garSkip{position:fixed;left:50%;bottom:calc(18px + var(--sab,0px));transform:translateX(-50%);z-index:97;padding:8px 16px;border-radius:999px;background:rgba(13,17,23,.62);border:1px solid rgba(232,237,243,.14);color:#e8edf3;font:600 13px/1.2 var(--f-body);letter-spacing:.12em;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .35s ease}
+body.garIntro #garSkip{opacity:1}
+@media (prefers-reduced-motion:reduce){#menu,#mNav,#verTag,#garSkip{transition:none}}
+/* wide screens (iPad landscape, desktop): the team list and the info column sit at the sides and the garage shows in the
+   middle (garage.js frames the car in that strip) */
+body:not(.compact) #menu{--colW:clamp(330px,32vw,430px);background:linear-gradient(90deg,rgba(11,16,22,.92) 0,rgba(11,16,22,.84) calc(var(--colW) + 6px),rgba(11,16,22,0) calc(var(--colW) + 110px),rgba(11,16,22,0) calc(100% - var(--colW) - 110px),rgba(11,16,22,.84) calc(100% - var(--colW) - 6px),rgba(11,16,22,.92) 100%)}
+body:not(.compact) #menu .menuSheet{width:100%;max-width:none;grid-template-columns:minmax(0,var(--colW)) minmax(0,var(--colW));justify-content:space-between;gap:20px}
+body:not(.compact) #menu .topbar{flex-wrap:wrap;justify-content:flex-start;row-gap:8px}
+body:not(.compact) #menu .topbar .eyebrow{flex:1 0 100%}
+body:not(.compact) #menu .tools{justify-content:flex-start}
+body:not(.compact) #menu h1{font-size:clamp(40px,5vw,70px);margin:6px 0 10px}
+body:not(.compact) #menu .lede{font-size:13px;line-height:1.6;margin-bottom:14px}
+body:not(.compact) #menu .team{padding:8px 12px 8px 14px}
+body:not(.compact) #menu .team .tbars{margin-top:3px}
+body:not(.compact) #menu .team .tv{margin-top:2px}
+body:not(.compact) #menu,body:not(.compact) #menu .menuSheet{touch-action:pan-y;cursor:grab}
+body:not(.compact) #menu .menuMain,body:not(.compact) #menu .side{cursor:auto}
+body:not(.compact) #menu .carHint{display:block}
+/* narrower wide screens (iPad 1024×768, small laptop windows): slightly smaller team cards so nothing wraps */
+@media (max-width:1100px){body:not(.compact) #menu{--colW:clamp(330px,35vw,370px)}
+ body:not(.compact) #menu .team{grid-template-columns:36px minmax(0,1fr) auto;gap:10px}
+ body:not(.compact) #menu .team .sw{width:36px;height:25px}
+ body:not(.compact) #menu .team .tn{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body:not(.compact) #menu .team .tbars{gap:8px}
+ body:not(.compact) #menu .team .tbars span{white-space:nowrap}
+ body:not(.compact) #menu .team .tbars i{width:34px}
+ body:not(.compact) #menu .team .tp{font-size:11px}
+ body:not(.compact) #menu .team .tp b{font-size:14px}}
 
 </style>
 <meta name="theme-color" content="#0b1016">
@@ -1481,6 +1543,7 @@ body #touch > .tc.steerKey.on,body.compact #touch > .tc.steerKey.on{background:r
 </div>
 
 <!-- SETTINGS -->
+<div id="garSkip" aria-hidden="true">點一下畫面跳過</div>
 <nav id="mNav" hidden aria-label="步驟導覽"><button class="btn ghost" id="mPrev" type="button">上一步</button><div class="mDots" id="mDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div><button class="btn" id="mNext" type="button">下一步</button></nav>
 <div class="ov dim" id="fsHelp" hidden style="z-index:95">
   <div class="res card">
@@ -1776,7 +1839,7 @@ function buildProfile(team){const prof=new Float32Array(N);const mu=PHY.mu*team.
   return prof}
 
 const $=id=>document.getElementById(id);
-const VERSION='2.13.0';
+const VERSION='2.14.0';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 </script>
@@ -1792,7 +1855,7 @@ const playerName=()=>normalizePlayerName(ls.get('grid26.name'));
 const escHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ACTIONS=[['throttle','油門'],['brake','煞車'],['left','左轉'],['right','右轉'],['shiftUp','升檔'],['shiftDown','降檔'],['aero','直道模式 X / Z'],['overtake','Overtake 超車模式'],['ersUp','電能模式 往上'],['ersDown','電能模式 往下'],['camera','切換視角'],['line','賽車線 完整／僅彎道／關閉'],['reset','回到賽道'],['mute','引擎聲開關'],['fullscreen','全螢幕'],['pause','暫停']];
 const DEF_KEYS={throttle:['KeyW','ArrowUp'],brake:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],shiftUp:['KeyE','PageUp'],shiftDown:['KeyQ','PageDown'],aero:['Space',null],overtake:['ShiftLeft','ShiftRight'],ersUp:['KeyF','Equal'],ersDown:['KeyV','Minus'],camera:['KeyC',null],line:['KeyL',null],reset:['KeyR',null],mute:['KeyM',null],fullscreen:['KeyG',null],pause:['Escape','KeyP']};
-const DEF_SET={keys:DEF_KEYS,assist:{gearbox:'auto',aero:'manual',steer:1,weight:1,dead:10,steerMode:'drag',vol:70,line:'full',lineStyle:'3d',fps:0,gfx:'mid',launch:'manual',guard:true,perf:false,touch:'auto',ramp:false,wheelLock:120,autoPit:true,cpGauge:'small'},touchLayout:{},touchLayoutM:{},setup:{df:0,gearing:'std',bias:56,ers:'balance',tyre:'M',pitTyre:'M',mode:2,prevMode:2,trim:[0,0,0,0],charge:2}};
+const DEF_SET={keys:DEF_KEYS,assist:{gearbox:'auto',aero:'manual',steer:1,weight:1,dead:10,steerMode:'drag',vol:70,line:'full',lineStyle:'3d',fps:0,gfx:'mid',launch:'manual',guard:true,perf:false,touch:'auto',ramp:false,wheelLock:120,autoPit:true,cpGauge:'small',showcase:true},touchLayout:{},touchLayoutM:{},setup:{df:0,gearing:'std',bias:56,ers:'balance',tyre:'M',pitTyre:'M',mode:2,prevMode:2,trim:[0,0,0,0],charge:2}};
 let settings=JSON.parse(JSON.stringify(DEF_SET));
 try{const s=JSON.parse(ls.get('grid26.settings')||'null');if(s){Object.assign(settings.assist,s.assist||{});Object.assign(settings.setup,s.setup||{});if(s.touchLayout&&typeof s.touchLayout==='object')settings.touchLayout=s.touchLayout;if(s.touchLayoutM&&typeof s.touchLayoutM==='object')settings.touchLayoutM=s.touchLayoutM;if(s.keys)Object.keys(DEF_KEYS).forEach(k=>{if(Array.isArray(s.keys[k]))settings.keys[k]=s.keys[k]})}}catch(e){}
 {const S=settings.setup;if(!(S.mode>=0&&S.mode<=3))S.mode=2;if(!(S.prevMode>=0&&S.prevMode<=2))S.prevMode=2;if(!Array.isArray(S.trim)||S.trim.length!==4)S.trim=[0,0,0,0]}
@@ -2220,7 +2283,7 @@ function makeCar0(t,num){
   return {group:g,fFlap,rFlap,wheels,steer,head,sw,swT,col,body:g.children[0],halo:g.children.find(o=>o.geometry===G.halo),scr,own:[paint,base,accent,nt,numMat,rimM,codeMat]};
 }
 function setAero(model,a){model.fFlap.rotation.x=lerp(0.34,0.05,a);model.rFlap.rotation.x=lerp(0.6,0.08,a)}
-function disposeCar(m){scene.remove(m.group);m.own.forEach(o=>o.dispose())}
+function disposeCar(m){if(m.group.parent)m.group.parent.remove(m.group);m.own.forEach(o=>o.dispose())}
 
 </script>
 <script>
@@ -2733,7 +2796,7 @@ function screen(id){SCREENS.forEach(s=>show(s,s===id));if(id==='pause'&&typeof r
 function flyDist(){let d=0;while(d<420&&Math.abs(KS[Math.floor(wrapS(-d-30)/DS)%N])<1/350)d+=DS;return Math.max(80,d)}
 function startRace(){audioSilence();
   ls.set('grid26.team',opts.team);if(!tutSave)ls.set('grid26.track',TRACKS[opts.track].id);
-  if(menuCar){disposeCar(menuCar);menuCar=null}
+  garageLeave();
   ensureTrack();PROFILES=TEAMS.map(buildProfile);
   const tt=opts.mode==='tt';
   spawnCars();player.tyre=newTyres(tut?'M':settings.setup.tyre);raceT=tt?0:-1;state='race';
@@ -2760,14 +2823,15 @@ function showResults(){state='results';Object.assign(input,{thrK:0,brkK:0,left:0
 function clearRace(){tutEnd();HUDS.forEach(h=>show(h,false));show('startl',false);cars.forEach(c=>disposeCar(c.model));cars=[];player=null;paused=false;applyTouchVisibility()}
 // phone step flow: 0 name, 1 team + car, 2 track, 3 leaderboard (see mobileflow.js)
 let mstep=0;
-function toTeams(){mstep=1;audioSilence();clearRace();state='menu';ensureTrack();buildMenuCar();screen('menu')}
-function toTracks(){mstep=2;audioSilence();clearRace();state='tracks';if(menuCar){disposeCar(menuCar);menuCar=null}ensureTrack();renderTrackDetail();screen('trackScreen')}
+// back from the track screen (上一步) the garage shows at once; any other way in plays the intro
+function toTeams(fromTracks){mstep=1;audioSilence();clearRace();state='menu';ensureTrack();garageEnter({intro:fromTracks!==true});screen('menu')}
+function toTracks(){mstep=2;audioSilence();clearRace();state='tracks';garageLeave();ensureTrack();renderTrackDetail();screen('trackScreen')}
 
 /* ---- team select ---- */
 const teamsEl=$('teams');
 TEAMS.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='team';b.id='team-'+t.code;b.setAttribute('aria-pressed',String(i===opts.team));
   b.style.setProperty('--tc',t.base);const pw=Math.round(t.power*1000-900),gr=Math.round(t.grip*1000-900);b.innerHTML=`<span class="sw" style="background:${t.base}"><i style="background:${t.acc}"></i></span><span><div class="tn">${t.name}</div><div class="tm">${t.tilt}</div><div class="tbars"><span>動力<i><b style="width:${pw}%"></b></i></span><span>下壓力<i><b style="width:${gr}%"></b></i></span></div><div class="tv">♪ ${VOICE_NOTE[i]}</div></span><span class="tp">對應積分 P${t.rank}<b>${t.pts} 分</b></span>`;
-  b.onclick=()=>{opts.team=i;[...teamsEl.children].forEach((e,k)=>e.setAttribute('aria-pressed',String(k===i)));renderStats();buildMenuCar();revHold=false;previewVoice()};teamsEl.appendChild(b)});
+  b.onclick=()=>{opts.team=i;[...teamsEl.children].forEach((e,k)=>e.setAttribute('aria-pressed',String(k===i)));renderStats();audioSilence();garageTeam(i);previewVoice()};teamsEl.appendChild(b)});
 function renderStats(){const t=TEAMS[opts.team];$('selName').textContent=t.name.toUpperCase()+' · #'+t.nums[0];
   $('selSw').style.background=`linear-gradient(180deg,${t.base} 0 62%,${t.acc} 62% 100%)`;
   const pw=Math.round(t.power*1000-900),gr=Math.round(t.grip*1000-900),ov=Math.round(t.pace*1000-860);
@@ -2780,7 +2844,6 @@ function renderSetupSummary(){const S=settings.setup,A=settings.assist;$('setupS
 // player name field on the team screen: saved as typed, shown everywhere through normalizePlayerName
 {const inp=$('pName');inp.value=ls.get('grid26.name')||'';const upd=()=>{ls.set('grid26.name',Array.from(inp.value).slice(0,16).join(''));renderCtaSum()};inp.addEventListener('input',upd);inp.addEventListener('blur',()=>{if(!inp.value.trim()){inp.value='';ls.set('grid26.name','')}renderCtaSum()})}
 $('goSetup').onclick=()=>{openSettings('menu');$('tab-setup').click()};$('goSetup2').onclick=()=>{openSettings('trackScreen');$('tab-setup').click()};
-function buildMenuCar(){if(menuCar)disposeCar(menuCar);const t=TEAMS[opts.team];menuCar=makeCar(t,t.nums[0]);const p=at(-40,0,{});menuCar.group.position.set(p.x,p.y,p.z);menuCar.group.rotation.y=p.h;menuCar.base=p;scene.add(menuCar.group)}
 
 /* ---- track select ---- */
 function drawOutline(cv,def,big){const ctx=cv.getContext('2d');const pts=TRACK_PTS[def.id];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<pts.length;i+=2){x0=Math.min(x0,pts[i]);x1=Math.max(x1,pts[i]);z0=Math.min(z0,pts[i+1]);z1=Math.max(z1,pts[i+1])}
@@ -2807,14 +2870,14 @@ const ttKey=()=>'grid26.tt.'+TRACKS[opts.track].id;
 const renderMode=()=>{const tt=opts.mode==='tt';show('ttOpts',tt);show('raceOpts',!tt);const rec=parseFloat(ls.get(ttKey())),recBy=normalizePlayerName(ls.get(ttKey()+'.name'));$('trkBest').innerHTML=rec?`最佳單圈 <b>${fmt(rec)}</b> · ${escHTML(recBy)}`:'這條賽道還沒有最佳單圈';$('ttNote').textContent=(opts.ttStart==='pit'?'從你的維修站出發，跑一圈暖胎圈，過起跑線開始計時。維修道限速 80 km/h。':'直接在起跑線前以比賽速度進場，過線就開始計時。')+(rec?' 這條賽道的紀錄：'+fmt(rec)+'（'+recBy+'）':' 這條賽道還沒有紀錄。');$('go').textContent=tt?'開始計時':'上場'};
 seg('optMode','mode',String,renderMode);seg('optTT','ttStart',String,renderMode);
 seg('optLaps','laps',Number,renderTrackDetail);seg('optDiff','diff',Number,renderDiff);renderDiff();
-$('toTracks').onclick=toTracks;$('backTeams').onclick=toTeams;$('go').onclick=startRace;
-$('again').onclick=startRace;$('toTrackSel').onclick=toTracks;$('quit').onclick=toTeams;$('restart').onclick=()=>tut?startTutorial():startRace();
+$('toTracks').onclick=toTracks;$('backTeams').onclick=()=>toTeams(true);$('go').onclick=startRace;
+$('again').onclick=startRace;$('toTrackSel').onclick=toTracks;$('quit').onclick=()=>toTeams();$('restart').onclick=()=>tut?startTutorial():startRace();
 $('resume').onclick=()=>{paused=false;screen(null)};
 const TY_NOTE={S:'抓地力最高（+8%）、升溫快，但大約 4 到 5 圈後明顯衰退。',M:'抓地力與壽命均衡。',H:'抓地力略低（−6%）、暖胎慢，但非常耐磨。'};
 function renderTyrePick(){const S=settings.setup;[...$('optTyre').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.tyre)));$('tyreNote').textContent=TY_NOTE[S.tyre]||'';
   [...$('pauseTyre').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===(opts.mode==='tt'&&player&&player.tyre?player.tyre.comp:S.pitTyre))));
   $('tyreSwL').textContent=opts.mode==='tt'?'輪胎（計時賽：立刻換上一組新胎）':'下次進站要換上的輪胎';show('tyreSw',!tut);$('tyreSw').style.display=tut?'none':'grid';show('lbOpen2',opts.mode==='tt'&&!tut)}
-[...$('optTyre').children].forEach(b=>b.onclick=()=>{settings.setup.tyre=settings.setup.pitTyre=b.dataset.v;saveSettings();renderTyrePick()});
+[...$('optTyre').children].forEach(b=>b.onclick=()=>{settings.setup.tyre=settings.setup.pitTyre=b.dataset.v;saveSettings();renderTyrePick();garageTyre()});
 [...$('pauseTyre').children].forEach(b=>b.onclick=()=>{const S=settings.setup;S.pitTyre=b.dataset.v;if(opts.mode==='tt'&&player){S.tyre=b.dataset.v;player.tyre=newTyres(b.dataset.v);player.wear=0;toast('換上新的'+TYRES[b.dataset.v].n)}saveSettings();renderTyrePick()});
 // time-trial leaderboard: the ten fastest laps per track (each keeps the driver name it was set with),
 // plus four reference laps derived from the track's own speed profile
@@ -2871,7 +2934,7 @@ function segHTML(id,cur,opts2){return `<div class="seg" id="${id}">`+opts2.map((
 function bindSeg(id,fn){const el=$(id);if(!el)return;[...el.children].forEach(b=>b.onclick=()=>{fn(b.dataset.v);saveSettings();renderSettings()})}
 const onIn=(id,f)=>{const e=$(id);if(e)e.oninput=f};
 function bindAssistCtl(A){
-    bindSeg('sGear',v=>A.gearbox=v);bindSeg('sLine',v=>A.line=v);bindSeg('sFps',v=>A.fps=+v);bindSeg('sPerf',v=>{A.perf=v==='on';if(!A.perf)$('perfHud').hidden=true});bindSeg('sMute',v=>setMuted(v==='off'));onIn('sVol',e=>{A.vol=+e.target.value;$('volV').textContent=A.vol+'%';saveSettings()});bindSeg('sGfx',v=>{A.gfx=v;applyGfx()});bindSeg('sLock',v=>{A.wheelLock=+v;drawDz()});onIn('sDead',e=>{A.dead=+e.target.value;$('deadV').textContent=A.dead+'%';drawDz();saveSettings()});bindSeg('sAero',v=>A.aero=v);bindSeg('sRamp',v=>A.ramp=v==='on');bindSeg('sTouch',v=>A.touch=v);bindSeg('sSteerMode',v=>{A.steerMode=v;applySteerMode()});bindSeg('sCpG',v=>A.cpGauge=v);{const et=$('editTouch');if(et)et.onclick=openTouchEdit}
+    bindSeg('sGear',v=>A.gearbox=v);bindSeg('sLine',v=>A.line=v);bindSeg('sFps',v=>A.fps=+v);bindSeg('sPerf',v=>{A.perf=v==='on';if(!A.perf)$('perfHud').hidden=true});bindSeg('sMute',v=>setMuted(v==='off'));onIn('sVol',e=>{A.vol=+e.target.value;$('volV').textContent=A.vol+'%';saveSettings()});bindSeg('sGfx',v=>{A.gfx=v;applyGfx()});bindSeg('sLock',v=>{A.wheelLock=+v;drawDz()});onIn('sDead',e=>{A.dead=+e.target.value;$('deadV').textContent=A.dead+'%';drawDz();saveSettings()});bindSeg('sAero',v=>A.aero=v);bindSeg('sRamp',v=>A.ramp=v==='on');bindSeg('sTouch',v=>A.touch=v);bindSeg('sSteerMode',v=>{A.steerMode=v;applySteerMode()});bindSeg('sCpG',v=>A.cpGauge=v);bindSeg('sShow',v=>{A.showcase=v==='on';if(!A.showcase)garageSkip()});{const et=$('editTouch');if(et)et.onclick=openTouchEdit}
     onIn('sWgt',e=>{A.weight=+e.target.value;$('wgtV').textContent=A.weight.toFixed(2)+'×';saveSettings()});
     onIn('sSteer',e=>{A.steer=+e.target.value;$('steerV').textContent=A.steer.toFixed(2)+'×';saveSettings()});
 }
@@ -2888,6 +2951,7 @@ function renderSettings(){
      `<div class="srow"><div class="lbl">畫面畫質</div>${segHTML('sGfx',A.gfx||'mid',[['low','低 省電流暢'],['mid','中 均衡'],['high','高 高畫質']])}<p><b>低</b> 1 倍解析度、無陰影特效，最省電 · <b>中</b> 1.5 倍、看台與環境、無即時陰影 · <b>高</b> 2 倍、車輛周圍即時陰影與完整特效。</p></div>`+
      `<div class="srow"><div class="lbl">畫面更新率上限</div>${segHTML('sFps',A.fps||0,[['0','不限制'],['60','60 FPS'],['30','30 FPS 省電']])}<p>發熱或想省電時選 30／60。跑不到目標更新率時會自動降低解析度。</p></div>`+
      `<div class="srow"><div class="lbl">顯示效能資訊</div>${segHTML('sPerf',A.perf?'on':'off',[['off','關閉'],['on','開啟']])}<p>在畫面左側顯示 FPS、每格耗時、物理每秒步數、繪製呼叫數、三角形數與目前的解析度倍率。</p></div>`+
+     `<div class="srow"><div class="lbl">選車展示動畫</div>${segHTML('sShow',A.showcase===false?'off':'on',[['on','開'],['off','關（靜態車庫）']])}<p>進入選車隊畫面時鐵捲門升起、燈光亮起、鏡頭推進並環繞；換車隊時舊車退出、新車開進。點一下畫面可跳過開場。系統開啟「減少動態效果」時一律使用靜態車庫。</p></div>`+
      `<div class="srow"><div class="lbl">觸控轉向模式</div>${segHTML('sSteerMode',A.steerMode||'drag',[['drag','左右滑動'],['rotate','旋轉方向盤'],['buttons','左右按鍵']])}<p><b>滑動</b> 按住左右拖 · <b>旋轉</b> 繞中心轉 · <b>按鍵</b> 按住 ◀ 或 ▶（兩鍵可在「調整觸控配置」分開擺放、各自調大小）。</p></div>`+
      `<div class="srow"><div class="lbl">方向盤重量 <b id="wgtV">${(A.weight||1).toFixed(2)}×</b></div><input type="range" id="sWgt" min="0.6" max="1.6" step="0.1" value="${A.weight||1}"><p>越大越沉穩、跟手越慢；車速越快本來就越重。</p></div>`+
      `<div class="srow"><div class="lbl">第一人稱儀表</div>${segHTML('sCpG',A.cpGauge||'small',[['small','小型轉速表'],['bar','精簡檔位／時速條']])}<p>駕駛艙視角時，方向盤螢幕會顯示檔位與時速。</p></div>`+
@@ -2912,6 +2976,7 @@ function renderSettings(){
      `<div class="srow"><div class="lbl">畫面畫質</div>${segHTML('sGfx',A.gfx||'mid',[['low','低 省電流暢'],['mid','中 均衡'],['high','高 高畫質']])}<p><b>低</b> 1 倍解析度、無陰影特效，最省電 · <b>中</b> 1.5 倍、看台與環境、無即時陰影 · <b>高</b> 2 倍、車輛周圍即時陰影與完整特效。</p></div>`+
      `<div class="srow"><div class="lbl">畫面更新率上限</div>${segHTML('sFps',A.fps||0,[['0','不限制'],['60','60 FPS'],['30','30 FPS 省電']])}<p>發熱或想省電時選 30／60。跑不到目標更新率時會自動降低解析度。</p></div>`+
      `<div class="srow"><div class="lbl">顯示效能資訊</div>${segHTML('sPerf',A.perf?'on':'off',[['off','關閉'],['on','開啟']])}<p>在畫面左側顯示 FPS、每格耗時、物理每秒步數、繪製呼叫數、三角形數與目前的解析度倍率。</p></div>`+
+     `<div class="srow"><div class="lbl">選車展示動畫</div>${segHTML('sShow',A.showcase===false?'off':'on',[['on','開'],['off','關（靜態車庫）']])}<p>進入選車隊畫面時鐵捲門升起、燈光亮起、鏡頭推進並環繞；換車隊時舊車退出、新車開進。點一下畫面可跳過開場。系統開啟「減少動態效果」時一律使用靜態車庫。</p></div>`+
      `<div class="srow"><div class="lbl">轉向靈敏度 <b id="steerV">${A.steer.toFixed(2)}×</b></div><input type="range" id="sSteer" min="0.6" max="1.4" step="0.05" value="${A.steer}"></div>`+
      `<div class="srow"><div class="lbl">方向盤重量 <b id="wgtV">${(A.weight||1).toFixed(2)}×</b></div><input type="range" id="sWgt" min="0.6" max="1.6" step="0.1" value="${A.weight||1}"><p>越大越沉穩、跟手越慢；車速越快本來就越重。</p></div>`+
      `<div class="srow"><div class="lbl">方向盤死區 <b id="deadV">${A.dead==null?10:A.dead}%</b></div><input type="range" id="sDead" min="0" max="25" step="1" value="${A.dead==null?10:A.dead}"><p>此角度內的晃動不轉向（方向盤上方的黃弧）。</p></div>`+
@@ -2920,7 +2985,7 @@ function renderSettings(){
      `<div class="srow"><div class="lbl">觸控轉向模式</div>${segHTML('sSteerMode',A.steerMode||'drag',[['drag','左右滑動'],['rotate','旋轉方向盤'],['buttons','左右按鍵']])}<p><b>滑動</b> 按住左右拖 · <b>旋轉</b> 繞中心轉 · <b>按鍵</b> 按住 ◀ 或 ▶（兩鍵可在「調整觸控配置」分開擺放、各自調大小）。</p></div>`+
      `<div class="srow"><div class="lbl">方向盤轉角（轉到底需要的角度）</div>${segHTML('sLock',A.wheelLock,[['90','90° 靈敏'],['120','120° 預設'],['180','180° 細膩']])}</div>`+
      `<div class="srow"><div class="lbl">觸控按鈕配置</div><button class="btn ghost" id="editTouch" type="button">調整按鈕與儀表位置、大小</button><p>拖曳按鈕、儀表與地圖到順手的位置，並調整大小。</p></div>`;
-    bindAssistCtl(A);groupRows($('pane-assist'),'as',[['畫面與音效',[0,1,2],true],['轉向手感',[3,4,5,6],false],['觸控操作',[7,8,9,10],false]]);
+    bindAssistCtl(A);groupRows($('pane-assist'),'as',[['畫面與音效',[0,1,2,3,4],true],['轉向手感',[5,6,7,8],false],['觸控操作',[9,10,11,12],false]]);
   }else if(curTab==='aids'){const A=settings.assist;
     $('pane-aids').innerHTML=`<p class="note" style="margin-bottom:8px">可以依習慣開關的輔助都集中在這裡。</p>`+
      `<div class="srow"><div class="lbl">賽車線顯示</div>${segHTML('sLine',A.line||'full',[['full','完整顯示'],['corner','僅限彎道'],['off','關閉']])}<p><b>綠</b> 全油門 · <b>黃</b> 準備煞車 · <b>紅</b> 立刻重煞；按 L 切換。</p></div>`+
@@ -3128,7 +3193,7 @@ function applyGfx(){const q=gfx();renderer.setPixelRatio(Math.min(devicePixelRat
   if(trackGroup){trackGroup.traverse(o=>{if(o.userData.q!=null)o.visible=q.lv>=o.userData.q;if(o.isMesh&&!o.isInstancedMesh&&o.material&&o.material.isMeshLambertMaterial)o.receiveShadow=true});
     (trackGroup.userData.inst||[]).forEach(m=>{if(m.userData.full==null)m.userData.full=m.count;m.count=Math.max(1,Math.ceil(m.userData.full*q.trees))})}
   smokePts.visible=q.smoke>0;chevronQuality()}
-function sunFollow(){const p=state==='menu'?(menuCar&&menuCar.base):player&&(player.r||player);if(!p)return;sun.position.set(p.x-60,p.y+90,p.z+45);sun.target.position.set(p.x,p.y,p.z);sun.target.updateMatrixWorld()}
+function sunFollow(){if(state==='menu')return;const p=player&&(player.r||player);if(!p)return;sun.position.set(p.x-60,p.y+90,p.z+45);sun.target.position.set(p.x,p.y,p.z);sun.target.updateMatrixWorld()}
 // tyre smoke: a small pool of soft points
 const SM_N=48,smPos=new Float32Array(SM_N*3),smCol=new Float32Array(SM_N*4),smP=[];let smNext=0,smSkip=0;
 for(let i=0;i<SM_N;i++){smP.push({life:0,vx:0,vy:0,vz:0});smPos[i*3+1]=-999}
@@ -3347,18 +3412,282 @@ $('mNext').onclick=()=>{if(mstep===0){$('pName').blur();mstep=1}
   else if(mstep===1)toTracks();
   else if(mstep===2)showLB();
   else if(mstep===3){show('lb',false);mstep=2;$('go').click()}};
-$('mPrev').onclick=()=>{if(mstep===1)mstep=0;else if(mstep===2)toTeams();else if(mstep===3){show('lb',false);mstep=2}};
+$('mPrev').onclick=()=>{if(mstep===1){mstep=0;audioSilence()}else if(mstep===2)toTeams(true);else if(mstep===3){show('lb',false);mstep=2}};
 // rotate the preview car by dragging the free part of the screen (the menu passes touches through there)
-{let px=null;const cv=$('gl');
- cv.addEventListener('pointerdown',e=>{if(state!=='menu')return;px=e.clientX;menuDragT=performance.now();try{cv.setPointerCapture(e.pointerId)}catch(_){}});
- cv.addEventListener('pointermove',e=>{if(px==null)return;menuYaw+=(e.clientX-px)*0.009;px=e.clientX;menuDragT=performance.now()});
- ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{px=null}))}
+{let px=null;const cv=$('gl'),mv=$('menu');
+ const start=(el,e)=>{px=e.clientX;menuDragT=performance.now();try{el.setPointerCapture(e.pointerId)}catch(_){}},
+  move=e=>{if(px==null)return;menuYaw+=(e.clientX-px)*0.009;px=e.clientX;menuDragT=performance.now()},end=()=>{px=null};
+ cv.addEventListener('pointerdown',e=>{if(state==='menu')start(cv,e)});
+ // wide screens: the free middle strip between the two menu columns (the overlay itself, not a card) turns the car too
+ mv.addEventListener('pointerdown',e=>{if(state==='menu'&&!document.body.classList.contains('compact')&&(e.target===mv||e.target.classList.contains('menuSheet')))start(mv,e)});
+ [cv,mv].forEach(el=>{el.addEventListener('pointermove',move);['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,end))})}
 // engine sound switch and hold-to-rev on the team screen
 $('engBtn').onclick=()=>{setMuted(!muted);toast(muted?'引擎聲 關':'引擎聲 開 · '+VOICE_NOTE[opts.team])};
 {const b=$('revBtn'),down=e=>{e.preventDefault();if(muted)setMuted(false);audioWake();previewT=0;revHold=true;b.classList.add('on')},up=()=>{revHold=false;b.classList.remove('on')};
  b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave','pointerout','lostpointercapture'].forEach(t=>b.addEventListener(t,up));
  ['blur','pagehide'].forEach(t=>addEventListener(t,up));document.addEventListener('visibilitychange',()=>{if(document.hidden)up()});addEventListener('pointerup',up,true);b.addEventListener('contextmenu',e=>e.preventDefault())}
 renderEngBtn();
+
+</script>
+<script>
+/* ---- js/garage.js ---- */
+'use strict';
+/* Grid 2026 — 選車隊畫面的車庫展示 */
+/* ================= GARAGE SHOWCASE ================= */
+// The team screen's car stands in its own small scene, a pit garage, instead of on the track. The garage is built when
+// the team screen opens and everything it made (geometries, materials, textures) is disposed when the screen closes,
+// so nothing of it is left in the race. Room: 22 m wide (x ±11), 26 m deep (z ±13), 5.6 m high; the car is parked at
+// the origin with its nose (+z) toward the roller door. Behind the back wall a dark passage takes the old car out and
+// brings the new one in when the team changes.
+// Quality: low keeps walls, floor, banners, door and car with two simple lights; mid / high add the ceiling light rig
+// (three rows with their own lights), tool carts and tyre racks under blankets.
+// Motion: an intro on every entry (door up, lights on row by row, camera pushes in, slow orbit; tap to skip) and a
+// ~1 s change of car per team switch. Both are skipped (static garage) when the setting 選車展示動畫 is off or the
+// system asks for reduced motion.
+let GRG=null;
+const GAR_W=22,GAR_D=26,GAR_H=5.6,GAR_DOOR_W=14,GAR_DOOR_H=4.6,GAR_PASS_W=4.6,GAR_PASS_H=3.4;
+const GAR_A0=0.96;          // orbit angle where the intro ends: front-right three-quarter view
+const GAR_SPIN=0.25;        // orbit speed, rad/s
+const GAR_INTRO=3.6,GAR_UI_IN=3.0,GAR_SW=1.0,GAR_SW_SWAP=0.42,GAR_OUT_Z=-13;
+const garRM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):null;
+const garMotion=()=>settings.assist.showcase!==false&&!(garRM&&garRM.matches);
+const garModal=()=>!$('tutAsk').hidden||!$('settings').hidden||!$('fsHelp').hidden;
+const garSmooth=x=>{x=clamp(x,0,1);return x*x*x*(x*(x*6-15)+10)};
+const garCol=hex=>new THREE.Color(hex).convertSRGBToLinear();
+
+// ---- textures (greyscale ones are tinted by the material colour, so a team change never redraws them) ----
+function garFloorTex(){return canvasTex(440,520,(c,w,h)=>{
+  c.fillStyle='#5b6169';c.fillRect(0,0,w,h);
+  for(let i=0;i<9000;i++){const v=Math.random();c.fillStyle=v>0.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.05)';c.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,1+Math.random()*2)}
+  c.save();c.translate(w/2,h/2);c.scale(w/GAR_W,h/GAR_D); // draw in metres: x right, y = z toward the door
+  c.fillStyle='rgba(0,0,0,.09)';for(let x=-11;x<=11;x+=2.75)c.fillRect(x-0.015,-13,0.03,26);for(let z=-13;z<=13;z+=2.6)c.fillRect(-11,z-0.015,22,0.03);
+  // pit box outline, centre line and the crew marks at each wheel and jack
+  c.strokeStyle='#eef1f4';c.lineWidth=0.11;c.strokeRect(-2.2,-3.8,4.4,7.6);
+  c.setLineDash([0.45,0.35]);c.lineWidth=0.06;c.beginPath();c.moveTo(0,-3.6);c.lineTo(0,3.6);c.stroke();c.setLineDash([]);
+  c.fillStyle='#f2c230';[[1.75,0.8],[-1.65,0.76]].forEach(([z,x])=>[-1,1].forEach(s=>{const cx=s*(x+0.62);c.fillRect(cx-0.08,z-0.45,0.16,0.9);c.fillRect(cx-0.3,z-0.05,0.6,0.1)}));
+  c.fillRect(-0.35,3.95,0.7,0.12);c.fillRect(-0.06,3.95,0.12,0.45);c.fillRect(-0.35,-4.07,0.7,0.12);c.fillRect(-0.06,-4.4,0.12,0.45);
+  // hazard line at the door
+  c.save();c.beginPath();c.rect(-7,12.3,14,0.5);c.clip();c.fillStyle='#1a1c1f';c.fillRect(-7,12.3,14,0.5);c.fillStyle='#f2c230';for(let x=-7.5;x<7.5;x+=0.6){c.beginPath();c.moveTo(x,12.8);c.lineTo(x+0.3,12.8);c.lineTo(x+0.6,12.3);c.lineTo(x+0.3,12.3);c.closePath();c.fill()}c.restore();
+  c.restore()})}
+function garPanelTex(){return canvasTex(256,256,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#f2f2f2');g.addColorStop(1,'#d2d2d2');c.fillStyle=g;c.fillRect(0,0,w,h);
+  c.fillStyle='rgba(0,0,0,.28)';c.fillRect(0,0,w,3);c.fillRect(0,0,3,h);c.fillStyle='rgba(255,255,255,.35)';c.fillRect(3,3,w-3,2);c.fillRect(3,3,2,h-3);
+  c.fillStyle='rgba(0,0,0,.18)';[[14,14],[w-14,14],[14,h-14],[w-14,h-14]].forEach(([x,y])=>{c.beginPath();c.arc(x,y,3,0,7);c.fill()})},true)}
+function garCladTex(){return canvasTex(128,128,(c,w,h)=>{c.fillStyle='#d9dde1';c.fillRect(0,0,w,h);for(let x=0;x<w;x+=16){c.fillStyle='rgba(0,0,0,.16)';c.fillRect(x,0,2,h);c.fillStyle='rgba(255,255,255,.25)';c.fillRect(x+2,0,1,h)}},true)}
+function garDoorTex(){return canvasTex(64,64,(c,w,h)=>{c.fillStyle='#e4e7ea';c.fillRect(0,0,w,h);c.fillStyle='rgba(0,0,0,.35)';c.fillRect(0,h-6,w,6);c.fillStyle='rgba(255,255,255,.5)';c.fillRect(0,0,w,3);c.fillStyle='rgba(0,0,0,.12)';c.fillRect(0,h/2,w,2)},true)}
+// the team banner: name, code and car number in the team's own colours (redrawn on the same canvas per team)
+function garBannerDraw(c,w,h,t){const base=t.base,acc=t.acc;c.clearRect(0,0,w,h);
+  const g=c.createLinearGradient(0,0,w,0);g.addColorStop(0,base);g.addColorStop(0.5,base);g.addColorStop(1,base);c.fillStyle=g;c.fillRect(0,0,w,h);
+  c.fillStyle='rgba(0,0,0,.18)';c.fillRect(0,h*0.5,w,h*0.5);
+  c.fillStyle=acc;c.fillRect(0,0,w,9);c.fillRect(0,h-9,w,9);
+  // code block, slanted
+  c.beginPath();c.moveTo(34,24);c.lineTo(250,24);c.lineTo(226,h-24);c.lineTo(10,h-24);c.closePath();c.fill();
+  c.fillStyle=base;c.textAlign='center';c.textBaseline='middle';c.font='italic 800 84px "Saira Condensed","Arial Narrow",Arial,sans-serif';c.fillText(t.code,130,h/2+4);
+  c.fillStyle=acc;c.textAlign='left';c.font='italic 800 92px "Saira Condensed","Arial Narrow",Arial,sans-serif';
+  const name=t.name.toUpperCase(),mx=w-290-200;let fs=92;while(fs>40){c.font=`italic 800 ${fs}px "Saira Condensed","Arial Narrow",Arial,sans-serif`;if(c.measureText(name).width<=mx)break;fs-=4}c.fillText(name,286,h/2+4);
+  c.textAlign='right';c.font='italic 800 100px "Saira Condensed","Arial Narrow",Arial,sans-serif';c.fillText('#'+t.nums[0],w-34,h/2+6);
+  c.globalAlpha=0.55;c.font='700 22px "Saira Condensed","Arial Narrow",Arial,sans-serif';c.fillText('2026 SEASON',w-160,h-34);c.globalAlpha=1}
+
+// ---- geometry helpers: every geometry, material and texture the garage makes is listed in GRG.own ----
+function garOwn(G,o){G.own.push(o);return o}
+// a plane whose uvs are scaled to metres / tile size, so one tiling texture keeps the same size on every wall
+function garPlane(G,w,h,tw,th){const g=new THREE.PlaneGeometry(w,h);if(tw){const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/tw,uv.getY(i)*h/th)}return garOwn(G,g)}
+function garMesh(G,parent,geo,mat,x,y,z,ry,rx){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(ry)m.rotation.y=ry;if(rx)m.rotation.x=rx;parent.add(m);return m}
+
+function garBuild(){
+  const lv=gfx().lv,G={lv,own:[],scene:new THREE.Scene(),intro:null,sw:null,rowK:[1,1,1],dim:1,doorK:1,orbit:GAR_A0,orbK:1,lastStep:mstep,pause:false,carT:-1,carZ:0,cam:new THREE.Vector3(),look:new THREE.Vector3()};
+  const S=G.scene;S.background=new THREE.Color(0x06080b);S.fog=new THREE.Fog(0x06080b,22,46);
+  const room=new THREE.Group();S.add(room);G.room=room;
+  // materials
+  const M=G.mat={
+    floor:garOwn(G,new THREE.MeshLambertMaterial({map:garOwn(G,garFloorTex())})),
+    wall:garOwn(G,new THREE.MeshLambertMaterial({map:garOwn(G,garPanelTex())})),
+    dark:garOwn(G,new THREE.MeshLambertMaterial({color:0x1a1d22})),
+    ceil:garOwn(G,new THREE.MeshLambertMaterial({color:0x2a2f36})),
+    accent:garOwn(G,new THREE.MeshLambertMaterial({color:0xffffff})),
+    team:garOwn(G,new THREE.MeshLambertMaterial({color:0xffffff})),
+    clad:garOwn(G,new THREE.MeshLambertMaterial({map:garOwn(G,garCladTex()),color:garCol('#8c939b')})),
+    apron:garOwn(G,new THREE.MeshLambertMaterial({color:garCol('#3b4047')})),
+    line:garOwn(G,new THREE.MeshLambertMaterial({color:garCol('#dfe3e8')})),
+    pass:garOwn(G,new THREE.MeshLambertMaterial({color:0x101216})),
+    door:garOwn(G,new THREE.MeshLambertMaterial({map:G.doorTex=garOwn(G,garDoorTex()),color:garCol('#aab1b9'),side:THREE.DoubleSide})),
+  };
+  {const cv=document.createElement('canvas');cv.width=1024;cv.height=170;const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=renderer.capabilities.getMaxAnisotropy();G.banCv=cv;G.banTex=garOwn(G,tx);
+   M.banner=garOwn(G,new THREE.MeshLambertMaterial({map:tx,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:0.18}))}
+  const HW=GAR_W/2,HD=GAR_D/2,PW=GAR_PASS_W/2,DW=GAR_DOOR_W/2;
+  // floor, ceiling
+  garMesh(G,room,garPlane(G,GAR_W,GAR_D),M.floor,0,0,0,0,-Math.PI/2);
+  garMesh(G,room,garPlane(G,GAR_W,GAR_D),M.ceil,0,GAR_H,0,0,Math.PI/2);
+  // walls (inner faces), tiled 4 m × 2.7 m panels in the team colour
+  const wall=(w,h,x,y,z,ry)=>garMesh(G,room,garPlane(G,w,h,4,2.7),M.wall,x,y,z,ry);
+  const sideL=(HW-PW);
+  wall(sideL,GAR_H,-HW+sideL/2,GAR_H/2,-HD,0);wall(sideL,GAR_H,HW-sideL/2,GAR_H/2,-HD,0);wall(GAR_PASS_W,GAR_H-GAR_PASS_H,0,(GAR_H+GAR_PASS_H)/2,-HD,0);
+  wall(GAR_D,GAR_H,-HW,GAR_H/2,0,Math.PI/2);wall(GAR_D,GAR_H,HW,GAR_H/2,0,-Math.PI/2);
+  const fl=HW-DW;wall(fl,GAR_H,-HW+fl/2,GAR_H/2,HD,Math.PI);wall(fl,GAR_H,HW-fl/2,GAR_H/2,HD,Math.PI);wall(GAR_DOOR_W,GAR_H-GAR_DOOR_H,0,(GAR_H+GAR_DOOR_H)/2,HD,Math.PI);
+  // skirting and accent stripe along the walls (broken at the door and the passage)
+  const strip=(mat,y,hh,off)=>{const p=(w,x,z,ry)=>garMesh(G,room,garPlane(G,w,hh),mat,x,y,z,ry);
+    p(sideL,-HW+sideL/2,-HD+off,0);p(sideL,HW-sideL/2,-HD+off,0);p(GAR_D,-HW+off,0,Math.PI/2);p(GAR_D,HW-off,0,-Math.PI/2);p(fl,-HW+fl/2,HD-off,Math.PI);p(fl,HW-fl/2,HD-off,Math.PI)};
+  strip(M.dark,0.18,0.36,0.01);strip(M.accent,1.32,0.09,0.012);
+  // banners: one above the passage, one on each side wall, one hanging above the car, one outside over the door
+  {const bg=garOwn(G,new THREE.PlaneGeometry(1,1));const ban=(w,h,x,y,z,ry)=>{const m=garMesh(G,room,bg,M.banner,x,y,z,ry);m.scale.set(w,h,1);return m};
+   ban(9.6,1.6,0,4.55,-HD+0.03,0);ban(7.2,1.2,-HW+0.03,2.45,-0.6,Math.PI/2);ban(7.2,1.2,HW-0.03,2.45,-0.6,-Math.PI/2);
+   // a four-sided team banner hanging above the car: in view from every orbit angle (on wide screens it sits in the free
+   // strip between the menu columns)
+   {const y=4.0,hw=2.2;[[0,hw,0],[0,-hw,Math.PI],[hw,0,Math.PI/2],[-hw,0,-Math.PI/2]].forEach(([x,z,ry])=>ban(4.4,0.74,x,y,z,ry));
+    const cap=garMesh(G,room,garPlane(G,4.4,4.4),M.dark,0,y-0.36,0,0,Math.PI/2);cap.scale.set(0.995,0.995,1); // underside, seen from the floor
+    [-1.6,1.6].forEach(x=>{const w=garMesh(G,room,garOwn(G,new THREE.BoxGeometry(0.03,1,0.03)),M.dark,x,0,0);w.scale.y=GAR_H-y-0.37;w.position.y=(GAR_H+y+0.37)/2})}
+
+   // outside: grey cladding around the door, the team sign above it, the pit lane apron
+   const out=HD+0.02,cw=30,ch=6.8;
+   garMesh(G,room,garPlane(G,cw-DW,ch,2,2),M.clad,-(DW+(cw-DW)/2),ch/2,out,0);garMesh(G,room,garPlane(G,cw-DW,ch,2,2),M.clad,DW+(cw-DW)/2,ch/2,out,0);
+   garMesh(G,room,garPlane(G,GAR_DOOR_W,ch-GAR_DOOR_H,2,2),M.clad,0,(ch+GAR_DOOR_H)/2,out,0);
+   ban(7.2,1.2,0,5.7,out+0.02,0)}
+  garMesh(G,room,garPlane(G,60,34),M.apron,0,-0.005,HD+17,0,-Math.PI/2);
+  garMesh(G,room,garPlane(G,60,0.16),M.line,0,0.002,HD+4.2,0,-Math.PI/2);garMesh(G,room,garPlane(G,60,0.16),M.line,0,0.002,HD+9,0,-Math.PI/2);
+  // the passage behind the back wall (dark; fog finishes it)
+  {const L=18,z0=-HD-L/2;garMesh(G,room,garPlane(G,GAR_PASS_W,L),M.pass,0,0.001,z0,0,-Math.PI/2);garMesh(G,room,garPlane(G,GAR_PASS_W,L),M.pass,0,GAR_PASS_H,z0,0,Math.PI/2);
+   garMesh(G,room,garPlane(G,L,GAR_PASS_H),M.pass,-PW,GAR_PASS_H/2,z0,Math.PI/2);garMesh(G,room,garPlane(G,L,GAR_PASS_H),M.pass,PW,GAR_PASS_H/2,z0,-Math.PI/2);
+   garMesh(G,room,garPlane(G,GAR_PASS_W,GAR_PASS_H),M.pass,0,GAR_PASS_H/2,-HD-L,0)}
+  // roller door (scaled as it rolls up)
+  G.door=garMesh(G,room,garOwn(G,new THREE.PlaneGeometry(GAR_DOOR_W,GAR_DOOR_H)),M.door,0,GAR_DOOR_H/2,HD-0.05,0);
+  // lights: always the same set of lights for the whole visit (only intensities change, so no shader is rebuilt)
+  G.hemi=new THREE.HemisphereLight(0xdfe6ef,0x24272c,0.5);S.add(G.hemi);
+  G.key=new THREE.DirectionalLight(0xfff3e2,0.6);G.key.position.set(3,9,17);S.add(G.key);S.add(G.key.target);
+  G.points=[];G.lampMats=[];
+  if(lv>=1){
+    const rig=new THREE.Group();room.add(rig);G.rig=rig;
+    const metal=garOwn(G,new THREE.MeshLambertMaterial({color:0x3a4049})),bx=garOwn(G,new THREE.BoxGeometry(1,1,1));
+    [7,0,-7].forEach((z,k)=>{const lm=garOwn(G,new THREE.MeshBasicMaterial({color:0x1d2126}));G.lampMats.push(lm);
+      [-0.32,0.32].forEach(dz=>{const b=garMesh(G,rig,bx,metal,0,5.32,z+dz);b.scale.set(14,0.08,0.08)});
+      [-6.4,6.4].forEach(x=>{const b=garMesh(G,rig,bx,metal,x,5.47,z);b.scale.set(0.05,0.26,0.05)});
+      [-5.1,-1.7,1.7,5.1].forEach(x=>{const h=garMesh(G,rig,bx,metal,x,5.25,z);h.scale.set(2.8,0.08,0.5);const p=garMesh(G,rig,bx,lm,x,5.2,z);p.scale.set(2.6,0.03,0.36)});
+      const pl=new THREE.PointLight(0xfff1dc,0,19,1.5);pl.position.set(0,4.8,z);S.add(pl);G.points.push(pl)});
+    G.own.push(...mergeChildren(rig));
+    // tool carts and tyre racks under blankets, against the side walls
+    const props=new THREE.Group();room.add(props);G.props=props;
+    const body=garOwn(G,new THREE.MeshLambertMaterial({color:0x262a30})),top=garOwn(G,new THREE.MeshLambertMaterial({color:0x9aa1a8})),rub=garOwn(G,new THREE.MeshLambertMaterial({color:0x111214})),scr=garOwn(G,new THREE.MeshBasicMaterial({color:0x1d5a78}));
+    const cyl=garOwn(G,new THREE.CylinderGeometry(1,1,1,20)),cylLo=garOwn(G,new THREE.CylinderGeometry(1,1,1,12));
+    const box=(mat,x,y,z,sx,sy,sz)=>{const m=garMesh(G,props,bx,mat,x,y,z);m.scale.set(sx,sy,sz);return m};
+    const cart=(x,z,s,screen)=>{ // s = which way the front faces (+1 toward +x)
+      box(body,x,0.6,z,0.6,0.86,1.2);box(top,x,1.05,z,0.66,0.04,1.28);
+      for(let k=0;k<4;k++){const y=0.3+k*0.19;box(M.team,x+s*0.305,y,z,0.012,0.16,1.12);box(M.accent,x+s*0.318,y+0.045,z,0.012,0.025,0.6)}
+      [[-0.22,-0.5],[0.22,-0.5],[-0.22,0.5],[0.22,0.5]].forEach(([dx,dz])=>{const w=garMesh(G,props,cylLo,rub,x+dx,0.08,z+dz);w.scale.set(0.07,0.05,0.07);w.rotation.z=Math.PI/2});
+      if(screen){box(body,x,1.35,z,0.05,0.6,0.05);box(body,x+s*0.02,1.78,z,0.05,0.44,0.72);box(scr,x+s*0.05,1.78,z,0.01,0.38,0.66)}};
+    cart(-HW+0.45,-6.8,1,true);cart(-HW+0.45,-5.0,1,false);cart(HW-0.45,3.6,-1,false);cart(HW-0.45,5.4,-1,true);
+    const rack=(x,z0)=>{ // 2 shelves × 4 tyres, axles across the room
+      [z0-0.45,z0+2.79].forEach(z=>[-0.22,0.22].forEach(dx=>box(top,x+dx,0.85,z,0.05,1.7,0.05)));
+      [0.06,0.84].forEach(y=>box(top,x,y,z0+1.17,0.5,0.04,3.3));
+      [0.45,1.23].forEach(y=>{for(let k=0;k<4;k++){const z=z0+k*0.78;
+        const b=garMesh(G,props,cyl,M.team,x,y,z);b.scale.set(0.37,0.38,0.37);b.rotation.z=Math.PI/2;
+        const a=garMesh(G,props,cyl,M.accent,x,y,z);a.scale.set(0.375,0.06,0.375);a.rotation.z=Math.PI/2;
+        const h=garMesh(G,props,cylLo,rub,x,y,z);h.scale.set(0.2,0.395,0.2);h.rotation.z=Math.PI/2}})};
+    rack(-HW+0.55,3.0);rack(HW-0.55,-8.2);
+    G.own.push(...mergeChildren(props))}
+  G.own.push(...mergeChildren(room,o=>o===G.door));
+  return G}
+
+// team colours: walls, stripe, drawers, blankets and the banners
+function garColour(G,i){const t=TEAMS[i];G.colT=i;
+  G.mat.wall.color.copy(garCol(t.base)).lerp(new THREE.Color(1,1,1),0.08);G.mat.accent.color.copy(garCol(t.acc));G.mat.team.color.copy(garCol(t.base));
+  garBannerDraw(G.banCv.getContext('2d'),G.banCv.width,G.banCv.height,t);G.banTex.needsUpdate=true}
+// the car of team i, with tyre bands in the selected starting compound
+function garCar(G,i,z){if(menuCar){disposeCar(menuCar);menuCar=null}
+  const t=TEAMS[i];menuCar=makeCar(t,t.nums[0]);menuCar.base={x:0,y:0,z:0,h:0};
+  const band=new THREE.MeshBasicMaterial({color:new THREE.Color(TYRES[settings.setup.tyre]?TYRES[settings.setup.tyre].col:'#f2c230'),side:THREE.DoubleSide});
+  menuCar.group.traverse(o=>{if(o.isMesh&&o.material===bandMat)o.material=band});menuCar.own.push(band);menuCar.band=band;menuCar.tyre=settings.setup.tyre;
+  menuCar.team=i;menuCar.group.position.set(0,0,z);G.room.add(menuCar.group);G.carT=i;G.carZ=z}
+function garCarZ(G,z){const d=z-G.carZ;G.carZ=z;if(!menuCar)return;menuCar.group.position.z=z;if(d)menuCar.wheels.forEach(w=>w.rotation.x+=d/0.36)}
+
+// ---- public: enter, leave, switch, skip, tick ----
+function garageEnter(o){o=o||{};if(GRG&&GRG.lv!==gfx().lv)garageLeave();
+  if(!GRG){GRG=garBuild();garColour(GRG,opts.team);garCar(GRG,opts.team,0)}
+  else if(GRG.carT!==opts.team||GRG.sw){GRG.sw=null;garColour(GRG,opts.team);garCar(GRG,opts.team,0);GRG.dim=1}
+  menuYaw=0;GRG.orbit=GAR_A0;GRG.lastStep=mstep;
+  if(o.intro&&garMotion())garIntroStart();else garIntroEnd();
+  garApply(GRG)}
+// before the garage car goes: draw it once under the track's lights (into one pixel of the canvas), so the race's first
+// frame does not stop to build the car shaders (the garage lights differ from the track's); the next frame paints over it
+function garWarm(car){const cam=new THREE.PerspectiveCamera(40,1,0.5,60),vp=new THREE.Vector4(),sc=new THREE.Vector4(),sct=renderer.getScissorTest();
+  renderer.getViewport(vp);renderer.getScissor(sc);
+  try{car.group.parent&&car.group.parent.remove(car.group);car.group.position.set(0,-3000,0);cam.position.set(0,-2997,8);cam.lookAt(0,-3000,0);scene.add(car.group);
+    renderer.setScissorTest(true);renderer.setScissor(0,0,1,1);renderer.setViewport(0,0,1,1);renderer.render(scene,cam)}catch(e){}
+  renderer.setScissorTest(sct);renderer.setScissor(sc);renderer.setViewport(vp);scene.remove(car.group)}
+function garageLeave(){const G=GRG;if(!G){if(menuCar){disposeCar(menuCar);menuCar=null}return}
+  if(menuCar){garWarm(menuCar);disposeCar(menuCar);menuCar=null}
+  [G.key,...G.points].forEach(l=>{if(l.shadow&&l.shadow.map){l.shadow.map.dispose();l.shadow.map=null}});
+  G.own.forEach(o=>o.dispose());G.own.length=0;G.scene.clear&&G.scene.clear();GRG=null;
+  document.body.classList.remove('garIntro');if(camera.view&&camera.view.enabled)camera.clearViewOffset()}
+function garageTeam(i){const G=GRG;if(!G)return;if(G.intro)garIntroEnd();
+  if(!garMotion()){G.sw=null;G.dim=1;if(G.carT!==i||G.colT!==i){garColour(G,i);garCar(G,i,0)}return}
+  if(!G.sw){if(G.carT===i)return;G.sw={t:0,to:i,swapped:false};return}
+  G.sw.to=i;
+  // already driving in: swap the incoming car and the colours right away, keep its place on the way in
+  if(G.sw.swapped&&G.carT!==i){const z=G.carZ;garColour(G,i);garCar(G,i,z)}}
+function garIntroStart(){const G=GRG;if(!G)return;G.intro={t:0};G.doorK=0;G.rowK=[0,0,0];G.orbK=0;G.orbit=GAR_A0;menuYaw=0}
+function garIntroEnd(){const G=GRG;if(!G)return;G.intro=null;G.doorK=1;G.rowK=[1,1,1];G.orbK=1;document.body.classList.remove('garIntro')}
+function garageSkip(){if(GRG&&GRG.intro)garIntroEnd()}
+// the tyre compound picked on the track screen also shows on the garage car
+function garageTyre(){if(menuCar&&menuCar.band&&TYRES[settings.setup.tyre]){menuCar.band.color.set(TYRES[settings.setup.tyre].col);menuCar.tyre=settings.setup.tyre}}
+
+// light rows: a short flicker as each one comes on
+const garFlick=x=>x<0?0:x<0.07?1:x<0.13?0.18:x<0.19?1:x<0.24?0.55:1;
+function garApply(G){const lit=(G.rowK[0]+G.rowK[1]+G.rowK[2])/3,d=G.dim;
+  if(G.lv>=1){G.hemi.intensity=(0.16+0.36*lit)*d;G.key.intensity=0.42+0.3*lit*d;G.points.forEach((p,k)=>p.intensity=0.85*G.rowK[k]*d);
+    G.lampMats.forEach((m,k)=>{const v=G.rowK[k]*(0.35+0.65*d);m.color.setRGB(0.11+0.89*v,0.12+0.86*v,0.14+0.79*v)})}
+  else{G.hemi.intensity=(0.2+0.55*lit)*d;G.key.intensity=0.45+0.45*lit*d}
+  const k=G.doorK,h=GAR_DOOR_H*(1-k);G.door.visible=k<0.999;if(G.door.visible){G.door.scale.y=Math.max(0.002,1-k);G.door.position.y=GAR_DOOR_H-h/2;G.doorTex.repeat.set(GAR_DOOR_W/2,h/0.25)}}
+
+// the garage keeps its own clock (frame time up to 0.25 s), so the intro and a team change take the same time even when
+// the page draws slowly (the animation is a function of time, so a long frame only skips ahead)
+function garageTick(){const G=GRG;if(!G)return;const now=performance.now(),dt=G.lastT?Math.min(0.25,Math.max(0,(now-G.lastT)/1000)):0.016;G.lastT=now;
+  if(G.lv!==gfx().lv){garageLeave();garageEnter({intro:false});return}
+  const motion=garMotion(),flow=document.body.classList.contains('mflow');
+  // phone steps: the intro plays each time the team step opens, and waits while the name step is shown
+  if(flow){if(mstep===1&&G.lastStep!==1&&motion)garIntroStart();G.lastStep=mstep}
+  if(!motion){if(G.intro)garIntroEnd();if(G.sw){G.sw=null;G.dim=1;if(G.carT!==opts.team||G.colT!==opts.team){garColour(G,opts.team);garCar(G,opts.team,0)}else garCarZ(G,0)}}
+  if(menuCar&&menuCar.tyre!==settings.setup.tyre)garageTyre();
+  const away=flow&&mstep!==1,held=away||garModal();
+  if(G.intro){const I=G.intro;if(!held&&!G.pause)I.t+=dt;const t=I.t;
+    G.doorK=garSmooth((t-0.2)/1.1);for(let k=0;k<3;k++)G.rowK[k]=garFlick(t-(1.0+k*0.3));
+    G.orbK=clamp((t-3.2)/0.4,0,1);
+    const on=!away&&t<GAR_UI_IN;if(document.body.classList.contains('garIntro')!==on)document.body.classList.toggle('garIntro',on);
+    if(t>=GAR_INTRO&&!G.pause)garIntroEnd()}
+  // team switch: lights dip, the old car backs out through the passage, the new one drives in, lights come back
+  if(G.sw){const S=G.sw;if(!G.pause)S.t+=dt;const t=S.t;
+    G.dim=t<0.2?1-0.62*garSmooth(t/0.2):t<0.8?0.38:0.38+0.62*garSmooth((t-0.8)/0.2);
+    if(!S.swapped){const k=clamp(t/GAR_SW_SWAP,0,1);garCarZ(G,GAR_OUT_Z*k*k*k);
+      if(t>=GAR_SW_SWAP){S.swapped=true;garColour(G,S.to);garCar(G,S.to,GAR_OUT_Z)}}
+    else{const k=clamp((t-GAR_SW_SWAP)/(0.95-GAR_SW_SWAP),0,1),e=1-Math.pow(1-k,3);garCarZ(G,GAR_OUT_Z*(1-e))}
+    if(t>=GAR_SW&&!G.pause){G.sw=null;G.dim=1;garCarZ(G,0);if(G.carT!==opts.team){garColour(G,opts.team);garCar(G,opts.team,0)}}}
+  // orbit: slow and automatic (paused for a moment after a drag); still when motion is off
+  if(motion&&!G.intro&&now-menuDragT>2500)G.orbit+=dt*GAR_SPIN*G.orbK;
+  else if(motion&&G.intro&&G.orbK>0&&!G.pause)G.orbit+=dt*GAR_SPIN*G.orbK;
+  garApply(G);garCamera(G)}
+
+// free strip between the two menu columns on wide screens (iPad landscape, desktop), re-measured a few times a second
+const garGapC={t:-1e9,v:null};
+function garGap(){const now=performance.now();if(now-garGapC.t<400)return garGapC.v;garGapC.t=now;let v=null;
+  if(!document.body.classList.contains('compact')&&!$('menu').hidden){const a=document.querySelector('#menu .menuMain'),b=document.querySelector('#menu .side');
+    if(a&&b){const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();if(rb.left-ra.right>140)v={l:ra.right,r:rb.left}}}
+  return garGapC.v=v}
+function garCamera(G){const W=innerWidth,H=Math.max(1,innerHeight),asp=W/H,port=W<H,gap=port?null:garGap(),D2R=Math.PI/180;
+  let r=8,fov=40,offX=0,offY=0,cy=1.75,ly=0.85;
+  if(port){r=8.6;cy=1.95;ly=0.5;fov=Math.min(75,2*Math.atan(Math.tan(20*D2R)*1.9/asp)/D2R)}
+  else if(gap){r=9.2;cy=1.95;ly=0.5;const want=(gap.r-gap.l)*0.9;fov=clamp(2*Math.atan(5.0*W/want/(2*r*asp))/D2R,40,74);offX=W/2-(gap.l+gap.r)/2} // the car fits the strip
+  else if(document.body.classList.contains('mflow')&&mstep===1){r=9.2;offY=H*0.06}
+  const a=G.orbit+menuYaw;
+  const P=G.cam.set(Math.cos(a)*r,cy+Math.sin(a*0.7)*0.15,Math.sin(a)*r),L=G.look.set(0,ly,0);
+  if(G.intro){const t=G.intro.t,k=garSmooth(t/3.2),kl=garSmooth((t-0.9)/1.9);
+    const y0=2.2,z0=GAR_D/2+12;P.set(P.x*k,y0+(P.y-y0)*k,z0+(P.z-z0)*k);
+    L.set(0,2.7+(ly-2.7)*kl,GAR_D/2*(1-kl))}
+  if(offX||offY)camera.setViewOffset(W,H,offX,offY,W,H);else if(camera.view&&camera.view.enabled)camera.clearViewOffset();
+  camera.position.copy(P);camera.up.set(0,1,0);camera.near=0.2;camera.lookAt(L);camera.fov=fov;camera.updateProjectionMatrix();
+  if(menuCar)setAero(menuCar,(Math.sin(a*1.3)+1)/2)}
+function garageDraw(){if(!GRG){draw();return}renderer.render(GRG.scene,camera);PERF.calls=renderer.info.render.calls;PERF.tris=renderer.info.render.triangles}
+
+// tap anywhere (or any key) skips the intro; the tap does nothing else
+addEventListener('pointerdown',e=>{if(GRG&&GRG.intro&&document.body.classList.contains('garIntro')&&!garModal()){garIntroEnd();e.stopPropagation()}},true);
+addEventListener('keydown',e=>{if(GRG&&GRG.intro&&document.body.classList.contains('garIntro')&&!garModal()){garIntroEnd();e.preventDefault();e.stopPropagation()}},true);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(GRG&&GRG.colT!=null)garColour(GRG,GRG.colT)});
 
 </script>
 <script>
@@ -3410,9 +3739,7 @@ function frame(now){requestAnimationFrame(frame);
   const frameMs=Math.min(250,now-last);let dt=Math.min(0.05,Math.max(0.0005,frameMs/1000));last=now; /* two frames with the same timestamp must not divide by zero */
   perfTick(now,frameMs);if(state==='race'&&!paused)dynResolution(frameMs,dt);
   tickToast(dt);applyCamClass();{const cd=state==='race'&&raceT<0;if(document.body.classList.contains('countdown')!==cd)document.body.classList.toggle('countdown',cd)}if(now-menuDragT>2500)menuAng+=dt;if(state!=='menu'&&camera.view&&camera.view.enabled)camera.clearViewOffset();mflowTick();
-  if(state==='menu'){if(menuCar){const b=menuCar.base;const r=7.5*(innerWidth<innerHeight?2.4:1),a=menuAng*0.35+menuYaw;
-    if(document.body.classList.contains('mflow')&&mstep===1){const w=innerWidth,h=innerHeight;camera.setViewOffset(w,h,0,h*0.05,w,h)}else if(camera.view&&camera.view.enabled)camera.clearViewOffset();
-    camera.position.set(b.x+Math.cos(a)*r,b.y+2.0+Math.sin(a*0.7)*0.4,b.z+Math.sin(a)*r);camera.up.set(0,1,0);camera.near=0.3;camera.lookAt(b.x,b.y+0.5,b.z);camera.fov=40;camera.updateProjectionMatrix();setAero(menuCar,(Math.sin(a*1.3)+1)/2)}draw();return}
+  if(state==='menu'){garageTick();garageDraw();return} // the team screen draws its own garage scene (garage.js)
   if(state==='tracks'){const a=menuAng*0.06,r=RAD*1.05+250;camera.position.set(CX+Math.cos(a)*r,HAVG+RAD*0.75+250,CZ+Math.sin(a)*r);camera.up.set(0,1,0);camera.near=0.3;camera.lookAt(CX,HAVG,CZ);camera.fov=45;camera.updateProjectionMatrix();draw();return}
   if(state==='race'&&!paused){
     runPhysics(frameMs/1000,!!(tut&&tut.frz));
@@ -3424,7 +3751,7 @@ function frame(now){requestAnimationFrame(frame);
 function draw(){renderer.render(scene,camera);PERF.calls=renderer.info.render.calls;PERF.tris=renderer.info.render.triangles}
 
 /* ================= BOOT ================= */
-renderTyrePick();renderStats();renderSetupSummary();ensureTrack();buildMenuCar();drawDz();applyGfx();applySteerMode();PERF.ratio=renderer.getPixelRatio();
+renderTyrePick();renderStats();renderSetupSummary();ensureTrack();garageEnter({intro:true});drawDz();applyGfx();applySteerMode();PERF.ratio=renderer.getPixelRatio();
 if(ls.get('grid26.tutNoAsk')!=='1')show('tutAsk',true);
 document.querySelectorAll('.ver').forEach(e=>e.textContent='(v '+VERSION+')');
 requestAnimationFrame(frame);

@@ -134,4 +134,4 @@ function makeCar0(t,num){
   return {group:g,fFlap,rFlap,wheels,steer,head,sw,swT,col,body:g.children[0],halo:g.children.find(o=>o.geometry===G.halo),scr,own:[paint,base,accent,nt,numMat,rimM,codeMat]};
 }
 function setAero(model,a){model.fFlap.rotation.x=lerp(0.34,0.05,a);model.rFlap.rotation.x=lerp(0.6,0.08,a)}
-function disposeCar(m){scene.remove(m.group);m.own.forEach(o=>o.dispose())}
+function disposeCar(m){if(m.group.parent)m.group.parent.remove(m.group);m.own.forEach(o=>o.dispose())}

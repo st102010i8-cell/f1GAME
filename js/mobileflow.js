@@ -22,12 +22,15 @@ $('mNext').onclick=()=>{if(mstep===0){$('pName').blur();mstep=1}
   else if(mstep===1)toTracks();
   else if(mstep===2)showLB();
   else if(mstep===3){show('lb',false);mstep=2;$('go').click()}};
-$('mPrev').onclick=()=>{if(mstep===1)mstep=0;else if(mstep===2)toTeams();else if(mstep===3){show('lb',false);mstep=2}};
+$('mPrev').onclick=()=>{if(mstep===1){mstep=0;audioSilence()}else if(mstep===2)toTeams(true);else if(mstep===3){show('lb',false);mstep=2}};
 // rotate the preview car by dragging the free part of the screen (the menu passes touches through there)
-{let px=null;const cv=$('gl');
- cv.addEventListener('pointerdown',e=>{if(state!=='menu')return;px=e.clientX;menuDragT=performance.now();try{cv.setPointerCapture(e.pointerId)}catch(_){}});
- cv.addEventListener('pointermove',e=>{if(px==null)return;menuYaw+=(e.clientX-px)*0.009;px=e.clientX;menuDragT=performance.now()});
- ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{px=null}))}
+{let px=null;const cv=$('gl'),mv=$('menu');
+ const start=(el,e)=>{px=e.clientX;menuDragT=performance.now();try{el.setPointerCapture(e.pointerId)}catch(_){}},
+  move=e=>{if(px==null)return;menuYaw+=(e.clientX-px)*0.009;px=e.clientX;menuDragT=performance.now()},end=()=>{px=null};
+ cv.addEventListener('pointerdown',e=>{if(state==='menu')start(cv,e)});
+ // wide screens: the free middle strip between the two menu columns (the overlay itself, not a card) turns the car too
+ mv.addEventListener('pointerdown',e=>{if(state==='menu'&&!document.body.classList.contains('compact')&&(e.target===mv||e.target.classList.contains('menuSheet')))start(mv,e)});
+ [cv,mv].forEach(el=>{el.addEventListener('pointermove',move);['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,end))})}
 // engine sound switch and hold-to-rev on the team screen
 $('engBtn').onclick=()=>{setMuted(!muted);toast(muted?'引擎聲 關':'引擎聲 開 · '+VOICE_NOTE[opts.team])};
 {const b=$('revBtn'),down=e=>{e.preventDefault();if(muted)setMuted(false);audioWake();previewT=0;revHold=true;b.classList.add('on')},up=()=>{revHold=false;b.classList.remove('on')};
