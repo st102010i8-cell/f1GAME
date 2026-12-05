@@ -19,15 +19,21 @@ let vsyncMs=1000/60,lastRaf=0,capPhase=0,rafN=0,rafI=0;const rafGaps=new Float64
 const PERF={fps:0,ms:0,max:0,js:0,jsMax:0,stepsPerSec:0,calls:0,tris:0,ratio:1,_n:0,_t:0,_steps:0,_ms:0,_max:0,_js:0,_jsMax:0,
   ring:new Float32Array(240),ringJ:new Float32Array(240),ri:0,spikes:0,on:false,gT:0};
 const PERF_SPIKE=34; // ms: a frame slower than 33 ms (with 1 ms for timer jitter at a 30 FPS cap)
-// dynamic resolution: when frames come slower than the target for a while, the render scale drops in 10% steps (never
-// below half of the quality's own scale); when there is room again it climbs back. Only while racing.
-let dynScale=1,dynSlow=0,dynFast=0,dynT=0;
-function dynResolution(frameMs,dt){const cap=+settings.assist.fps||0,target=cap?1000/cap:Math.max(16.67,vsyncMs);dynT+=dt;
+// dynamic resolution: when frames come slower than the target (60 FPS, or the FPS cap) for a while, the render scale drops
+// in 10% steps (never below half of the quality's own scale); when there is room again it climbs back. While racing, and
+// on the track screen's preview, each with its own scale (the preview's is used only on that screen)
+let dynScale=1,dynSlow=0,dynFast=0,dynT=0,tpScale=1,dynKey='';
+const renderScaleNow=()=>state==='tracks'?tpScale:dynScale;
+function dynResolution(frameMs,dt){const key=state==='tracks'?'tp':'race';if(key!==dynKey){dynKey=key;dynSlow=0;dynFast=0;dynT=0}
+  const cap=+settings.assist.fps||0,target=cap?1000/cap:Math.max(16.67,vsyncMs);dynT+=dt;
   if(frameMs>target*1.2)dynSlow+=dt;else dynSlow=Math.max(0,dynSlow-dt*0.5);if(frameMs<target*1.06)dynFast+=dt;else dynFast=0;
-  if(dynT<1.5)return;
-  if(dynSlow>1&&dynScale>0.5){dynScale=Math.max(0.5,+(dynScale-0.1).toFixed(2));applyRenderScale();dynSlow=0;dynFast=0;dynT=0}
-  else if(dynFast>4&&dynScale<1){dynScale=Math.min(1,+(dynScale+0.1).toFixed(2));applyRenderScale();dynFast=0;dynT=0}}
-function applyRenderScale(){renderer.setPixelRatio(Math.min(devicePixelRatio,gfx().pr)*dynScale);resize();PERF.ratio=renderer.getPixelRatio()}
+  if(dynT<1.5)return;let sc=renderScaleNow();
+  if(dynSlow>1&&sc>0.5)sc=Math.max(0.5,+(sc-0.1).toFixed(2));else if(dynFast>4&&sc<1)sc=Math.min(1,+(sc+0.1).toFixed(2));else return;
+  if(key==='tp')tpScale=sc;else dynScale=sc;applyRenderScale();dynSlow=0;dynFast=0;dynT=0}
+function applyRenderScale(){renderer.setPixelRatio(Math.min(devicePixelRatio,gfx().pr)*renderScaleNow());resize();PERF.ratio=renderer.getPixelRatio()}
+// the scale belongs to the screen: checked at the start of a frame (before anything is drawn, so a resize never shows
+// an empty canvas), e.g. right after the cross-fade into or out of the track screen
+function renderScaleCheck(){const want=Math.min(devicePixelRatio,gfx().pr)*renderScaleNow();if(Math.abs(renderer.getPixelRatio()-want)>1e-3)applyRenderScale()}
 // one fixed physics step of the race (countdown lights, race clock, player, computer cars, contacts, lap history)
 function simStep(h){cars.forEach(c=>{c.px=c.x;c.py=c.y;c.pz=c.z;c.ph=c.h;c.ppitch=c.pitch||0;c.proll=c.roll||0});
   if(state==='results'){updatePlayer(player,h);cars.forEach(c=>{if(!c.me)updateAI(c,h)});raceT+=h;return}
@@ -58,7 +64,7 @@ function perfFrame(now,frameMs,jsMs){PERF._js+=jsMs;if(jsMs>PERF._jsMax)PERF._js
   for(let k=0;k<n;k++){const j=(PERF.ri+k)%n,f=PERF.ring[j],js=PERF.ringJ[j];if(!f)continue;const x=k*sx;
     c.fillStyle=f>PERF_SPIKE?'#ff5a5a':'#5fd08a';const h=Math.min(H,f*sy);c.fillRect(x,H-h,Math.max(1,sx-0.5),h);
     c.fillStyle='rgba(242,179,61,.9)';const hj=Math.min(H,js*sy);c.fillRect(x,H-hj,Math.max(1,sx-0.5),Math.max(1,hj*0.08)+1)}}
-// the track screen's slow orbit over the whole circuit
+// a slow orbit over the whole circuit (used at start-up to draw the track once behind the loading veil)
 function tracksCam(){const a=menuAng*0.06,r=RAD*1.05+250;camera.position.set(CX+Math.cos(a)*r,HAVG+RAD*0.75+250,CZ+Math.sin(a)*r);camera.up.set(0,1,0);camera.near=0.3;camera.lookAt(CX,HAVG,CZ);camera.fov=45;
   if(camera.view&&camera.view.enabled)camera.clearViewOffset();camera.updateProjectionMatrix()}
 // the first race frame, drawn behind the loading veil (uploads every model, texture and the racing line before the veil goes)
@@ -76,13 +82,13 @@ function frameBody(now){
   {const d=now-fpsL;fpsL=now;if(d>0&&d<2000)fpsAvg+=(1000/d-fpsAvg)*0.08;if(now-fpsShown>500){fpsShown=now;if(!$('settings').hidden)$('setStat').textContent=Math.round(fpsAvg)+' FPS | '+gfx().name}}sunFollow();updateLine();if(state==='menu'||state==='tracks')tickAudio(); /* the track screen must keep updating too, or the last preview note keeps sounding */{const th=state!=='race'&&!touchEdit,te=$('tyreHud');if(te.hidden!==th)te.hidden=th}{const h=state==='race'||state==='results'||!$('menu').hidden||!$('settings').hidden||document.body.classList.contains('compact'),e=$('verTag');if(e.hidden!==h)e.hidden=h}
   const frameMs=Math.min(250,now-last);let dt=Math.min(0.05,Math.max(0.0005,frameMs/1000));last=now; /* two frames with the same timestamp must not divide by zero */
   const hold=flowHoldRace();
-  perfTick(now,frameMs);if(state==='race'&&!paused&&!hold)dynResolution(frameMs,dt);
+  perfTick(now,frameMs);renderScaleCheck();if(state==='race'&&!paused&&!hold||state==='tracks'&&tpSteady()&&!flowAnimating())dynResolution(frameMs,dt);
   tickToast(dt);applyCamClass();{const cd=state==='race'&&raceT<0;if(document.body.classList.contains('countdown')!==cd)document.body.classList.toggle('countdown',cd)}if(now-menuDragT>2500)menuAng+=dt;if(state!=='menu'&&camera.view&&camera.view.enabled)camera.clearViewOffset();mflowTick();
   // transitions and the stat bars run on the real frame time (at most 0.25 s a frame)
-  const uiDt=frameMs/1000;flowTick(uiDt);tickStats(uiDt);
+  const uiDt=frameMs/1000;flowTick(uiDt);tickStats(uiDt);tdStatsTick(uiDt);tdOutlineTick(uiDt);
   if(flowCovered())return; // loading behind the veil: nothing is drawn, the frame goes to the loading work
   if(state==='menu'){garageTick();garageDraw()} // the team screen draws its own garage scene (garage.js)
-  else if(state==='tracks'){tracksCam();draw()}
+  else if(state==='tracks'){tpTick(uiDt);tpDraw();tpFrost(now)} // the selected track from the air (track-preview.js)
   else if(state==='race'&&!paused&&hold){syncModels(dt);updateCamera(dt);updateHUD(dt);draw()} // the veil is fading out: the race starts once it is gone
   else{
     if(state==='race'&&!paused){

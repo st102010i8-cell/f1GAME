@@ -1,8 +1,62 @@
 <!doctype html>
 <!--
-  Grid 2026 · v2.17.0（單一檔案版，由 tools/build_single.py 從專案檔案產生）
+  Grid 2026 · v2.18.0（單一檔案版，由 tools/build_single.py 從專案檔案產生）
 
 版本規則：主版.功能.修正（大改版 +1.0.0，加功能 +0.1.0，修問題 +0.0.1）
+
+## 2.18.0
+
+選賽道畫面改成和選車隊畫面同一種風格：透明選單疊在所選賽道的 3D 空拍上，沿用同一套過場（新功能）
+
+保留：所有賽道、設定、存檔、最佳圈速與排行榜；手機分步流程
+
+背景：所選賽道的 3D 空拍預覽（js/track-preview.js）
+- 中、高畫質：背景就是比賽用的同一個賽道場景（路面、高低差、地形、建築、看台），沒有深色遮罩、沒有模糊
+- 空拍機在賽道上方 80–150 公尺，跟著一台車隊配色的車（底下有車隊顏色的光暈）沿賽車線慢速飛行；高度與側向偏移用很慢的正弦變化，路線先平滑過，所以鏡頭不會跟著每個彎抖動；每條賽道減速最多的四個彎道前後 220 公尺會平順地降到約 86 公尺（通常是長直道盡頭的重煞車彎）
+- 低畫質：不載入賽道場景，改成深色格線地面上浮起的立體賽道線形，發光線條依實際高低差起伏（高低差放大），慢速旋轉，車隊顏色的光點帶著殘影沿著線跑
+- 切換賽道：目前畫面淡出 → 右上的線形圖從起點一筆畫出新賽道（當作載入進度，線畫到哪裡就是建到哪裡）→ 新場景在遮罩後面分 16 步建好（每步不超過一格），先把著色器編譯好、模型與貼圖都送上 GPU 之後才淡入，不會看到模型一塊塊出現
+- 快速連點：點選要停 0.3 秒才開始建置，所以只會載入最後點的那一條；建到一半又換賽道時，半成品直接丟掉
+- 同一時間只保留一個賽道場景：換賽道時舊場景的幾何、材質與貼圖先釋放
+- 按上場時如果比賽賽道就是預覽中的賽道，直接沿用已經建好的場景（不重建）
+
+選單：透明（和選車隊畫面同一套規範）
+- 拿掉整個畫面的深色漸層；賽道卡片、右側面板、比賽設定的黑底都改成透明，只留細外框
+- 文字有柔和的深色陰影，數字、小字與賽道名稱再加一圈細深色描邊
+- 選中的賽道：亮黃外框加左側色條，不用底色
+- 選項按鈕（模式、圈數、對手強度、輪胎）：未選中是透明加細框，選中是黃色實心；「上場」維持黃色實心
+- 背景太亮的地方才在元件後面加極淡的霧面（約每 0.3 秒量一次畫面亮度，元件後方較亮的四分之一超過 L* 66 才加 16% 深色與輕微模糊；超過 L* 82 時加到 20%，不會更深）；賽道卡片整組一起切換，不會一張有一張沒有
+
+版面
+- 右側面板分成兩個分頁：「賽道資訊」（線形圖、名稱、介紹、長度、彎道、直道模式區、高低差、計時賽最佳單圈）與「比賽設定」（模式、圈數、對手強度、輪胎、計時賽的出發方式與排行榜）；切換時短暫交叉淡化，方向鍵也能切換
+- 電腦（1440×900）與 iPad 橫向（1180×820）：清單、面板、按鈕都在一個畫面內，整頁不需要捲動；賽道清單兩欄一次看到全部賽道（版面已預留到 18 條也放得下）
+- 標題「賽道 · 依難度排列」縮小；版本號、全螢幕、設定排成一列在右上，不擋標題
+- 「上一步／上場」固定在畫面最下面一列，分別對齊清單與面板，不蓋住內容
+- 手機橫向（844×390）：沿用緊湊格狀版面（三欄賽道格），面板左半是線形圖與數字、右半是比賽設定，不分頁、不捲動；底部步驟列改成透明
+
+過場
+- 選車隊 → 選賽道：車庫鏡頭往後拉、選單滑出，賽道空拍交叉淡入，總長 0.6 秒，中間沒有黑畫面（實測逐格亮度連續）
+- 切換賽道時，面板的長度、彎道數、直道模式區、高低差、最佳圈速平滑變化到新數值
+- 選賽道 → 開始比賽：空拍鏡頭轉向起跑線並往下降，接著淡到載入遮罩，賽道建好、比賽準備好之後才顯示
+- 所有動畫依畫面時間推進、使用緩動曲線，中途被打斷時從目前狀態接下去
+- 「選車展示動畫」關閉或系統開啟「減少動態效果」：鏡頭改成一個固定的俯瞰（沿賽道長軸取景，整條賽道放得進畫面寬度，遠處霧氣往後推），所有過場改成 0.2 秒淡入淡出，數字直接換成新值
+
+效能
+- 預覽有自己的動態解析度倍率（和比賽分開）：跑不到目標更新率時只降低預覽的解析度，進比賽時用比賽自己的倍率
+- 預覽每格的 JS 很少（鏡頭與車約 0.1 ms）；亮度量測在 WebGL 2 用非同步讀回，不會讓畫面等 GPU
+
+修正
+- 在車庫開場動畫進行中離開時，「點一下畫面跳過」提示會留在選賽道畫面上
+
+驗收數據（Chromium + SwiftShader 軟體繪圖，中畫質；不是實機數字）
+| 賽道 | 預覽繪製次數 | 比賽繪製次數 | 預覽三角形 | 比賽三角形 |
+|－－-|－－-|－－-|－－-|－－-|
+| 紅牛 | 230 | 483 | 271k | 332k |
+| 斯帕 | 234 | 494 | 350k | 413k |
+| 摩納哥 | 242 | 501 | 263k | 326k |
+
+- 預覽的繪製次數約是比賽的一半、三角形約八成，所以在比賽能跑 60 FPS 的 iPad 上，預覽應該也能維持 60 FPS；做不到時會自動降低預覽的解析度倍率
+- 連續切換 6 條賽道：幾何 286–302、貼圖 63–75，沒有累積（舊場景確實釋放）
+- 快速連點三條賽道：只建置最後一條；進入比賽時賽道重建次數 0
 
 ## 2.17.0
 
@@ -999,7 +1053,6 @@ body.compact .driverRow .dh{display:none}
 .revBtn.on{background:var(--signal);color:#0b1016}
 .carHint{display:none;font-size:11px;color:var(--dim)}
 .tdExtra{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:12.5px;color:var(--dim)}
-.trkBest b{font-family:var(--f-mono);color:var(--ink)}
 /* ================= phone step flow (body.compact.mflow) ================= */
 #mNav{position:fixed;z-index:96;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:8px max(10px,var(--sar)) max(8px,var(--sab)) max(10px,var(--sal));background:linear-gradient(180deg,rgba(11,16,22,0),rgba(11,16,22,.92) 30%)}
 #mNav .btn{width:auto;flex:1;min-height:46px;padding:8px 12px;font-size:16px}
@@ -1052,23 +1105,6 @@ body.mflow[data-mstep~="1"] #menu .team .tn{font-size:14px;white-space:nowrap}
 body.mflow[data-mstep~="1"] #menu .team .tm,body.mflow[data-mstep~="1"] #menu .team .tp{display:none}
 @media (orientation:portrait){body.mflow[data-mstep~="1"] #carCtl{top:calc(var(--st) + 86px);left:var(--sl);right:auto;max-width:calc(100vw - var(--sl) - var(--sr))}}
 /* --- track page: list and details each scroll on their own, sized to the space above the bar --- */
-body.mflow[data-mstep~="2"] #trackScreen{overflow:hidden;padding-bottom:0}
-body.mflow[data-mstep~="2"] #trackScreen .sheet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px;width:100%;margin:0;align-items:stretch;height:calc(100vh - var(--st) - var(--navH) - 4px);height:calc(100dvh - var(--st) - var(--navH) - 4px)}
-body.mflow[data-mstep~="2"] #trackScreen .sheet > div{min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:6px}
-body.mflow[data-mstep~="2"] #trackScreen h2:not(#tdName),body.mflow[data-mstep~="2"] #trackScreen .lede,body.mflow[data-mstep~="2"] #trackScreen .side > .row2{display:none}
-body.mflow[data-mstep~="2"] .trks{grid-template-columns:1fr;gap:6px;max-height:none;overflow:visible;padding-right:0}
-body.mflow[data-mstep~="2"] .trk{grid-template-columns:50px minmax(0,1fr);gap:8px;padding:5px 9px}
-body.mflow[data-mstep~="2"] .trk canvas{width:50px;height:38px}
-body.mflow[data-mstep~="2"] .trk .n{font-size:14px}
-body.mflow[data-mstep~="2"] .trk .c{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body.mflow[data-mstep~="2"] .trk .m{margin-top:1px;font-size:10px}
-body.mflow[data-mstep~="2"] #trackScreen .card{padding:9px 11px}
-body.mflow[data-mstep~="2"] #trkBig{width:auto;max-width:100%;height:26vh;height:26dvh;margin:0 auto 6px}
-body.mflow[data-mstep~="2"] #tdName{font-size:21px;margin:0}
-body.mflow[data-mstep~="2"] #tdDesc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:4px 0 6px!important;font-size:11px}
-body.mflow[data-mstep~="2"] #tdSpec{font-size:11px;gap:2px 10px}
-body.mflow[data-mstep~="2"] #tdSpec b{font-size:12px}
-@media (orientation:portrait){body.mflow[data-mstep~="2"] #trackScreen .sheet{grid-template-columns:1fr;grid-template-rows:minmax(0,.85fr) minmax(0,1.15fr)}}
 /* --- denser menus and settings on phones --- */
 body.compact .card{padding:11px 13px}
 body.compact h2{font-size:26px}
@@ -1247,36 +1283,6 @@ body.compact #tut{top:calc(var(--st) + 40px);max-height:calc(100vh - var(--st) -
 #mTeam .mtv{font-size:10.5px;color:var(--signal);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.mflow[data-mstep~="1"] #menu .team .tbars,body.mflow[data-mstep~="1"] #menu .team .tv{display:none}
 @media (orientation:portrait){body.mflow[data-mstep~="1"] #carCtl{top:calc(var(--st) + 100px)}}
-/* track detail: info block + grouped options */
-.optGrp{border-top:1px solid var(--rule);margin-top:12px;padding-top:2px}
-.ogt{font:700 11px var(--f-display);letter-spacing:.16em;color:var(--signal);margin-top:8px}
-/* phone track page: compact 3-column grid of all tracks, details in two columns, nothing scrolls on 844×390 */
-body.mflow[data-mstep~="2"] #trackScreen .topbar{margin-bottom:4px}
-body.mflow[data-mstep~="2"] .trks{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-body.mflow[data-mstep~="2"] .trk{grid-template-columns:30px minmax(0,1fr);gap:6px;padding:4px 6px;align-items:center}
-body.mflow[data-mstep~="2"] .trk canvas{width:30px;height:23px}
-body.mflow[data-mstep~="2"] .trk .n{font-size:11px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-body.mflow[data-mstep~="2"] .trk .c{display:none}
-body.mflow[data-mstep~="2"] .trk .m{font-size:9px;margin-top:1px;gap:4px;white-space:nowrap;overflow:hidden}
-body.mflow[data-mstep~="2"] #trackScreen .side > .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:10px;align-content:start;padding:8px 10px}
-body.mflow[data-mstep~="2"] #trkBig{width:min(100%,calc(30vh * 1.6));width:min(100%,calc(30dvh * 1.6));height:auto;max-height:none;margin:0 auto 4px}
-body.mflow[data-mstep~="2"] #tdRef,body.mflow[data-mstep~="2"] #tdDesc,body.mflow[data-mstep~="2"] #ttNote,body.mflow[data-mstep~="2"] #diffNote,body.mflow[data-mstep~="2"] #tyreNote{display:none!important}
-body.mflow[data-mstep~="2"] #tdRank{font-size:9.5px}
-body.mflow[data-mstep~="2"] #tdName{font-size:17px}
-body.mflow[data-mstep~="2"] #tdSpec{grid-template-columns:1fr 1fr;font-size:10px;gap:1px 8px}
-body.mflow[data-mstep~="2"] #tdSpec b{font-size:11px}
-body.mflow[data-mstep~="2"] .tdExtra{flex-wrap:wrap;gap:4px;margin-top:5px;font-size:10.5px}
-body.mflow[data-mstep~="2"] .tdExtra .mini-btn{min-height:32px;font-size:11.5px;padding:4px 10px}
-body.mflow[data-mstep~="2"] .optGrp{margin-top:0;padding-top:0;border:0}
-body.mflow[data-mstep~="2"] .optGrp + .optGrp{margin-top:6px}
-body.mflow[data-mstep~="2"] .ogt{font-size:9.5px;margin:0 0 2px}
-body.mflow[data-mstep~="2"] #trackScreen .optl{margin:4px 0 3px;font-size:10px}
-body.mflow[data-mstep~="2"] #trackScreen .seg{gap:3px}
-body.mflow[data-mstep~="2"] #trackScreen .seg button{min-height:28px;padding:3px 4px;font-size:11px;min-width:0}
-body.mflow[data-mstep~="2"] #optDiff button{flex:1 1 22%}
-body.mflow[data-mstep~="2"] #lbOpen1{min-height:30px;font-size:12px;margin-top:4px!important;padding:4px}
-@media (max-height:340px){body.mflow[data-mstep~="2"] .trks{grid-template-columns:repeat(4,minmax(0,1fr))}body.mflow[data-mstep~="2"] .trk canvas{width:26px;height:20px}}
-@media (orientation:portrait){body.mflow[data-mstep~="2"] #trackScreen .side > .card{grid-template-columns:1fr}}
 /* pause menu: resume first and biggest, options grouped */
 .pauseCard{width:min(760px,100%)}
 .pHead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
@@ -1307,7 +1313,6 @@ body.compact .resSum b{font-size:15px}
 .res tr.me td{background:rgba(242,179,61,.1)}
 /* narrow phones: the X / OT / shift row sits 10 px higher so it clears the gauge */
 @media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{bottom:calc(var(--sb) + 33vh + 22px)}}
-body.mflow[data-mstep~="2"] .trk .n{overflow-wrap:anywhere;word-break:break-word}
 /* the floating version tag is retired: every screen shows the version in its own header (team, track, pause) */
 #verTag{display:none!important}
 /* ================= v2.11 layout guard, per-view HUD ================= */
@@ -1547,6 +1552,182 @@ body.mflow[data-mstep~="0"] .mDots i:not(.on),body.mflow[data-mstep~="1"] .mDots
 /* performance panel: numbers and a frame-time graph (last ~4 s, the line marks 33 ms) */
 #perfHud canvas{display:block;width:168px;height:42px;margin-top:3px;border-radius:3px;background:rgba(0,0,0,.25)}
 
+/* ================= v2.18 track select: a see-through menu over the aerial preview of the selected track ================= */
+/* same rules as the team screen (v2.15): no dark gradient, transparent panels with a thin outline, soft dark text shadow,
+   a thin dark edge on numbers and small text, the selected item marked by a bright outline and a coloured bar on the left,
+   option buttons transparent with a thin outline (selected = solid yellow), and a faint frosted backing (≤ 16 % tint) that
+   track-preview.js turns on only behind items whose background is bright. */
+#tpFade{position:fixed;inset:0;background:#0d1218;pointer-events:none}
+#trackScreen{--dim:#d3dae2;--line:rgba(232,237,243,.34);--line-lo:rgba(232,237,243,.3);--line-hi:rgba(232,237,243,.62);
+  --colL:clamp(350px,32vw,450px);--colR:clamp(330px,30vw,410px);--pad:max(16px,var(--sal));--padR:max(16px,var(--sar));
+  background:none!important;text-shadow:var(--tsh);overflow:hidden;padding:0;display:block}
+#trackScreen :is(.eyebrow,.verChip,.lede,.tm,.rank,.note,.optl,.spec,.trk .n,.trk .c,.trk .m,.tsBest span,#tdName){text-shadow:var(--tsh-edge)}
+/* grid: title row · list | free middle (the 3D picture) | panel · bottom bar aligned to the two columns */
+#trackScreen .tsGrid{position:absolute;inset:0;display:grid;grid-template-columns:var(--colL) minmax(0,1fr) var(--colR);
+  grid-template-rows:auto minmax(0,1fr) auto;column-gap:20px;row-gap:10px;
+  padding:max(12px,var(--sat)) var(--padR) max(14px,var(--sab)) var(--pad);box-sizing:border-box}
+#trackScreen .tsHead{grid-column:1 / -1;grid-row:1;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:0;min-width:0}
+#trackScreen .tsTitle{min-width:0;padding:2px 8px;margin:-2px -8px;border-radius:8px}
+#trackScreen .tsTitle h2{font-size:clamp(22px,2.3vw,30px);line-height:1;margin:3px 0 0;white-space:nowrap}
+#trackScreen .tsHead .tools{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;flex:none}
+#trackScreen .tsList{grid-column:1;grid-row:2;min-height:0;display:flex;flex-direction:column;gap:6px}
+#trackScreen .tsSide{grid-column:3;grid-row:2;min-height:0;display:flex;flex-direction:column}
+#trackScreen .tsBar{grid-column:1 / -1;grid-row:3;display:grid;grid-template-columns:var(--colL) minmax(0,1fr) var(--colR);column-gap:20px;align-items:end}
+#trackScreen .tsBar #backTeams{grid-column:1}
+#trackScreen .tsBar #go{grid-column:3}
+/* track list: every track on one screen, two columns, rows only as tall as their content */
+#trackScreen .trks{max-height:none;overflow-y:auto;overflow-x:hidden;padding:2px 3px 2px 2px;margin:-2px -3px -2px -2px;gap:6px;
+  grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;scrollbar-width:thin;overscroll-behavior:contain}
+#trackScreen .tsLede{order:2;font-size:11px;line-height:1.45;margin:0;max-width:none;padding:2px 6px;margin-left:-6px;margin-right:-6px;border-radius:6px}
+#trackScreen .trk{position:relative;grid-template-columns:60px minmax(0,1fr);gap:9px;padding:6px 9px 6px 13px;border-radius:8px;min-height:0;
+  background:transparent;border:1px solid var(--line-lo);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#trackScreen .trk::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:4px;border-radius:0 3px 3px 0;background:var(--signal);opacity:0;transition:opacity .15s}
+#trackScreen .trk:hover{border-color:var(--line-hi)}
+#trackScreen .trk[aria-pressed="true"]{background:transparent;border-color:var(--signal);box-shadow:0 0 0 1px var(--signal),0 0 12px rgba(242,179,61,.4)}
+#trackScreen .trk[aria-pressed="true"]::before{opacity:1;width:6px;top:6px;bottom:6px}
+#trackScreen .trk[aria-pressed="true"] .n{color:#fff}
+#trackScreen .trk canvas{width:60px;height:45px}
+#trackScreen .trk .n{font-size:16px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#trackScreen .trk .n.long{font-size:13.5px;letter-spacing:-.005em}
+#trackScreen .trk .c{font-size:11px;margin-top:2px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#trackScreen .trk .m{font-size:10.5px;margin-top:3px;color:var(--dim);gap:6px;white-space:nowrap}
+#trackScreen .stars i{color:rgba(232,237,243,.38)}
+/* panel: outline + name on top, then the two tabs; the panes share one grid cell and cross-fade */
+#trackScreen .tdPanel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;border-radius:10px;padding:12px 14px 12px;
+  background:transparent;border:1px solid var(--line);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#trackScreen .tdHead{display:grid;grid-template-columns:minmax(0,1fr);flex:none}
+#trkBig{background:transparent;border-radius:6px;margin:0 0 6px;aspect-ratio:auto;width:100%;height:auto;max-height:min(24vh,200px);object-fit:contain}
+#trackScreen #tdRank{font-size:10.5px;color:var(--dim)}
+#trackScreen #tdName{font:700 24px/1.05 var(--f-display);letter-spacing:.02em;color:#fff;text-transform:none;margin:1px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#trackScreen #tdRef{font-size:11.5px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#trackScreen .tdTabs{display:flex;gap:4px;flex:none;border-bottom:1px solid rgba(232,237,243,.26);margin:8px 0 0}
+#trackScreen .tdTabs .tab{flex:1;min-height:40px;padding:6px 8px;color:var(--dim);font:600 14px var(--f-body);text-shadow:var(--tsh);background:transparent;border-bottom-width:3px}
+#trackScreen .tdTabs .tab:hover{color:#fff}
+#trackScreen .tdTabs .tab[aria-selected="true"]{color:#fff;border-bottom-color:var(--signal)}
+#trackScreen .tdPanes{flex:1 1 auto;min-height:0;display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr)}
+#trackScreen .tdPane{grid-area:1 / 1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:10px 2px 2px;scrollbar-width:thin;overscroll-behavior:contain}
+#trackScreen #tdDesc{font-size:12.5px;line-height:1.6;color:#e3e8ee;margin:0 0 10px}
+#trackScreen #tdSpec{grid-template-columns:1fr 1fr;gap:8px 14px;font-size:11.5px;color:var(--dim)}
+#trackScreen #tdSpec > div{border-bottom:1px solid rgba(232,237,243,.2);padding-bottom:5px}
+#trackScreen #tdSpec b{font:600 19px var(--f-mono);color:#fff;margin-top:1px;text-shadow:var(--tsh-edge);font-variant-numeric:tabular-nums}
+#trackScreen #tdSpec .tsBest{grid-column:1 / -1;border-bottom:0}
+#trackScreen #tdSpec .tsBest b{color:var(--green)}
+#trackScreen #tdSpec .tsBest span{display:block;font-size:11px;color:var(--dim);margin-top:1px}
+#trackScreen .tdExtra{margin-top:10px;justify-content:flex-start}
+/* race settings */
+#trackScreen .optRow{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:12px}
+#tdPaneSet.tt .optRow{grid-template-columns:minmax(0,1fr)}
+#trackScreen .optl{margin:10px 0 5px;font-size:12px;color:var(--dim)}
+#trackScreen .optRow .optl{margin-top:0}
+#trackScreen .optl b{color:#fff;text-shadow:var(--tsh-edge)}
+#trackScreen .seg{gap:5px}
+#trackScreen .seg button{min-height:40px;min-width:0;padding:5px 6px;border-radius:6px;background:transparent;border:1px solid rgba(232,237,243,.5);color:#fff;text-shadow:var(--tsh);font:600 13px var(--f-body)}
+#trackScreen .seg button:hover{border-color:rgba(232,237,243,.9)}
+#trackScreen .seg button[aria-pressed="true"]{background:var(--signal);border-color:var(--signal);color:#0b1016;text-shadow:none}
+#trackScreen #optDiff{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#trackScreen .note{font-size:11.5px;line-height:1.5;color:#dbe1e8;margin-top:5px}
+#trackScreen #lbOpen1{margin-top:8px;min-height:40px;font-size:14px}
+/* buttons: transparent with a thin outline; the start button stays solid yellow */
+#trackScreen .mini-btn{background:transparent;border-color:rgba(232,237,243,.55);color:#fff;text-shadow:var(--tsh)}
+#trackScreen .mini-btn:hover{border-color:rgba(232,237,243,.9)}
+#trackScreen #goSetup2{border-color:rgba(242,179,61,.85);color:var(--signal)}
+#trackScreen .btn{text-shadow:none;min-height:50px}
+#trackScreen .btn.ghost{background:transparent;border:1px solid rgba(232,237,243,.6);color:#fff;text-shadow:var(--tsh)}
+#trackScreen .btn.ghost:hover{border-color:rgba(232,237,243,.95)}
+#trackScreen #go{box-shadow:0 4px 18px rgba(0,0,0,.35)}
+/* the faint frosted backing (track-preview.js) */
+#trackScreen :is(.trk,.tdPanel,.tsTitle,.tools .mini-btn,.tsLede,#backTeams){transition:background-color .35s,-webkit-backdrop-filter .35s,backdrop-filter .35s,border-color .15s,box-shadow .15s}
+#trackScreen .frost.frost{background-color:rgba(9,12,16,.16);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#trackScreen .frost2.frost2{background-color:rgba(9,12,16,.2);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+/* shorter desktop / tablet windows: tighter rows so everything still fits without scrolling */
+@media (max-height:860px){
+  #trackScreen .tsGrid{row-gap:8px}
+  #trackScreen .trk{padding:5px 8px 5px 12px}
+  #trackScreen .trk canvas{width:54px;height:40px}
+  #trackScreen .trk .n{font-size:15px}
+  #trackScreen .trk .n.long{font-size:13px}
+  #trkBig{max-height:min(21vh,170px)}
+  #trackScreen #tdName{font-size:22px}
+  #trackScreen #tdDesc{font-size:12px;line-height:1.55;margin-bottom:8px}
+  #trackScreen #tdSpec b{font-size:17px}
+  #trackScreen .tdTabs .tab{min-height:38px}
+  #trackScreen .seg button{min-height:38px}
+  #trackScreen .optl{margin:8px 0 4px}
+  #trackScreen .btn{min-height:46px;padding:8px 14px}
+}
+@media (max-height:720px){
+  #trackScreen .trk .c{display:none}
+  #trackScreen .trk canvas{width:46px;height:34px}
+  #trackScreen .tsLede{display:none}
+  #trkBig{max-height:17vh}
+  #trackScreen .tdPanel{padding:9px 12px}
+  #trackScreen .note{font-size:11px;line-height:1.4}
+}
+/* narrow desktop windows that are still not "compact": the panel column gets the room the middle had */
+@media (max-width:1060px){
+  #trackScreen{--colL:minmax(0,1fr);--colR:clamp(320px,40vw,380px)}
+  #trackScreen .tsGrid{grid-template-columns:minmax(0,1fr) 0 var(--colR);column-gap:14px}
+  #trackScreen .tsBar{grid-template-columns:minmax(0,1fr) 0 var(--colR);column-gap:14px}
+  #trackScreen .tsBar #backTeams{justify-self:start;width:min(100%,300px)}
+}
+
+/* ---- phone (body.compact: the bottom step bar replaces the buttons): all tracks as a compact 3-column grid on the left,
+   the panel on the right shows the info and the settings side by side (no tabs), nothing scrolls ---- */
+body.compact #trackScreen .tsGrid{grid-template-columns:minmax(0,46fr) minmax(0,54fr);grid-template-rows:auto minmax(0,1fr);column-gap:10px;row-gap:4px;
+  padding:var(--st) var(--sr) var(--sb) var(--sl)}
+body.mflow #trackScreen .tsGrid{padding-bottom:calc(var(--navH) + 4px)}
+body.compact #trackScreen .tsHead{grid-column:1 / -1;align-items:center}
+body.compact #trackScreen .tsTitle h2,body.compact #trackScreen .tsLede,body.compact #trackScreen .tsBar{display:none}
+body.mflow #trackScreen .tsHead .tools{display:none}
+body.compact #trackScreen .tsList{grid-column:1}
+body.compact #trackScreen .tsSide{grid-column:2}
+body.compact #trackScreen .trks{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-content:start}
+body.compact #trackScreen .trk{grid-template-columns:30px minmax(0,1fr);gap:5px;padding:3px 5px 3px 8px;border-radius:6px}
+body.compact #trackScreen .trk::before{top:5px;bottom:5px;width:3px}
+body.compact #trackScreen .trk[aria-pressed="true"]::before{width:4px;top:4px;bottom:4px}
+body.compact #trackScreen .trk canvas{width:30px;height:23px}
+body.compact #trackScreen .trk .n{font-size:11.5px;line-height:1.15;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+body.compact #trackScreen .trk .c{display:none}
+body.compact #trackScreen .trk .m{font-size:9px;margin-top:1px;gap:3px}
+body.compact #trackScreen .trk .m .stars{font-size:8.5px;letter-spacing:0}
+body.compact #trackScreen .tdPanel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:auto minmax(0,1fr);column-gap:10px;padding:7px 9px;border-radius:8px}
+body.compact #trackScreen .tdHead{grid-column:1;grid-row:1}
+body.compact #trackScreen .tdTabs{display:none}
+body.compact #trackScreen .tdPanes{display:contents}
+body.compact #trackScreen .tdPane{opacity:1!important;visibility:visible!important;overflow:hidden;padding:0}
+body.compact #trackScreen #tdPaneInfo{grid-column:1;grid-row:2;padding-top:4px}
+body.compact #trackScreen #tdPaneSet{grid-column:2;grid-row:1 / span 2}
+body.compact #trkBig{max-height:21vh;max-height:21dvh;margin-bottom:2px}
+body.compact #trackScreen #tdRank{font-size:9px}
+body.compact #trackScreen #tdName{font-size:16px}
+body.compact #trackScreen #tdRef,body.compact #trackScreen #tdDesc,body.compact #trackScreen .note,body.compact #trackScreen #lbOpen1{display:none}
+body.compact #trackScreen #tdSpec{gap:2px 8px;font-size:9.5px}
+body.compact #trackScreen #tdSpec > div{padding-bottom:2px}
+body.compact #trackScreen #tdSpec b{font-size:12.5px}
+body.compact #trackScreen #tdSpec .tsBest span{font-size:9px}
+body.compact #trackScreen .tdExtra{margin-top:4px}
+body.compact #trackScreen .tdExtra .mini-btn{min-height:30px;font-size:11.5px;padding:3px 10px}
+body.compact #trackScreen .optRow{gap:6px}
+body.compact #trackScreen .optl{margin:5px 0 2px;font-size:10px}
+body.compact #trackScreen .seg{gap:3px}
+body.compact #trackScreen .seg button{min-height:29px;padding:2px 3px;font-size:11.5px}
+@media (max-height:340px){
+  body.compact #trackScreen .trks{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body.compact #trackScreen .trk canvas{display:none}
+  body.compact #trackScreen .trk{grid-template-columns:minmax(0,1fr)}
+  body.compact #trackScreen .seg button{min-height:26px}
+}
+/* phone held upright: one column that scrolls (the usual way to read a tall page) */
+@media (orientation:portrait){
+  body.compact #trackScreen{overflow-y:auto}
+  body.compact #trackScreen .tsGrid{position:relative;inset:auto;min-height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto}
+  body.compact #trackScreen .tsList,body.compact #trackScreen .tsSide{grid-column:1}
+  body.compact #trackScreen .tsSide{grid-row:3}
+}
+body.mflow[data-mstep~="2"] #mNav{background:none;text-shadow:var(--tsh)}
+body.mflow[data-mstep~="2"] #mNav .btn.ghost{background:transparent;border-color:rgba(232,237,243,.6);color:#fff;text-shadow:var(--tsh)}
+body.mflow[data-mstep~="2"] #mNav .btn:not(.ghost){text-shadow:none}
+
 </style>
 <meta name="theme-color" content="#0b1016">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1668,53 +1849,67 @@ body.mflow[data-mstep~="0"] .mDots i:not(.on),body.mflow[data-mstep~="1"] .mDots
   </div>
 </div>
 
-<!-- TRACK SELECT -->
+<!-- TRACK SELECT: a see-through menu over the selected track seen from the air (js/track-preview.js) -->
+<div id="tpFade" hidden aria-hidden="true"></div>
 <div class="ov" id="trackScreen" hidden>
-  <div class="sheet">
-    <div>
-      <div class="topbar"><div class="eyebrow">步驟 2 / 2 · 選擇賽道</div><span style="display:flex;gap:8px;align-items:center"><span class="ver verChip"></span><button class="mini-btn fsBtn" type="button">全螢幕</button><button class="mini-btn" id="openSet2" type="button">設定</button></span></div>
-      <h2>賽道 · 依難度排列</h2>
-      <p class="lede" style="margin-bottom:12px">賽道線形取自真實 F1 賽道的地理資料，高低差取自 2025 年正賽的賽車定位遙測，起跑線也在真實位置。</p>
+  <div class="tsGrid">
+    <div class="topbar tsHead">
+      <div class="tsTitle"><div class="eyebrow">步驟 2 / 2 · 選擇賽道</div><h2>賽道 · 依難度排列</h2></div>
+      <span class="tools"><span class="ver verChip"></span><button class="mini-btn fsBtn" type="button">全螢幕</button><button class="mini-btn" id="openSet2" type="button">設定</button></span>
+    </div>
+    <div class="tsList">
+      <p class="lede tsLede">賽道線形取自真實 F1 賽道的地理資料，高低差取自 2025 年正賽的賽車定位遙測，起跑線也在真實位置。</p>
       <div class="trks" id="trks"></div>
     </div>
-    <div class="side">
-      <div class="card">
-        <div class="tdInfo">
-        <canvas id="trkBig" width="640" height="400"></canvas>
-        <div class="rank" id="tdRank"></div>
-        <h2 id="tdName" style="margin-top:2px">—</h2>
-        <div class="tm" id="tdRef"></div>
-        <p class="note" id="tdDesc" style="margin:10px 0"></p>
-        <div class="spec" id="tdSpec"></div>
-        <div class="tdExtra"><span class="trkBest" id="trkBest"></span><button class="mini-btn" id="goSetup2" type="button">車輛調校 →</button></div>
+    <div class="tsSide">
+      <div class="card tdPanel">
+        <div class="tdHead">
+          <canvas id="trkBig" width="640" height="300" aria-label="賽道線形"></canvas>
+          <div class="rank" id="tdRank"></div>
+          <h3 id="tdName">—</h3>
+          <div class="tm" id="tdRef"></div>
         </div>
-        <div class="tdOpts">
-          <div class="optGrp"><div class="ogt">比賽設定</div>
-        <div class="optl">模式</div>
-        <div class="seg" id="optMode"><button type="button" id="m-race" data-v="race" aria-pressed="true">正賽</button><button type="button" id="m-tt" data-v="tt" aria-pressed="false">計時賽</button></div>
-        <div id="ttOpts" hidden>
-          <div class="optl">出發方式</div>
-          <div class="seg" id="optTT"><button type="button" id="tt-pit" data-v="pit" aria-pressed="true">從維修區出發</button><button type="button" id="tt-fly" data-v="fly" aria-pressed="false">跳過暖胎圈</button></div>
-          <p class="note" id="ttNote" style="margin-top:6px"></p>
-          <button class="btn ghost" id="lbOpen1" type="button" style="margin-top:8px;width:100%">這條賽道的排行榜</button>
+        <div class="tdTabs" role="tablist" aria-label="賽道面板">
+          <button class="tab" type="button" role="tab" id="tdTabInfo" aria-selected="true" aria-controls="tdPaneInfo">賽道資訊</button><button class="tab" type="button" role="tab" id="tdTabSet" aria-selected="false" aria-controls="tdPaneSet">比賽設定</button>
         </div>
-        <div id="raceOpts">
-        <div class="optl">圈數 <b id="raceKm"></b></div>
-        <div class="seg" id="optLaps"><button type="button" id="lap3" data-v="3" aria-pressed="true">3 圈</button><button type="button" id="lap5" data-v="5" aria-pressed="false">5 圈</button><button type="button" id="lap8" data-v="8" aria-pressed="false">8 圈</button></div>
-        <div class="optl">對手強度</div>
-        <div class="seg" id="optDiff"><button type="button" id="d0" data-v="0.88" aria-pressed="false">新手</button><button type="button" id="d1" data-v="0.92" aria-pressed="false">簡單</button><button type="button" id="d2" data-v="0.95" aria-pressed="false">普通</button><button type="button" id="d3" data-v="0.975" aria-pressed="false">標準</button><button type="button" id="d4" data-v="0.99" aria-pressed="false">困難</button><button type="button" id="d5" data-v="1.005" aria-pressed="false">專家</button><button type="button" id="d6" data-v="1.02" aria-pressed="false">傳奇</button></div>
-        <p class="note" id="diffNote" style="margin-top:6px"></p>
-        </div>
+        <div class="tdPanes">
+          <div class="tdPane" id="tdPaneInfo" role="tabpanel" aria-labelledby="tdTabInfo">
+            <p class="note" id="tdDesc"></p>
+            <div class="spec" id="tdSpec">
+              <div>長度<b id="tsKm">—</b></div><div>彎道<b id="tsTurns">—</b></div>
+              <div>直道模式區<b id="tsZones">—</b></div><div>高低差<b id="tsHr">—</b></div>
+              <div class="tsBest">最佳單圈（計時賽）<b id="tsBest">—</b><span id="tsBestBy"></span></div>
+            </div>
+            <div class="tdExtra"><button class="mini-btn" id="goSetup2" type="button">車輛調校 →</button></div>
           </div>
-          <div class="optGrp"><div class="ogt">輪胎</div>
-        <div class="optl">起跑輪胎</div>
-        <div class="seg" id="optTyre"><button type="button" data-v="S">軟胎</button><button type="button" data-v="M">中性胎</button><button type="button" data-v="H">硬胎</button></div>
-        <p class="note" id="tyreNote" style="margin-top:6px"></p>
+          <div class="tdPane" id="tdPaneSet" role="tabpanel" aria-labelledby="tdTabSet">
+            <div class="optRow">
+              <div class="optCol"><div class="optl">模式</div>
+                <div class="seg" id="optMode"><button type="button" id="m-race" data-v="race" aria-pressed="true">正賽</button><button type="button" id="m-tt" data-v="tt" aria-pressed="false">計時賽</button></div></div>
+              <div class="optCol" id="raceLaps"><div class="optl">圈數 <b id="raceKm"></b></div>
+                <div class="seg" id="optLaps"><button type="button" id="lap3" data-v="3" aria-pressed="true">3 圈</button><button type="button" id="lap5" data-v="5" aria-pressed="false">5 圈</button><button type="button" id="lap8" data-v="8" aria-pressed="false">8 圈</button></div></div>
+            </div>
+            <div id="ttOpts" hidden>
+              <div class="optl">出發方式</div>
+              <div class="seg" id="optTT"><button type="button" id="tt-pit" data-v="pit" aria-pressed="true">從維修區出發</button><button type="button" id="tt-fly" data-v="fly" aria-pressed="false">跳過暖胎圈</button></div>
+              <p class="note" id="ttNote"></p>
+              <button class="btn ghost" id="lbOpen1" type="button">這條賽道的排行榜</button>
+            </div>
+            <div id="raceOpts">
+              <div class="optl">對手強度</div>
+              <div class="seg" id="optDiff"><button type="button" id="d0" data-v="0.88" aria-pressed="false">新手</button><button type="button" id="d1" data-v="0.92" aria-pressed="false">簡單</button><button type="button" id="d2" data-v="0.95" aria-pressed="false">普通</button><button type="button" id="d3" data-v="0.975" aria-pressed="false">標準</button><button type="button" id="d4" data-v="0.99" aria-pressed="false">困難</button><button type="button" id="d5" data-v="1.005" aria-pressed="false">專家</button><button type="button" id="d6" data-v="1.02" aria-pressed="false">傳奇</button></div>
+              <p class="note" id="diffNote"></p>
+            </div>
+            <div class="optTyre">
+              <div class="optl">起跑輪胎</div>
+              <div class="seg" id="optTyre"><button type="button" data-v="S">軟胎</button><button type="button" data-v="M">中性胎</button><button type="button" data-v="H">硬胎</button></div>
+              <p class="note" id="tyreNote"></p>
+            </div>
           </div>
         </div>
       </div>
-      <div class="row2"><button class="btn ghost" id="backTeams" type="button">換車隊</button><button class="btn" id="go" type="button">上場</button></div>
     </div>
+    <div class="tsBar"><button class="btn ghost" id="backTeams" type="button">上一步 · 換車隊</button><button class="btn" id="go" type="button">上場</button></div>
   </div>
 </div>
 
@@ -2072,7 +2267,7 @@ function buildProfile(team){const prof=new Float32Array(N);const mu=PHY.mu*team.
   return prof}
 
 const $=id=>document.getElementById(id);
-const VERSION='2.17.0';
+const VERSION='2.18.0';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 </script>
@@ -2208,17 +2403,28 @@ const cloudTex=canvasTex(256,96,(c,w,h)=>{for(let k=0;k<9;k++){const x=30+Math.r
 const lay=(m,n)=>{m.userData.layer=n;return m};
 let TEAM_MARKS=[];
 function markTeam(){TEAM_MARKS.forEach((m,k)=>{if(m)m.visible=k===opts.team})}
-function buildTrackScene(def){
-  if(trackGroup){scene.remove(trackGroup);disposeGroup(trackGroup)}TEAM_MARKS=[];
-  loadTrackCore(def);buildRows();const th=THEMES[def.theme];const G=new THREE.Group();trackGroup=G;gantryLamps=[];
+// the scene is built in steps (a generator): buildTrackScene runs them all at once (behind the loading veil); the track
+// screen's preview (track-preview.js) runs one step per frame behind its fade, so its loading line keeps drawing, and can
+// drop a half-built scene when another track is picked (trackBuildAbort). Nothing is added to the scene until the end.
+function buildTrackScene(def){const g=trackBuildSteps(def);while(!g.next().done);}
+// a half-built scene is thrown away (its geometries, materials and textures released); the old one is already gone
+function trackBuildAbort(){if(trackGroup){if(trackGroup.parent)scene.remove(trackGroup);disposeGroup(trackGroup);trackGroup=null}rlMesh=null;chev=null;TEAM_MARKS=[];gantryLamps=[]}
+const TRACK_BUILD_STEPS=16; // yields in trackBuildSteps (for the loading line's progress)
+function* trackBuildSteps(def){
+  if(trackGroup){scene.remove(trackGroup);disposeGroup(trackGroup);trackGroup=null}TEAM_MARKS=[];rlMesh=null;chev=null;
+  if(TRK!==def||!PX)loadTrackCore(def);yield 1;
+  buildRows();const th=THEMES[def.theme];const G=new THREE.Group();trackGroup=G;gantryLamps=[];
   skyU.top.value.setRGB(...th.top);skyU.hor.value.setRGB(...th.hor);scene.fog.color.setHex(th.fog);sky.position.set(CX,HAVG,CZ);
   const texGround=canvasTex(256,256,(c,w,h)=>{noise(c,w,h,th.ground,0.18,12000);c.globalAlpha=.07;for(let i=0;i<w;i+=32){c.fillStyle=i%64?'#fff':'#000';c.fillRect(i,0,32,h)}},true);
   const texRun=canvasTex(256,256,(c,w,h)=>noise(c,w,h,th.run,0.09,9000),true);
   {const mg=450,bx0=BB[0]-mg,bx1=BB[1]+mg,bz0=BB[2]-mg,bz1=BB[3]+mg;const nx=Math.ceil((bx1-bx0)/TCELL),nz=Math.ceil((bz1-bz0)/TCELL);
    const pos=new Float32Array((nx+1)*(nz+1)*3),uv=new Float32Array((nx+1)*(nz+1)*2),idx=new Uint32Array(nx*nz*6);let p=0,q=0,r=0;
-   for(let a=0;a<=nz;a++)for(let b=0;b<=nx;b++){const x=bx0+b*(bx1-bx0)/nx,z=bz0+a*(bz1-bz0)/nz;pos[p++]=x;pos[p++]=terrainH(x,z)-0.35;pos[p++]=z;uv[q++]=x/50;uv[q++]=z/50}
+   // the ground heights are the slowest part: done in five slices (a frame each on the track screen)
+   const slice=Math.ceil((nz+1)/5);
+   for(let a=0;a<=nz;a++){for(let b=0;b<=nx;b++){const x=bx0+b*(bx1-bx0)/nx,z=bz0+a*(bz1-bz0)/nz;pos[p++]=x;pos[p++]=terrainH(x,z)-0.35;pos[p++]=z;uv[q++]=x/50;uv[q++]=z/50}
+     if(a%slice===slice-1&&a<nz)yield 1.5}
    for(let a=0;a<nz;a++)for(let b=0;b<nx;b++){const i0=a*(nx+1)+b,i1=i0+1,i2=i0+nx+1,i3=i2+1;idx[r++]=i0;idx[r++]=i2;idx[r++]=i1;idx[r++]=i1;idx[r++]=i2;idx[r++]=i3}
-   TGRID={x0:bx0,z0:bz0,sx:(bx1-bx0)/nx,sz:(bz1-bz0)/nz,nx,nz,pos};
+   TGRID={x0:bx0,z0:bz0,sx:(bx1-bx0)/nx,sz:(bz1-bz0)/nz,nx,nz,pos};yield 2;
    // carve: the drawn ground stays at least 0.4 m under every road, kerb, run-off and infield point (the three corners of
    // the triangle under a point drop by exactly the excess; vertices only ever go down, so one pass satisfies every point)
    {const g=TGRID,tp={},lower=(x,z,ymax)=>{const fx=(x-g.x0)/g.sx,fz=(z-g.z0)/g.sz;if(fx<0||fz<0||fx>=g.nx||fz>=g.nz)return;const y=meshGroundY(x,z);if(y<=ymax)return;
@@ -2229,6 +2435,7 @@ function buildTrackScene(def){
    const gm=new THREE.MeshLambertMaterial({map:texGround});G.add(lay(new THREE.Mesh(tg,gm),'terrain'));
    const far=5000,flat=(xa,xb,za,zb)=>{const g=new THREE.PlaneGeometry(xb-xa,zb-za);g.rotateX(-Math.PI/2);const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*(xb-xa)/50,u.getY(i)*(zb-za)/50);const m=new THREE.Mesh(g,gm);m.position.set((xa+xb)/2,HAVG-0.35,(za+zb)/2);G.add(m)};
    flat(bx0-far,bx0,bz0-far,bz1+far);flat(bx1,bx1+far,bz0-far,bz1+far);flat(bx0,bx1,bz0-far,bz0);flat(bx0,bx1,bz1,bz1+far)}
+  yield 3;
   const DSIDE=THREE.DoubleSide;
   const runOut=i=>WL[i]+0.25,runIn=i=>-WR[i]-0.25;
   {const rm=new THREE.MeshLambertMaterial({map:texRun,side:DSIDE});G.add(lay(new THREE.Mesh(ribbon(()=>HW-0.5,runOut,0.0,14,i=>!TGL[i],14,2),rm),'runoff'));G.add(lay(new THREE.Mesh(ribbon(runIn,()=>-HW+0.5,0.0,14,i=>!TGR[i],14,2),rm),'runoff'));
@@ -2256,6 +2463,7 @@ function buildTrackScene(def){
      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
      const nrm=g.attributes.normal;for(let k=0;k<nrm.count;k++)nrm.setXYZ(k,0,1,0);
      G.add(lay(new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:canvasTex(128,128,(c,w,h)=>noise(c,w,h,'#c8b48c',0.16,5200),true),side:THREE.DoubleSide})),'infield'));G.add(im)}}
+  yield 4;
   const roadMat=new THREE.MeshLambertMaterial({map:texAsphalt,side:DSIDE});G.add(lay(new THREE.Mesh(ribbon(()=>-HW,()=>HW,0.03,8,null,8,2),roadMat),'road'));
   // rubbered-in racing line
   G.add(new THREE.Mesh(ribbon(i=>LINE[i]-1.7,i=>LINE[i]+1.7,0.055,16,null,0,3),new THREE.MeshBasicMaterial({map:texRubber,transparent:true,depthWrite:false,side:DSIDE})));
@@ -2271,6 +2479,7 @@ function buildTrackScene(def){
   G.add(lay(new THREE.Mesh(ribbon(i=>-Math.min(HW+1.3,WR[i]-0.2),()=>-HW,0.075,3,kerbOn),kerbMat),'kerb'));
   const wallMat=new THREE.MeshLambertMaterial({color:def.theme==='city'?0xb9c1c8:0x2f3a46,side:DSIDE});
   G.add(lay(new THREE.Mesh(wallGeo(1),wallMat),'wall'),lay(new THREE.Mesh(wallGeo(-1),wallMat),'wall'));
+  yield 5;
   // bridge pillars at crossovers
   {const pm=new THREE.MeshLambertMaterial({color:0x9aa3ab});for(let i=0;i<N;i+=6)if(BR[i])[-1,1].forEach(sd=>{const off=(sd>0?WL[i]:WR[i])-0.4,x=PX[i]+NX[i]*off*sd,z=PZ[i]+NZ[i]*off*sd;let clear=true;forNear(x,z,30,j=>{if(clear&&!BR[j]&&Math.hypot(x-PX[j],z-PZ[j])<Math.max(WL[j],WR[j])+1.5)clear=false});if(!clear)return;const h=PY[i]-meshGroundY(x,z)+0.65;const b=new THREE.Mesh(new THREE.BoxGeometry(1,h,1),pm);b.position.set(x,PY[i]-0.6-h/2,z);G.add(b)})}
   // start line, grid slots, gantry
@@ -2315,6 +2524,7 @@ function buildTrackScene(def){
       const b=new THREE.Mesh(gb,mats);b.position.set(p.x,p.y+4.5,p.z);b.rotation.set(0,p.h+Math.PI/2,-Math.atan(GR[p.i]),'YXZ');G.add(b);
       const q=new THREE.Mesh(pl,dark);q.position.set(p.x,p.y-2.5,p.z);q.rotation.y=p.h+Math.PI/2;G.add(q)}}
    }
+  yield 6;
   // straight-mode boards
   const postMat=new THREE.MeshLambertMaterial({color:0x2f3a46});
   ZONES.forEach(z=>{[[z.a,'X MODE','#f2b33d'],[z.b,'Z MODE','#e8edf3']].forEach(([s,txt,col])=>{[1,-1].forEach(side=>{const sp=signSpot(s,side);if(!sp.ok)return;const p=at(s,side*sp.off,{});
@@ -2333,6 +2543,7 @@ function buildTrackScene(def){
    const pitMat=new THREE.MeshLambertMaterial({color:0xd7dde3});
    const place=(s,side,len,dep,hgt,mat)=>{const i0=Math.floor(wrapS(s)/DS)%N;const off=(side>0?WL[i0]:WR[i0])+dep/2+4;const p=at(s,side*off,{});const fx=Math.sin(p.h),fz=Math.cos(p.h);for(const e of [-len/2,0,len/2])if(trackDist(p.x+fx*e,p.z+fz*e,60)<dep/2+HW+3)return;const m=new THREE.Mesh(new THREE.BoxGeometry(len,hgt,dep),mat);m.position.set(p.x,meshGroundY(p.x,p.z)+0.35+hgt/2-0.6,p.z);m.rotation.y=p.h+Math.PI/2;m.userData.q=1;G.add(m)};
    for(let k=0;k<5;k++)place(-150+k*95,-PIT.side,80,18,14,standMat)}
+  yield 7;
   // extra trackside detail, switched by graphics quality (userData.q: 1 = medium and up, 2 = high only)
   {const o=new THREE.Object3D(),col=new THREE.Color(),hd=i=>Math.atan2(TX[i],TZ[i]);
    // impact barriers on the outside of corners
@@ -2355,15 +2566,18 @@ function buildTrackScene(def){
    // clouds and a second, hazier range of mountains
    {const mat=new THREE.SpriteMaterial({map:cloudTex,transparent:true,opacity:0.8,depthWrite:false,fog:false});for(let k=0;k<16;k++){const a=k/16*Math.PI*2+Math.random()*0.3,r=RAD+900+Math.random()*1900,sp=new THREE.Sprite(mat);sp.position.set(CX+Math.cos(a)*r,HAVG+520+Math.random()*520,CZ+Math.sin(a)*r);const w=650+Math.random()*650;sp.scale.set(w,w*0.36,1);sp.userData.q=2;G.add(sp)}
     const hm=new THREE.MeshLambertMaterial({color:new THREE.Color(th.hill).lerp(new THREE.Color(th.fog),0.45)});for(let k=0;k<14;k++){const a=(k+0.5)/14*Math.PI*2,r=RAD+2500+Math.random()*500,h=new THREE.Mesh(new THREE.ConeGeometry(520+Math.random()*380,420+Math.random()*380,6),hm);h.position.set(CX+Math.cos(a)*r,HAVG+90,CZ+Math.sin(a)*r);h.userData.q=2;G.add(h)}}}
+  yield 8;
   // scenery
   {const pts=[];let tries=0;const want=th.trees;while(pts.length<want&&tries<want*25){tries++;const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*(RAD+420);const x=CX+Math.cos(a)*r,z=CZ+Math.sin(a)*r;const d=trackDist(x,z,60);if(d>Math.min(def.wall,24)+14)pts.push([x,z,0.7+Math.random()*0.8])}
    if(pts.length){const cone=new THREE.ConeGeometry(4,11,7);cone.translate(0,9,0);const trunk=new THREE.CylinderGeometry(0.5,0.6,4,5);trunk.translate(0,2,0);
     const ic=new THREE.InstancedMesh(cone,new THREE.MeshLambertMaterial({color:0xffffff}),pts.length),it=new THREE.InstancedMesh(trunk,new THREE.MeshLambertMaterial({color:0x5b4532}),pts.length);const o=new THREE.Object3D(),col=new THREE.Color();const base=new THREE.Color(th.tree);
     G.userData.inst=[ic,it];pts.forEach((p,i)=>{o.position.set(p[0],meshGroundY(p[0],p[1])-0.15,p[1]);o.scale.setScalar(p[2]);o.rotation.y=Math.random()*6;o.updateMatrix();ic.setMatrixAt(i,o.matrix);it.setMatrixAt(i,o.matrix);col.copy(base).offsetHSL((Math.random()-.5)*0.05,0,(Math.random()-.5)*0.08);ic.setColorAt(i,col)});G.add(ic,it)}
+   yield 9;
    if(th.bld){const bp=[];let t2=0;while(bp.length<th.bld&&t2<th.bld*25){t2++;const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*(RAD+260);const x=CX+Math.cos(a)*r,z=CZ+Math.sin(a)*r;const d=trackDist(x,z,60);if(d>def.wall+18)bp.push([x,z,Math.min(d-def.wall-10,28)])}
     if(bp.length){const bx=new THREE.BoxGeometry(1,1,1);bx.translate(0,0.5,0);const im=new THREE.InstancedMesh(bx,new THREE.MeshLambertMaterial({color:0xffffff}),bp.length);const o=new THREE.Object3D(),col=new THREE.Color();const pal=[0xe9e1d3,0xd8cdb8,0xc9b79c,0xb7c0c6,0xf0ece4,0xd9a98a];
      (G.userData.inst=G.userData.inst||[]).push(im);bp.forEach((p,i)=>{const w=Math.max(5,Math.min(p[2]*0.9,14+Math.random()*16));o.position.set(p[0],meshGroundY(p[0],p[1])-1.15,p[1]);o.scale.set(w,10+Math.random()*38,w*(0.7+Math.random()*0.6));o.rotation.y=Math.random()*Math.PI;o.updateMatrix();im.setMatrixAt(i,o.matrix);col.setHex(pal[(Math.random()*pal.length)|0]);im.setColorAt(i,col)});G.add(im)}}
    const hillMat=new THREE.MeshLambertMaterial({color:th.hill});for(let k=0;k<18;k++){const a=k/18*Math.PI*2;const r=RAD+1600+Math.random()*700;const h=new THREE.Mesh(new THREE.ConeGeometry(320+Math.random()*320,160+Math.random()*300,6),hillMat);h.position.set(CX+Math.cos(a)*r,HAVG+60,CZ+Math.sin(a)*r);G.add(h)}}
+  yield 10;
   scene.fog.near=Math.max(500,RAD*0.6);scene.fog.far=RAD*2+2400;
   {const prof=buildProfile(TEAMS[0]),corners=[];let i0=0;while(prof[(i0+1)%N]<prof[i0]-0.01&&i0<N)i0++;
    let st=-1;for(let c=1;c<=N+1;c++){const i=(i0+c)%N,j=(i+1)%N,braking=prof[j]<prof[i]-0.01;if(braking&&st<0)st=i;if(!braking&&st>=0){if(prof[st]-prof[i]>18)corners.push(i);st=-1}}
@@ -2377,6 +2591,7 @@ function buildTrackScene(def){
   // static scenery that shares a material (boards, posts, stands, pit buildings, signs ...) is merged per 250 m cell:
   // far fewer draw calls, and parts out of view are still culled. Track surfaces, walls and terrain (layer-tagged) and
   // the racing line stay as they are.
+  yield 11;
   G.userData.mergedGeos=mergeChildren(G,o=>o.userData.layer!=null||o===rlMesh||!o.frustumCulled,250);
   scene.add(G);buildMiniPath();
 }
@@ -2534,8 +2749,13 @@ let cars=[],player=null,PROFILES=[],state='menu',raceT=0,goT=0,lightsT=0,lightsO
 let fastest={t:Infinity,car:null},bestSec=[Infinity,Infinity,Infinity];
 const input={tL:0,tR:0,clutchK:0,clutchT:0,thrK:0,brkK:0,left:0,right:0,ot:0,thrT:0,brkT:0,steerT:0,steerTOn:false,thr:0};
 let menuCar=null,builtTrack=-1;
-// the track scene is rebuilt only for another track (the team only changes which box outline is shown, see markTeam)
-function ensureTrack(){if(builtTrack!==opts.track){buildTrackScene(TRACKS[opts.track]);applyGfx();builtTrack=opts.track}markTeam()}
+// the track scene is rebuilt only for another track (the team only changes which box outline is shown, see markTeam);
+// a preview build of this track still in progress (track screen) is finished, one of another track dropped first, and
+// the track data (centre line, heights ...) is loaded again if the track screen's low-quality preview loaded another's
+function ensureTrack(){if(typeof tpSettle==='function')tpSettle(true);const def=TRACKS[opts.track];
+  if(builtTrack!==opts.track||!trackGroup){buildTrackScene(def);applyGfx();builtTrack=opts.track}else if(TRK!==def)loadTrackCore(def);markTeam()}
+// only the track data (no scene): for numbers that need the centre line, e.g. the leaderboard's reference laps
+function trackCore(){if(typeof tpSettle==='function'&&TP.gen&&TP.genFor!==opts.track)tpSettle(false);const def=TRACKS[opts.track];if(TRK!==def)loadTrackCore(def)}
 
 function spawnCars(){
   cars.forEach(c=>disposeCar(c.model));cars=[];
@@ -3107,27 +3327,31 @@ $('goSetup').onclick=()=>{openSettings('menu');$('tab-setup').click()};$('goSetu
 function drawOutline(cv,def,big){const ctx=cv.getContext('2d');const pts=TRACK_PTS[def.id];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<pts.length;i+=2){x0=Math.min(x0,pts[i]);x1=Math.max(x1,pts[i]);z0=Math.min(z0,pts[i+1]);z1=Math.max(z1,pts[i+1])}
   const pad=big?30:6;const sc=Math.min((cv.width-pad*2)/(x1-x0),(cv.height-pad*2)/(z1-z0));const ox=(cv.width-(x1-x0)*sc)/2,oz=(cv.height-(z1-z0)*sc)/2;const P=i=>[ox+(pts[i]-x0)*sc,oz+(pts[i+1]-z0)*sc];
   ctx.clearRect(0,0,cv.width,cv.height);ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();for(let i=0;i<pts.length;i+=2){const [x,y]=P(i);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.closePath();
-  ctx.strokeStyle=big?'#3a4552':'#e8edf3';ctx.lineWidth=big?10:2.2;ctx.stroke();if(big){ctx.strokeStyle='#e8edf3';ctx.lineWidth=3;ctx.stroke()}
+  // a dark edge under the light line, so the outline reads over a bright picture too (the track menu has no panel fills)
+  ctx.strokeStyle=big?'#3a4552':'rgba(0,0,0,.55)';ctx.lineWidth=big?10:5;ctx.stroke();ctx.strokeStyle='#e8edf3';ctx.lineWidth=big?3:2.2;ctx.stroke()
   const [sx,sy]=P(0),[nx,ny]=P(2);const a=Math.atan2(ny-sy,nx-sx);ctx.save();ctx.translate(sx,sy);ctx.rotate(a);ctx.fillStyle='#f2b33d';ctx.beginPath();const r=big?11:5;ctx.moveTo(r,0);ctx.lineTo(-r*0.8,-r*0.7);ctx.lineTo(-r*0.8,r*0.7);ctx.closePath();ctx.fill();ctx.restore()}
 const stars=n=>'★'.repeat(n)+'<i>'+'★'.repeat(5-n)+'</i>';
 const trksEl=$('trks');
 TRACKS.forEach((def,i)=>{const b=document.createElement('button');b.type='button';b.className='trk';b.id='trk-'+def.id;b.setAttribute('aria-pressed',String(i===opts.track));
   const cv=document.createElement('canvas');cv.width=144;cv.height=108;drawOutline(cv,def,false);
-  const info=document.createElement('span');info.innerHTML=`<div class="n">${def.name}</div><div class="c">${def.zh} · ${def.country}</div><div class="m"><span class="stars">${stars(def.diff)}</span>${def.km.toFixed(3)} km</div>`;
-  b.append(cv,info);b.onclick=()=>{opts.track=i;[...trksEl.children].forEach((e,k)=>e.setAttribute('aria-pressed',String(k===i)));ensureTrack();renderTrackDetail()};trksEl.appendChild(b)});
+  const info=document.createElement('span');info.innerHTML=`<div class="n${def.name.length>=15?' long':''}">${def.name}</div><div class="c">${def.zh} · ${def.country}</div><div class="m"><span class="stars">${stars(def.diff)}</span>${def.km.toFixed(3)} km</div>`;
+  // a pick only changes the target: the preview (track-preview.js) fades out, builds the last pick and fades in
+  b.append(cv,info);b.onclick=()=>{[...trksEl.children].forEach((e,k)=>e.setAttribute('aria-pressed',String(k===i)));tpPick(i)};trksEl.appendChild(b)});
 const DIFF_LBL=['','入門','簡單','中等','困難','極難'];
-function renderTrackDetail(){const def=TRACKS[opts.track];drawOutline($('trkBig'),def,true);
+// texts of the selected track; the numbers ease to the new values while the track screen is open (track-preview.js),
+// and the outline is drawn there too (from the start line, as the loading line, when another track is picked)
+function renderTrackDetail(){const def=TRACKS[opts.track];[...trksEl.children].forEach((e,k)=>{const on=String(k===opts.track);if(e.getAttribute('aria-pressed')!==on)e.setAttribute('aria-pressed',on)});
   $('tdRank').textContent=`難度 ${opts.track+1} / ${TRACKS.length} · ${DIFF_LBL[def.diff]}`;$('tdName').textContent=def.name;$('tdRef').textContent=def.zh+' · '+def.country;$('tdDesc').textContent=def.desc;
-  $('tdSpec').innerHTML=`<div>長度<b>${def.km.toFixed(3)} km</b></div><div>彎道<b>${def.turns}</b></div><div>直道模式區<b>${ZONES.length} 段</b></div><div>高低差<b>${HRANGE.toFixed(0)} m</b></div>`;
+  tdStatsTo(def,TP.on);if(!TP.on||TD_OL.def!==def)tdOutlineFull();
   $('raceKm').textContent=(def.km*opts.laps).toFixed(1)+' km';renderMode()}
 
 function seg(id,key,parse,after){const el=$(id);[...el.children].forEach(b=>{b.setAttribute('aria-pressed',String(parse(b.dataset.v)===opts[key]));b.onclick=()=>{opts[key]=parse(b.dataset.v);[...el.children].forEach(x=>x.setAttribute('aria-pressed',String(x===b)));after&&after()}})}
 const DIFF_NOTE={0.88:'AI 約慢 12%，會早煞車、出彎保守。適合第一次上手。',0.92:'AI 約慢 8%。',0.95:'AI 約慢 5%，用自動變速也追得上。',0.975:'接近真實車隊差距，前段車隊略快於你。',0.99:'頂尖車隊幾乎跑到極限，需要穩定的煞車點。',1.005:'AI 跑在理論極限，需要善用直道模式與 Overtake。',1.02:'AI 超出一般極限，排位第 8 起跑幾乎要完美才拿得到領獎台。'};
 const renderDiff=()=>{$('diffNote').textContent=DIFF_NOTE[opts.diff]||'';ls.set('grid26.diff',opts.diff)};
 const ttKey=()=>'grid26.tt.'+TRACKS[opts.track].id;
-const renderMode=()=>{const tt=opts.mode==='tt';show('ttOpts',tt);show('raceOpts',!tt);const rec=parseFloat(ls.get(ttKey())),recBy=normalizePlayerName(ls.get(ttKey()+'.name'));$('trkBest').innerHTML=rec?`最佳單圈 <b>${fmt(rec)}</b> · ${escHTML(recBy)}`:'這條賽道還沒有最佳單圈';$('ttNote').textContent=(opts.ttStart==='pit'?'從你的維修站出發，跑一圈暖胎圈，過起跑線開始計時。維修道限速 80 km/h。':'直接在起跑線前以比賽速度進場，過線就開始計時。')+(rec?' 這條賽道的紀錄：'+fmt(rec)+'（'+recBy+'）':' 這條賽道還沒有紀錄。');$('go').textContent=tt?'開始計時':'上場'};
+const renderMode=()=>{const tt=opts.mode==='tt';show('ttOpts',tt);show('raceOpts',!tt);show('raceLaps',!tt);$('tdPaneSet').classList.toggle('tt',tt);const rec=parseFloat(ls.get(ttKey())),recBy=normalizePlayerName(ls.get(ttKey()+'.name'));$('ttNote').textContent=(opts.ttStart==='pit'?'從你的維修站出發，跑一圈暖胎圈，過起跑線開始計時。維修道限速 80 km/h。':'直接在起跑線前以比賽速度進場，過線就開始計時。')+(rec?' 這條賽道的紀錄：'+fmt(rec)+'（'+recBy+'）':' 這條賽道還沒有紀錄。');$('go').textContent=tt?'開始計時':'上場'};
 seg('optMode','mode',String,renderMode);seg('optTT','ttStart',String,renderMode);
-seg('optLaps','laps',Number,renderTrackDetail);seg('optDiff','diff',Number,renderDiff);renderDiff();
+seg('optLaps','laps',Number,()=>{$('raceKm').textContent=(TRACKS[opts.track].km*opts.laps).toFixed(1)+' km'});seg('optDiff','diff',Number,renderDiff);renderDiff();
 $('toTracks').onclick=toTracks;$('backTeams').onclick=()=>toTeams(true);$('go').onclick=startRace;
 $('again').onclick=startRace;$('toTrackSel').onclick=toTracks;$('quit').onclick=()=>toTeams();$('restart').onclick=()=>tut?startTutorial():startRace();
 $('resume').onclick=()=>{paused=false;screen(null)};
@@ -3144,7 +3368,7 @@ const LB_KEEP=10;
 const lbLoad=id=>{try{const a=JSON.parse(ls.get('grid26.lb.'+id)||'[]');return Array.isArray(a)?a.filter(e=>e&&isFinite(e.t)).map(e=>Object.assign({},e,{trk:id,name:normalizePlayerName(e.name)})):[]}catch(e){return []}};
 function lbBench(id){try{const b=JSON.parse(ls.get('grid26.bench.'+id)||'null');if(b&&b.v===1&&Array.isArray(b.rows))return b.rows.map(r=>Object.assign({},r,{trk:id}))}catch(e){}
   if(id!==TRACKS[opts.track].id)return []; // reference laps need that track loaded; they appear once it has been driven or selected
-  ensureTrack();const pr=buildProfile(TEAMS[0]);let acc=0,s1=0,s2=0;const i1=Math.floor(SECT[0]/DS),i2=Math.floor(SECT[1]/DS);for(let i=0;i<N;i++){if(i===i1)s1=acc;if(i===i2)s2=acc;acc+=DS/Math.max(5,pr[i])}
+  trackCore();const pr=buildProfile(TEAMS[0]);let acc=0,s1=0,s2=0;const i1=Math.floor(SECT[0]/DS),i2=Math.floor(SECT[1]/DS);for(let i=0;i<N;i++){if(i===i1)s1=acc;if(i===i2)s2=acc;acc+=DS/Math.max(5,pr[i])}
   const rows=[[1.03,0,'S'],[1.07,1,'S'],[1.12,2,'M'],[1.18,4,'H']].map(([f,tm,ty])=>({t:+(acc*f).toFixed(3),s:[s1*f,(s2-s1)*f,(acc-s2)*f].map(x=>+x.toFixed(2)),team:tm,ty,ai:1}));
   ls.set('grid26.bench.'+id,JSON.stringify({v:1,rows}));return rows.map(r=>Object.assign({},r,{trk:id}))}
 function lbAdd(lt,c){const id=TRACKS[opts.track].id;let a;try{a=JSON.parse(ls.get('grid26.lb.'+id)||'[]');if(!Array.isArray(a))a=[]}catch(e){a=[]}
@@ -3209,7 +3433,7 @@ function renderSettings(){
      `<div class="srow"><div class="lbl">畫面畫質</div>${segHTML('sGfx',A.gfx||'mid',[['low','低 省電流暢'],['mid','中 均衡'],['high','高 高畫質']])}<p><b>低</b> 1 倍解析度、無陰影特效，最省電 · <b>中</b> 1.5 倍、看台與環境、無即時陰影 · <b>高</b> 2 倍、車輛周圍即時陰影與完整特效。</p></div>`+
      `<div class="srow"><div class="lbl">畫面更新率上限</div>${segHTML('sFps',A.fps||0,[['0','不限制'],['60','60 FPS'],['30','30 FPS 省電']])}<p>發熱或想省電時選 30／60。跑不到目標更新率時會自動降低解析度。</p></div>`+
      `<div class="srow"><div class="lbl">顯示效能資訊</div>${segHTML('sPerf',A.perf?'on':'off',[['off','關閉'],['on','開啟']])}<p>在畫面左側顯示 FPS、平均與最長的每格耗時、每格的 JS 耗時、近 4 秒的每格耗時圖（紅線是 33 毫秒）與超過 33 毫秒的格數，以及繪製呼叫數、三角形數、解析度倍率（比賽中另有物理每秒步數）。選單、車庫、選賽道與比賽都會顯示。</p></div>`+
-     `<div class="srow"><div class="lbl">選車展示動畫</div>${segHTML('sShow',A.showcase===false?'off':'on',[['on','開'],['off','關（靜態車庫）']])}<p>進入選車隊畫面時鐵捲門升起、燈光亮起、鏡頭推進並環繞；換車隊時舊車退出、新車開進。點一下畫面可跳過開場。系統開啟「減少動態效果」時一律使用靜態車庫。</p></div>`+
+     `<div class="srow"><div class="lbl">選車展示動畫</div>${segHTML('sShow',A.showcase===false?'off':'on',[['on','開'],['off','關（靜態車庫）']])}<p>進入選車隊畫面時鐵捲門升起、燈光亮起、鏡頭推進並環繞；換車隊時舊車退出、新車開進。點一下畫面可跳過開場。選賽道畫面的空拍鏡頭會沿著賽道慢慢飛行；關閉時改成一個固定的俯瞰畫面，所有過場都改成 0.2 秒的淡入淡出。系統開啟「減少動態效果」時一律使用靜態畫面。</p></div>`+
      `<div class="srow"><div class="lbl">觸控轉向模式</div>${segHTML('sSteerMode',A.steerMode||'drag',[['drag','左右滑動'],['rotate','旋轉方向盤'],['buttons','左右按鍵']])}<p><b>滑動</b> 按住左右拖 · <b>旋轉</b> 繞中心轉 · <b>按鍵</b> 按住 ◀ 或 ▶（兩鍵可在「調整觸控配置」分開擺放、各自調大小）。</p></div>`+
      `<div class="srow"><div class="lbl">方向盤重量 <b id="wgtV">${(A.weight||1).toFixed(2)}×</b></div><input type="range" id="sWgt" min="0.6" max="1.6" step="0.1" value="${A.weight||1}"><p>越大越沉穩、跟手越慢；車速越快本來就越重。</p></div>`+
      `<div class="srow"><div class="lbl">第一人稱儀表</div>${segHTML('sCpG',A.cpGauge||'small',[['small','小型轉速表'],['bar','精簡檔位／時速條']])}<p>駕駛艙視角時，方向盤螢幕會顯示檔位與時速。</p></div>`+
@@ -3234,7 +3458,7 @@ function renderSettings(){
      `<div class="srow"><div class="lbl">畫面畫質</div>${segHTML('sGfx',A.gfx||'mid',[['low','低 省電流暢'],['mid','中 均衡'],['high','高 高畫質']])}<p><b>低</b> 1 倍解析度、無陰影特效，最省電 · <b>中</b> 1.5 倍、看台與環境、無即時陰影 · <b>高</b> 2 倍、車輛周圍即時陰影與完整特效。</p></div>`+
      `<div class="srow"><div class="lbl">畫面更新率上限</div>${segHTML('sFps',A.fps||0,[['0','不限制'],['60','60 FPS'],['30','30 FPS 省電']])}<p>發熱或想省電時選 30／60。跑不到目標更新率時會自動降低解析度。</p></div>`+
      `<div class="srow"><div class="lbl">顯示效能資訊</div>${segHTML('sPerf',A.perf?'on':'off',[['off','關閉'],['on','開啟']])}<p>在畫面左側顯示 FPS、平均與最長的每格耗時、每格的 JS 耗時、近 4 秒的每格耗時圖（紅線是 33 毫秒）與超過 33 毫秒的格數，以及繪製呼叫數、三角形數、解析度倍率（比賽中另有物理每秒步數）。選單、車庫、選賽道與比賽都會顯示。</p></div>`+
-     `<div class="srow"><div class="lbl">選車展示動畫</div>${segHTML('sShow',A.showcase===false?'off':'on',[['on','開'],['off','關（靜態車庫）']])}<p>進入選車隊畫面時鐵捲門升起、燈光亮起、鏡頭推進並環繞；換車隊時舊車退出、新車開進。點一下畫面可跳過開場。系統開啟「減少動態效果」時一律使用靜態車庫。</p></div>`+
+     `<div class="srow"><div class="lbl">選車展示動畫</div>${segHTML('sShow',A.showcase===false?'off':'on',[['on','開'],['off','關（靜態車庫）']])}<p>進入選車隊畫面時鐵捲門升起、燈光亮起、鏡頭推進並環繞；換車隊時舊車退出、新車開進。點一下畫面可跳過開場。選賽道畫面的空拍鏡頭會沿著賽道慢慢飛行；關閉時改成一個固定的俯瞰畫面，所有過場都改成 0.2 秒的淡入淡出。系統開啟「減少動態效果」時一律使用靜態畫面。</p></div>`+
      `<div class="srow"><div class="lbl">轉向靈敏度 <b id="steerV">${A.steer.toFixed(2)}×</b></div><input type="range" id="sSteer" min="0.6" max="1.4" step="0.05" value="${A.steer}"></div>`+
      `<div class="srow"><div class="lbl">方向盤重量 <b id="wgtV">${(A.weight||1).toFixed(2)}×</b></div><input type="range" id="sWgt" min="0.6" max="1.6" step="0.1" value="${A.weight||1}"><p>越大越沉穩、跟手越慢；車速越快本來就越重。</p></div>`+
      `<div class="srow"><div class="lbl">方向盤死區 <b id="deadV">${A.dead==null?10:A.dead}%</b></div><input type="range" id="sDead" min="0" max="25" step="1" value="${A.dead==null?10:A.dead}"><p>此角度內的晃動不轉向（方向盤上方的黃弧）。</p></div>`+
@@ -3446,12 +3670,13 @@ document.addEventListener('touchmove',e=>{if(state==='race'&&!touchEdit&&!(e.tar
 const GFX={low:{lv:0,pr:1,sh:0,trees:0.35,smoke:0,name:'低畫質'},mid:{lv:1,pr:1.5,sh:0,trees:0.7,smoke:0.5,name:'中畫質'},high:{lv:2,pr:2,sh:1024,trees:1,smoke:1,name:'高畫質'}};
 const gfx=()=>GFX[settings.assist.gfx]||GFX.mid;
 // real-time shadows only on high (a 1024 map that only covers the ground around the player's car, see sunFollow)
-function applyGfx(){const q=gfx();renderer.setPixelRatio(Math.min(devicePixelRatio,q.pr)*(typeof dynScale==='number'?dynScale:1));resize();if(typeof PERF==='object')PERF.ratio=renderer.getPixelRatio();
+function applyGfx(){const q=gfx();renderer.setPixelRatio(Math.min(devicePixelRatio,q.pr)*(typeof renderScaleNow==='function'?renderScaleNow():1));resize();if(typeof PERF==='object')PERF.ratio=renderer.getPixelRatio();
   sun.castShadow=q.sh>0;if(q.sh&&sun.shadow.mapSize.x!==q.sh){sun.shadow.mapSize.set(q.sh,q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
   if(trackGroup){trackGroup.traverse(o=>{if(o.userData.q!=null)o.visible=q.lv>=o.userData.q;if(o.isMesh&&!o.isInstancedMesh&&o.material&&o.material.isMeshLambertMaterial)o.receiveShadow=true});
     (trackGroup.userData.inst||[]).forEach(m=>{if(m.userData.full==null)m.userData.full=m.count;m.count=Math.max(1,Math.ceil(m.userData.full*q.trees))})}
   smokePts.visible=q.smoke>0;chevronQuality()}
-function sunFollow(){if(state==='menu')return;const p=player&&(player.r||player);if(!p)return;sun.position.set(p.x-60,p.y+90,p.z+45);sun.target.position.set(p.x,p.y,p.z);sun.target.updateMatrixWorld()}
+// the 1024 shadow map covers the ground around the player's car (on the track screen: the preview car)
+function sunFollow(){if(state==='menu')return;const p=state==='tracks'?(TP.car&&TP.car.group.visible?TP.car.group.position:null):player&&(player.r||player);if(!p)return;sun.position.set(p.x-60,p.y+90,p.z+45);sun.target.position.set(p.x,p.y,p.z);sun.target.updateMatrixWorld()}
 // tyre smoke: a small pool of soft points
 const SM_N=48,smPos=new Float32Array(SM_N*3),smCol=new Float32Array(SM_N*4),smP=[];let smNext=0,smSkip=0;
 for(let i=0;i<SM_N;i++){smP.push({life:0,vx:0,vy:0,vz:0});smPos[i*3+1]=-999}
@@ -3705,9 +3930,12 @@ renderEngBtn();
 //    a texture, the scene underneath is switched, and the copy, laid over the new scene, fades out. There is never a
 //    black or empty frame in between. A new cross-fade during one copies the half-faded picture, so it stays continuous.
 //  · team → tracks (0.6 s): the menu fades and slides out, the camera eases back from the car while the orbit eases to a
-//    halt (0 – 0.3 s), then the garage cross-fades into the track view while the track screen fades in (to 0.6 s)
+//    halt (0 – 0.3 s), then the garage cross-fades into the selected track seen from the air (track-preview.js; the drone
+//    climbs into place) while the track screen fades in (to 0.6 s)
 //  · tracks → team (0.45 s): the track view cross-fades into the garage orbit (no intro), the camera eases in from a
 //    little way back, the menu fades and slides in
+//  · tracks → race: the menu fades, the drone turns to the start line and comes down towards it, the loading veil covers
+//    the second half of that, the race is set up behind it (on the track already built for the preview) and shown when ready
 //  · start of a race, and back to the team screen after a race: a loading veil (spinner, short note) fades in, the work
 //    is done one piece per frame behind it (garage released, track, cars, shader compile, first upload, first frame),
 //    then the veil fades out on a finished picture: no model ever appears piece by piece
@@ -3791,9 +4019,10 @@ function flowAfterDraw(){flSnapDraw();const P=FL.pend;if(!P)return;FL.pend=null;
   let ok=false;try{flSnapSize();renderer.copyFramebufferToTexture(S.at,S.tex);ok=true}catch(e){}
   S.shown=ok;flSet(c,ok?1:0);P.fn();if(ok)flAnim(c,0,0,0,P.fade,0,()=>{S.shown=false})}
 // the loading veil: fades in, then runs one step per frame (a step returning false runs again next frame), then fades out
-function flLoad(text,steps,done){const v=FL.ch.veil,m=flowMotion();$('veilT').textContent=text;FL.nav=true;
+// (delay / dur: when the veil starts and how long it takes to cover, e.g. after the track screen's descent has begun)
+function flLoad(text,steps,done,delay,dur){const v=FL.ch.veil,m=flowMotion();$('veilT').textContent=text;FL.nav=true;
   if($('veil').hidden){flSet(v,0);$('veil').hidden=false}
-  FL.steps=null;flAnim(v,1,0,0,m?0.22:0.2,0,()=>{FL.steps=steps;FL.stepI=0;FL.stepsDone=done})}
+  FL.steps=null;flAnim(v,1,0,0,dur||(m?0.22:0.2),delay||0,()=>{FL.steps=steps;FL.stepI=0;FL.stepsDone=done})}
 function flVeilOut(after){const v=FL.ch.veil;flAnim(v,0,0,0,flowMotion()?0.35:0.2,0,()=>{$('veil').hidden=true;after&&after()})}
 function flStepTick(){if(!FL.steps)return;const v=FL.ch.veil;if(v.on||v.o<1)return;
   const s=FL.steps[FL.stepI];let r=true;try{r=s()}catch(e){console.error(e)}
@@ -3818,30 +4047,30 @@ function flShowOnly(keep){flScreens.forEach(s=>{if(keep.indexOf(s)<0&&!$(s).hidd
 // team screen → track screen
 function flowToTracks(){if(FL.nav)return;audioSilence();
   const C=FL.ch,G=GRG,m=flowMotion(),fromMenu=state==='menu'&&G&&G.ready;
-  renderTrackDetail();flSet(C.tracks,0);
+  renderTrackDetail();flSet(C.tracks,0);if(C.skip.o>0||C.skip.on)flAnim(C.skip,0,0,0,0.15); // the intro's skip hint never follows onto the track screen
   if(!fromMenu){ // from the results screen (or with no garage): the race view cross-fades into the track view
     FL.nav=true;['results','pause'].forEach(n=>{if(!$(n).hidden)flAnim(C[n],0,0,0,m?0.25:0.2)});
-    flowCrossfade(()=>{clearRace();if(GRG)garageLeave();state='tracks';mstep=2;ensureTrack();$('trackScreen').hidden=false;flAnim(C.tracks,1,0,0,m?0.35:0.2,0,()=>{flShowOnly(['trackScreen']);flSet(C.results,1);flSet(C.pause,1);FL.nav=false})},m?0.35:0.2);return}
-  FL.nav=true;FL.mstepAttr='1 2';mflowSig='';$('trackScreen').hidden=false;
+    flowCrossfade(()=>{clearRace();if(GRG)garageLeave();state='tracks';mstep=2;ensureTrack();tpPrepare();tpEnter();$('trackScreen').hidden=false;flAnim(C.tracks,1,0,0,m?0.35:0.2,0,()=>{flShowOnly(['trackScreen']);flSet(C.results,1);flSet(C.pause,1);FL.nav=false})},m?0.35:0.2);return}
+  FL.nav=true;FL.mstepAttr='1 2';mflowSig='';$('trackScreen').hidden=false;tpPrepare();
   const end=()=>{flShowOnly(['trackScreen']);flMenuReset();FL.mstepAttr=null;mflowSig='';FL.nav=false};
-  if(!m){flMenuOut(0.2,0);flAnim(C.tracks,1,0,0,0.2);flowCrossfade(()=>{state='tracks';mstep=2;mflowSig=''},0.2);flSeq([[0.2,end]]);return}
+  if(!m){flMenuOut(0.2,0);flAnim(C.tracks,1,0,0,0.2);flowCrossfade(()=>{state='tracks';mstep=2;mflowSig='';tpEnter()},0.2);flSeq([[0.2,end]]);return}
   flMenuOut(0.25,0);
   // the camera eases back and the orbit eases to a halt, so the picture is at rest when it is handed to the cross-fade
   flVal(()=>G.dolly,v=>{G.dolly=v},1,0.3);flVal(()=>G.hold,v=>{G.hold=v},1,0.3);
   flAnim(C.tracks,1,0,0,0.48,0.12);
-  flSeq([[0.3,()=>flowCrossfade(()=>{state='tracks';mstep=2;mflowSig=''},0.3)],[0.6,end]])}
+  flSeq([[0.3,()=>flowCrossfade(()=>{state='tracks';mstep=2;mflowSig='';tpEnter()},0.3)],[0.6,end]])}
 // back to the team screen: from the track screen the garage is still there (cross-fade, no intro); from anywhere else
 // (results, pause, the tutorial, or no garage) the garage is built behind the veil and the intro plays
 function flowToTeams(fromTracks){if(FL.nav)return;audioSilence();const C=FL.ch,m=flowMotion();
   const G=GRG,ready=state==='tracks'&&G&&G.ready&&G.lv===gfx().lv&&fromTracks;
   if(ready){FL.nav=true;FL.mstepAttr='1 2';mflowSig='';
     flAnim(C.tracks,0,0,0,m?0.35:0.2);
-    flowCrossfade(()=>{state='menu';mstep=1;mflowSig='';flMenuHide();$('menu').hidden=false;
+    flowCrossfade(()=>{tpLeave(false);state='menu';mstep=1;mflowSig='';flMenuHide();$('menu').hidden=false;
       G.hold=0;garageEnter({intro:false,dolly:m?0.35:0});if(m)flVal(()=>G.dolly,v=>{G.dolly=v},0,0.45);
       flMenuIn(m?0.35:0.2,m?0.1:0)},m?0.35:0.2);
     flSeq([[m?0.5:0.22,()=>{flShowOnly(['menu']);flSet(C.tracks,1);FL.mstepAttr=null;mflowSig='';FL.nav=false}]]);return}
   flLoad('載入車庫…',[
-    ()=>{clearRace();state='menu';mstep=1;mflowSig='';flShowOnly(['menu']);flMenuReset();flSet(C.tracks,1);flSet(C.results,1);flSet(C.pause,1)},
+    ()=>{tpLeave(false);clearRace();state='menu';mstep=1;mflowSig='';flShowOnly(['menu']);flMenuReset();flSet(C.tracks,1);flSet(C.results,1);flSet(C.pause,1)},
     ()=>{if(GRG&&GRG.lv!==gfx().lv)garageLeave();if(!GRG)GRG=garBuild()},
     ()=>garBuildStep(GRG),
     ()=>{ensureTrack()},
@@ -3859,14 +4088,16 @@ function flowStep(to){if(FL.nav||mstep===to)return;FL.nav=true;const C=FL.ch,d=f
     flMenuHide();if(!flowMotion())flSet(C.menu,0);flMenuIn(d,0);flAnim(C.nav,1,0,0,d);flSeq([[d,()=>{FL.nav=false}]])}]])}
 // start a race (go, again, restart, track change in the pause menu, tutorial): everything is loaded behind the veil;
 // `after` runs once the race is set up, before its first frame
-function flowRace(after){if(FL.nav)return;audioSilence();const C=FL.ch,list=raceCarList();
-  FL.hold=true;
-  const steps=[()=>{garageLeave();carPoolClear()},()=>{ensureTrack();PROFILES=TEAMS.map(buildProfile)}];
+function flowRace(after){if(FL.nav)return;audioSilence();const C=FL.ch,list=raceCarList(),m=flowMotion();
+  FL.hold=true;let delay=0,dur=m?0.22:0.2;
+  // from the track screen: the menu fades and the drone heads down to the start line; the veil covers the second half
+  if(state==='tracks'&&TP.on){flAnim(C.tracks,0,0,0,m?0.3:0.2);if(m&&tpDescend(0.8)){delay=0.42;dur=0.38}}
+  const steps=[()=>{tpLeave(true);garageLeave();carPoolClear()},()=>{ensureTrack();PROFILES=TEAMS.map(buildProfile)}];
   list.forEach(o=>steps.push(()=>carPoolAdd(o)));
   steps.push(()=>{startRaceNow();flShowOnly([]);flSet(C.tracks,1);flSet(C.results,1);flSet(C.pause,1);flMenuReset();if(after)after()},
     ()=>{try{renderer.compile(scene,camera)}catch(e){}},
     ()=>{raceWarmFrame()});
-  flLoad('載入賽道…',steps,()=>flVeilOut(()=>{FL.hold=false;FL.nav=false}))}
+  flLoad('載入賽道…',steps,()=>flVeilOut(()=>{FL.hold=false;FL.nav=false}),delay,dur)}
 const flowHoldRace=()=>FL.hold;
 // first start: the veil is up from the first paint; fonts (for the banners), track, compile and upload of the track
 // scene, the garage piece by piece, then the veil fades out on the closed garage door
@@ -3874,12 +4105,311 @@ function flowBoot(){const C=FL.ch,t0=performance.now();flSet(C.veil,1);FL.nav=tr
   try{document.fonts&&document.fonts.load('italic 800 84px "Saira Condensed"')}catch(e){}
   FL.steps=[()=>!document.fonts||document.fonts.check('italic 800 84px "Saira Condensed"')||performance.now()-t0>1200,
     ()=>{ensureTrack()},
-    ()=>{tracksCam();try{renderer.compile(scene,camera)}catch(e){}},
-    ()=>{tracksCam();warmRender(scene,camera)},
+    ()=>{tpPrepare();tracksCam();try{renderer.compile(scene,camera);if(TP.lo)renderer.compile(TP.lo.scene,camera)}catch(e){}}, // the track screen's car too
+    ()=>{tracksCam();warmRender(scene,camera);tpCarHide()},
     ()=>{if(!GRG)GRG=garBuild()},
     ()=>garBuildStep(GRG),
     ()=>{garageEnter({intro:true})}];
   FL.stepI=0;FL.stepsDone=()=>flVeilOut(()=>{FL.nav=false})}
+
+</script>
+<script>
+/* ---- js/track-preview.js ---- */
+'use strict';
+/* Grid 2026 — 選賽道畫面：所選賽道的 3D 空拍預覽 */
+/* ================= TRACK PREVIEW ================= */
+// The track screen shows the selected circuit itself behind a see-through menu.
+//  · medium / high quality: the real track scene (the same one the race uses, so a race on this track starts without a
+//    rebuild), seen from a drone 80-150 m up that follows a car in the player's team colours lapping slowly on the racing
+//    line. Height and side swing change slowly and smoothly; over the lap's biggest braking corners the drone comes lower.
+//  · low quality: no track scene. The centre line floats over a dark ground as a glowing line that rises and falls with the
+//    real elevation (exaggerated), turning slowly, with a team-coloured light running round it.
+//  · picking another track: the picture fades out (#tpFade), the outline in the panel draws the new track from the start
+//    line as the loading line, the new scene is built one step per frame behind the fade (only one track scene is kept:
+//    the old one is released first), drawn once to compile its shaders and upload its textures, and then fades in.
+//    Picks made meanwhile only change the target, and a build starts only once a pick has stood for 0.3 s, so in a
+//    quick run of picks only the last one is built; a pick made after a build has begun drops the half-built scene.
+//  · 選車展示動畫 off or reduced motion: the drone holds one high view of the whole circuit and every fade is 0.2 s.
+const TP_SPEED=0.42,TP_CLEAR=0x0d1218,TP_CALM=0.3; // TP_CALM: a pick must stand this long before its scene is built
+const TP={on:false,mode:'',want:-1,have:-1,phase:'idle',calm:9,gen:null,genFor:-1,genMode:'',stepI:0,stepN:1,warm:0,
+  car:null,carTeam:-1,glow:null,s:0,su:0,v:0,rot:0,prof:null,SX:null,SZ:null,SY:null,DIP:null,keys:[],dataFor:null,
+  P:sprMake(3),L:sprMake(3),snap:true,rise:0,desc:null,lo:null,still:false,stillKey:'',stillP:null};
+flChan('tpFade',[$('tpFade')]);flSet(FL.ch.tpFade,0);
+const tpModeWant=()=>gfx().lv===0?'line':'full';
+// elevation range and straight-mode zones of every track, so the panel can show them before a track is loaded
+// (filled in again from the real numbers each time a track's data is loaded)
+const TP_STAT={'park':[2,14],'at-1969':[3,63],'it-1922':[4,12],'bh-2002':[4,16],'es-1991':[2,23],'ca-1978':[2,5],'gb-1948':[4,11],'br-1940':[2,43],
+  'be-1925':[2,102],'hu-1986':[3,35],'jp-1962':[2,40],'es-2026':[2,13],'mc-1929':[0,41]};
+function tpStatFix(){if(!TRK)return;const was=TP_STAT[TRK.id],now=[ZONES.length,Math.round(HRANGE)];TP_STAT[TRK.id]=now;
+  if(TRACKS[opts.track]===TRK&&(!was||was[0]!==now[0]||was[1]!==now[1]))tdStatsTo(TRK,false)}
+
+/* ---- enter / leave the track screen ---- */
+// is the picture for the selected track ready to show (scene built and not being rebuilt)?
+function tpReady(){const m=tpModeWant();if(TP.gen)return false;
+  return m==='full'?builtTrack===opts.track&&!!trackGroup:!!(TP.lo&&TP.lo.for===opts.track)}
+// before the track screen opens (team → tracks starts with this): the cheap parts are made now, outside the cross-fade
+function tpPrepare(){TP.want=opts.track;const m=tpModeWant(),def=TRACKS[opts.track];
+  if(m==='line'&&!TP.gen&&!(TP.lo&&TP.lo.for===opts.track)){if(trackGroup&&builtTrack!==opts.track){trackBuildAbort();builtTrack=-1}if(TRK!==def)loadTrackCore(def);tpLineBuild(opts.track)} // cheap: made at once
+  if(!tpReady())return;if(TRK!==def)loadTrackCore(def);
+  TP.mode=m;TP.have=opts.track;if(TP.dataFor!==TRK||TP.profTeam!==opts.team)tpData();if(m==='full')tpCarMake();else tpCarHide()}
+// the track screen is now the screen: show the ready picture, or cover and build it
+function tpEnter(){TP.on=true;$('tpFade').hidden=false;TP.want=opts.track;TP.desc=null;TP.calm=9;TP.still=!flowMotion();lumReset();
+  if(tpReady()){tpPrepare();tpReset(true);TP.phase='idle';flSet(FL.ch.tpFade,0)}
+  else{flSet(FL.ch.tpFade,1);TP.phase='out'}
+  tdOutlineFull()}
+// leaving: a build still running is dropped (or, when a race on that track starts, finished); `race` also frees the car
+function tpLeave(race){TP.on=false;TP.desc=null;tpSettle(!!race);tpFog(false);TP.phase='idle';flSet(FL.ch.tpFade,0);$('tpFade').hidden=true;tpCarHide();
+  if(race){if(TP.car){disposeCar(TP.car);TP.car=null;TP.carTeam=-1}tpLineFree();if(TP.lo)TP.lo.for=-1}}
+// a build in progress is completed (`finish`, and it is the selected track) or thrown away, so the scene and the track
+// data agree again
+function tpSettle(finish){if(!TP.gen)return;const g=TP.gen;TP.gen=null;
+  if(finish&&TP.genFor===opts.track&&TP.genMode==='full'){try{while(!g.next().done);}catch(e){console.error(e)}applyGfx();builtTrack=TP.genFor;markTeam();TP.have=TP.genFor;TP.mode='full';tpStatFix()}
+  else{try{g.return()}catch(e){}if(TP.genMode==='full'){trackBuildAbort();builtTrack=-1}TP.have=-1}}
+
+/* ---- picking a track ---- */
+function tpPick(i){if(i===opts.track&&TP.want===i)return;opts.track=i;TP.want=i;TP.calm=0;renderTrackDetail();tdOutlineStart(TRACKS[i]);if(TP.on)tpRequest(false)}
+function tpRequest(force){const C=FL.ch.tpFade,m=flowMotion(),mode=tpModeWant();
+  if(TP.phase==='build'||TP.phase==='warm'){if(!force&&TP.genFor===TP.want&&TP.genMode===mode)return;
+    if(TP.gen){const g=TP.gen;TP.gen=null;try{g.return()}catch(e){}}
+    if(TP.genMode==='full'){trackBuildAbort();builtTrack=-1}TP.have=-1;TP.phase='out';return} // still covered: the next frame starts the new build
+  if(!force&&TP.want===TP.have&&TP.mode===mode){ // back to the picture that is still there: fade it back in
+    if(TP.phase==='out'||TP.phase==='in'){TP.phase='in';flAnim(C,0,0,0,m?0.35:0.2,0,()=>{TP.phase='idle'})}return}
+  if(TP.phase!=='out'){TP.phase='out';flAnim(C,1,0,0,m?0.25:0.2)}}
+function tpBuildStart(){const i=TP.want,def=TRACKS[i],mode=tpModeWant();TP.have=-1;TP.genFor=i;TP.genMode=mode;TP.stepI=0;TP.phase='build';tpCarHide();
+  if(mode==='full'){TP.stepN=TRACK_BUILD_STEPS;builtTrack=-1;TP.gen=trackBuildSteps(def)}else{TP.stepN=2;TP.gen=tpLineSteps(def)}}
+function tpBuildStep(){let r;try{r=TP.gen.next()}catch(e){console.error(e);r={done:true}}TP.stepI++;if(!r.done)return;TP.gen=null;
+  const i=TP.genFor;TP.mode=TP.genMode;TP.have=i;if(TP.mode==='full'){applyGfx();builtTrack=i;markTeam()}
+  tpStatFix();tpData();if(TP.mode==='full')tpCarMake();tpReset(false);TP.phase='warm';TP.warm=0}
+// the finished scene is drawn twice under the cover: shaders compiled, then one tiny frame from high above the whole
+// circuit so every model and texture is on the GPU before anyone sees it (nothing appears piece by piece)
+function tpWarmStep(){const sc=TP.mode==='line'?TP.lo.scene:scene;
+  if(TP.warm===0){tpOverviewCam();try{renderer.compile(sc,camera)}catch(e){}}
+  else{tpOverviewCam();warmRender(sc,camera);TP.snap=true;TP.phase='in';flAnim(FL.ch.tpFade,0,0,0,flowMotion()?0.4:0.2,0,()=>{TP.phase='idle'})}TP.warm++}
+// quality changed while the track screen is open: the current track is loaded again in the other form
+function tpQualityCheck(){if(TP.phase==='idle'&&TP.mode&&TP.mode!==tpModeWant())tpRequest(true)}
+
+/* ---- per frame (main loop, state 'tracks') ---- */
+function tpTick(dt){if(!TP.on)return;const C=FL.ch.tpFade;tpQualityCheck();TP.calm+=dt;
+  if(TP.phase==='out'&&!C.on&&C.o>=0.999&&TP.calm>=TP_CALM)tpBuildStart(); // quick picks in a row: only the last one is built
+  else if(TP.phase==='build')tpBuildStep();
+  else if(TP.phase==='warm')tpWarmStep();
+  TP.still=!flowMotion();
+  if(TP.phase!=='build'&&TP.phase!=='warm'&&TP.have>=0){if(TP.mode==='full')tpFullTick(dt);else if(TP.mode==='line')tpLineTick(dt)}}
+function tpCovered(){const C=FL.ch.tpFade;return TP.phase==='build'||(C.o>=0.999&&!C.on&&TP.phase!=='warm')}
+const _tpCC=new THREE.Color();
+function tpDraw(){if(tpCovered()||TP.have<0){const a=renderer.getClearAlpha();renderer.getClearColor(_tpCC);renderer.setClearColor(TP_CLEAR,1);renderer.clear();renderer.setClearColor(_tpCC,a);return}
+  if(TP.mode==='line'&&TP.lo){renderer.render(TP.lo.scene,camera);PERF.calls=renderer.info.render.calls;PERF.tris=renderer.info.render.triangles}else draw()}
+// only frames of a settled preview count for the dynamic resolution (a loading step is a slow frame on purpose)
+const tpSteady=()=>TP.on&&TP.phase==='idle'&&!TP.desc;
+
+/* ---- track data for the drone: speed profile, smoothed centre line, the corners it dips over ---- */
+function tpData(){const n=N;TP.prof=buildProfile(TEAMS[opts.team]);TP.profTeam=opts.team;
+  const w=Math.max(2,Math.round(70/DS)),box=src=>{const o=new Float32Array(n);let acc=0;for(let k=-w;k<=w;k++)acc+=src[(k+n*4)%n];
+    for(let i=0;i<n;i++){o[i]=acc/(2*w+1);acc+=src[(i+w+1)%n]-src[(i-w+n*4)%n]}return o};
+  TP.SX=box(box(PX));TP.SZ=box(box(PZ));TP.SY=box(box(PY));
+  // key corners: the biggest drops in speed (at least 20 m/s, at least 500 m apart, four at most)
+  const pr=TP.prof,cand=[];for(let i=0;i<n;i++){const a=pr[(i-1+n)%n],b=pr[i],c=pr[(i+1)%n];if(b<=a&&b<c){let mx=b;for(let k=1;k*DS<=600;k++)mx=Math.max(mx,pr[(i-k+n)%n]);if(mx-b>20)cand.push([i,mx-b])}}
+  cand.sort((x,y)=>y[1]-x[1]);const keys=[];for(const c of cand){if(keys.length>=4)break;if(keys.every(k=>Math.min(Math.abs(k-c[0]),n-Math.abs(k-c[0]))*DS>500))keys.push(c[0])}
+  TP.DIP=new Float32Array(n);const R=220,K=Math.ceil(R/DS);keys.forEach(k=>{for(let j=-K;j<=K;j++){const i=(k+j+n)%n,x=Math.abs(j*DS)/R;if(x<1)TP.DIP[i]=Math.max(TP.DIP[i],0.5+0.5*Math.cos(Math.PI*x))}});
+  TP.keys=keys;TP.dataFor=TRK;TP.stillKey=''}
+// the still view (選車展示動畫 off / reduced motion): the circuit's long axis across the screen (the screen is wide), seen from
+// about 57° up with the start line on the near side, far enough back that the whole circuit fits the width; the menu is
+// see-through, so the parts behind the list and the panel still show. The haze is pushed back while this view is used.
+function tpStillPose(){const T=TP,W=innerWidth,H=innerHeight,key=W+'x'+H+':'+N;if(T.stillKey===key)return T.stillP;
+  let mx=0,mz=0;for(let i=0;i<N;i++){mx+=PX[i];mz+=PZ[i]}mx/=N;mz/=N;let sxx=0,szz=0,sxz=0;
+  for(let i=0;i<N;i++){const dx=PX[i]-mx,dz=PZ[i]-mz;sxx+=dx*dx;szz+=dz*dz;sxz+=dx*dz}
+  const a=0.5*Math.atan2(2*sxz,sxx-szz),ux=Math.cos(a),uz=Math.sin(a);let vx=-uz,vz=ux,maj=0,min=0;
+  for(let i=0;i<N;i++){const dx=PX[i]-mx,dz=PZ[i]-mz;maj=Math.max(maj,Math.abs(dx*ux+dz*uz));min=Math.max(min,Math.abs(dx*vx+dz*vz))}
+  if((PX[0]-mx)*vx+(PZ[0]-mz)*vz<0){vx=-vx;vz=-vz} // the camera sits on the start line's side
+  const el=1.0,tv=Math.tan(22.5*Math.PI/180),th=tv*W/Math.max(1,H),D=Math.max(400,maj*1.12/(0.92*th),min*Math.sin(el)*1.15/(0.8*tv));
+  T.stillP=[mx+vx*Math.cos(el)*D,HAVG+Math.sin(el)*D,mz+vz*Math.cos(el)*D,mx,HAVG,mz,D];T.stillKey=key;return T.stillP}
+// the haze of the track scene (track-scene.js sets the same numbers when it builds): pushed back for the still view
+function tpFog(still){if(!scene.fog||!TRK)return;const n=still&&TP.stillP?TP.stillP[6]*0.8:Math.max(500,RAD*0.6),f=still&&TP.stillP?TP.stillP[6]*2.6:RAD*2+2400;
+  if(scene.fog.near!==n)scene.fog.near=n;if(scene.fog.far!==f)scene.fog.far=f}
+// smoothed centre line at (unwrapped) distance su: position and unit tangent
+function tpSmooth(su,o){const s=wrapS(su),f=s/DS,i=Math.floor(f)%N,j=(i+1)%N,t=f-Math.floor(f),h=(i-1+N)%N,k=(j+1)%N;
+  o.x=lerp(TP.SX[i],TP.SX[j],t);o.y=lerp(TP.SY[i],TP.SY[j],t);o.z=lerp(TP.SZ[i],TP.SZ[j],t);
+  let tx=lerp(TP.SX[j]-TP.SX[h],TP.SX[k]-TP.SX[i],t),tz=lerp(TP.SZ[j]-TP.SZ[h],TP.SZ[k]-TP.SZ[i],t);const l=Math.hypot(tx,tz)||1;o.tx=tx/l;o.tz=tz/l;return o}
+// the car starts 150 m before the line, so the first view is the start straight; `rise`: the drone climbs into place
+function tpReset(rise){TP.s=wrapS(-150);TP.su=-150;TP.v=TP.prof?TP.prof[TP.s/DS|0]*TP_SPEED:30;TP.snap=true;TP.rise=rise&&flowMotion()?1:0;
+  if(TP.lo){TP.lo.s=0;TP.lo.trailN=0}}
+
+/* ---- the preview car (medium / high) ---- */
+const tpGlowCol=t=>{const c=new THREE.Color(t.base),h={};c.getHSL(h);return c.setHSL(h.h,Math.min(1,h.s*1.1+0.1),Math.max(0.58,h.l))};
+function tpCarMake(){const t=TEAMS[opts.team];
+  if(!TP.car||TP.carTeam!==opts.team){if(TP.car)disposeCar(TP.car);TP.car=makeCar(t,t.nums[0]);TP.carTeam=opts.team;TP.car.lod.forEach(o=>o.visible=false);setAero(TP.car,0);
+    if(typeof cockpitView==='function')cockpitView(TP.car,false);if(TP.car.swT)TP.car.swT.visible=false}
+  if(!TP.glow){TP.glow=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:smokeTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.6,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
+    TP.glow.rotation.x=-Math.PI/2;TP.glow.renderOrder=2;TP.glow.frustumCulled=false}
+  TP.glow.material.color.copy(tpGlowCol(t)).convertSRGBToLinear();
+  if(TP.car.group.parent!==scene)scene.add(TP.car.group);if(TP.glow.parent!==scene)scene.add(TP.glow);TP.car.group.visible=true;TP.glow.visible=true}
+function tpCarHide(){if(TP.car)TP.car.group.visible=false;if(TP.glow)TP.glow.visible=false}
+const _tpa={},_tpb={},_tpc={},_tpd={};
+function tpCarMove(dt){const T=TP,i=Math.floor(T.s/DS)%N,vt=Math.max(8,T.prof[i]*TP_SPEED);T.v+=(vt-T.v)*(1-Math.exp(-dt*1.2));T.s=wrapS(T.s+T.v*dt);T.su+=T.v*dt;
+  at(T.s,lerpS(LINE,T.s),_tpa);return _tpa}
+function tpFullTick(dt){const T=TP;if(!T.prof)return;const p=tpCarMove(dt);
+  if(T.car){const g=T.car.group;g.position.set(p.x,p.y,p.z);g.rotation.set(-Math.atan(lerpS(GR,T.s)),p.h,0,'YXZ');T.rot+=T.v*dt/0.36;T.car.wheels.forEach(w=>w.rotation.x=T.rot)}
+  if(T.glow){const k=T.still?Math.max(14,RAD*0.045):12;T.glow.position.set(p.x,p.y+0.1,p.z);T.glow.scale.set(k,k,1)}
+  let px,py,pz,lx,ly,lz;
+  if(T.still){const q=tpStillPose();px=q[0];py=q[1];pz=q[2];lx=q[3];ly=q[4];lz=q[5]} // one still view of the whole circuit
+  else{const su=T.su,dip=lerpS(T.DIP,T.s),hb=127+18*Math.sin(su/1300*2*Math.PI+0.6),H=Math.min(150,Math.max(80,hb-(hb-86)*dip)),lat=72*Math.sin(su/1900*2*Math.PI+0.9);
+    tpSmooth(su-100,_tpb);px=_tpb.x+_tpb.tz*lat;pz=_tpb.z-_tpb.tx*lat;py=_tpb.y+H;
+    tpSmooth(su+70,_tpc);lx=p.x+(_tpc.x-p.x)*0.3;lz=p.z+(_tpc.z-p.z)*0.3;ly=p.y}
+  tpFog(T.still);tpCamApply(px,py,pz,lx,ly,lz,dt,2.2,3.2)}
+// springs between the wanted pose and the camera (frame-rate independent); a descent (to the race) overrides them
+function tpCamApply(px,py,pz,lx,ly,lz,dt,wp,wl){const T=TP;
+  if(T.snap){sprSnap(T.P,0,px);sprSnap(T.P,1,py-(T.rise?34:0));sprSnap(T.P,2,pz);sprSnap(T.L,0,lx);sprSnap(T.L,1,ly);sprSnap(T.L,2,lz);T.snap=false}
+  let cx=sprStep(T.P,0,px,wp,dt),cy=sprStep(T.P,1,py,T.rise?1.6:wp,dt),cz=sprStep(T.P,2,pz,wp,dt),tx=sprStep(T.L,0,lx,wl,dt),ty=sprStep(T.L,1,ly,wl,dt),tz=sprStep(T.L,2,lz,wl,dt);
+  if(T.rise&&Math.abs(cy-py)<0.5)T.rise=0;
+  if(T.desc){const D=T.desc;D.t+=dt;const k=ezIO3(D.t/D.d);cx=lerp(D.p0[0],D.p1[0],k);cy=lerp(D.p0[1],D.p1[1],k);cz=lerp(D.p0[2],D.p1[2],k);tx=lerp(D.l0[0],D.l1[0],k);ty=lerp(D.l0[1],D.l1[1],k);tz=lerp(D.l0[2],D.l1[2],k)}
+  camera.position.set(cx,cy,cz);camera.up.set(0,1,0);camera.near=T.mode==='line'?Math.max(1,RAD*0.01):0.5;camera.fov=45;
+  if(camera.view&&camera.view.enabled)camera.clearViewOffset();camera.lookAt(tx,ty,tz);camera.updateProjectionMatrix()}
+// to the race: the drone turns to the start line and comes down towards it (at most 520 m nearer, all the way when it is
+// that close); the loading veil covers the second half. Returns false when there is nothing to animate.
+function tpDescend(d){const T=TP;if(!T.on||T.have<0||tpCovered()||T.still)return false;const p=camera.position,P1=[0,0,0],L1=[0,0,0];
+  if(T.mode==='full'){at(-55,0,_tpd);P1[0]=_tpd.x;P1[1]=_tpd.y+16;P1[2]=_tpd.z;at(25,0,_tpd);L1[0]=_tpd.x;L1[1]=_tpd.y;L1[2]=_tpd.z}
+  else{const L=T.lo,v=new THREE.Vector3().copy(L.start).applyMatrix4(L.grp.matrixWorld);L1[0]=v.x;L1[1]=v.y;L1[2]=v.z;P1[0]=lerp(p.x,v.x,0.75);P1[1]=v.y+RAD*0.12;P1[2]=lerp(p.z,v.z,0.75)}
+  const dist=Math.hypot(P1[0]-p.x,P1[2]-p.z),f=Math.min(1,520/Math.max(1,dist));
+  T.desc={t:0,d,p0:[p.x,p.y,p.z],l0:[T.L.x[0],T.L.x[1],T.L.x[2]],p1:[lerp(p.x,P1[0],f),lerp(p.y,P1[1],Math.max(f,0.6)),lerp(p.z,P1[2],f)],l1:L1};return true}
+// a view from high above the whole circuit (used to draw everything once before it is shown)
+function tpOverviewCam(){if(TP.mode==='line'){const L=TP.lo;camera.position.copy(L.camPos);camera.lookAt(L.look)}
+  else{camera.position.set(CX,HAVG+RAD*1.6+300,CZ+RAD*0.35);camera.lookAt(CX,HAVG,CZ)}camera.fov=60;camera.near=1;if(camera.view&&camera.view.enabled)camera.clearViewOffset();camera.updateProjectionMatrix()}
+
+/* ---- low quality: the floating line ---- */
+function tpLoScene(){if(TP.lo)return TP.lo;const sc=new THREE.Scene();sc.background=new THREE.Color(0x0a0e13);
+  const grd=canvasTex(512,512,(c,w,h)=>{const g=c.createRadialGradient(w/2,h/2,8,w/2,h/2,w/2);g.addColorStop(0,'#1d2630');g.addColorStop(0.55,'#121921');g.addColorStop(1,'#0a0e13');c.fillStyle=g;c.fillRect(0,0,w,h);
+    c.strokeStyle='rgba(150,175,200,.07)';c.lineWidth=1;for(let k=0;k<=w;k+=16){c.beginPath();c.moveTo(k,0);c.lineTo(k,h);c.stroke();c.beginPath();c.moveTo(0,k);c.lineTo(w,k);c.stroke()}
+    const v=c.createRadialGradient(w/2,h/2,w*0.3,w/2,h/2,w/2);v.addColorStop(0,'rgba(10,14,19,0)');v.addColorStop(1,'rgba(10,14,19,1)');c.fillStyle=v;c.fillRect(0,0,w,h)});
+  const ground=new THREE.Mesh(new THREE.CircleGeometry(1,64),new THREE.MeshBasicMaterial({map:grd,depthWrite:false}));ground.rotation.x=-Math.PI/2;ground.renderOrder=-1;sc.add(ground);
+  const grp=new THREE.Group();sc.add(grp);
+  const glowTex=canvasTex(8,64,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(0.5,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h)});
+  const add=THREE.AdditiveBlending;
+  const mats={core:new THREE.MeshBasicMaterial({color:new THREE.Color(0xfff1d0).convertSRGBToLinear(),side:THREE.DoubleSide}),
+    glow:new THREE.MeshBasicMaterial({map:glowTex,color:new THREE.Color(0xf2b33d).convertSRGBToLinear(),transparent:true,opacity:0.55,blending:add,depthWrite:false,side:THREE.DoubleSide}),
+    wall:new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:add,depthWrite:false,side:THREE.DoubleSide}),
+    floor:new THREE.MeshBasicMaterial({map:glowTex,color:new THREE.Color(0xf2b33d).convertSRGBToLinear(),transparent:true,opacity:0.16,blending:add,depthWrite:false}),
+    mark:new THREE.MeshBasicMaterial({color:new THREE.Color(0xffffff),transparent:true,opacity:0.9,blending:add,depthWrite:false,side:THREE.DoubleSide})};
+  const dot=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,transparent:true,depthWrite:false,blending:add,fog:false}));dot.renderOrder=5;grp.add(dot);
+  const TN=28,tp=new Float32Array(TN*3),tc=new Float32Array(TN*4),tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(tp,3));tg.setAttribute('color',new THREE.BufferAttribute(tc,4));
+  const trail=new THREE.Points(tg,new THREE.PointsMaterial({map:smokeTex,size:1,transparent:true,depthWrite:false,blending:add,vertexColors:true,sizeAttenuation:true}));trail.frustumCulled=false;trail.renderOrder=4;grp.add(trail);
+  TP.lo={scene:sc,ground,grp,mats,dot,trail,tp,tc,TN,meshes:[],for:-1,ang:0,s:0,pts:null,cum:null,len:1,start:new THREE.Vector3(),camPos:new THREE.Vector3(),look:new THREE.Vector3(),trailN:0};return TP.lo}
+function tpLineFree(){const L=TP.lo;if(!L)return;L.meshes.forEach(m=>{L.grp.remove(m);m.geometry.dispose()});L.meshes=[]}
+function* tpLineSteps(def){const idx=TRACKS.indexOf(def);if(trackGroup&&builtTrack!==idx){trackBuildAbort();builtTrack=-1} // one track scene at a time
+  if(TRK!==def)loadTrackCore(def);yield 1;tpLineBuild(idx)}
+function tpLineBuild(idx){const L=tpLoScene();tpLineFree();const n=N,st=Math.max(1,Math.round(4/DS)),m=Math.ceil(n/st);
+  let ymin=1e9;for(let i=0;i<n;i++)ymin=Math.min(ymin,PY[i]);
+  const ex=clamp(RAD*0.12/Math.max(HRANGE,4),1.5,5),lift=RAD*0.06,wc=Math.max(2,RAD*0.008),wg=Math.max(10,RAD*0.05);
+  const P=new Float32Array((m+1)*3),Nn=new Float32Array((m+1)*2),cum=new Float32Array(m+1);
+  for(let q=0;q<=m;q++){const i=(q*st)%n;P[q*3]=PX[i]-CX;P[q*3+1]=(PY[i]-ymin)*ex+lift;P[q*3+2]=PZ[i]-CZ;Nn[q*2]=NX[i];Nn[q*2+1]=NZ[i];
+    if(q)cum[q]=cum[q-1]+Math.hypot(P[q*3]-P[q*3-3],P[q*3+1]-P[q*3-2],P[q*3+2]-P[q*3-1])}
+  const strip=(w,yo,flatY)=>{const pos=new Float32Array((m+1)*6),uv=new Float32Array((m+1)*4),idx=[];
+    for(let q=0;q<=m;q++){const x=P[q*3],y=flatY!=null?flatY:P[q*3+1]+yo,z=P[q*3+2],nx=Nn[q*2]*w/2,nz=Nn[q*2+1]*w/2;pos.set([x+nx,y,z+nz,x-nx,y,z-nz],q*6);uv.set([q/m,0,q/m,1],q*4);
+      if(q<m){const a=q*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);return g};
+  const wall=()=>{const pos=new Float32Array((m+1)*6),col=new Float32Array((m+1)*8),idx=[],c=new THREE.Color(0xf2b33d).convertSRGBToLinear();
+    for(let q=0;q<=m;q++){const x=P[q*3],y=P[q*3+1],z=P[q*3+2];pos.set([x,y,z,x,0,z],q*6);col.set([c.r,c.g,c.b,0.3,c.r,c.g,c.b,0],q*8);if(q<m){const a=q*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,4));g.setIndex(idx);return g};
+  const mk=(g,mat,ro)=>{const o=new THREE.Mesh(g,mat);o.renderOrder=ro;o.frustumCulled=false;L.grp.add(o);L.meshes.push(o)};
+  mk(strip(wg*3,0,0.5),L.mats.floor,0);mk(wall(),L.mats.wall,1);mk(strip(wg,0.2),L.mats.glow,2);mk(strip(wc,0.4),L.mats.core,3);
+  {const g=new THREE.BoxGeometry(wc*1.2,lift*0.9+P[1],wc*1.2);g.translate(P[0],(lift*0.9+P[1])/2,P[2]);mk(g,L.mats.mark,3)}
+  L.pts=P;L.cum=cum;L.len=cum[m];L.m=m;L.start.set(P[0],P[1],P[2]);
+  L.ground.scale.setScalar(RAD*4.2);
+  const D=RAD*2.55+200,pitch=0.62;L.camPos.set(0,lift+D*Math.sin(pitch),D*Math.cos(pitch));L.look.set(0,lift*0.6,0);
+  L.dot.material.color.copy(tpGlowCol(TEAMS[opts.team])).convertSRGBToLinear();L.dot.scale.setScalar(Math.max(18,RAD*0.07));L.trail.material.size=Math.max(8,RAD*0.03);
+  L.for=idx;L.s=0;L.trailN=0}
+function tpLinePoint(u,o){const L=TP.lo,d=((u%1)+1)%1*L.len;let a=0,b=L.m;while(b-a>1){const c=(a+b)>>1;if(L.cum[c]<=d)a=c;else b=c}
+  const t=(d-L.cum[a])/Math.max(1e-6,L.cum[b]-L.cum[a]),P=L.pts;o.x=lerp(P[a*3],P[b*3],t);o.y=lerp(P[a*3+1],P[b*3+1],t);o.z=lerp(P[a*3+2],P[b*3+2],t);return o}
+function tpLineTick(dt){const L=TP.lo;if(!L||L.for<0)return;const team=TEAMS[opts.team];
+  if(!TP.still)L.ang+=dt*0.07;L.grp.rotation.y=L.ang;L.grp.updateMatrixWorld();
+  L.s=(L.s+dt*Math.min(0.05,95/L.len))%1;tpLinePoint(L.s,_tpa);L.dot.position.set(_tpa.x,_tpa.y+Math.max(2,RAD*0.004),_tpa.z);
+  const c=tpGlowCol(team).convertSRGBToLinear();
+  for(let k=0;k<L.TN;k++){tpLinePoint(L.s-k*Math.min(0.0025,9/L.len),_tpb);L.tp[k*3]=_tpb.x;L.tp[k*3+1]=_tpb.y+1;L.tp[k*3+2]=_tpb.z;const a=(1-k/L.TN)*0.6;L.tc[k*4]=c.r;L.tc[k*4+1]=c.g;L.tc[k*4+2]=c.b;L.tc[k*4+3]=a}
+  L.trail.geometry.attributes.position.needsUpdate=true;L.trail.geometry.attributes.color.needsUpdate=true;
+  tpCamApply(L.camPos.x,L.camPos.y,L.camPos.z,L.look.x,L.look.y,L.look.z,dt,3,3)}
+
+/* ---- the outline in the panel: drawn from the start line as the loading line ---- */
+const TD_OL={def:null,pts:null,cum:null,len:1,p:1,drawn:-1};
+function tdOutlinePrep(def){const cv=$('trkBig'),pts=TRACK_PTS[def.id];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<pts.length;i+=2){x0=Math.min(x0,pts[i]);x1=Math.max(x1,pts[i]);z0=Math.min(z0,pts[i+1]);z1=Math.max(z1,pts[i+1])}
+  const pad=26,sc=Math.min((cv.width-pad*2)/(x1-x0),(cv.height-pad*2)/(z1-z0)),ox=(cv.width-(x1-x0)*sc)/2,oz=(cv.height-(z1-z0)*sc)/2,n=pts.length/2,P=new Float32Array((n+1)*2),cum=new Float32Array(n+1);
+  for(let k=0;k<=n;k++){const i=(k%n)*2;P[k*2]=ox+(pts[i]-x0)*sc;P[k*2+1]=oz+(pts[i+1]-z0)*sc;if(k)cum[k]=cum[k-1]+Math.hypot(P[k*2]-P[k*2-2],P[k*2+1]-P[k*2-1])}
+  TD_OL.def=def;TD_OL.pts=P;TD_OL.cum=cum;TD_OL.len=cum[n];TD_OL.n=n}
+function tdOutlineStart(def){tdOutlinePrep(def);TD_OL.p=flowMotion()?0:1;TD_OL.drawn=-1;tdOutlineDraw()}
+function tdOutlineFull(){const def=TRACKS[opts.track];if(TD_OL.def!==def)tdOutlinePrep(def);if(TD_OL.p<1&&!(TP.on&&TP.phase!=='idle'))TD_OL.p=1;TD_OL.drawn=-1;tdOutlineDraw()}
+// the line advances at an even pace (0.75 s for a lap) but never past what is loaded, so it finishes with the scene
+function tdOutlineTick(dt){const O=TD_OL;if(!O.def||O.p>=1)return;let cap=1;
+  if(TP.on&&TRACKS[TP.want]===O.def){if(TP.phase==='out')cap=0.2;else if(TP.phase==='build')cap=0.2+0.75*Math.min(1,TP.stepI/TP.stepN);else if(TP.phase==='warm')cap=0.97}
+  O.p=Math.min(cap,O.p+dt/0.75);if(Math.abs(O.p-O.drawn)>0.001)tdOutlineDraw()}
+function tdOutlineDraw(){const O=TD_OL,cv=$('trkBig'),c=cv.getContext('2d'),P=O.pts;if(!P)return;O.drawn=O.p;c.clearRect(0,0,cv.width,cv.height);
+  const L=O.len*O.p;let k=1;c.lineJoin='round';c.lineCap='round';c.beginPath();c.moveTo(P[0],P[1]);let hx=P[0],hy=P[1];
+  for(;k<=O.n&&O.cum[k]<=L;k++)c.lineTo(P[k*2],P[k*2+1]);
+  if(k<=O.n){const t=(L-O.cum[k-1])/Math.max(1e-6,O.cum[k]-O.cum[k-1]);hx=lerp(P[k*2-2],P[k*2],t);hy=lerp(P[k*2-1],P[k*2+1],t);c.lineTo(hx,hy)}else c.closePath();
+  c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=11;c.stroke();c.strokeStyle='#f4f7fa';c.lineWidth=3.6;c.stroke();
+  if(O.p<1){const g=c.createRadialGradient(hx,hy,0,hx,hy,18);g.addColorStop(0,'rgba(242,179,61,.95)');g.addColorStop(1,'rgba(242,179,61,0)');c.fillStyle=g;c.fillRect(hx-18,hy-18,36,36);c.fillStyle='#fff';c.beginPath();c.arc(hx,hy,3.4,0,7);c.fill()}
+  const a=Math.atan2(P[5]-P[1],P[4]-P[0]);c.save();c.translate(P[0],P[1]);c.rotate(a);c.fillStyle='#f2b33d';c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=2;c.beginPath();c.moveTo(12,0);c.lineTo(-9,-8);c.lineTo(-9,8);c.closePath();c.stroke();c.fill();c.restore()}
+
+/* ---- the numbers in the panel ease from the old track's values to the new one's ---- */
+const TD_TW={el:null,from:[0,0,0,0,0],to:[0,0,0,0,0],cur:[0,0,0,0,0],t:1,d:0.4,bestBy:'',bestOk:[false,false]};
+function tdStatsTo(def,anim){const T=TD_TW,st=TP_STAT[def.id]||[0,0],rec=parseFloat(ls.get('grid26.tt.'+def.id));
+  if(!T.el)T.el=['tsKm','tsTurns','tsZones','tsHr','tsBest'].map($);
+  const to=[def.km,def.turns,st[0],st[1],rec>0?rec:0];T.bestBy=rec>0?normalizePlayerName(ls.get('grid26.tt.'+def.id+'.name')):'';
+  // no tween from or to "no record yet": the lap time just changes
+  const instant=!anim||!flowMotion();T.from=T.cur.slice();T.to=to;if(!(T.from[4]>0&&to[4]>0))T.from[4]=to[4];
+  T.t=instant?T.d:0;if(instant)T.cur=to.slice();tdStatsWrite()}
+function tdStatsWrite(){const T=TD_TW,c=T.cur;if(!T.el)return;
+  T.el[0].textContent=c[0].toFixed(3)+' km';T.el[1].textContent=String(Math.round(c[1]));T.el[2].textContent=Math.round(c[2])+' 段';T.el[3].textContent=Math.round(c[3])+' m';
+  T.el[4].textContent=c[4]>0?fmt(c[4]):'—';const by=$('tsBestBy');if(by){const s=T.to[4]>0?T.bestBy:'這條賽道還沒有紀錄';if(by.textContent!==s)by.textContent=s}}
+function tdStatsTick(dt){const T=TD_TW;if(T.t>=T.d)return;T.t=Math.min(T.d,T.t+dt);const k=ezIO3(T.t/T.d);for(let i=0;i<5;i++)T.cur[i]=T.from[i]+(T.to[i]-T.from[i])*k;if(T.t>=T.d)T.cur=T.to.slice();tdStatsWrite()}
+
+/* ---- the two tabs of the panel (track info / race settings): a short cross-fade, the panel keeps its height ---- */
+flChan('tdInfo',[$('tdPaneInfo')]);flChan('tdSet',[$('tdPaneSet')]);flSet(FL.ch.tdSet,0);$('tdPaneSet').style.visibility='hidden';
+let tdTab='info';
+function tdTabSet(t){if(t===tdTab)return;tdTab=t;const m=flowMotion(),on=t==='info'?'tdInfo':'tdSet',off=t==='info'?'tdSet':'tdInfo',C=FL.ch;
+  $('tdTabInfo').setAttribute('aria-selected',String(t==='info'));$('tdTabSet').setAttribute('aria-selected',String(t==='set'));
+  const pOn=C[on].els[0],pOff=C[off].els[0];pOn.style.visibility='';
+  flAnim(C[off],0,0,0,m?0.14:0.2,0,()=>{if(tdTab!==(off==='tdInfo'?'info':'set'))pOff.style.visibility='hidden'});flAnim(C[on],1,0,0,m?0.2:0.2,m?0.06:0)}
+$('tdTabInfo').onclick=()=>tdTabSet('info');$('tdTabSet').onclick=()=>tdTabSet('set');
+// arrow keys move between the two tabs (the usual tab-list keyboard behaviour)
+$('tdTabInfo').parentNode.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();const t=tdTab==='info'?'set':'info';tdTabSet(t);$(t==='info'?'tdTabInfo':'tdTabSet').focus()});
+
+/* ---- a faint frosted backing only where the picture behind a panel is bright ----
+   About three times a second the drawn frame is copied on the GPU, shrunk to 48 × 30, and read back without waiting
+   (WebGL 2: into a buffer, collected a frame or two later); the lightness behind each item (the brighter quarter of it — the brightest
+   tenth for the large panel — so a bright stand behind part of a panel counts) switches its backing (16 % tint, light blur, as on the team screen)
+   on above L* 66 and off again below L* 60; behind a very bright picture (above L* 82, off below 76: a white street
+   circuit, a sunlit stand) the tint goes to 20 % with a little more blur — never more than that. */
+const TP_FROST='#trackScreen .trk,#trackScreen .tdPanel,#trackScreen .tsHead .tsTitle,#trackScreen .tools .mini-btn,#trackScreen .tsLede,#trackScreen #backTeams';
+const LUM={w:48,h:30,rt:null,scene:null,cam:null,pbo:null,sync:null,t:0,data:null,els:null,rect:null,on:null,dirty:true,gl2:false};
+function lumInit(){const L=LUM;L.rt=new THREE.WebGLRenderTarget(L.w,L.h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,stencilBuffer:false});
+  L.mat=new THREE.MeshBasicMaterial({depthTest:false,depthWrite:false,toneMapped:false});L.scene=new THREE.Scene();const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),L.mat);q.frustumCulled=false;L.scene.add(q);
+  L.cam=new THREE.OrthographicCamera(-1,1,1,-1,-1,1);L.data=new Uint8Array(L.w*L.h*4);L.gl2=!!renderer.capabilities.isWebGL2;
+  if(L.gl2){const gl=renderer.getContext();L.pbo=gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,L.pbo);gl.bufferData(gl.PIXEL_PACK_BUFFER,L.data.byteLength,gl.STREAM_READ);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null)}}
+function lumReset(){LUM.dirty=true}
+// called right after the track screen's frame is drawn
+function tpFrost(now){const L=LUM;if(!TP.on||state!=='tracks')return;
+  if(L.sync){const gl=renderer.getContext(),st=gl.clientWaitSync(L.sync,0,0);if(st===gl.TIMEOUT_EXPIRED)return;gl.deleteSync(L.sync);L.sync=null;
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER,L.pbo);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,L.data);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);lumApply();return}
+  if(now-L.t<(L.gl2?320:900)||flowAnimating()||flSnap.shown||tpCovered()||TP.phase!=='idle')return;L.t=now;
+  if(!L.rt)lumInit();try{flSnapSize();renderer.copyFramebufferToTexture(flSnap.at,flSnap.tex)}catch(e){return}
+  if(L.mat.map!==flSnap.tex){if(!L.mat.map)L.mat.needsUpdate=true;L.mat.map=flSnap.tex}const rt0=renderer.getRenderTarget();renderer.setRenderTarget(L.rt);renderer.render(L.scene,L.cam);
+  if(L.gl2){const gl=renderer.getContext();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,L.pbo);gl.readPixels(0,0,L.w,L.h,gl.RGBA,gl.UNSIGNED_BYTE,0);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
+    renderer.setRenderTarget(rt0);L.sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush()}
+  else{renderer.readRenderTargetPixels(L.rt,0,0,L.w,L.h,L.data);renderer.setRenderTarget(rt0);lumApply()}}
+const LUM_V=new Float32Array(48*30);
+const lumL=v=>{v/=255;return v>0.008856?116*Math.cbrt(v)-16:903.3*v}; // the target holds linear light: CIE lightness L*
+function lumApply(){const L=LUM;
+  if(!L.els){L.els=Array.from(document.querySelectorAll(TP_FROST));L.rect=new Float32Array(L.els.length*4);L.on=new Uint8Array(L.els.length);L.val=new Float32Array(L.els.length);L.grp=L.els.map(e=>e.classList.contains('trk')?1:0)}
+  if(L.dirty){L.dirty=false;for(let i=0;i<L.els.length;i++){const r=L.els[i].getBoundingClientRect(),o=i*4;L.rect[o]=r.left;L.rect[o+1]=r.top;L.rect[o+2]=r.right;L.rect[o+3]=r.bottom;if(r.width<=0)L.rect[o]=L.rect[o+2]=-1}}
+  const W=innerWidth,H=innerHeight,D=L.data;
+  for(let i=0;i<L.els.length;i++){const o=i*4;if(L.rect[o+2]<=L.rect[o])continue;
+    const x0=clamp(Math.floor(L.rect[o]/W*L.w),0,L.w-1),x1=clamp(Math.ceil(L.rect[o+2]/W*L.w)-1,x0,L.w-1),y0=clamp(Math.floor((1-L.rect[o+3]/H)*L.h),0,L.h-1),y1=clamp(Math.ceil((1-L.rect[o+1]/H)*L.h)-1,y0,L.h-1);
+    let n=0;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const p=(y*L.w+x)*4;LUM_V[n++]=lumL(0.2126*D[p]+0.7152*D[p+1]+0.0722*D[p+2])}
+    const v=LUM_V.subarray(0,n);v.sort();L.val[i]=v[Math.floor((n>40?0.9:0.75)*(n-1))]}
+  // the track cards switch together (the brightest card decides), so the list never looks patchy; everything else on its own
+  let g=0;for(let i=0;i<L.els.length;i++)if(L.grp[i])g=Math.max(g,L.val[i]);
+  for(let i=0;i<L.els.length;i++){const l=L.grp[i]?g:L.val[i],was=L.on[i],lv=l>(was>=2?76:82)?2:l>(was>=1?60:66)?1:0;
+    if(lv!==was){L.on[i]=lv;L.els[i].classList.toggle('frost',lv>0);L.els[i].classList.toggle('frost2',lv>1)}}}
+addEventListener('resize',lumReset);
+if(window.ResizeObserver){const ro=new ResizeObserver(lumReset);['#trackScreen .tsList','#trackScreen .tsSide','#trackScreen .tsHead'].forEach(s=>{const e=document.querySelector(s);if(e)ro.observe(e)})}
 
 </script>
 <script>
@@ -4420,7 +4950,7 @@ function garageLeave(){const G=GRG;GRG=null;if(!G){menuCar=null;return}
   G.cars.forEach(m=>disposeCar(m));menuCar=null;
   [G.key,G.spot,...G.points].forEach(l=>{if(l&&l.shadow&&l.shadow.map){l.shadow.map.dispose();l.shadow.map=null}});
   G.own.forEach(o=>o.dispose());G.own.length=0;G.scene.clear&&G.scene.clear();
-  document.body.classList.remove('garIntro');garFrostReset();if(camera.view&&camera.view.enabled)camera.clearViewOffset()}
+  document.body.classList.remove('garIntro');if(FL.ch.skip)flSet(FL.ch.skip,0);garFrostReset();if(camera.view&&camera.view.enabled)camera.clearViewOffset()}
 // a team click: retarget the car lane and the colour blend (motion), or a quick cross-fade (static garage)
 function garageTeam(i){const G=GRG;if(!G||!G.ready||G.T===i&&G.bt<0)return;
   if(!garMotion()){flowCrossfade(()=>{if(GRG)garSnapTeam(GRG,i)});return}
@@ -4807,15 +5337,21 @@ let vsyncMs=1000/60,lastRaf=0,capPhase=0,rafN=0,rafI=0;const rafGaps=new Float64
 const PERF={fps:0,ms:0,max:0,js:0,jsMax:0,stepsPerSec:0,calls:0,tris:0,ratio:1,_n:0,_t:0,_steps:0,_ms:0,_max:0,_js:0,_jsMax:0,
   ring:new Float32Array(240),ringJ:new Float32Array(240),ri:0,spikes:0,on:false,gT:0};
 const PERF_SPIKE=34; // ms: a frame slower than 33 ms (with 1 ms for timer jitter at a 30 FPS cap)
-// dynamic resolution: when frames come slower than the target for a while, the render scale drops in 10% steps (never
-// below half of the quality's own scale); when there is room again it climbs back. Only while racing.
-let dynScale=1,dynSlow=0,dynFast=0,dynT=0;
-function dynResolution(frameMs,dt){const cap=+settings.assist.fps||0,target=cap?1000/cap:Math.max(16.67,vsyncMs);dynT+=dt;
+// dynamic resolution: when frames come slower than the target (60 FPS, or the FPS cap) for a while, the render scale drops
+// in 10% steps (never below half of the quality's own scale); when there is room again it climbs back. While racing, and
+// on the track screen's preview, each with its own scale (the preview's is used only on that screen)
+let dynScale=1,dynSlow=0,dynFast=0,dynT=0,tpScale=1,dynKey='';
+const renderScaleNow=()=>state==='tracks'?tpScale:dynScale;
+function dynResolution(frameMs,dt){const key=state==='tracks'?'tp':'race';if(key!==dynKey){dynKey=key;dynSlow=0;dynFast=0;dynT=0}
+  const cap=+settings.assist.fps||0,target=cap?1000/cap:Math.max(16.67,vsyncMs);dynT+=dt;
   if(frameMs>target*1.2)dynSlow+=dt;else dynSlow=Math.max(0,dynSlow-dt*0.5);if(frameMs<target*1.06)dynFast+=dt;else dynFast=0;
-  if(dynT<1.5)return;
-  if(dynSlow>1&&dynScale>0.5){dynScale=Math.max(0.5,+(dynScale-0.1).toFixed(2));applyRenderScale();dynSlow=0;dynFast=0;dynT=0}
-  else if(dynFast>4&&dynScale<1){dynScale=Math.min(1,+(dynScale+0.1).toFixed(2));applyRenderScale();dynFast=0;dynT=0}}
-function applyRenderScale(){renderer.setPixelRatio(Math.min(devicePixelRatio,gfx().pr)*dynScale);resize();PERF.ratio=renderer.getPixelRatio()}
+  if(dynT<1.5)return;let sc=renderScaleNow();
+  if(dynSlow>1&&sc>0.5)sc=Math.max(0.5,+(sc-0.1).toFixed(2));else if(dynFast>4&&sc<1)sc=Math.min(1,+(sc+0.1).toFixed(2));else return;
+  if(key==='tp')tpScale=sc;else dynScale=sc;applyRenderScale();dynSlow=0;dynFast=0;dynT=0}
+function applyRenderScale(){renderer.setPixelRatio(Math.min(devicePixelRatio,gfx().pr)*renderScaleNow());resize();PERF.ratio=renderer.getPixelRatio()}
+// the scale belongs to the screen: checked at the start of a frame (before anything is drawn, so a resize never shows
+// an empty canvas), e.g. right after the cross-fade into or out of the track screen
+function renderScaleCheck(){const want=Math.min(devicePixelRatio,gfx().pr)*renderScaleNow();if(Math.abs(renderer.getPixelRatio()-want)>1e-3)applyRenderScale()}
 // one fixed physics step of the race (countdown lights, race clock, player, computer cars, contacts, lap history)
 function simStep(h){cars.forEach(c=>{c.px=c.x;c.py=c.y;c.pz=c.z;c.ph=c.h;c.ppitch=c.pitch||0;c.proll=c.roll||0});
   if(state==='results'){updatePlayer(player,h);cars.forEach(c=>{if(!c.me)updateAI(c,h)});raceT+=h;return}
@@ -4846,7 +5382,7 @@ function perfFrame(now,frameMs,jsMs){PERF._js+=jsMs;if(jsMs>PERF._jsMax)PERF._js
   for(let k=0;k<n;k++){const j=(PERF.ri+k)%n,f=PERF.ring[j],js=PERF.ringJ[j];if(!f)continue;const x=k*sx;
     c.fillStyle=f>PERF_SPIKE?'#ff5a5a':'#5fd08a';const h=Math.min(H,f*sy);c.fillRect(x,H-h,Math.max(1,sx-0.5),h);
     c.fillStyle='rgba(242,179,61,.9)';const hj=Math.min(H,js*sy);c.fillRect(x,H-hj,Math.max(1,sx-0.5),Math.max(1,hj*0.08)+1)}}
-// the track screen's slow orbit over the whole circuit
+// a slow orbit over the whole circuit (used at start-up to draw the track once behind the loading veil)
 function tracksCam(){const a=menuAng*0.06,r=RAD*1.05+250;camera.position.set(CX+Math.cos(a)*r,HAVG+RAD*0.75+250,CZ+Math.sin(a)*r);camera.up.set(0,1,0);camera.near=0.3;camera.lookAt(CX,HAVG,CZ);camera.fov=45;
   if(camera.view&&camera.view.enabled)camera.clearViewOffset();camera.updateProjectionMatrix()}
 // the first race frame, drawn behind the loading veil (uploads every model, texture and the racing line before the veil goes)
@@ -4864,13 +5400,13 @@ function frameBody(now){
   {const d=now-fpsL;fpsL=now;if(d>0&&d<2000)fpsAvg+=(1000/d-fpsAvg)*0.08;if(now-fpsShown>500){fpsShown=now;if(!$('settings').hidden)$('setStat').textContent=Math.round(fpsAvg)+' FPS | '+gfx().name}}sunFollow();updateLine();if(state==='menu'||state==='tracks')tickAudio(); /* the track screen must keep updating too, or the last preview note keeps sounding */{const th=state!=='race'&&!touchEdit,te=$('tyreHud');if(te.hidden!==th)te.hidden=th}{const h=state==='race'||state==='results'||!$('menu').hidden||!$('settings').hidden||document.body.classList.contains('compact'),e=$('verTag');if(e.hidden!==h)e.hidden=h}
   const frameMs=Math.min(250,now-last);let dt=Math.min(0.05,Math.max(0.0005,frameMs/1000));last=now; /* two frames with the same timestamp must not divide by zero */
   const hold=flowHoldRace();
-  perfTick(now,frameMs);if(state==='race'&&!paused&&!hold)dynResolution(frameMs,dt);
+  perfTick(now,frameMs);renderScaleCheck();if(state==='race'&&!paused&&!hold||state==='tracks'&&tpSteady()&&!flowAnimating())dynResolution(frameMs,dt);
   tickToast(dt);applyCamClass();{const cd=state==='race'&&raceT<0;if(document.body.classList.contains('countdown')!==cd)document.body.classList.toggle('countdown',cd)}if(now-menuDragT>2500)menuAng+=dt;if(state!=='menu'&&camera.view&&camera.view.enabled)camera.clearViewOffset();mflowTick();
   // transitions and the stat bars run on the real frame time (at most 0.25 s a frame)
-  const uiDt=frameMs/1000;flowTick(uiDt);tickStats(uiDt);
+  const uiDt=frameMs/1000;flowTick(uiDt);tickStats(uiDt);tdStatsTick(uiDt);tdOutlineTick(uiDt);
   if(flowCovered())return; // loading behind the veil: nothing is drawn, the frame goes to the loading work
   if(state==='menu'){garageTick();garageDraw()} // the team screen draws its own garage scene (garage.js)
-  else if(state==='tracks'){tracksCam();draw()}
+  else if(state==='tracks'){tpTick(uiDt);tpDraw();tpFrost(now)} // the selected track from the air (track-preview.js)
   else if(state==='race'&&!paused&&hold){syncModels(dt);updateCamera(dt);updateHUD(dt);draw()} // the veil is fading out: the race starts once it is gone
   else{
     if(state==='race'&&!paused){

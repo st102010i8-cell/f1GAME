@@ -4,12 +4,13 @@
 const GFX={low:{lv:0,pr:1,sh:0,trees:0.35,smoke:0,name:'低畫質'},mid:{lv:1,pr:1.5,sh:0,trees:0.7,smoke:0.5,name:'中畫質'},high:{lv:2,pr:2,sh:1024,trees:1,smoke:1,name:'高畫質'}};
 const gfx=()=>GFX[settings.assist.gfx]||GFX.mid;
 // real-time shadows only on high (a 1024 map that only covers the ground around the player's car, see sunFollow)
-function applyGfx(){const q=gfx();renderer.setPixelRatio(Math.min(devicePixelRatio,q.pr)*(typeof dynScale==='number'?dynScale:1));resize();if(typeof PERF==='object')PERF.ratio=renderer.getPixelRatio();
+function applyGfx(){const q=gfx();renderer.setPixelRatio(Math.min(devicePixelRatio,q.pr)*(typeof renderScaleNow==='function'?renderScaleNow():1));resize();if(typeof PERF==='object')PERF.ratio=renderer.getPixelRatio();
   sun.castShadow=q.sh>0;if(q.sh&&sun.shadow.mapSize.x!==q.sh){sun.shadow.mapSize.set(q.sh,q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
   if(trackGroup){trackGroup.traverse(o=>{if(o.userData.q!=null)o.visible=q.lv>=o.userData.q;if(o.isMesh&&!o.isInstancedMesh&&o.material&&o.material.isMeshLambertMaterial)o.receiveShadow=true});
     (trackGroup.userData.inst||[]).forEach(m=>{if(m.userData.full==null)m.userData.full=m.count;m.count=Math.max(1,Math.ceil(m.userData.full*q.trees))})}
   smokePts.visible=q.smoke>0;chevronQuality()}
-function sunFollow(){if(state==='menu')return;const p=player&&(player.r||player);if(!p)return;sun.position.set(p.x-60,p.y+90,p.z+45);sun.target.position.set(p.x,p.y,p.z);sun.target.updateMatrixWorld()}
+// the 1024 shadow map covers the ground around the player's car (on the track screen: the preview car)
+function sunFollow(){if(state==='menu')return;const p=state==='tracks'?(TP.car&&TP.car.group.visible?TP.car.group.position:null):player&&(player.r||player);if(!p)return;sun.position.set(p.x-60,p.y+90,p.z+45);sun.target.position.set(p.x,p.y,p.z);sun.target.updateMatrixWorld()}
 // tyre smoke: a small pool of soft points
 const SM_N=48,smPos=new Float32Array(SM_N*3),smCol=new Float32Array(SM_N*4),smP=[];let smNext=0,smSkip=0;
 for(let i=0;i<SM_N;i++){smP.push({life:0,vx:0,vy:0,vz:0});smPos[i*3+1]=-999}
