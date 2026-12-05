@@ -10,12 +10,12 @@ scene.fog=new THREE.Fog(0xb9c6cf,500,2800);
 const camera=new THREE.PerspectiveCamera(62,1,0.3,9000);
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
-scene.add(new THREE.HemisphereLight(0xdfe9f2,0x3b4a2c,0.85));
+const hemiL=new THREE.HemisphereLight(0xdfe9f2,0x3b4a2c,0.85);scene.add(hemiL);
 const sun=new THREE.DirectionalLight(0xfff1dc,1.15);sun.position.set(-400,600,300);scene.add(sun);scene.add(sun.target);{const sc=sun.shadow.camera;sc.left=-20;sc.right=20;sc.top=20;sc.bottom=-20;sc.near=10;sc.far=260;sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.04;sc.updateProjectionMatrix()}
 const skyU={top:{value:new THREE.Color(.33,.53,.78)},hor:{value:new THREE.Color(.8,.86,.9)}};
 const sky=new THREE.Mesh(new THREE.SphereGeometry(6000,24,12),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:skyU,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 top;uniform vec3 hor;varying vec3 p;void main(){float h=normalize(p).y;gl_FragColor=vec4(mix(hor,top,smoothstep(0.,.45,h)),1.);}'}));
 scene.add(sky);
-{const fill=new THREE.DirectionalLight(0xcfe0ff,0.45);fill.position.set(300,250,-400);scene.add(fill)}
+const fillL=new THREE.DirectionalLight(0xcfe0ff,0.45);fillL.position.set(300,250,-400);scene.add(fillL);
 
 function canvasTex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping}return t}
 function noise(ctx,w,h,base,spread,n){ctx.fillStyle=base;ctx.fillRect(0,0,w,h);for(let i=0;i<n;i++){const v=(Math.random()-.5)*spread;ctx.fillStyle=`rgba(${v>0?255:0},${v>0?255:0},${v>0?255:0},${Math.abs(v)})`;ctx.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,1+Math.random()*2)}}

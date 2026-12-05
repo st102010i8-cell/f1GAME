@@ -6,10 +6,15 @@ const THEMES={
  park:{ground:'#5a8340',run:'#62655f',top:[.36,.56,.8],hor:[.84,.88,.9],fog:0xc3ccd2,trees:950,tree:0x355f2e,hill:0x86958a,bld:0},
  forest:{ground:'#3e6a2c',run:'#575a55',top:[.42,.5,.6],hor:[.78,.8,.8],fog:0xa9b2b4,trees:1500,tree:0x24461f,hill:0x5b6f58,bld:0},
  desert:{ground:'#c8a26a',run:'#a88c66',top:[.3,.48,.76],hor:[.95,.85,.7],fog:0xe3cda6,trees:70,tree:0x6f7d3a,hill:0xc09d6e,bld:0},
- city:{ground:'#80868b',run:'#9a9ea2',top:[.3,.52,.8],hor:[.84,.89,.92],fog:0xbcc8d0,trees:160,tree:0x3c6a35,hill:0x7b8c80,bld:420}
+ city:{ground:'#80868b',run:'#9a9ea2',top:[.3,.52,.8],hor:[.84,.89,.92],fog:0xbcc8d0,trees:160,tree:0x3c6a35,hill:0x7b8c80,bld:420},
+ prairie:{ground:'#7f8a48',run:'#686a63',top:[.3,.5,.8],hor:[.86,.88,.87],fog:0xc6cbc4,trees:420,tree:0x4b5f2d,hill:0x8e9271,bld:0},
+ dune:{ground:'#a5a06c',run:'#8e897a',top:[.4,.58,.8],hor:[.86,.9,.93],fog:0xc8d2d9,trees:140,tree:0x5b6d39,hill:0xc7b78b,bld:0},
+ corniche:{ground:'#c6b18b',run:'#b19f80',top:[.32,.5,.78],hor:[.94,.88,.77],fog:0xe0d2b9,trees:90,tree:0x667a3a,hill:0xc6a77c,bld:300}
 };
 let trackGroup=null,gantryLamps=[],miniPath=null,miniZones=null;
-function disposeGroup(g){g.traverse(o=>{if(o.isInstancedMesh&&o.dispose)o.dispose();if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map&&![texKerb,texCheck,texSeat,...KEEP_TEX].includes(m.map))m.map.dispose();m.dispose()})}})}
+// every post, pillar and board base placed beside the track (x, z, kind): checked against the road and pit lane in testing
+let POSTS=[];
+function disposeGroup(g){g.traverse(o=>{if(o.isInstancedMesh&&o.dispose)o.dispose();if(o.userData.altMat)o.userData.altMat.dispose();if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map&&![texKerb,texCheck,texSeat,...KEEP_TEX].includes(m.map))m.map.dispose();m.dispose()})}})}
 // track surfaces are built from one shared list of rows: two per track sample (1.25 m) on straights and gentle bends,
 // three (0.83 m) where the radius is under 60 m, so tight corners get round edges. Every surface (road, kerbs, run-off,
 // gravel, lines, rubber) uses the same rows and the same height function, so their edges meet exactly; across the
@@ -34,9 +39,14 @@ function meshGroundY(x,z){const g=TGRID;if(!g)return terrainH(x,z)-0.35;const fx
 function wallGeo(side){const pos=[],idx=[],TG=side>0?TGL:TGR,off=i=>TG[i]?side*(HW+2):(side>0?WL[i]:-WR[i])+side*0.5,xz=i=>{const d=off(i);return [PX[i]+NX[i]*d,PZ[i]+NZ[i]*d]};
   for(let c=0;c<=N;c++){const i=c%N;const d=off(i),[x,z]=xz(i);const by=bankY(BK[i],d);let bot;
     if(BR[i])bot=PY[i]+by-0.8;else{const [xa,za]=xz((i-1+N)%N),[xb,zb]=xz((i+1)%N);bot=Math.min(PY[i]+by-0.6,meshGroundY(x,z),meshGroundY((x+xa)/2,(z+za)/2),meshGroundY((x+xb)/2,(z+zb)/2))-0.4}pos.push(x,bot,z,x,PY[i]+by+1.1,z);if(c>0&&!TG[i]&&!TG[(i-1+N)%N]){const v=c*2;idx.push(v-2,v,v-1,v-1,v,v+1)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g}
+// a point beside sample i is clear when no other part of the circuit (its road, kerbs and run-off up to its barrier,
+// plus a margin m) covers it: where two sections run side by side (Baku), the space behind one barrier is the other road
+function clearOf(i,x,z,m){let ok=true;forNear(x,z,45,j=>{if(ok&&cdist(i,j)>8&&Math.hypot(x-PX[j],z-PZ[j])<Math.max(WL[j],WR[j])+m)ok=false});return ok}
 function signSpot(s0,side){const i=Math.floor(wrapS(s0)/DS)%N,r=pitRel(s0),pit=side===PIT.side&&(r<PIT.len+15||r>TL-15);
   if(pit){const onWall=r>PIT.T+10&&r<PIT.len-PIT.T-10;return onWall?{off:PIT.PW,lift:1.6,ok:true}:{ok:false}} // no wall on the entry / exit roads
-  return {off:(side>0?WL[i]:WR[i])+SIGN_BACK,lift:0,ok:true}}
+  const W=side>0?WL[i]:WR[i];
+  for(const off of [W+SIGN_BACK,W+0.8]){const x=PX[i]+NX[i]*off*side,z=PZ[i]+NZ[i]*off*side;if(clearOf(i,x,z,0.6))return {off,lift:0,ok:true}}
+  return {ok:false}}
 // trackside signs stand this far behind the wall face (clear of the 0.35 m ad boards and their posts);
 // panels start SIGN_CLEAR above the ground, i.e. 0.3 m over the top of the 2.5 m advertising boards
 const SIGN_BACK=1.75,SIGN_CLEAR=2.8;
@@ -44,6 +54,9 @@ function board(text,color){const t=canvasTex(256,128,(c,w,h)=>{c.fillStyle='#101
 let rlMesh=null,rlCol=null,rlI0=0,rlN=0;
 const cloudTex=canvasTex(256,96,(c,w,h)=>{for(let k=0;k<9;k++){const x=30+Math.random()*(w-60),y=38+Math.random()*26,r=22+Math.random()*24,g=c.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h)}});
 const lay=(m,n)=>{m.userData.layer=n;return m};
+// sandstone blocks with battlements along the top (transparent gaps), for old city walls
+const texCastle=canvasTex(128,128,(c,w,h)=>{c.clearRect(0,0,w,h);noise(c,w,h,'#c9ae84',0.16,2600);c.clearRect(0,0,w,16);c.fillStyle='#c9ae84';for(let x=0;x<w;x+=32)c.fillRect(x,0,18,16);
+  c.fillStyle='rgba(90,70,45,.35)';for(let y=16;y<h;y+=14){c.fillRect(0,y,w,1.5);for(let x=((y/14)%2)*16;x<w;x+=32)c.fillRect(x,y,1.5,14)}});texCastle.wrapS=THREE.RepeatWrapping;KEEP_TEX.push(texCastle);
 let TEAM_MARKS=[];
 function markTeam(){TEAM_MARKS.forEach((m,k)=>{if(m)m.visible=k===opts.team})}
 // the scene is built in steps (a generator): buildTrackScene runs them all at once (behind the loading veil); the track
@@ -56,7 +69,7 @@ const TRACK_BUILD_STEPS=16; // yields in trackBuildSteps (for the loading line's
 function* trackBuildSteps(def){
   if(trackGroup){scene.remove(trackGroup);disposeGroup(trackGroup);trackGroup=null}TEAM_MARKS=[];rlMesh=null;chev=null;
   if(TRK!==def||!PX)loadTrackCore(def);yield 1;
-  buildRows();const th=THEMES[def.theme];const G=new THREE.Group();trackGroup=G;gantryLamps=[];
+  buildRows();const th=THEMES[def.theme];const G=new THREE.Group();trackGroup=G;gantryLamps=[];G.userData.def=def;POSTS=[];
   skyU.top.value.setRGB(...th.top);skyU.hor.value.setRGB(...th.hor);scene.fog.color.setHex(th.fog);sky.position.set(CX,HAVG,CZ);
   const texGround=canvasTex(256,256,(c,w,h)=>{noise(c,w,h,th.ground,0.18,12000);c.globalAlpha=.07;for(let i=0;i<w;i+=32){c.fillStyle=i%64?'#fff':'#000';c.fillRect(i,0,32,h)}},true);
   const texRun=canvasTex(256,256,(c,w,h)=>noise(c,w,h,th.run,0.09,9000),true);
@@ -75,13 +88,13 @@ function* trackBuildSteps(def){
     for(let c=0;c<N*2;c++){const i=c>>1,j=(i+1)%N,fan=TGL[i]||TGR[i]||TGL[j]||TGR[j];if((c&1)&&!fan)continue; // infield fans: every half row and metre
       const sv=c*DS/2,dl=WL[i]+(TGL[i]?0:0.25),dr=WR[i]+(TGR[i]?0:0.25),M=Math.ceil((dl+dr)/(fan?1:2.5));
       for(let k=0;k<=M;k++){const d=-dr+k*(dl+dr)/M;at(sv,d,tp);lower(tp.x,tp.z,groundY(sv,d)-0.4)}}}const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(pos,3));tg.setAttribute('uv',new THREE.BufferAttribute(uv,2));tg.setIndex(new THREE.BufferAttribute(idx,1));tg.computeVertexNormals();
-   const gm=new THREE.MeshLambertMaterial({map:texGround});G.add(lay(new THREE.Mesh(tg,gm),'terrain'));
+   const gm=new THREE.MeshLambertMaterial({map:texGround});G.userData.groundMat=gm;G.add(lay(new THREE.Mesh(tg,gm),'terrain'));
    const far=5000,flat=(xa,xb,za,zb)=>{const g=new THREE.PlaneGeometry(xb-xa,zb-za);g.rotateX(-Math.PI/2);const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*(xb-xa)/50,u.getY(i)*(zb-za)/50);const m=new THREE.Mesh(g,gm);m.position.set((xa+xb)/2,HAVG-0.35,(za+zb)/2);G.add(m)};
    flat(bx0-far,bx0,bz0-far,bz1+far);flat(bx1,bx1+far,bz0-far,bz1+far);flat(bx0,bx1,bz0-far,bz0);flat(bx0,bx1,bz1,bz1+far)}
   yield 3;
   const DSIDE=THREE.DoubleSide;
   const runOut=i=>WL[i]+0.25,runIn=i=>-WR[i]-0.25;
-  {const rm=new THREE.MeshLambertMaterial({map:texRun,side:DSIDE});G.add(lay(new THREE.Mesh(ribbon(()=>HW-0.5,runOut,0.0,14,i=>!TGL[i],14,2),rm),'runoff'));G.add(lay(new THREE.Mesh(ribbon(runIn,()=>-HW+0.5,0.0,14,i=>!TGR[i],14,2),rm),'runoff'));
+  {const rm=new THREE.MeshLambertMaterial({map:texRun,side:DSIDE});G.userData.runMat=rm;G.add(lay(new THREE.Mesh(ribbon(i=>HWA[i]-0.5,runOut,0.0,14,i=>!TGL[i],14,2),rm),'runoff'));G.add(lay(new THREE.Mesh(ribbon(runIn,i=>-HWA[i]+0.5,0.0,14,i=>!TGR[i],14,2),rm),'runoff'));
    // infield fans for tight corners, with a tyre stack on the hub
    if(HUBS.length){const pos=[],uv=[],idx=[];let v=0;const o=new THREE.Object3D(),col=new THREE.Color(),cyl=new THREE.CylinderGeometry(1.25,1.25,0.4,14),im=new THREE.InstancedMesh(cyl,new THREE.MeshLambertMaterial({color:0xffffff}),HUBS.length*3);
      HUBS.forEach((h,hk)=>{
@@ -107,7 +120,7 @@ function* trackBuildSteps(def){
      const nrm=g.attributes.normal;for(let k=0;k<nrm.count;k++)nrm.setXYZ(k,0,1,0);
      G.add(lay(new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:canvasTex(128,128,(c,w,h)=>noise(c,w,h,'#c8b48c',0.16,5200),true),side:THREE.DoubleSide})),'infield'));G.add(im)}}
   yield 4;
-  const roadMat=new THREE.MeshLambertMaterial({map:texAsphalt,side:DSIDE});G.add(lay(new THREE.Mesh(ribbon(()=>-HW,()=>HW,0.03,8,null,8,2),roadMat),'road'));
+  const roadMat=new THREE.MeshLambertMaterial({map:texAsphalt,side:DSIDE});G.add(lay(new THREE.Mesh(ribbon(i=>-HWA[i],i=>HWA[i],0.03,8,null,8,2),roadMat),'road'));
   // rubbered-in racing line
   G.add(new THREE.Mesh(ribbon(i=>LINE[i]-1.7,i=>LINE[i]+1.7,0.055,16,null,0,3),new THREE.MeshBasicMaterial({map:texRubber,transparent:true,depthWrite:false,side:DSIDE})));
   // dynamic racing line: one ribbon over the whole lap, only a window ahead of the car is given alpha each frame
@@ -115,23 +128,32 @@ function* trackBuildSteps(def){
    rlMesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:DSIDE,fog:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));rlMesh.renderOrder=3;rlMesh.frustumCulled=false;rlMesh.visible=false;rlI0=0;rlN=0;G.add(rlMesh)}
   buildChevrons(G); // the 3-D chevron racing line (graphics.js), rebuilt with each track and released with it
   const lineMat=new THREE.MeshBasicMaterial({color:0xf0f0f0,side:DSIDE});
-  G.add(new THREE.Mesh(ribbon(()=>HW-0.45,()=>HW-0.2,0.065,10),lineMat));
-  G.add(new THREE.Mesh(ribbon(()=>-HW+0.2,()=>-HW+0.45,0.065,10),lineMat));
+  G.add(new THREE.Mesh(ribbon(i=>HWA[i]-0.45,i=>HWA[i]-0.2,0.065,10),lineMat));
+  G.add(new THREE.Mesh(ribbon(i=>-HWA[i]+0.2,i=>-HWA[i]+0.45,0.065,10),lineMat));
   const kerbOn=i=>Math.abs(KS[i])>1/260;const kerbMat=new THREE.MeshLambertMaterial({map:texKerb,side:DSIDE});
-  G.add(lay(new THREE.Mesh(ribbon(()=>HW,i=>Math.min(HW+1.3,WL[i]-0.2),0.075,3,kerbOn),kerbMat),'kerb'));
-  G.add(lay(new THREE.Mesh(ribbon(i=>-Math.min(HW+1.3,WR[i]-0.2),()=>-HW,0.075,3,kerbOn),kerbMat),'kerb'));
+  G.add(lay(new THREE.Mesh(ribbon(i=>HWA[i],i=>Math.min(HWA[i]+1.3,WL[i]-0.2),0.075,3,kerbOn),kerbMat),'kerb'));
+  G.add(lay(new THREE.Mesh(ribbon(i=>-Math.min(HWA[i]+1.3,WR[i]-0.2),i=>-HWA[i],0.075,3,kerbOn),kerbMat),'kerb'));
   const wallMat=new THREE.MeshLambertMaterial({color:def.theme==='city'?0xb9c1c8:0x2f3a46,side:DSIDE});
   G.add(lay(new THREE.Mesh(wallGeo(1),wallMat),'wall'),lay(new THREE.Mesh(wallGeo(-1),wallMat),'wall'));
+  // old city wall beside a narrow street (def.narrow[].castle = the side it stands on): sandstone with battlements,
+  // 8 m over the road, right behind the barrier, and only where no other part of the circuit is
+  (def.narrow||[]).forEach(nr=>{if(!nr.castle)return;const sd=nr.castle,pos=[],uv=[],idx=[];let v=0,prev=false;
+    for(let i0=Math.floor(nr.a*N);i0<=Math.ceil(nr.b*N);i0++){const i=i0%N,W=sd>0?WL[i]:WR[i],off=W+1.1,x=PX[i]+NX[i]*off*sd,z=PZ[i]+NZ[i]*off*sd;
+      if(!NRW[i]||!clearOf(i,x,z,0.5)){prev=false;continue}
+      const y1=PY[i]+8,y0=Math.min(PY[i]-0.6,meshGroundY(x,z)-0.4),u=i0*DS/9;pos.push(x,y0,z,x,y1,z);uv.push(u,1-(y1-y0)/8,u,1);
+      if(prev)idx.push(v-2,v,v-1,v-1,v,v+1);v+=2;prev=true;POSTS.push([x,z,'castle'])}
+    if(idx.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+      G.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:texCastle,side:DSIDE,alphaTest:0.5})))}});
   yield 5;
   // bridge pillars at crossovers
-  {const pm=new THREE.MeshLambertMaterial({color:0x9aa3ab});for(let i=0;i<N;i+=6)if(BR[i])[-1,1].forEach(sd=>{const off=(sd>0?WL[i]:WR[i])-0.4,x=PX[i]+NX[i]*off*sd,z=PZ[i]+NZ[i]*off*sd;let clear=true;forNear(x,z,30,j=>{if(clear&&!BR[j]&&Math.hypot(x-PX[j],z-PZ[j])<Math.max(WL[j],WR[j])+1.5)clear=false});if(!clear)return;const h=PY[i]-meshGroundY(x,z)+0.65;const b=new THREE.Mesh(new THREE.BoxGeometry(1,h,1),pm);b.position.set(x,PY[i]-0.6-h/2,z);G.add(b)})}
+  {const pm=new THREE.MeshLambertMaterial({color:0x9aa3ab});for(let i=0;i<N;i+=6)if(BR[i])[-1,1].forEach(sd=>{const off=(sd>0?WL[i]:WR[i])-0.4,x=PX[i]+NX[i]*off*sd,z=PZ[i]+NZ[i]*off*sd;let clear=true;forNear(x,z,30,j=>{if(clear&&!BR[j]&&Math.hypot(x-PX[j],z-PZ[j])<Math.max(WL[j],WR[j])+1.5)clear=false});if(!clear)return;const h=PY[i]-meshGroundY(x,z)+0.65;const b=new THREE.Mesh(new THREE.BoxGeometry(1,h,1),pm);b.position.set(x,PY[i]-0.6-h/2,z);G.add(b);POSTS.push([x,z,'pillar'])})}
   // start line, grid slots, gantry
   {const g=new THREE.PlaneGeometry(HW*2,2.4);g.rotateX(-Math.PI/2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*7,uv.getY(i)*1.2);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:texCheck}));const p=at(0,0,{});m.position.set(p.x,p.y+0.07,p.z);m.rotation.set(-Math.atan(GR[p.i]),p.h,0,'YXZ');G.add(m)}
   const gl=Math.min(3,HW-2);
   for(let k=0;k<10;k++){const p=at(-15-k*8+2.6,k%2?-gl:gl,{});const g=new THREE.PlaneGeometry(2.2,0.25);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,lineMat);m.position.set(p.x,p.y+0.06,p.z);m.rotation.set(-Math.atan(GR[p.i]),p.h,0,'YXZ');G.add(m)}
   {const grp=new THREE.Group();const p=at(6,0,{});grp.position.set(p.x,p.y,p.z);grp.rotation.y=p.h;const mat=new THREE.MeshLambertMaterial({color:0x1b232c});
    const gxs=[PIT.side*(PIT.front-0.3),-PIT.side*(HW+3)].sort((a,b)=>b-a),beam=new THREE.Mesh(new THREE.BoxGeometry(gxs[0]-gxs[1]+0.6,1.2,0.8),mat);beam.position.set((gxs[0]+gxs[1])/2,7.2,0);grp.add(beam);
-   gxs.forEach(x=>{const post=new THREE.Mesh(new THREE.BoxGeometry(0.6,7.8,0.6),mat);post.position.set(x,3.9,0);grp.add(post)});
+   gxs.forEach(x=>{const post=new THREE.Mesh(new THREE.BoxGeometry(0.6,7.8,0.6),mat);post.position.set(x,3.9,0);grp.add(post);const w=at(6,x,{});POSTS.push([w.x,w.z,'startgantry'])});
    for(let k=0;k<5;k++){const lm=new THREE.MeshBasicMaterial({color:0x2a0608});const l=new THREE.Mesh(new THREE.CircleGeometry(0.34,16),lm);l.position.set((k-2)*1.1,7.2,-0.42);l.rotation.y=Math.PI;grp.add(l);gantryLamps.push(lm)}
    G.add(grp)}
   // pit complex: entry and exit roads, pit wall with debris fence, fast lane, working lane with team boxes, garages
@@ -172,11 +194,11 @@ function* trackBuildSteps(def){
   const postMat=new THREE.MeshLambertMaterial({color:0x2f3a46});
   ZONES.forEach(z=>{[[z.a,'X MODE','#f2b33d'],[z.b,'Z MODE','#e8edf3']].forEach(([s,txt,col])=>{[1,-1].forEach(side=>{const sp=signSpot(s,side);if(!sp.ok)return;const p=at(s,side*sp.off,{});
     const b=board(txt,col);b.position.set(p.x,p.y+SIGN_CLEAR+1+sp.lift,p.z);b.rotation.y=p.h+Math.PI+side*0.26;G.add(b);
-    const post=new THREE.Mesh(new THREE.BoxGeometry(0.15,SIGN_CLEAR+sp.lift,0.15),postMat);post.position.set(p.x,p.y+(SIGN_CLEAR+sp.lift)/2,p.z);G.add(post)})})});
+    const post=new THREE.Mesh(new THREE.BoxGeometry(0.15,SIGN_CLEAR+sp.lift,0.15),postMat);post.position.set(p.x,p.y+(SIGN_CLEAR+sp.lift)/2,p.z);G.add(post);POSTS.push([p.x,p.z,sp.lift?'pitwall':'board'])})})});
   // overhead gantry: two posts off the racing surface, a beam and the sign above the lane
-  const gantryOff=(s0,side)=>{const sp=signSpot(s0,side);if(sp.ok)return sp.off;const i=Math.floor(wrapS(s0)/DS)%N;return (side>0?WL[i]:WR[i])+SIGN_BACK};
+  const gantryOff=(s0,side)=>{const sp=signSpot(s0,side);if(sp.ok)return sp.off;const i=Math.floor(wrapS(s0)/DS)%N;return (side>0?WL[i]:WR[i])+0.75}; // boxed in: the post stands right behind the barrier
   const gantry=(s0,dA,dB,txt,col,hgt)=>{const a=at(s0,dA,{}),b=at(s0,dB,{}),y=Math.max(a.y,b.y)+hgt,len=Math.hypot(a.x-b.x,a.z-b.z);
-    for(const q of [a,b]){const ps=new THREE.Mesh(new THREE.BoxGeometry(0.3,y-q.y+0.3,0.3),postMat);ps.position.set(q.x,(y+q.y)/2,q.z);G.add(ps)}
+    for(const q of [a,b]){const ps=new THREE.Mesh(new THREE.BoxGeometry(0.3,y-q.y+0.3,0.3),postMat);ps.position.set(q.x,(y+q.y)/2,q.z);G.add(ps);POSTS.push([q.x,q.z,txt==='PIT 80'?'pitgantry':'gantry'])}
     const bm=new THREE.Mesh(new THREE.BoxGeometry(len+0.3,0.3,0.3),postMat);bm.position.set((a.x+b.x)/2,y,(a.z+b.z)/2);bm.rotation.y=a.h;G.add(bm);
     const sg=board(txt,col);sg.position.set((a.x+b.x)/2,y+1.15,(a.z+b.z)/2);sg.rotation.y=a.h+Math.PI;G.add(sg)};
   if(OTDET>=0)gantry(OTDET,gantryOff(OTDET,1),-gantryOff(OTDET,-1),'DETECT','#ff5ad1',5.4);
@@ -196,7 +218,7 @@ function* trackBuildSteps(def){
    // advertising boards above the wall on the straights
    {const L=[],pal=[0xf2b33d,0x1f5a3d,0x4b3596,0xb51f5e,0xe8edf3,0x1e6fd9,0xd4282c];for(let i=0;i<N;i+=5){if(BR[i]||Math.abs(KS[i])>1/500)continue;for(const sd of [1,-1]){const r=pitRel(i*DS);if(sd===PIT.side&&(r<PIT.len+40||r>TL-40))continue;if((sd>0?WL[i]:WR[i])<def.wall-1.5)continue;L.push([i,sd*((sd>0?WL[i]:WR[i])+0.35)])}}
     if(L.length){const bx=new THREE.BoxGeometry(0.18,1.3,11.5);bx.translate(0,1.85,0);const im=new THREE.InstancedMesh(bx,new THREE.MeshLambertMaterial({color:0xffffff}),L.length);
-     L.forEach(([i,d],k)=>{o.position.set(PX[i]+NX[i]*d,PY[i],PZ[i]+NZ[i]*d);o.rotation.set(0,hd(i),0);o.updateMatrix();im.setMatrixAt(k,o.matrix);col.setHex(pal[(i/5|0)%pal.length]);im.setColorAt(k,col)});im.userData.q=1;G.add(im)}}
+     L.forEach(([i,d],k)=>{o.position.set(PX[i]+NX[i]*d,PY[i],PZ[i]+NZ[i]*d);o.rotation.set(0,hd(i),0);o.updateMatrix();im.setMatrixAt(k,o.matrix);col.setHex(pal[(i/5|0)%pal.length]);im.setColorAt(k,col);POSTS.push([o.position.x,o.position.z,'ad'])});im.userData.q=1;G.add(im)}}
    // gravel traps on the outside of corners
    {const tg=canvasTex(128,128,(c,w,h)=>noise(c,w,h,'#c8b48c',0.16,5200),true),gm=new THREE.MeshLambertMaterial({map:tg,side:THREE.DoubleSide});
     const gOn=sg=>i=>!BR[i]&&KS[i]*sg>1/170&&(sg>0?WL[i]:WR[i])>HW+6&&!(sg===PIT.side&&pitRel(i*DS)<=PIT.len);
@@ -207,7 +229,7 @@ function* trackBuildSteps(def){
     const ib=new THREE.InstancedMesh(body,new THREE.MeshLambertMaterial({color:0xffffff}),L.length),ih=new THREE.InstancedMesh(head,new THREE.MeshLambertMaterial({color:0x22262b}),L.length);
     L.forEach(([p,t],k)=>{o.position.set(p.x,p.y,p.z);o.rotation.set(0,p.h+Math.PI/2*PIT.side,0);o.updateMatrix();ib.setMatrixAt(k,o.matrix);ih.setMatrixAt(k,o.matrix);col.set(TEAMS[t].base);ib.setColorAt(k,col)});ib.userData.q=ih.userData.q=2;G.add(ib,ih)}
    // clouds and a second, hazier range of mountains
-   {const mat=new THREE.SpriteMaterial({map:cloudTex,transparent:true,opacity:0.8,depthWrite:false,fog:false});for(let k=0;k<16;k++){const a=k/16*Math.PI*2+Math.random()*0.3,r=RAD+900+Math.random()*1900,sp=new THREE.Sprite(mat);sp.position.set(CX+Math.cos(a)*r,HAVG+520+Math.random()*520,CZ+Math.sin(a)*r);const w=650+Math.random()*650;sp.scale.set(w,w*0.36,1);sp.userData.q=2;G.add(sp)}
+   {const mat=new THREE.SpriteMaterial({map:cloudTex,transparent:true,opacity:0.8,depthWrite:false,fog:false});G.userData.cloudMat=mat;for(let k=0;k<16;k++){const a=k/16*Math.PI*2+Math.random()*0.3,r=RAD+900+Math.random()*1900,sp=new THREE.Sprite(mat);sp.position.set(CX+Math.cos(a)*r,HAVG+520+Math.random()*520,CZ+Math.sin(a)*r);const w=650+Math.random()*650;sp.scale.set(w,w*0.36,1);sp.userData.q=2;G.add(sp)}
     const hm=new THREE.MeshLambertMaterial({color:new THREE.Color(th.hill).lerp(new THREE.Color(th.fog),0.45)});for(let k=0;k<14;k++){const a=(k+0.5)/14*Math.PI*2,r=RAD+2500+Math.random()*500,h=new THREE.Mesh(new THREE.ConeGeometry(520+Math.random()*380,420+Math.random()*380,6),hm);h.position.set(CX+Math.cos(a)*r,HAVG+90,CZ+Math.sin(a)*r);h.userData.q=2;G.add(h)}}}
   yield 8;
   // scenery
@@ -218,7 +240,7 @@ function* trackBuildSteps(def){
    yield 9;
    if(th.bld){const bp=[];let t2=0;while(bp.length<th.bld&&t2<th.bld*25){t2++;const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*(RAD+260);const x=CX+Math.cos(a)*r,z=CZ+Math.sin(a)*r;const d=trackDist(x,z,60);if(d>def.wall+18)bp.push([x,z,Math.min(d-def.wall-10,28)])}
     if(bp.length){const bx=new THREE.BoxGeometry(1,1,1);bx.translate(0,0.5,0);const im=new THREE.InstancedMesh(bx,new THREE.MeshLambertMaterial({color:0xffffff}),bp.length);const o=new THREE.Object3D(),col=new THREE.Color();const pal=[0xe9e1d3,0xd8cdb8,0xc9b79c,0xb7c0c6,0xf0ece4,0xd9a98a];
-     (G.userData.inst=G.userData.inst||[]).push(im);bp.forEach((p,i)=>{const w=Math.max(5,Math.min(p[2]*0.9,14+Math.random()*16));o.position.set(p[0],meshGroundY(p[0],p[1])-1.15,p[1]);o.scale.set(w,10+Math.random()*38,w*(0.7+Math.random()*0.6));o.rotation.y=Math.random()*Math.PI;o.updateMatrix();im.setMatrixAt(i,o.matrix);col.setHex(pal[(Math.random()*pal.length)|0]);im.setColorAt(i,col)});G.add(im)}}
+     im.userData.bld=1;(G.userData.inst=G.userData.inst||[]).push(im);bp.forEach((p,i)=>{const w=Math.max(5,Math.min(p[2]*0.9,14+Math.random()*16));o.position.set(p[0],meshGroundY(p[0],p[1])-1.15,p[1]);o.scale.set(w,10+Math.random()*38,w*(0.7+Math.random()*0.6));o.rotation.y=Math.random()*Math.PI;o.updateMatrix();im.setMatrixAt(i,o.matrix);col.setHex(pal[(Math.random()*pal.length)|0]);im.setColorAt(i,col)});G.add(im)}}
    const hillMat=new THREE.MeshLambertMaterial({color:th.hill});for(let k=0;k<18;k++){const a=k/18*Math.PI*2;const r=RAD+1600+Math.random()*700;const h=new THREE.Mesh(new THREE.ConeGeometry(320+Math.random()*320,160+Math.random()*300,6),hillMat);h.position.set(CX+Math.cos(a)*r,HAVG+60,CZ+Math.sin(a)*r);G.add(h)}}
   yield 10;
   scene.fog.near=Math.max(500,RAD*0.6);scene.fog.far=RAD*2+2400;
@@ -230,11 +252,11 @@ function* trackBuildSteps(def){
    corners.forEach((ci,k)=>{const prev=corners[(k-1+corners.length)%corners.length],gap=corners.length>1?((ci-prev+N)%N)*DS:TL;const out=Math.sign(KS[(ci+8)%N])||1;
      for(const dist of [50,100,150,200]){if(dist>gap-40)break;const s0=ci*DS-dist;let side=out,sp=signSpot(s0,side);if(!sp.ok){side=-out;sp=signSpot(s0,side)}if(!sp.ok)continue;const k2=clamp(sp.off/9,1,1.9);
        const p=at(s0,side*sp.off,{}),b=new THREE.Mesh(panel,signMat(dist));b.scale.set(k2,k2,1);b.position.set(p.x,p.y+SIGN_CLEAR+0.6*k2+sp.lift,p.z);b.rotation.y=p.h+Math.PI+side*0.26;G.add(b);
-       const ph=SIGN_CLEAR+sp.lift,ps=new THREE.Mesh(post,bmat);ps.scale.y=ph;ps.position.set(p.x,p.y+ph/2,p.z);G.add(ps)}})}
+       const ph=SIGN_CLEAR+sp.lift,ps=new THREE.Mesh(post,bmat);ps.scale.y=ph;ps.position.set(p.x,p.y+ph/2,p.z);G.add(ps);POSTS.push([p.x,p.z,sp.lift?'pitwall':'dist'])}})}
   // static scenery that shares a material (boards, posts, stands, pit buildings, signs ...) is merged per 250 m cell:
   // far fewer draw calls, and parts out of view are still culled. Track surfaces, walls and terrain (layer-tagged) and
   // the racing line stay as they are.
   yield 11;
   G.userData.mergedGeos=mergeChildren(G,o=>o.userData.layer!=null||o===rlMesh||!o.frustumCulled,250);
-  scene.add(G);buildMiniPath();
+  scene.add(G);buildMiniPath();todApply();
 }

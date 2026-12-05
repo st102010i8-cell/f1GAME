@@ -89,7 +89,7 @@ TRACKS.forEach((def,i)=>{const b=document.createElement('button');b.type='button
 const DIFF_LBL=['','入門','簡單','中等','困難','極難'];
 // texts of the selected track; the numbers ease to the new values while the track screen is open (track-preview.js),
 // and the outline is drawn there too (from the start line, as the loading line, when another track is picked)
-function renderTrackDetail(){const def=TRACKS[opts.track];[...trksEl.children].forEach((e,k)=>{const on=String(k===opts.track);if(e.getAttribute('aria-pressed')!==on)e.setAttribute('aria-pressed',on)});
+function renderTrackDetail(){const def=TRACKS[opts.track];if(typeof renderTod==='function')renderTod();[...trksEl.children].forEach((e,k)=>{const on=String(k===opts.track);if(e.getAttribute('aria-pressed')!==on)e.setAttribute('aria-pressed',on)});
   $('tdRank').textContent=`難度 ${opts.track+1} / ${TRACKS.length} · ${DIFF_LBL[def.diff]}`;$('tdName').textContent=def.name;$('tdRef').textContent=def.zh+' · '+def.country;$('tdDesc').textContent=def.desc;
   tdStatsTo(def,TP.on);if(!TP.on||TD_OL.def!==def)tdOutlineFull();
   $('raceKm').textContent=(def.km*opts.laps).toFixed(1)+' km';renderMode()}
@@ -98,6 +98,9 @@ function seg(id,key,parse,after){const el=$(id);[...el.children].forEach(b=>{b.s
 const DIFF_NOTE={0.88:'AI 約慢 12%，會早煞車、出彎保守。適合第一次上手。',0.92:'AI 約慢 8%。',0.95:'AI 約慢 5%，用自動變速也追得上。',0.975:'接近真實車隊差距，前段車隊略快於你。',0.99:'頂尖車隊幾乎跑到極限，需要穩定的煞車點。',1.005:'AI 跑在理論極限，需要善用直道模式與 Overtake。',1.02:'AI 超出一般極限，排位第 8 起跑幾乎要完美才拿得到領獎台。'};
 const renderDiff=()=>{$('diffNote').textContent=DIFF_NOTE[opts.diff]||'';ls.set('grid26.diff',opts.diff)};
 const ttKey=()=>'grid26.tt.'+TRACKS[opts.track].id;
+// 時段: follow the track (Marina Bay runs at night), or force day / night for any track; the built scene switches at once
+function renderTod(){const def=TRACKS[opts.track];[...$('optTod').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===opts.tod)));$('todLbl').textContent=def.night?'· 這條賽道預設夜間賽':'· 這條賽道預設白天'}
+[...$('optTod').children].forEach(b=>b.onclick=()=>{opts.tod=b.dataset.v;ls.set('grid26.tod',opts.tod);renderTod();if(trackGroup)todApply()});
 const renderMode=()=>{const tt=opts.mode==='tt';show('ttOpts',tt);show('raceOpts',!tt);show('raceLaps',!tt);$('tdPaneSet').classList.toggle('tt',tt);const rec=parseFloat(ls.get(ttKey())),recBy=normalizePlayerName(ls.get(ttKey()+'.name'));$('ttNote').textContent=(opts.ttStart==='pit'?'從你的維修站出發，跑一圈暖胎圈，過起跑線開始計時。維修道限速 80 km/h。':'直接在起跑線前以比賽速度進場，過線就開始計時。')+(rec?' 這條賽道的紀錄：'+fmt(rec)+'（'+recBy+'）':' 這條賽道還沒有紀錄。');$('go').textContent=tt?'開始計時':'上場'};
 seg('optMode','mode',String,renderMode);seg('optTT','ttStart',String,renderMode);
 seg('optLaps','laps',Number,()=>{$('raceKm').textContent=(TRACKS[opts.track].km*opts.laps).toFixed(1)+' km'});seg('optDiff','diff',Number,renderDiff);renderDiff();

@@ -89,11 +89,11 @@ function updatePlayer(c,dt){
     if(c.lT>0){c.lT-=dt;if(c.lT<=0){c.lTr=1;c.lPw=1}}
     if(c.lSpin>0){c.lSpin-=dt;const fx=Math.sin(c.h),fz=Math.cos(c.h);for(const sd of [-0.8,0.8])emitSmoke(c.x-fx*1.75+fz*sd,c.y+0.25,c.z-fz*1.75-fx*sd)}}
   trackLocate(c);const i=c.idx,slope=c.slope||0;
-  const ad=Math.abs(c.d);let surfMu=1,surfDrag=0;
-  if(live&&gfx().lv>=2&&v>22&&((brk>0.9&&Math.abs(c.steer)>0.45)||ad>HW+1.4)){const fx=Math.sin(c.h),fz=Math.cos(c.h);emitSmoke(c.x-fx*1.75+fz*(Math.random()<.5?-0.8:0.8),c.y+0.2,c.z-fz*1.75)}
-  if(ad>HW+1.4){surfMu=0.75;surfDrag=0.04}
-  if(ad>HW+1.6&&(c.d>0?TGL:TGR)[c.idx]){surfMu=0.62;surfDrag=0.2}
-  if(ad>HW+2.4&&v>15){c.offT+=dt;if(c.offT>1.2&&raceT-offWarned>10){offWarned=raceT;radio('出界了，回到賽道上','off',10)}}else c.offT=0;
+  const ad=Math.abs(c.d),hwc=hwAt(c.s);let surfMu=1,surfDrag=0;
+  if(live&&gfx().lv>=2&&v>22&&((brk>0.9&&Math.abs(c.steer)>0.45)||ad>hwc+1.4)){const fx=Math.sin(c.h),fz=Math.cos(c.h);emitSmoke(c.x-fx*1.75+fz*(Math.random()<.5?-0.8:0.8),c.y+0.2,c.z-fz*1.75)}
+  if(ad>hwc+1.4){surfMu=0.75;surfDrag=0.04}
+  if(ad>hwc+1.6&&(c.d>0?TGL:TGR)[c.idx]){surfMu=0.62;surfDrag=0.2}
+  if(ad>hwc+2.4&&v>15){c.offT+=dt;if(c.offT>1.2&&raceT-offWarned>10){offWarned=raceT;radio('出界了，回到賽道上','off',10)}}else c.offT=0;
   // active aero
   const zi=zoneAt(c.s);
   if(c.ap)c.xmode=false;else if(A.aero==='auto')c.xmode=zi>=0&&brk<0.05&&Math.abs(c.steer)<0.5;
