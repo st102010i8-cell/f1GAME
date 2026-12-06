@@ -4,7 +4,7 @@
 const tmp={};
 // the first corner: where the opening run ends (the computer cars hold their grid column until the racing line is free)
 let T1S=400;
-function findT1(){T1S=400;for(let i=Math.round(30/DS);i<N*0.5;i++)if(Math.abs(KS[i])>1/250){T1S=i*DS;break}}
+function findT1(){const g=opts.mode==='race'?gridLine():0;T1S=g+400;for(let i=Math.round((g+30)/DS);i<N*0.5;i++)if(Math.abs(KS[i])>1/250){T1S=i*DS;break}}
 const startPhase=c=>c.laps<0||(c.laps===0&&c.s<T1S);
 function updateAI(c,dt){
   // lights out: each car reacts after its own delay (front rows first, with a little spread, see spawnCars) and until

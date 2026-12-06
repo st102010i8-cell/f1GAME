@@ -70,7 +70,7 @@ button{font:inherit}
 #mDep.otc i.on{background:#ff5ad1}
 .gside #mERS.otc{background:#ff5ad1;border-color:#ff5ad1;color:#0b1016}
 #mini{bottom:calc(14px + var(--sab));left:calc(12px + var(--sal));width:170px;height:150px;padding:0}
-#mini canvas{width:100%;height:100%;display:block}
+#mini canvas{width:100%;height:100%;display:block;object-fit:contain}
 #startl{top:30%;left:50%;transform:translateX(-50%);display:flex;gap:10px;padding:12px 16px}
 #startl i{width:34px;height:34px;border-radius:50%;background:#26070a;border:3px solid #1a1f26}
 #tyreHud{left:calc(50% - 212px);bottom:calc(14px + var(--sab));padding:6px 7px;display:flex;gap:6px;align-items:center}

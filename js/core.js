@@ -13,23 +13,23 @@ const PHY={m:800,g:9.81,rho:1.225,mu:1.62,ClA_Z:3.4,ClA_X:2.1,CdA_Z:1.25,CdA_X:0
 // Ordered by difficulty. Geometry: bacinger/f1-circuits (MIT), projected to metres.
 const TRACKS=[
  {id:'park',name:'Grid Park',zh:'原創練習賽道',country:'虛構',km:4.14,turns:12,diff:1,hw:8,wall:30,run:17,theme:'green',desc:'兩段長直道加一個髮夾彎，用來熟悉換檔、直道模式與電池管理。'},
- {id:'at-1969',pit:-1,name:'Red Bull Ring',zh:'紅牛賽道',country:'奧地利 · 史匹堡',km:4.318,turns:10,diff:1,hw:8,wall:30,run:17,theme:'green',desc:'只有 10 個彎，三段長直道接重煞彎，最容易上手的正式賽道。'},
- {id:'it-1922',pit:-1,name:'Monza',zh:'蒙札',country:'義大利',km:5.793,turns:11,diff:2,hw:8,wall:28,run:16,theme:'park',desc:'速度神殿。長直道接減速彎，重點是煞車點和直道模式的時機。'},
- {id:'bh-2002',pit:-1,name:'Bahrain',zh:'巴林國際賽道',country:'巴林 · 薩基爾',km:5.412,turns:15,diff:2,hw:8.5,wall:30,run:18,theme:'desert',desc:'多個重煞髮夾彎，出彎加速與電量回收決定圈速。'},
- {id:'es-1991',pit:-1,name:'Barcelona-Catalunya',zh:'巴塞隆納－加泰隆尼亞',country:'西班牙 · 蒙梅洛',km:4.657,turns:14,diff:2,hw:8,wall:30,run:17,theme:'park',desc:'經典測試賽道。超長起跑直道接 T1–T2，T3 高速長右彎最吃下壓力與左前胎，T9 Campsa 是坡頂盲彎，最後兩個右彎全油門衝回直道。'},
+ {id:'at-1969',pit:-1,name:'Red Bull Ring',zh:'紅牛賽道',country:'奧地利 · 史匹堡',km:4.318,turns:10,diff:1,hw:7.5,wall:30,run:17,theme:'green',desc:'只有 10 個彎，三段長直道接重煞彎，最容易上手的正式賽道。'},
+ {id:'it-1922',pit:-1,name:'Monza',zh:'蒙札',country:'義大利',km:5.793,turns:11,diff:2,hw:7.5,grid:250,wall:28,run:16,theme:'park',desc:'速度神殿。長直道接減速彎，重點是煞車點和直道模式的時機。'},
+ {id:'bh-2002',pit:-1,name:'Bahrain',zh:'巴林國際賽道',country:'巴林 · 薩基爾',km:5.412,turns:15,diff:2,hw:7.5,wall:30,run:18,theme:'desert',desc:'多個重煞髮夾彎，出彎加速與電量回收決定圈速。'},
+ {id:'es-1991',pit:-1,name:'Barcelona-Catalunya',zh:'巴塞隆納－加泰隆尼亞',country:'西班牙 · 蒙梅洛',km:4.657,turns:14,diff:2,hw:7.5,wall:30,run:17,theme:'park',desc:'經典測試賽道。超長起跑直道接 T1–T2，T3 高速長右彎最吃下壓力與左前胎，T9 Campsa 是坡頂盲彎，最後兩個右彎全油門衝回直道。'},
  {id:'ca-1978',pit:1,name:'Gilles-Villeneuve',zh:'吉爾·維倫紐夫賽道',country:'加拿大 · 蒙特婁',km:4.361,turns:14,diff:3,hw:7.5,wall:17,run:8,theme:'park',desc:'島上的半永久賽道，牆很近，最後減速彎一碰就撞牆。'},
- {id:'gb-1948',pit:-1,name:'Silverstone',zh:'銀石',country:'英國',km:5.891,turns:18,diff:3,hw:8.5,wall:30,run:17,theme:'green',desc:'高速連續彎多，考驗下壓力設定與連續換向。'},
+ {id:'gb-1948',pit:-1,name:'Silverstone',zh:'銀石',country:'英國',km:5.891,turns:18,diff:3,hw:7.5,wall:30,run:17,theme:'green',desc:'高速連續彎多，考驗下壓力設定與連續換向。'},
  {id:'br-1940',name:'Interlagos',zh:'英特拉格斯',country:'巴西 · 聖保羅',km:4.309,turns:15,diff:3,hw:7.5,wall:22,run:13,theme:'city',desc:'逆時針賽道，開場的 Senna S 是最好的超車點。'},
- {id:'us-2012',pit:1,name:'Circuit of the Americas',zh:'美洲賽道 COTA',country:'美國 · 奧斯汀',km:5.513,turns:20,diff:3,hw:8.5,wall:32,run:18,theme:'prairie',desc:'逆時針。起跑後衝上約 20 公尺高、最陡超過 10% 的陡坡，坡頂就是 T1 左轉大髮夾；接著是一連串高速 S 彎，T11 髮夾彎後是超過 1 公里的背直道。'},
- {id:'be-1925',pit:-1,name:'Spa-Francorchamps',zh:'斯帕',country:'比利時',km:7.004,turns:19,diff:4,hw:8,wall:28,run:16,theme:'forest',desc:'7 公里，全年最長賽道。Kemmel 長直道和高速 Pouhon 左彎。'},
+ {id:'us-2012',pit:1,name:'Circuit of the Americas',zh:'美洲賽道 COTA',country:'美國 · 奧斯汀',km:5.513,turns:20,diff:3,hw:7.5,wall:32,run:18,theme:'prairie',desc:'逆時針。起跑後衝上約 20 公尺高、最陡超過 10% 的陡坡，坡頂就是 T1 左轉大髮夾；接著是一連串高速 S 彎，T11 髮夾彎後是超過 1 公里的背直道。'},
+ {id:'be-1925',pit:-1,name:'Spa-Francorchamps',zh:'斯帕',country:'比利時',km:7.004,turns:19,diff:4,hw:7.5,wall:28,run:16,theme:'forest',desc:'7 公里，全年最長賽道。Kemmel 長直道和高速 Pouhon 左彎。'},
  {id:'hu-1986',pit:-1,name:'Hungaroring',zh:'匈牙利賽道',country:'匈牙利 · 布達佩斯',km:4.381,turns:14,diff:4,hw:7.5,wall:24,run:14,theme:'green',desc:'彎多直道少，幾乎沒有超車機會，排位就是一切。'},
  {id:'nl-1948',pit:-1,name:'Zandvoort',zh:'贊德沃特',country:'荷蘭 · 贊德沃特',km:4.259,turns:14,diff:4,hw:7,wall:22,run:12,theme:'dune',zk:450,bank:[{a:0.1994,b:0.2322,deg:19,steep:1},{a:0.8701,b:0.9346,deg:18,steep:1}],desc:'夾在海邊沙丘間、起伏不斷的老派賽道。T3 Hugenholtz 與最後一彎 Arie Luyendyk 是約 19 度與 18 度的高傾斜彎，傾斜越大越能用高速過彎；路窄、超車難。'},
  {id:'jp-1962',name:'Suzuka',zh:'鈴鹿',country:'日本',km:5.807,turns:18,diff:4,hw:7.5,wall:22,run:13,pit:-1,theme:'park',desc:'8 字形立體交叉，第一區的 S 字連續彎要一口氣串起來。'},
  {id:'es-2026',pit:-1,name:'Madring',zh:'馬德里環賽道',country:'西班牙 · 馬德里',km:5.474,turns:22,diff:4,hw:7.5,wall:18,run:9,theme:'city',bank:{a:0.41,b:0.49,deg:13.5},desc:'2026 年新加入的半街道賽道，穿過 IFEMA 展館區的連續技術彎，La Monumental 是路面帶傾斜角的長右彎，後段有連續重煞超車點。'},
- {id:'az-2016',pit:1,name:'Baku City Circuit',zh:'巴庫城市賽道',country:'亞塞拜然 · 巴庫',km:6.003,turns:20,diff:4,hw:6.5,wall:12,run:4,theme:'city',narrow:[{a:0.424,b:0.473,hw:3.9,castle:1}],desc:'逆時針街道賽。舊城區城堡旁的上坡彎道最窄只有約 7.6 公尺，兩側護牆緊貼路緣；之後是約 2.2 公里的全油門直道，尾流與直道模式決定超車。'},
+ {id:'az-2016',pit:1,name:'Baku City Circuit',zh:'巴庫城市賽道',country:'亞塞拜然 · 巴庫',km:6.003,turns:20,diff:4,hw:6.5,wall:12,run:4,theme:'city',narrow:[{a:0.424,b:0.473,hw:3.8,castle:1}],desc:'逆時針街道賽。舊城區城堡旁的上坡彎道最窄只有約 7.6 公尺，兩側護牆緊貼路緣；之後是約 2.2 公里的全油門直道，尾流與直道模式決定超車。'},
  {id:'sa-2021',pit:1,name:'Jeddah Corniche',zh:'吉達濱海賽道',country:'沙烏地阿拉伯 · 吉達',km:6.174,turns:27,diff:5,hw:7,wall:12,run:4,theme:'corniche',tight:3,desc:'全年最快的街道賽。27 個彎大多是全油門的高速盲彎，護牆緊貼路緣石，T13 是長長的大回轉，最後的髮夾彎之後衝回起跑直道。'},
  {id:'sg-2008',pit:1,name:'Marina Bay',zh:'濱海灣賽道',country:'新加坡',km:4.94,turns:19,diff:5,hw:6,wall:9,run:3,theme:'city',night:true,tight:2.5,narrow:[{a:0.523,b:0.539,hw:4.8}],desc:'夜間街道賽。兩側都是護牆，19 個彎一個接一個，Anderson 橋一段特別窄；幾乎沒有能喘息的直道，專注力與體力是最大的敵人。'},
- {id:'mc-1929',pit:-1,name:'Monaco',zh:'摩納哥',country:'摩納哥 · 蒙地卡羅',km:3.337,turns:19,diff:5,hw:5.5,wall:11.5,run:4,theme:'city',desc:'狹窄街道、全年最慢的髮夾彎，兩側都是護欄，沒有犯錯空間。'}
+ {id:'mc-1929',pit:-1,name:'Monaco',zh:'摩納哥',country:'摩納哥 · 蒙地卡羅',km:3.337,turns:19,diff:5,hw:4.75,wall:11.5,run:4,theme:'city',desc:'狹窄街道、全年最慢的髮夾彎，兩側都是護欄，沒有犯錯空間。'}
 ];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -71,6 +71,20 @@ const ELEV_FIX={'us-2012':{sig:12,g:0.115},'az-2016':{sig:12,g:0.09,range:26.8},
 function gaussLoop(a,sig){const n=a.length,r=Math.ceil(3*sig/DS),w=new Float32Array(2*r+1);let sw=0;for(let k=-r;k<=r;k++){w[k+r]=Math.exp(-0.5*(k*DS/sig)**2);sw+=w[k+r]}
   const o=new Float32Array(n);for(let i=0;i<n;i++){let sum=0;for(let k=-r;k<=r;k++)sum+=w[k+r]*a[(i+k+n)%n];o[i]=sum/sw}return o}
 // the grade may be at most g: a pair of samples that climbs more is pulled together evenly (the lap's mean height stays)
+// short ups and downs: two turning points of the height (a crest and a dip) less than WIG_L apart and more than
+// WIG_H different. Only the stretch around them is touched: from 20 m before the first to 20 m after the last turning
+// point of a cluster, the heights are replaced by one smooth curve (cubic Hermite) between the heights and gradients
+// just outside, so the gradient stays continuous and the bump is gone; then the grade-change limit is applied again.
+// A profile without such a pair is left exactly as it is.
+const WIG_L=30,WIG_H=0.005;
+function wiggleSpans(pad){const ext=[];for(let i=0;i<N;i++){const a=PY[(i-1+N)%N],b=PY[i],c=PY[(i+1)%N];if((b>a&&b>=c)||(b<a&&b<=c))ext.push(i)}
+  const sp=[];for(let k=1;k<ext.length;k++){const i0=ext[k-1],i1=ext[k];if((i1-i0)*DS<WIG_L&&Math.abs(PY[i1]-PY[i0])>WIG_H){const a=i0-Math.ceil(pad/DS),b=i1+Math.ceil(pad/DS),l=sp[sp.length-1];if(l&&a<=l[1])l[1]=b;else sp.push([a,b])}}
+  return sp}
+function dewiggle(){let touched=false;for(let pass=0;pass<6;pass++){const sp=wiggleSpans(20+pass*10);if(!sp.length)break;touched=true;
+    for(const [a,b] of sp){const g=k=>{const i=(k%N+N)%N;return (PY[(i+1)%N]-PY[(i-1+N)%N])/(2*DS)},y=k=>PY[(k%N+N)%N],L=(b-a)*DS,y0=y(a),y1=y(b),m0=g(a-1),m1=g(b+1);
+      for(let k=a+1;k<b;k++){const t=(k-a)/(b-a),t2=t*t,t3=t2*t;PY[(k%N+N)%N]=(2*t3-3*t2+1)*y0+(t3-2*t2+t)*L*m0+(-2*t3+3*t2)*y1+(t3-t2)*L*m1}}
+    limitGrade()}
+  return touched}
 function capGrade(g){const lim=g*DS;for(let it=0;it<4000;it++){let worst=0;for(let i=0;i<N;i++){const j=(i+1)%N,d=PY[j]-PY[i],ex=Math.abs(d)-lim;if(ex>0){const m=Math.sign(d)*ex*0.5;PY[i]+=m;PY[j]-=m;if(ex>worst)worst=ex}}if(worst<lim*0.002)break}}
 let OTDET=-1,TGL=new Uint8Array(0),TGR=new Uint8Array(0),HUBS=[],HUBKL=new Int16Array(0),HUBKR=new Int16Array(0);
 // one height for every surface of a cross-section (road, kerbs, run-off, gravel, cars): Catmull-Rom through the samples
@@ -140,6 +154,7 @@ function loadTrackCore(def){
     for(let i=0;i<N;i++){const dd=cdist(i,hi)*DS;if(need>0&&dd<250)PY[i]+=need*(dd<50?1:0.5+0.5*Math.cos(Math.PI*(dd-50)/200));if(dd<75)BR[i]=1}
     for(let i=0;i<N;i++)if(Math.hypot(PX[i]-PX[hi],PZ[i]-PZ[hi])<45)XN[i]=1});
   if(centers.length)limitGrade();
+  dewiggle();
   // barrier offsets, pulled in wherever another part of the circuit runs close by
   const sep=Math.ceil(1.7*(def.wall+HW+6)/DS),minW=HW+(def.tight||4);
   const hitAny=(i,side,d,r)=>{const px=PX[i]+NX[i]*d*side,pz=PZ[i]+NZ[i]*d*side;let hit=false;forNear(px,pz,r,j=>{if(!hit&&cdist(i,j)>sep&&!BR[j]&&(px-PX[j])**2+(pz-PZ[j])**2<r*r)hit=true});return hit};
@@ -295,5 +310,5 @@ function buildProfile(team){const prof=new Float32Array(N);const mu=PHY.mu*team.
   return prof}
 
 const $=id=>document.getElementById(id);
-const VERSION='2.20.1';
+const VERSION='2.20.2';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};

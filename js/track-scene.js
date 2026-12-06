@@ -147,14 +147,18 @@ function* trackBuildSteps(def){
   yield 5;
   // bridge pillars at crossovers
   {const pm=new THREE.MeshLambertMaterial({color:0x9aa3ab});for(let i=0;i<N;i+=6)if(BR[i])[-1,1].forEach(sd=>{const off=(sd>0?WL[i]:WR[i])-0.4,x=PX[i]+NX[i]*off*sd,z=PZ[i]+NZ[i]*off*sd;let clear=true;forNear(x,z,30,j=>{if(clear&&!BR[j]&&Math.hypot(x-PX[j],z-PZ[j])<Math.max(WL[j],WR[j])+1.5)clear=false});if(!clear)return;const h=PY[i]-meshGroundY(x,z)+0.65;const b=new THREE.Mesh(new THREE.BoxGeometry(1,h,1),pm);b.position.set(x,PY[i]-0.6-h/2,z);G.add(b);POSTS.push([x,z,'pillar'])})}
-  // start line, grid slots, gantry
+  // finish (timing) line, start line, grid slots, gantry. The chequered line is the timing line (s = 0); where the real
+  // start line is further on (def.grid, gridLine()) it gets a plain white line of its own and the start gantry stands over it
+  const G0=gridLine();
+  if(G0>0){const g=new THREE.PlaneGeometry(HW*2,0.6);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,lineMat);const p=at(G0,0,{});m.position.set(p.x,p.y+0.07,p.z);m.rotation.set(-Math.atan(GR[p.i]),p.h,0,'YXZ');G.add(m)}
   {const g=new THREE.PlaneGeometry(HW*2,2.4);g.rotateX(-Math.PI/2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*7,uv.getY(i)*1.2);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:texCheck}));const p=at(0,0,{});m.position.set(p.x,p.y+0.07,p.z);m.rotation.set(-Math.atan(GR[p.i]),p.h,0,'YXZ');G.add(m)}
   // a mark at the front of every grid slot, one for each car of a full field (gridSlot, state.js)
   const nGrid=TEAMS.reduce((n,t)=>n+t.nums.length,0);
-  for(let k=0;k<nGrid;k++){const sl=gridSlot(k),p=at(sl.s+2.6,sl.d,{});const g=new THREE.PlaneGeometry(2.2,0.25);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,lineMat);m.position.set(p.x,p.y+0.06,p.z);m.rotation.set(-Math.atan(GR[p.i]),p.h,0,'YXZ');G.add(m)}
-  {const grp=new THREE.Group();const p=at(6,0,{});grp.position.set(p.x,p.y,p.z);grp.rotation.y=p.h;const mat=new THREE.MeshLambertMaterial({color:0x1b232c});
-   const gxs=[PIT.side*(PIT.front-0.3),-PIT.side*(HW+3)].sort((a,b)=>b-a),beam=new THREE.Mesh(new THREE.BoxGeometry(gxs[0]-gxs[1]+0.6,1.2,0.8),mat);beam.position.set((gxs[0]+gxs[1])/2,7.2,0);grp.add(beam);
-   gxs.forEach(x=>{const post=new THREE.Mesh(new THREE.BoxGeometry(0.6,7.8,0.6),mat);post.position.set(x,3.9,0);grp.add(post);const w=at(6,x,{});POSTS.push([w.x,w.z,'startgantry'])});
+  for(let k=0;k<nGrid;k++){const sl=gridSlot(k,G0),p=at(sl.s+2.6,sl.d,{});const g=new THREE.PlaneGeometry(2.2,0.25);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,lineMat);m.position.set(p.x,p.y+0.06,p.z);m.rotation.set(-Math.atan(GR[p.i]),p.h,0,'YXZ');G.add(m)}
+  {const gs=G0+6,inPitZone=(()=>{const r=pitRel(gs);return r>PIT.T&&r<PIT.len-PIT.T})();
+   const grp=new THREE.Group();const p=at(gs,0,{});grp.position.set(p.x,p.y,p.z);grp.rotation.y=p.h;const mat=new THREE.MeshLambertMaterial({color:0x1b232c});
+   const gxs=[inPitZone?PIT.side*(PIT.front-0.3):PIT.side*(HW+3),-PIT.side*(HW+3)].sort((a,b)=>b-a),beam=new THREE.Mesh(new THREE.BoxGeometry(gxs[0]-gxs[1]+0.6,1.2,0.8),mat);beam.position.set((gxs[0]+gxs[1])/2,7.2,0);grp.add(beam);
+   gxs.forEach(x=>{const post=new THREE.Mesh(new THREE.BoxGeometry(0.6,7.8,0.6),mat);post.position.set(x,3.9,0);grp.add(post);const w=at(gs,x,{});POSTS.push([w.x,w.z,'startgantry'])});
    for(let k=0;k<5;k++){const lm=new THREE.MeshBasicMaterial({color:0x2a0608});const l=new THREE.Mesh(new THREE.CircleGeometry(0.34,16),lm);l.position.set((k-2)*1.1,7.2,-0.42);l.rotation.y=Math.PI;grp.add(l);gantryLamps.push(lm)}
    G.add(grp)}
   // pit complex: entry and exit roads, pit wall with debris fence, fast lane, working lane with team boxes, garages
