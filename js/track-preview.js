@@ -22,7 +22,8 @@ const tpModeWant=()=>gfx().lv===0?'line':'full';
 // elevation range and straight-mode zones of every track, so the panel can show them before a track is loaded
 // (filled in again from the real numbers each time a track's data is loaded)
 const TP_STAT={'park':[2,14],'at-1969':[3,63],'it-1922':[4,12],'bh-2002':[4,16],'es-1991':[2,23],'ca-1978':[2,5],'gb-1948':[4,11],'br-1940':[2,43],
-  'be-1925':[2,102],'hu-1986':[3,35],'jp-1962':[2,40],'es-2026':[2,13],'mc-1929':[0,41]};
+  'be-1925':[2,102],'hu-1986':[3,35],'jp-1962':[2,40],'es-2026':[2,13],'mc-1929':[0,41],
+  'us-2012':[3,33],'nl-1948':[2,6],'az-2016':[3,34],'sg-2008':[4,4],'sa-2021':[3,3]};
 function tpStatFix(){if(!TRK)return;const was=TP_STAT[TRK.id],now=[ZONES.length,Math.round(HRANGE)];TP_STAT[TRK.id]=now;
   if(TRACKS[opts.track]===TRK&&(!was||was[0]!==now[0]||was[1]!==now[1]))tdStatsTo(TRK,false)}
 

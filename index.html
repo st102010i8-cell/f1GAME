@@ -6,7 +6,7 @@
 <title>Grid 2026 方程式賽車</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="css/style.css?v=2.18.0">
+<link rel="stylesheet" href="css/style.css?v=2.19.0">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b1016">
 <meta name="mobile-web-app-capable" content="yes">
@@ -137,7 +137,7 @@
       <span class="tools"><span class="ver verChip"></span><button class="mini-btn fsBtn" type="button">全螢幕</button><button class="mini-btn" id="openSet2" type="button">設定</button></span>
     </div>
     <div class="tsList">
-      <p class="lede tsLede">賽道線形取自真實 F1 賽道的地理資料，高低差取自 2025 年正賽的賽車定位遙測，起跑線也在真實位置。</p>
+      <p class="lede tsLede">賽道線形取自真實 F1 賽道的地理資料，起跑線在真實位置；高低差取自 2025 年正賽的賽車定位遙測（COTA、贊德沃特、巴庫、濱海灣、吉達改用地形資料）。</p>
       <div class="trks" id="trks"></div>
     </div>
     <div class="tsSide">
@@ -178,6 +178,10 @@
               <div class="optl">對手強度</div>
               <div class="seg" id="optDiff"><button type="button" id="d0" data-v="0.88" aria-pressed="false">新手</button><button type="button" id="d1" data-v="0.92" aria-pressed="false">簡單</button><button type="button" id="d2" data-v="0.95" aria-pressed="false">普通</button><button type="button" id="d3" data-v="0.975" aria-pressed="false">標準</button><button type="button" id="d4" data-v="0.99" aria-pressed="false">困難</button><button type="button" id="d5" data-v="1.005" aria-pressed="false">專家</button><button type="button" id="d6" data-v="1.02" aria-pressed="false">傳奇</button></div>
               <p class="note" id="diffNote"></p>
+            </div>
+            <div class="optTod">
+              <div class="optl">時段 <b id="todLbl"></b></div>
+              <div class="seg" id="optTod"><button type="button" data-v="auto" aria-pressed="true">依賽道</button><button type="button" data-v="day" aria-pressed="false">白天</button><button type="button" data-v="night" aria-pressed="false">夜晚</button></div>
             </div>
             <div class="optTyre">
               <div class="optl">起跑輪胎</div>
@@ -280,29 +284,30 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/data/tracks.js?v=2.18.0"></script>
-<script src="js/core.js?v=2.18.0"></script>
-<script src="js/settings.js?v=2.18.0"></script>
-<script src="js/renderer.js?v=2.18.0"></script>
-<script src="js/track-scene.js?v=2.18.0"></script>
-<script src="js/car-model.js?v=2.18.0"></script>
-<script src="js/state.js?v=2.18.0"></script>
-<script src="js/physics.js?v=2.18.0"></script>
-<script src="js/ai.js?v=2.18.0"></script>
-<script src="js/hud.js?v=2.18.0"></script>
-<script src="js/audio.js?v=2.18.0"></script>
-<script src="js/camera.js?v=2.18.0"></script>
-<script src="js/screens.js?v=2.18.0"></script>
-<script src="js/input.js?v=2.18.0"></script>
-<script src="js/graphics.js?v=2.18.0"></script>
-<script src="js/tutorial.js?v=2.18.0"></script>
-<script src="js/fullscreen.js?v=2.18.0"></script>
-<script src="js/mobileflow.js?v=2.18.0"></script>
-<script src="js/flow.js?v=2.18.0"></script>
-<script src="js/track-preview.js?v=2.18.0"></script>
-<script src="js/garage-set.js?v=2.18.0"></script>
-<script src="js/garage.js?v=2.18.0"></script>
-<script src="js/crew.js?v=2.18.0"></script>
-<script src="js/main.js?v=2.18.0"></script>
+<script src="js/data/tracks.js?v=2.19.0"></script>
+<script src="js/core.js?v=2.19.0"></script>
+<script src="js/settings.js?v=2.19.0"></script>
+<script src="js/renderer.js?v=2.19.0"></script>
+<script src="js/track-scene.js?v=2.19.0"></script>
+<script src="js/car-model.js?v=2.19.0"></script>
+<script src="js/state.js?v=2.19.0"></script>
+<script src="js/night.js?v=2.19.0"></script>
+<script src="js/physics.js?v=2.19.0"></script>
+<script src="js/ai.js?v=2.19.0"></script>
+<script src="js/hud.js?v=2.19.0"></script>
+<script src="js/audio.js?v=2.19.0"></script>
+<script src="js/camera.js?v=2.19.0"></script>
+<script src="js/screens.js?v=2.19.0"></script>
+<script src="js/input.js?v=2.19.0"></script>
+<script src="js/graphics.js?v=2.19.0"></script>
+<script src="js/tutorial.js?v=2.19.0"></script>
+<script src="js/fullscreen.js?v=2.19.0"></script>
+<script src="js/mobileflow.js?v=2.19.0"></script>
+<script src="js/flow.js?v=2.19.0"></script>
+<script src="js/track-preview.js?v=2.19.0"></script>
+<script src="js/garage-set.js?v=2.19.0"></script>
+<script src="js/garage.js?v=2.19.0"></script>
+<script src="js/crew.js?v=2.19.0"></script>
+<script src="js/main.js?v=2.19.0"></script>
 </body>
 </html>

@@ -16,3 +16,4 @@
 | Saira Condensed | 標題與數字字型 | SIL Open Font License 1.1 | Google Fonts |
 | IBM Plex Mono | 等寬字型 | SIL Open Font License 1.1 | Google Fonts |
 | bacinger/f1-circuits | 賽道座標（換算成公尺） | MIT | https://github.com/bacinger/f1-circuits |
+| Terrain Tiles（Mapzen terrarium 格式，AWS Open Data） | 2.19.0 新增的 COTA、贊德沃特、巴庫、濱海灣、吉達的高低差（沿賽道取樣後平滑） | 資料來源各自的開放授權（SRTM、USGS 3DEP、EU-DEM 等），見來源頁的 attribution | https://registry.opendata.aws/terrain-tiles/ |

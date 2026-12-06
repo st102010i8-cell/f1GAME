@@ -11,7 +11,7 @@ let menuCar=null,builtTrack=-1;
 // a preview build of this track still in progress (track screen) is finished, one of another track dropped first, and
 // the track data (centre line, heights ...) is loaded again if the track screen's low-quality preview loaded another's
 function ensureTrack(){if(typeof tpSettle==='function')tpSettle(true);const def=TRACKS[opts.track];
-  if(builtTrack!==opts.track||!trackGroup){buildTrackScene(def);applyGfx();builtTrack=opts.track}else if(TRK!==def)loadTrackCore(def);markTeam()}
+  if(builtTrack!==opts.track||!trackGroup){buildTrackScene(def);applyGfx();builtTrack=opts.track}else{if(TRK!==def)loadTrackCore(def);todApply()}markTeam()}
 // only the track data (no scene): for numbers that need the centre line, e.g. the leaderboard's reference laps
 function trackCore(){if(typeof tpSettle==='function'&&TP.gen&&TP.genFor!==opts.track)tpSettle(false);const def=TRACKS[opts.track];if(TRK!==def)loadTrackCore(def)}
 
