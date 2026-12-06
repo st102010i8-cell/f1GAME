@@ -11,7 +11,7 @@
 - 畫面之間的過場：依畫面時間推進的緩動與彈簧、交叉淡化（不會黑畫面）、開始比賽前的載入遮罩；設定可開啟 FPS 與每格耗時圖
 - 鍵盤與觸控操作、新手教學、畫質分級、全螢幕（iPhone 可加入主畫面）
 
-目前版本：**v2.19.0**（更新紀錄見 [CHANGELOG.md](CHANGELOG.md)）
+目前版本：**v2.20.0**（更新紀錄見 [CHANGELOG.md](CHANGELOG.md)）
 
 ## 怎麼玩
 
@@ -44,6 +44,7 @@ js/core.js            車隊資料、賽道清單與運算（傾斜彎、逐點�
 js/settings.js        設定的讀取與儲存
 js/renderer.js        Three.js 渲染器、燈光
 js/track-scene.js     賽道場景（路面、護欄、維修區、場景物件）
+js/crowd.js           看台與觀眾（每條賽道的看台位置、階梯看台／草坡／街道陽台、主看台頂棚與大螢幕、InstancedMesh 觀眾與旗子動態、遠處人群貼圖、觀眾歡呼聲音量、畫質分級）
 js/car-model.js       賽車模型
 js/state.js           遊戲狀態、無線電／提示、計時
 js/night.js           夜間賽：時段設定、夜空與燈光、照明燈柱與路面光池、建築窗戶燈

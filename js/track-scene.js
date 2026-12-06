@@ -64,10 +64,10 @@ function markTeam(){TEAM_MARKS.forEach((m,k)=>{if(m)m.visible=k===opts.team})}
 // drop a half-built scene when another track is picked (trackBuildAbort). Nothing is added to the scene until the end.
 function buildTrackScene(def){const g=trackBuildSteps(def);while(!g.next().done);}
 // a half-built scene is thrown away (its geometries, materials and textures released); the old one is already gone
-function trackBuildAbort(){if(trackGroup){if(trackGroup.parent)scene.remove(trackGroup);disposeGroup(trackGroup);trackGroup=null}rlMesh=null;chev=null;TEAM_MARKS=[];gantryLamps=[]}
-const TRACK_BUILD_STEPS=16; // yields in trackBuildSteps (for the loading line's progress)
+function trackBuildAbort(){if(trackGroup){if(trackGroup.parent)scene.remove(trackGroup);disposeGroup(trackGroup);trackGroup=null}rlMesh=null;chev=null;TEAM_MARKS=[];gantryLamps=[];CROWD=null}
+const TRACK_BUILD_STEPS=19; // yields in trackBuildSteps (for the loading line's progress)
 function* trackBuildSteps(def){
-  if(trackGroup){scene.remove(trackGroup);disposeGroup(trackGroup);trackGroup=null}TEAM_MARKS=[];rlMesh=null;chev=null;
+  if(trackGroup){scene.remove(trackGroup);disposeGroup(trackGroup);trackGroup=null}TEAM_MARKS=[];rlMesh=null;chev=null;CROWD=null;
   if(TRK!==def||!PX)loadTrackCore(def);yield 1;
   buildRows();const th=THEMES[def.theme];const G=new THREE.Group();trackGroup=G;gantryLamps=[];G.userData.def=def;POSTS=[];
   skyU.top.value.setRGB(...th.top);skyU.hor.value.setRGB(...th.hor);scene.fog.color.setHex(th.fog);sky.position.set(CX,HAVG,CZ);
@@ -203,12 +203,20 @@ function* trackBuildSteps(def){
     const sg=board(txt,col);sg.position.set((a.x+b.x)/2,y+1.15,(a.z+b.z)/2);sg.rotation.y=a.h+Math.PI;G.add(sg)};
   if(OTDET>=0)gantry(OTDET,gantryOff(OTDET,1),-gantryOff(OTDET,-1),'DETECT','#ff5ad1',5.4);
   gantry(PIT.a+PIT.T,PIT.side*PIT.PW,PIT.side*(PIT.front+0.2),'PIT 80','#f2b33d',5.0);
-  // grandstands and pit garages along the start straight, only where nothing else runs
-  {const standMat=[0,1,2,3,4,5].map(k=>k===2?new THREE.MeshLambertMaterial({map:texSeat}):new THREE.MeshLambertMaterial({color:k<2?0x6b7785:0x56616d}));
-   const pitMat=new THREE.MeshLambertMaterial({color:0xd7dde3});
-   const place=(s,side,len,dep,hgt,mat)=>{const i0=Math.floor(wrapS(s)/DS)%N;const off=(side>0?WL[i0]:WR[i0])+dep/2+4;const p=at(s,side*off,{});const fx=Math.sin(p.h),fz=Math.cos(p.h);for(const e of [-len/2,0,len/2])if(trackDist(p.x+fx*e,p.z+fz*e,60)<dep/2+HW+3)return;const m=new THREE.Mesh(new THREE.BoxGeometry(len,hgt,dep),mat);m.position.set(p.x,meshGroundY(p.x,p.z)+0.35+hgt/2-0.6,p.z);m.rotation.y=p.h+Math.PI/2;m.userData.q=1;G.add(m)};
-   for(let k=0;k<5;k++)place(-150+k*95,-PIT.side,80,18,14,standMat)}
-  yield 7;
+  // distance boards before the braking zones (placed before the stands, which keep clear of them)
+  const prof=buildProfile(TEAMS[0]);
+  {const corners=[];let i0=0;while(prof[(i0+1)%N]<prof[i0]-0.01&&i0<N)i0++;
+   let st=-1;for(let c=1;c<=N+1;c++){const i=(i0+c)%N,j=(i+1)%N,braking=prof[j]<prof[i]-0.01;if(braking&&st<0)st=i;if(!braking&&st>=0){if(prof[st]-prof[i]>18)corners.push(i);st=-1}}
+   const dmat={},bmat=new THREE.MeshLambertMaterial({color:0x2f3a46});
+   const signMat=n=>dmat[n]||(dmat[n]=new THREE.MeshBasicMaterial({map:canvasTex(256,192,(c,w,h)=>{c.fillStyle='#f4f5f2';c.fillRect(0,0,w,h);c.strokeStyle='#14181d';c.lineWidth=10;c.strokeRect(5,5,w-10,h-10);c.fillStyle='#14181d';c.font='800 116px "Saira Condensed",Arial Narrow,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(n),w/2,h/2+8)}),side:THREE.DoubleSide}));
+   const panel=new THREE.PlaneGeometry(1.6,1.2),post=new THREE.BoxGeometry(0.1,1,0.1);
+   corners.forEach((ci,k)=>{const prev=corners[(k-1+corners.length)%corners.length],gap=corners.length>1?((ci-prev+N)%N)*DS:TL;const out=Math.sign(KS[(ci+8)%N])||1;
+     for(const dist of [50,100,150,200]){if(dist>gap-40)break;const s0=ci*DS-dist;let side=out,sp=signSpot(s0,side);if(!sp.ok){side=-out;sp=signSpot(s0,side)}if(!sp.ok)continue;const k2=clamp(sp.off/9,1,1.9);
+       const p=at(s0,side*sp.off,{}),b=new THREE.Mesh(panel,signMat(dist));b.scale.set(k2,k2,1);b.position.set(p.x,p.y+SIGN_CLEAR+0.6*k2+sp.lift,p.z);b.rotation.y=p.h+Math.PI+side*0.26;G.add(b);
+       const ph=SIGN_CLEAR+sp.lift,ps=new THREE.Mesh(post,bmat);ps.scale.y=ph;ps.position.set(p.x,p.y+ph/2,p.z);G.add(ps);POSTS.push([p.x,p.z,sp.lift?'pitwall':'dist'])}})}
+  // grandstands, grass banks and balconies (crowd.js): where they go is decided now, so trees and buildings keep
+  // clear of them; they are built after the static merge below
+  yield* crowdPlanSteps(def,prof);
   // extra trackside detail, switched by graphics quality (userData.q: 1 = medium and up, 2 = high only)
   {const o=new THREE.Object3D(),col=new THREE.Color(),hd=i=>Math.atan2(TX[i],TZ[i]);
    // impact barriers on the outside of corners
@@ -233,30 +241,23 @@ function* trackBuildSteps(def){
     const hm=new THREE.MeshLambertMaterial({color:new THREE.Color(th.hill).lerp(new THREE.Color(th.fog),0.45)});for(let k=0;k<14;k++){const a=(k+0.5)/14*Math.PI*2,r=RAD+2500+Math.random()*500,h=new THREE.Mesh(new THREE.ConeGeometry(520+Math.random()*380,420+Math.random()*380,6),hm);h.position.set(CX+Math.cos(a)*r,HAVG+90,CZ+Math.sin(a)*r);h.userData.q=2;G.add(h)}}}
   yield 8;
   // scenery
-  {const pts=[];let tries=0;const want=th.trees;while(pts.length<want&&tries<want*25){tries++;const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*(RAD+420);const x=CX+Math.cos(a)*r,z=CZ+Math.sin(a)*r;const d=trackDist(x,z,60);if(d>Math.min(def.wall,24)+14)pts.push([x,z,0.7+Math.random()*0.8])}
+  {const pts=[];let tries=0;const want=th.trees;while(pts.length<want&&tries<want*25){tries++;const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*(RAD+420);const x=CX+Math.cos(a)*r,z=CZ+Math.sin(a)*r;const d=trackDist(x,z,60);if(d>Math.min(def.wall,24)+14&&!crowdBlocks(x,z,7))pts.push([x,z,0.7+Math.random()*0.8])}
    if(pts.length){const cone=new THREE.ConeGeometry(4,11,7);cone.translate(0,9,0);const trunk=new THREE.CylinderGeometry(0.5,0.6,4,5);trunk.translate(0,2,0);
     const ic=new THREE.InstancedMesh(cone,new THREE.MeshLambertMaterial({color:0xffffff}),pts.length),it=new THREE.InstancedMesh(trunk,new THREE.MeshLambertMaterial({color:0x5b4532}),pts.length);const o=new THREE.Object3D(),col=new THREE.Color();const base=new THREE.Color(th.tree);
     G.userData.inst=[ic,it];pts.forEach((p,i)=>{o.position.set(p[0],meshGroundY(p[0],p[1])-0.15,p[1]);o.scale.setScalar(p[2]);o.rotation.y=Math.random()*6;o.updateMatrix();ic.setMatrixAt(i,o.matrix);it.setMatrixAt(i,o.matrix);col.copy(base).offsetHSL((Math.random()-.5)*0.05,0,(Math.random()-.5)*0.08);ic.setColorAt(i,col)});G.add(ic,it)}
    yield 9;
-   if(th.bld){const bp=[];let t2=0;while(bp.length<th.bld&&t2<th.bld*25){t2++;const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*(RAD+260);const x=CX+Math.cos(a)*r,z=CZ+Math.sin(a)*r;const d=trackDist(x,z,60);if(d>def.wall+18)bp.push([x,z,Math.min(d-def.wall-10,28)])}
+   if(th.bld){const bp=[];let t2=0;while(bp.length<th.bld&&t2<th.bld*25){t2++;const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*(RAD+260);const x=CX+Math.cos(a)*r,z=CZ+Math.sin(a)*r;const d=trackDist(x,z,60);if(d>def.wall+18&&!crowdBlocks(x,z,16))bp.push([x,z,Math.min(d-def.wall-10,28)])}
     if(bp.length){const bx=new THREE.BoxGeometry(1,1,1);bx.translate(0,0.5,0);const im=new THREE.InstancedMesh(bx,new THREE.MeshLambertMaterial({color:0xffffff}),bp.length);const o=new THREE.Object3D(),col=new THREE.Color();const pal=[0xe9e1d3,0xd8cdb8,0xc9b79c,0xb7c0c6,0xf0ece4,0xd9a98a];
      im.userData.bld=1;(G.userData.inst=G.userData.inst||[]).push(im);bp.forEach((p,i)=>{const w=Math.max(5,Math.min(p[2]*0.9,14+Math.random()*16));o.position.set(p[0],meshGroundY(p[0],p[1])-1.15,p[1]);o.scale.set(w,10+Math.random()*38,w*(0.7+Math.random()*0.6));o.rotation.y=Math.random()*Math.PI;o.updateMatrix();im.setMatrixAt(i,o.matrix);col.setHex(pal[(Math.random()*pal.length)|0]);im.setColorAt(i,col)});G.add(im)}}
    const hillMat=new THREE.MeshLambertMaterial({color:th.hill});for(let k=0;k<18;k++){const a=k/18*Math.PI*2;const r=RAD+1600+Math.random()*700;const h=new THREE.Mesh(new THREE.ConeGeometry(320+Math.random()*320,160+Math.random()*300,6),hillMat);h.position.set(CX+Math.cos(a)*r,HAVG+60,CZ+Math.sin(a)*r);G.add(h)}}
   yield 10;
   scene.fog.near=Math.max(500,RAD*0.6);scene.fog.far=RAD*2+2400;
-  {const prof=buildProfile(TEAMS[0]),corners=[];let i0=0;while(prof[(i0+1)%N]<prof[i0]-0.01&&i0<N)i0++;
-   let st=-1;for(let c=1;c<=N+1;c++){const i=(i0+c)%N,j=(i+1)%N,braking=prof[j]<prof[i]-0.01;if(braking&&st<0)st=i;if(!braking&&st>=0){if(prof[st]-prof[i]>18)corners.push(i);st=-1}}
-   const dmat={},bmat=new THREE.MeshLambertMaterial({color:0x2f3a46});
-   const signMat=n=>dmat[n]||(dmat[n]=new THREE.MeshBasicMaterial({map:canvasTex(256,192,(c,w,h)=>{c.fillStyle='#f4f5f2';c.fillRect(0,0,w,h);c.strokeStyle='#14181d';c.lineWidth=10;c.strokeRect(5,5,w-10,h-10);c.fillStyle='#14181d';c.font='800 116px "Saira Condensed",Arial Narrow,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(n),w/2,h/2+8)}),side:THREE.DoubleSide}));
-   const panel=new THREE.PlaneGeometry(1.6,1.2),post=new THREE.BoxGeometry(0.1,1,0.1);
-   corners.forEach((ci,k)=>{const prev=corners[(k-1+corners.length)%corners.length],gap=corners.length>1?((ci-prev+N)%N)*DS:TL;const out=Math.sign(KS[(ci+8)%N])||1;
-     for(const dist of [50,100,150,200]){if(dist>gap-40)break;const s0=ci*DS-dist;let side=out,sp=signSpot(s0,side);if(!sp.ok){side=-out;sp=signSpot(s0,side)}if(!sp.ok)continue;const k2=clamp(sp.off/9,1,1.9);
-       const p=at(s0,side*sp.off,{}),b=new THREE.Mesh(panel,signMat(dist));b.scale.set(k2,k2,1);b.position.set(p.x,p.y+SIGN_CLEAR+0.6*k2+sp.lift,p.z);b.rotation.y=p.h+Math.PI+side*0.26;G.add(b);
-       const ph=SIGN_CLEAR+sp.lift,ps=new THREE.Mesh(post,bmat);ps.scale.y=ph;ps.position.set(p.x,p.y+ph/2,p.z);G.add(ps);POSTS.push([p.x,p.z,sp.lift?'pitwall':'dist'])}})}
   // static scenery that shares a material (boards, posts, stands, pit buildings, signs ...) is merged per 250 m cell:
   // far fewer draw calls, and parts out of view are still culled. Track surfaces, walls and terrain (layer-tagged) and
   // the racing line stay as they are.
   yield 11;
   G.userData.mergedGeos=mergeChildren(G,o=>o.userData.layer!=null||o===rlMesh||!o.frustumCulled,250);
+  yield 12;
+  crowdBuild(G); // stands and spectators: their own few meshes, released with the track
   scene.add(G);buildMiniPath();todApply();
 }

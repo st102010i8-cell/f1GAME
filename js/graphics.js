@@ -6,9 +6,9 @@ const gfx=()=>GFX[settings.assist.gfx]||GFX.mid;
 // real-time shadows only on high (a 1024 map that only covers the ground around the player's car, see sunFollow)
 function applyGfx(){const q=gfx();renderer.setPixelRatio(Math.min(devicePixelRatio,q.pr)*(typeof renderScaleNow==='function'?renderScaleNow():1));resize();if(typeof PERF==='object')PERF.ratio=renderer.getPixelRatio();
   sun.castShadow=q.sh>0;if(q.sh&&sun.shadow.mapSize.x!==q.sh){sun.shadow.mapSize.set(q.sh,q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
-  if(trackGroup){trackGroup.traverse(o=>{if(o.userData.q!=null)o.visible=q.lv>=o.userData.q;if(o.isMesh&&!o.isInstancedMesh&&o.material&&o.material.isMeshLambertMaterial)o.receiveShadow=true});
+  if(trackGroup){trackGroup.traverse(o=>{if(o.userData.q!=null)o.visible=q.lv>=o.userData.q;if(o.isMesh&&!o.isInstancedMesh&&!o.userData.crowd&&o.material&&o.material.isMeshLambertMaterial)o.receiveShadow=true});
     (trackGroup.userData.inst||[]).forEach(m=>{if(m.userData.full==null)m.userData.full=m.count;m.count=Math.max(1,Math.ceil(m.userData.full*q.trees))})}
-  smokePts.visible=q.smoke>0;chevronQuality();if(typeof todLights==='function')todLights()}
+  smokePts.visible=q.smoke>0;chevronQuality();if(typeof todLights==='function')todLights();crowdGfx()}
 // the 1024 shadow map covers the ground around the player's car (on the track screen: the preview car)
 function sunFollow(){if(state==='menu')return;const p=state==='tracks'?(TP.car&&TP.car.group.visible?TP.car.group.position:null):player&&(player.r||player);if(!p)return;sun.position.set(p.x-60,p.y+90,p.z+45);sun.target.position.set(p.x,p.y,p.z);sun.target.updateMatrixWorld()}
 // tyre smoke: a small pool of soft points
