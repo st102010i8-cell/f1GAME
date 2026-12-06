@@ -16,7 +16,12 @@ function startAudio(){if(audio||muted)return;try{const ac=new (window.AudioConte
   f.type='lowpass';f.Q.value=1.2;o1.connect(sh);o2.connect(g2);g2.connect(sh);o3.connect(g3);g3.connect(sh);sh.connect(f);f.connect(g);g.connect(master);master.connect(ac.destination);
   const ow=mk('sine'),gw=gn(0),om=mk('triangle'),gm=gn(0);ow.connect(gw);gw.connect(master);om.connect(gm);gm.connect(master);
   const nb=ac.createBuffer(1,Math.floor(ac.sampleRate*0.09),ac.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=(Math.random()*2-1)*Math.pow(1-i/nd.length,2);
-  audio={ac,o1,o2,o3,g2,g3,sh,f,g,master,ow,gw,om,gm,nb,team:-1}}catch(e){audio=null}}
+  // crowd: a looped pink-noise roar through a band-pass, swelling with a slow wobble; its level comes from crowd.js
+  // (near a big grandstand, and the stadium-wide moments) and goes through the master volume like everything else
+  const cnb=ac.createBuffer(1,Math.floor(ac.sampleRate*3),ac.sampleRate),cd=cnb.getChannelData(0);{let b0=0,b1=0,b2=0;for(let i=0;i<cd.length;i++){const w=Math.random()*2-1;b0=0.99765*b0+w*0.099;b1=0.963*b1+w*0.2965;b2=0.57*b2+w*1.0526;cd[i]=(b0+b1+b2+w*0.1848)*0.2}}
+  const cs=ac.createBufferSource(),cbp=ac.createBiquadFilter(),clp=ac.createBiquadFilter(),cg=gn(0),clfo=mk('sine'),clg=gn(0);cs.buffer=cnb;cs.loop=true;cbp.type='bandpass';cbp.frequency.value=850;cbp.Q.value=0.6;clp.type='lowpass';clp.frequency.value=2800;
+  cs.connect(cbp);cbp.connect(clp);clp.connect(cg);cg.connect(master);clfo.frequency.value=0.37;clfo.connect(clg);clg.connect(cg.gain);cs.start();
+  audio={ac,o1,o2,o3,g2,g3,sh,f,g,master,ow,gw,om,gm,nb,cg,clg,cbp,team:-1}}catch(e){audio=null}}
 function setVoice(k){const a=audio,v=VOICE[k]||VOICE[0];a.team=k;a.v=v;a.o2.type=v[0];a.g3.gain.value=v[2];a.sh.curve=distCurve(v[4])}
 function audioPop(){const a=audio;if(!a)return;const src=a.ac.createBufferSource(),bp=a.ac.createBiquadFilter(),g=a.ac.createGain();src.buffer=a.nb;bp.type='bandpass';bp.frequency.value=500+Math.random()*900;bp.Q.value=0.8;g.gain.value=0.5;src.connect(bp);bp.connect(g);g.connect(a.master);src.start(a.ac.currentTime+Math.random()*0.05);popFlash=0.09}
 // hard stop for the menu preview: gains to zero right now (no fade), rev state reset
@@ -48,6 +53,7 @@ function tickAudio(){if(!audio)return;const a=audio,t=a.ac.currentTime,nowP=perf
   a.ow.frequency.setTargetAtTime(2300+r*0.36,t,0.05);a.gw.gain.setTargetAtTime(on?v[5]*0.035*thr*rf*rf:0,t,0.08);
   a.om.frequency.setTargetAtTime(380+spd*15,t,0.05);a.gm.gain.setTargetAtTime(on?v[6]*0.03*Math.min(1,ers):0,t,0.08);
   a.master.gain.setTargetAtTime(volume(),t,0.05);
+  {const cl=crowdLevel();a.cg.gain.setTargetAtTime(cl*0.055,t,0.3);a.clg.gain.setTargetAtTime(cl*0.018,t,0.4);a.cbp.frequency.setTargetAtTime(750+cl*600,t,0.4)}
   if(on&&prevThr>0.6&&thr<0.1&&r>8800&&Math.random()<v[7]){const n=1+(Math.random()*3|0);for(let k=0;k<n;k++)audioPop()}
   prevThr=on?thr:0;
   // nothing to play for a while (paused, results, menus): stop the audio clock so no hiss or battery drain remains

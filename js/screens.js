@@ -168,7 +168,7 @@ function segHTML(id,cur,opts2){return `<div class="seg" id="${id}">`+opts2.map((
 function bindSeg(id,fn){const el=$(id);if(!el)return;[...el.children].forEach(b=>b.onclick=()=>{fn(b.dataset.v);saveSettings();renderSettings()})}
 const onIn=(id,f)=>{const e=$(id);if(e)e.oninput=f};
 function bindAssistCtl(A){
-    bindSeg('sGear',v=>A.gearbox=v);bindSeg('sLine',v=>A.line=v);bindSeg('sFps',v=>A.fps=+v);bindSeg('sPerf',v=>{A.perf=v==='on';if(!A.perf)$('perfHud').hidden=true});bindSeg('sMute',v=>setMuted(v==='off'));onIn('sVol',e=>{A.vol=+e.target.value;$('volV').textContent=A.vol+'%';saveSettings()});bindSeg('sGfx',v=>{A.gfx=v;applyGfx()});bindSeg('sLock',v=>{A.wheelLock=+v;drawDz()});onIn('sDead',e=>{A.dead=+e.target.value;$('deadV').textContent=A.dead+'%';drawDz();saveSettings()});bindSeg('sAero',v=>A.aero=v);bindSeg('sRamp',v=>A.ramp=v==='on');bindSeg('sTouch',v=>A.touch=v);bindSeg('sSteerMode',v=>{A.steerMode=v;applySteerMode()});bindSeg('sCpG',v=>A.cpGauge=v);bindSeg('sShow',v=>{A.showcase=v==='on';if(!A.showcase)garageSkip()});{const et=$('editTouch');if(et)et.onclick=openTouchEdit}
+    bindSeg('sGear',v=>A.gearbox=v);bindSeg('sLine',v=>A.line=v);bindSeg('sFps',v=>A.fps=+v);bindSeg('sPerf',v=>{A.perf=v==='on';if(!A.perf)$('perfHud').hidden=true});bindSeg('sMute',v=>setMuted(v==='off'));onIn('sVol',e=>{A.vol=+e.target.value;$('volV').textContent=A.vol+'%';saveSettings()});bindSeg('sGfx',v=>{A.gfx=v;applyGfx()});bindSeg('sLock',v=>{A.wheelLock=+v;drawDz()});onIn('sDead',e=>{A.dead=+e.target.value;$('deadV').textContent=A.dead+'%';drawDz();saveSettings()});bindSeg('sAero',v=>A.aero=v);bindSeg('sRamp',v=>A.ramp=v==='on');bindSeg('sTouch',v=>A.touch=v);bindSeg('sSteerMode',v=>{A.steerMode=v;applySteerMode()});bindSeg('sCpG',v=>A.cpGauge=v);bindSeg('sShow',v=>{A.showcase=v==='on';if(!A.showcase)garageSkip()});bindSeg('sStands',v=>{A.stands=v==='on';crowdGfx()});bindSeg('sCrowdSnd',v=>A.crowdSnd=v==='on');{const et=$('editTouch');if(et)et.onclick=openTouchEdit}
     onIn('sWgt',e=>{A.weight=+e.target.value;$('wgtV').textContent=A.weight.toFixed(2)+'×';saveSettings()});
     onIn('sSteer',e=>{A.steer=+e.target.value;$('steerV').textContent=A.steer.toFixed(2)+'×';saveSettings()});
 }
@@ -182,7 +182,8 @@ function renderSettings(){
   TABS.forEach(t=>{if(t!==curTab)$('pane-'+t).innerHTML=''}); // only one pane holds controls, so element ids never repeat
   if(curTab==='quick'){const A=settings.assist;
     $('pane-quick').innerHTML=`<p class="note" style="margin-bottom:6px">最常調整的設定；其他選項在後面的分頁。</p>`+
-     `<div class="srow"><div class="lbl">畫面畫質</div>${segHTML('sGfx',A.gfx||'mid',[['low','低 省電流暢'],['mid','中 均衡'],['high','高 高畫質']])}<p><b>低</b> 1 倍解析度、無陰影特效，最省電 · <b>中</b> 1.5 倍、看台與環境、無即時陰影 · <b>高</b> 2 倍、車輛周圍即時陰影與完整特效。</p></div>`+
+     `<div class="srow"><div class="lbl">畫面畫質</div>${segHTML('sGfx',A.gfx||'mid',[['low','低 省電流暢'],['mid','中 均衡'],['high','高 高畫質']])}<p><b>低</b> 1 倍解析度、無陰影特效，只放主看台與第 1 彎看台（觀眾是貼圖、不會動），最省電 · <b>中</b> 1.5 倍、全部看台，近處觀眾會晃動、車子經過時起身，無即時陰影 · <b>高</b> 2 倍、車輛周圍即時陰影，觀眾揮手揮旗、起跑超車衝線全場歡呼、大螢幕即時排名與完整特效。</p></div>`+
+     `<div class="srow"><div class="lbl">看台與觀眾</div>${segHTML('sStands',A.stands===false?'off':'on',[['on','顯示'],['off','隱藏']])}<p>主看台、彎道看台、草坡觀眾區與街道賽陽台。可以關掉，比較有無看台時的 FPS。</p></div>`+
      `<div class="srow"><div class="lbl">畫面更新率上限</div>${segHTML('sFps',A.fps||0,[['0','不限制'],['60','60 FPS'],['30','30 FPS 省電']])}<p>發熱或想省電時選 30／60。跑不到目標更新率時會自動降低解析度。</p></div>`+
      `<div class="srow"><div class="lbl">顯示效能資訊</div>${segHTML('sPerf',A.perf?'on':'off',[['off','關閉'],['on','開啟']])}<p>在畫面左側顯示 FPS、平均與最長的每格耗時、每格的 JS 耗時、近 4 秒的每格耗時圖（紅線是 33 毫秒）與超過 33 毫秒的格數，以及繪製呼叫數、三角形數、解析度倍率（比賽中另有物理每秒步數）。選單、車庫、選賽道與比賽都會顯示。</p></div>`+
      `<div class="srow"><div class="lbl">選車展示動畫</div>${segHTML('sShow',A.showcase===false?'off':'on',[['on','開'],['off','關（靜態車庫）']])}<p>進入選車隊畫面時鐵捲門升起、燈光亮起、鏡頭推進並環繞；換車隊時舊車退出、新車開進。點一下畫面可跳過開場。選賽道畫面的空拍鏡頭會沿著賽道慢慢飛行；關閉時改成一個固定的俯瞰畫面，所有過場都改成 0.2 秒的淡入淡出。系統開啟「減少動態效果」時一律使用靜態畫面。</p></div>`+
@@ -207,7 +208,9 @@ function renderSettings(){
   }else if(curTab==='assist'){const A=settings.assist;
     $('pane-assist').innerHTML=
      `<div class="srow"><div class="lbl">引擎聲 <b id="volV">${A.vol==null?70:A.vol}%</b></div>${segHTML('sMute',muted?'off':'on',[['on','開'],['off','關']])}<input type="range" id="sVol" min="0" max="100" step="5" value="${A.vol==null?70:A.vol}" style="margin-top:10px"><p>各車隊引擎聲不同；選車時可試聽，比賽中按 M 開關。</p></div>`+
-     `<div class="srow"><div class="lbl">畫面畫質</div>${segHTML('sGfx',A.gfx||'mid',[['low','低 省電流暢'],['mid','中 均衡'],['high','高 高畫質']])}<p><b>低</b> 1 倍解析度、無陰影特效，最省電 · <b>中</b> 1.5 倍、看台與環境、無即時陰影 · <b>高</b> 2 倍、車輛周圍即時陰影與完整特效。</p></div>`+
+     `<div class="srow"><div class="lbl">畫面畫質</div>${segHTML('sGfx',A.gfx||'mid',[['low','低 省電流暢'],['mid','中 均衡'],['high','高 高畫質']])}<p><b>低</b> 1 倍解析度、無陰影特效，只放主看台與第 1 彎看台（觀眾是貼圖、不會動），最省電 · <b>中</b> 1.5 倍、全部看台，近處觀眾會晃動、車子經過時起身，無即時陰影 · <b>高</b> 2 倍、車輛周圍即時陰影，觀眾揮手揮旗、起跑超車衝線全場歡呼、大螢幕即時排名與完整特效。</p></div>`+
+     `<div class="srow"><div class="lbl">看台與觀眾</div>${segHTML('sStands',A.stands===false?'off':'on',[['on','顯示'],['off','隱藏']])}<p>主看台、彎道看台、草坡觀眾區與街道賽陽台。可以關掉，比較有無看台時的 FPS。</p></div>`+
+     `<div class="srow"><div class="lbl">觀眾歡呼聲</div>${segHTML('sCrowdSnd',A.crowdSnd===false?'off':'on',[['on','開'],['off','關']])}<p>接近大看台時聽得到觀眾聲，起跑、超車、衝線時更響；跟著引擎聲的音量與開關。</p></div>`+
      `<div class="srow"><div class="lbl">畫面更新率上限</div>${segHTML('sFps',A.fps||0,[['0','不限制'],['60','60 FPS'],['30','30 FPS 省電']])}<p>發熱或想省電時選 30／60。跑不到目標更新率時會自動降低解析度。</p></div>`+
      `<div class="srow"><div class="lbl">顯示效能資訊</div>${segHTML('sPerf',A.perf?'on':'off',[['off','關閉'],['on','開啟']])}<p>在畫面左側顯示 FPS、平均與最長的每格耗時、每格的 JS 耗時、近 4 秒的每格耗時圖（紅線是 33 毫秒）與超過 33 毫秒的格數，以及繪製呼叫數、三角形數、解析度倍率（比賽中另有物理每秒步數）。選單、車庫、選賽道與比賽都會顯示。</p></div>`+
      `<div class="srow"><div class="lbl">選車展示動畫</div>${segHTML('sShow',A.showcase===false?'off':'on',[['on','開'],['off','關（靜態車庫）']])}<p>進入選車隊畫面時鐵捲門升起、燈光亮起、鏡頭推進並環繞；換車隊時舊車退出、新車開進。點一下畫面可跳過開場。選賽道畫面的空拍鏡頭會沿著賽道慢慢飛行；關閉時改成一個固定的俯瞰畫面，所有過場都改成 0.2 秒的淡入淡出。系統開啟「減少動態效果」時一律使用靜態畫面。</p></div>`+
@@ -219,7 +222,7 @@ function renderSettings(){
      `<div class="srow"><div class="lbl">觸控轉向模式</div>${segHTML('sSteerMode',A.steerMode||'drag',[['drag','左右滑動'],['rotate','旋轉方向盤'],['buttons','左右按鍵']])}<p><b>滑動</b> 按住左右拖 · <b>旋轉</b> 繞中心轉 · <b>按鍵</b> 按住 ◀ 或 ▶（兩鍵可在「調整觸控配置」分開擺放、各自調大小）。</p></div>`+
      `<div class="srow"><div class="lbl">方向盤轉角（轉到底需要的角度）</div>${segHTML('sLock',A.wheelLock,[['90','90° 靈敏'],['120','120° 預設'],['180','180° 細膩']])}</div>`+
      `<div class="srow"><div class="lbl">觸控按鈕配置</div><button class="btn ghost" id="editTouch" type="button">調整按鈕與儀表位置、大小</button><p>拖曳按鈕、儀表與地圖到順手的位置，並調整大小。</p></div>`;
-    bindAssistCtl(A);groupRows($('pane-assist'),'as',[['畫面與音效',[0,1,2,3,4],true],['轉向手感',[5,6,7,8],false],['觸控操作',[9,10,11,12],false]]);
+    bindAssistCtl(A);groupRows($('pane-assist'),'as',[['畫面與音效',[0,1,2,3,4,5,6],true],['轉向手感',[7,8,9,10],false],['觸控操作',[11,12,13,14],false]]);
   }else if(curTab==='aids'){const A=settings.assist;
     $('pane-aids').innerHTML=`<p class="note" style="margin-bottom:8px">可以依習慣開關的輔助都集中在這裡。</p>`+
      `<div class="srow"><div class="lbl">賽車線顯示</div>${segHTML('sLine',A.line||'full',[['full','完整顯示'],['corner','僅限彎道'],['off','關閉']])}<p><b>綠</b> 全油門 · <b>黃</b> 準備煞車 · <b>紅</b> 立刻重煞；按 L 切換。</p></div>`+

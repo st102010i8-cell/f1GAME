@@ -39,7 +39,7 @@ function simStep(h){cars.forEach(c=>{c.px=c.x;c.py=c.y;c.pz=c.z;c.ph=c.h;c.ppitc
   if(state==='results'){updatePlayer(player,h);cars.forEach(c=>{if(!c.me)updateAI(c,h)});raceT+=h;return}
   if(raceT<0){lightsT+=h;const n=Math.min(5,Math.floor(lightsT));if(n!==lightsOn){lightsOn=n;[...$('startl').children].forEach((e,k)=>e.classList.toggle('on',k<n));gantryLamps.forEach((m,k)=>m.color.setHex(k<n?0xff2a2a:0x2a0608))}
     if(player.v>2&&!player.penalty){player.penalty=5;radio('偷跑！5 秒罰時','jump',99)}
-    if(lightsT>5+goT){raceT=0;lightsOn=0;[...$('startl').children].forEach(e=>e.classList.remove('on'));gantryLamps.forEach(m=>m.color.setHex(0x2a0608));show('startl',false);radio('燈號熄滅，衝！','go',99)}}
+    if(lightsT>5+goT){raceT=0;lightsOn=0;[...$('startl').children].forEach(e=>e.classList.remove('on'));gantryLamps.forEach(m=>m.color.setHex(0x2a0608));show('startl',false);radio('燈號熄滅，衝！','go',99);crowdEvent('go')}}
   else raceT+=h;
   updatePlayer(player,h);if(raceT>=0||opts.mode!=='race'){for(const c of cars)if(!c.me)updateAI(c,h);collide()}
   if(raceT>0)cars.forEach(record)}
@@ -68,7 +68,7 @@ function perfFrame(now,frameMs,jsMs){PERF._js+=jsMs;if(jsMs>PERF._jsMax)PERF._js
 function tracksCam(){const a=menuAng*0.06,r=RAD*1.05+250;camera.position.set(CX+Math.cos(a)*r,HAVG+RAD*0.75+250,CZ+Math.sin(a)*r);camera.up.set(0,1,0);camera.near=0.3;camera.lookAt(CX,HAVG,CZ);camera.fov=45;
   if(camera.view&&camera.view.enabled)camera.clearViewOffset();camera.updateProjectionMatrix()}
 // the first race frame, drawn behind the loading veil (uploads every model, texture and the racing line before the veil goes)
-function raceWarmFrame(){sunFollow();updateLine();syncModels(0);updateCamera(1/60);updateHUD(0);draw()}
+function raceWarmFrame(){sunFollow();updateLine();syncModels(0);updateCamera(1/60);updateHUD(0);crowdTick(0);draw()}
 // a measured refresh interval snapped to 120 / 90 / 60 / 30 Hz when it is close to one
 const VS_HZ=[1000/120,1000/90,1000/60,1000/30];
 function vsSnap(m){const H=VS_HZ;for(let i=0;i<4;i++)if(Math.abs(m-H[i])<H[i]*0.15)return H[i];return m}
@@ -89,13 +89,13 @@ function frameBody(now){
   if(flowCovered())return; // loading behind the veil: nothing is drawn, the frame goes to the loading work
   if(state==='menu'){garageTick();garageDraw()} // the team screen draws its own garage scene (garage.js)
   else if(state==='tracks'){tpTick(uiDt);tpDraw();tpFrost(now)} // the selected track from the air (track-preview.js)
-  else if(state==='race'&&!paused&&hold){syncModels(dt);updateCamera(dt);updateHUD(dt);draw()} // the veil is fading out: the race starts once it is gone
+  else if(state==='race'&&!paused&&hold){syncModels(dt);updateCamera(dt);updateHUD(dt);crowdTick(dt);draw()} // the veil is fading out: the race starts once it is gone
   else{
     if(state==='race'&&!paused){
       runPhysics(frameMs/1000,!!(tut&&tut.frz));
       if(endTimer>0){endTimer-=dt;if(endTimer<=0)showResults()}
-      syncModels(dt);updateCamera(dt);updateHUD(dt);tickRadio(dt);tickWheel(dt);tickTouchGuard(dt);tickAudio();tickSmoke(dt);tickFlame(dt);tickLaunchUI();if(tut)tutTick(dt);
-    }else if(state==='results'&&player){runPhysics(frameMs/1000,false);syncModels(dt);updateCamera(dt);tickAudio()}
+      syncModels(dt);updateCamera(dt);crowdTick(dt);updateHUD(dt);tickRadio(dt);tickWheel(dt);tickTouchGuard(dt);tickAudio();tickSmoke(dt);tickFlame(dt);tickLaunchUI();if(tut)tutTick(dt);
+    }else if(state==='results'&&player){runPhysics(frameMs/1000,false);syncModels(dt);updateCamera(dt);crowdTick(dt);tickAudio()}
     else tickAudio();
     draw()}
   flowAfterDraw()}

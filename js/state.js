@@ -58,7 +58,7 @@ function crossLine(c){c.laps++;
     if(lt<fastest.t){fastest={t:lt,car:c};if(c.me)radio(`全場最快圈！${fmt(lt)}`,'fl',2)}
     const leaderDone=cars.some(o=>o.finished);
     if(opts.mode==='tt'&&!tut){const rec=parseFloat(ls.get(ttKey()));if(!(rec<=lt)){ls.set(ttKey(),lt.toFixed(3));ls.set(ttKey()+'.name',playerName());radio(`賽道新紀錄 ${fmt(lt)} · ${playerName()}`,'rec',1)}if(c.me){const k=lbAdd(lt,c);if(k===0)toast('NEW PB · '+playerName()+' · '+fmt(lt));else if(k>0)toast(playerName()+' · 這條賽道第 '+(k+1)+' 快 · '+fmt(lt))}}
-    else if(c.laps>=opts.laps||leaderDone){c.finished=true;c.finishT=raceT+c.penalty;if(c.me)endRaceSoon()}
+    else if(c.laps>=opts.laps||leaderDone){c.finished=true;c.finishT=raceT+c.penalty;if(c.me)endRaceSoon();if(!leaderDone||c.me)crowdEvent('finish')}
     else if(c.me&&c.laps===opts.laps-1)radio('最後一圈，全力推進！','final',1);
     c.secStart=raceT;if(c.me){c.secCol[0]='idle';c.secCol[1]='idle'}}}
 function carAhead(c){const pc=progress(c);let best=null,bd=Infinity;for(const o of cars){if(o===c)continue;const d=progress(o)-pc;if(d>0&&d<bd){bd=d;best=o}}return best}
