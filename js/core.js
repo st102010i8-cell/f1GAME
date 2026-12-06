@@ -23,7 +23,7 @@ const TRACKS=[
  {id:'us-2012',pit:1,name:'Circuit of the Americas',zh:'美洲賽道 COTA',country:'美國 · 奧斯汀',km:5.513,turns:20,diff:3,hw:8.5,wall:32,run:18,theme:'prairie',desc:'逆時針。起跑後衝上約 20 公尺高、最陡超過 10% 的陡坡，坡頂就是 T1 左轉大髮夾；接著是一連串高速 S 彎，T11 髮夾彎後是超過 1 公里的背直道。'},
  {id:'be-1925',pit:-1,name:'Spa-Francorchamps',zh:'斯帕',country:'比利時',km:7.004,turns:19,diff:4,hw:8,wall:28,run:16,theme:'forest',desc:'7 公里，全年最長賽道。Kemmel 長直道和高速 Pouhon 左彎。'},
  {id:'hu-1986',pit:-1,name:'Hungaroring',zh:'匈牙利賽道',country:'匈牙利 · 布達佩斯',km:4.381,turns:14,diff:4,hw:7.5,wall:24,run:14,theme:'green',desc:'彎多直道少，幾乎沒有超車機會，排位就是一切。'},
- {id:'nl-1948',pit:-1,name:'Zandvoort',zh:'贊德沃特',country:'荷蘭 · 贊德沃特',km:4.259,turns:14,diff:4,hw:7,wall:22,run:12,theme:'dune',zk:450,bank:[{a:0.192,b:0.238,deg:19,lift:1},{a:0.862,b:0.94,deg:18,lift:1}],desc:'夾在海邊沙丘間、起伏不斷的老派賽道。T3 Hugenholtz 與最後一彎 Arie Luyendyk 是約 19 度與 18 度的高傾斜彎，傾斜越大越能用高速過彎；路窄、超車難。'},
+ {id:'nl-1948',pit:-1,name:'Zandvoort',zh:'贊德沃特',country:'荷蘭 · 贊德沃特',km:4.259,turns:14,diff:4,hw:7,wall:22,run:12,theme:'dune',zk:450,bank:[{a:0.1994,b:0.2322,deg:19,steep:1},{a:0.8701,b:0.9346,deg:18,steep:1}],desc:'夾在海邊沙丘間、起伏不斷的老派賽道。T3 Hugenholtz 與最後一彎 Arie Luyendyk 是約 19 度與 18 度的高傾斜彎，傾斜越大越能用高速過彎；路窄、超車難。'},
  {id:'jp-1962',name:'Suzuka',zh:'鈴鹿',country:'日本',km:5.807,turns:18,diff:4,hw:7.5,wall:22,run:13,pit:-1,theme:'park',desc:'8 字形立體交叉，第一區的 S 字連續彎要一口氣串起來。'},
  {id:'es-2026',pit:-1,name:'Madring',zh:'馬德里環賽道',country:'西班牙 · 馬德里',km:5.474,turns:22,diff:4,hw:7.5,wall:18,run:9,theme:'city',bank:{a:0.41,b:0.49,deg:13.5},desc:'2026 年新加入的半街道賽道，穿過 IFEMA 展館區的連續技術彎，La Monumental 是路面帶傾斜角的長右彎，後段有連續重煞超車點。'},
  {id:'az-2016',pit:1,name:'Baku City Circuit',zh:'巴庫城市賽道',country:'亞塞拜然 · 巴庫',km:6.003,turns:20,diff:4,hw:6.5,wall:12,run:4,theme:'city',narrow:[{a:0.424,b:0.473,hw:3.9,castle:1}],desc:'逆時針街道賽。舊城區城堡旁的上坡彎道最窄只有約 7.6 公尺，兩側護牆緊貼路緣；之後是約 2.2 公里的全油門直道，尾流與直道模式決定超車。'},
@@ -54,7 +54,7 @@ const smooth=(src,w)=>{const o=new Float32Array(N);for(let i=0;i<N;i++){let s=0;
 // BK: road cross-slope (tan of the banking angle, signed so the outside of the corner is higher)
 let BK=new Float32Array(0);
 // HWA: road half-width per sample (def.hw, narrowed by def.narrow sections); NRW: 1 inside a narrow street section
-let HWA=new Float32Array(0),NRW=new Uint8Array(0),BKLIFT=new Uint8Array(0);
+let HWA=new Float32Array(0),NRW=new Uint8Array(0),BKSTEEP=new Uint8Array(0);
 const hwAt=s=>lerpS(HWA,s);
 // the whole cross-section (road, kerbs, run-off, walls) shares one plane, so there is no crease at the kerb
 const bankY=(bk,d)=>bk?bk*d:0;
@@ -62,6 +62,16 @@ const bankY=(bk,d)=>bk?bk*d:0;
 const SLOPE_DG=0.0015;
 function limitGrade(){const lim=SLOPE_DG*DS*DS;for(let it=0;it<3000;it++){let worst=0;for(let i=0;i<N;i++){const a=(i-1+N)%N,c=(i+1)%N,d2=PY[a]-2*PY[i]+PY[c],ex=Math.abs(d2)-lim;
   if(ex>0){PY[i]+=Math.sign(d2)*ex*0.5;if(ex>worst)worst=ex}}if(worst<lim*0.002)break}}
+// the five tracks added in 2.19 take their heights from terrain data (DEM), which reads short ups and downs from
+// buildings, trees and its own grid. Per track: sig = low-pass width (m) of a gaussian along the lap (12 m keeps under
+// 4 % of a 30 m wave and over 90 % of a 200 m one; the two flat street tracks use 20 m, which also irons out the
+// 0.1 m steps of the data), g = steepest grade allowed, range = total height difference calibrated to the published
+// figure (Baku: the terrain data reads the old town's walls and buildings as ground, 34 m against a real 26.8 m)
+const ELEV_FIX={'us-2012':{sig:12,g:0.115},'az-2016':{sig:12,g:0.09,range:26.8},'nl-1948':{sig:12,g:0.06},'sg-2008':{sig:20,g:0.02},'sa-2021':{sig:20,g:0.02}};
+function gaussLoop(a,sig){const n=a.length,r=Math.ceil(3*sig/DS),w=new Float32Array(2*r+1);let sw=0;for(let k=-r;k<=r;k++){w[k+r]=Math.exp(-0.5*(k*DS/sig)**2);sw+=w[k+r]}
+  const o=new Float32Array(n);for(let i=0;i<n;i++){let sum=0;for(let k=-r;k<=r;k++)sum+=w[k+r]*a[(i+k+n)%n];o[i]=sum/sw}return o}
+// the grade may be at most g: a pair of samples that climbs more is pulled together evenly (the lap's mean height stays)
+function capGrade(g){const lim=g*DS;for(let it=0;it<4000;it++){let worst=0;for(let i=0;i<N;i++){const j=(i+1)%N,d=PY[j]-PY[i],ex=Math.abs(d)-lim;if(ex>0){const m=Math.sign(d)*ex*0.5;PY[i]+=m;PY[j]-=m;if(ex>worst)worst=ex}}if(worst<lim*0.002)break}}
 let OTDET=-1,TGL=new Uint8Array(0),TGR=new Uint8Array(0),HUBS=[],HUBKL=new Int16Array(0),HUBKR=new Int16Array(0);
 // one height for every surface of a cross-section (road, kerbs, run-off, gravel, cars): Catmull-Rom through the samples
 const surfY=(i,t)=>{if(!t)return PY[i];const a=PY[(i-1+N)%N],b=PY[i],c=PY[(i+1)%N],d=PY[(i+2)%N];return 0.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t)};
@@ -105,16 +115,24 @@ function loadTrackCore(def){
    LINE=smooth(fine,3);for(let i=0;i<N;i++)LINE[i]=clamp(LINE[i],-(HWA[i]-1.5),HWA[i]-1.5)}
   HASH=new Map();for(let i=0;i<N;i++){const key=hashKey(PX[i],PZ[i]);let l=HASH.get(key);if(!l)HASH.set(key,l=[]);l.push(i)}
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<N;i++){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);z0=Math.min(z0,PZ[i]);z1=Math.max(z1,PZ[i])}CX=(x0+x1)/2;CZ=(z0+z1)/2;RAD=Math.hypot(x1-x0,z1-z0)/2;BB=[x0,x1,z0,z1];
-  // real elevation profile (from car-position telemetry), sampled at equal lap fractions
-  {const ev=TRACK_ELEV[def.id];if(ev){const K=ev.length,rawY=new Float32Array(N);for(let i=0;i<N;i++){const f=i/N*K,a=Math.floor(f)%K,b=(a+1)%K;const t=f-Math.floor(f),e0=ev[(a-1+K)%K],e1=ev[a],e2=ev[b],e3=ev[(b+1)%K];rawY[i]=0.5*((2*e1)+(-e0+e2)*t+(2*e0-5*e1+4*e2-e3)*t*t+(-e0+3*e1-3*e2+e3)*t*t*t)}PY=smooth(smooth(rawY,5),5);
-limitGrade()}}
-  // banked corners: def.bank {a,b,deg} (or a list of them) as lap fractions; 80 m ramps in and out. The outside of the
-  // corner is the high side; every other corner keeps a flat (0) cross-slope
-  BK=new Float32Array(N);BKLIFT=new Uint8Array(N);for(const B of (Array.isArray(def.bank)?def.bank:def.bank?[def.bank]:[])){const a=B.a*TL,b=B.b*TL,ramp=80;let ks=0;for(let i=Math.floor(a/DS);i<b/DS;i++)ks+=KS[i%N];const sg=Math.sign(ks)||1,tb=Math.tan(B.deg*Math.PI/180);
-   for(let i=0;i<N;i++){const x=i*DS,w=clamp(Math.min(x-a,b-x)/ramp+0.5,0,1);if(w>0){const v=sg*tb*w*w*(3-2*w);if(Math.abs(v)>Math.abs(BK[i])){
-     // B.lift: the banking is built up from the inside, like a real raised bowl: the inner road edge stays at the
-     // original height and the centre line rises by tan(angle) x half-width (smoothly, with the ramps)
-     if(B.lift){PY[i]+=(Math.abs(v)-Math.abs(BK[i]))*HW;BKLIFT[i]=1}BK[i]=v}}}}
+  // elevation profile. Aligned by distance along the lap: value k of the array sits k/K of a lap after the start line
+  // (every array was taken along the same centre line, start line first, at even spacing), so start line meets start
+  // line and the profile spans exactly one lap; Catmull-Rom in between. The older tracks (car-position telemetry) keep
+  // their clean-up exactly as before; the five tracks added in 2.19 (terrain data, see ELEV_FIX) get their own
+  {const ev=TRACK_ELEV[def.id];if(ev){const K=ev.length,rawY=new Float32Array(N);for(let i=0;i<N;i++){const f=i*DS/TL*K,a=Math.floor(f)%K,b=(a+1)%K;const t=f-Math.floor(f),e0=ev[(a-1+K)%K],e1=ev[a],e2=ev[b],e3=ev[(b+1)%K];rawY[i]=0.5*((2*e1)+(-e0+e2)*t+(2*e0-5*e1+4*e2-e3)*t*t+(-e0+3*e1-3*e2+e3)*t*t*t)}
+    const F=ELEV_FIX[def.id];if(!F){PY=smooth(smooth(rawY,5),5);limitGrade()}
+    else{let y=gaussLoop(rawY,F.sig);
+      if(F.range){let mn=1e9,mx=-1e9;for(let i=0;i<N;i++){mn=Math.min(mn,y[i]);mx=Math.max(mx,y[i])}const k=F.range/Math.max(0.01,mx-mn);for(let i=0;i<N;i++)y[i]=mn+(y[i]-mn)*k}
+      PY=y;for(let r=0;r<6;r++){capGrade(F.g);limitGrade()}}}}
+  // banked corners: def.bank {a,b,deg} (or a list of them), a..b = the corner itself from entry to exit, as lap fractions.
+  // BK holds tan(angle), signed so the outside of the corner is the high side; it is applied once, as a turn of the whole
+  // cross-section about the centre line (bankY = tan x offset): road, kerbs, run-off and barriers all use it, the centre
+  // line keeps its height (nothing is raised), and the car rolls with its four wheel contacts on that surface.
+  // Ramps: 0 at 40 m before the entry, full at the entry, full to the exit, back to 0 at 40 m after it (smoothstep).
+  // Every other corner keeps a flat (0) cross-slope. B.steep: a steep bowl with short run-off (see the barriers below)
+  BK=new Float32Array(N);BKSTEEP=new Uint8Array(N);for(const B of (Array.isArray(def.bank)?def.bank:def.bank?[def.bank]:[])){const a=B.a*TL,b=B.b*TL,ramp=40,span=b-a+2*ramp;let ks=0;for(let i=Math.floor(a/DS);i<b/DS;i++)ks+=KS[i%N];const sg=Math.sign(ks)||1,tb=Math.tan(B.deg*Math.PI/180);
+   for(let i=0;i<N;i++){const u=((i*DS-(a-ramp))%TL+TL)%TL;if(u>=span)continue;const w=clamp(Math.min(u,span-u)/ramp,0,1),v=sg*tb*w*w*(3-2*w);
+     if(Math.abs(v)>Math.abs(BK[i])){BK[i]=v;if(B.steep)BKSTEEP[i]=1}}}
   // crossovers (figure-8): the higher branch becomes a bridge; top up the real gap to a drivable clearance
   XN=new Uint8Array(N);BR=new Uint8Array(N);const centers=[];
   for(let i=0;i<N;i+=2)forNear(PX[i],PZ[i],5,j=>{if(j>i&&cdist(i,j)>300&&(PX[i]-PX[j])**2+(PZ[i]-PZ[j])**2<25&&!centers.some(c=>cdist(c[1],j)<120))centers.push([i,j])});
@@ -136,9 +154,9 @@ limitGrade()}}
     // two sections really close (e.g. Monaco): share the gap with a barrier just off each road edge
     d=minW;while(d>HW+0.6&&nearer(i,side,d,0.7))d-=0.25;return Math.max(d,HW+0.6)};
   const wl=new Float32Array(N),wr=new Float32Array(N);for(let i=0;i<N;i++){wl[i]=wallFor(i,1);wr[i]=wallFor(i,-1)}
-  // raised banked corners (B.lift) keep their run-off short, so the tilted plane does not climb (or sink) metres beyond the road
+  // steep banked corners (B.steep) keep their run-off short, so the tilted plane does not climb (or sink) metres beyond the road
   // (the low, inner side shorter still: its edge sits below the road and the infield beside it)
-  for(let i=0;i<N;i++)if(Math.abs(BK[i])>0.02&&BKLIFT[i]){const f=clamp(Math.abs(BK[i])/0.2,0,1),hi=lerp(def.wall,HW+6,f),lo=lerp(def.wall,HW+3.5,f);
+  for(let i=0;i<N;i++)if(Math.abs(BK[i])>0.02&&BKSTEEP[i]){const f=clamp(Math.abs(BK[i])/0.2,0,1),hi=lerp(def.wall,HW+6,f),lo=lerp(def.wall,HW+3.5,f);
     wl[i]=Math.min(wl[i],Math.max(HW+3,BK[i]>0?hi:lo));wr[i]=Math.min(wr[i],Math.max(HW+3,BK[i]<0?hi:lo))}
   const minf=a=>{const o=new Float32Array(N);for(let i=0;i<N;i++){let m=1e9;for(let k=-6;k<=6;k++)m=Math.min(m,a[(i+k+N)%N]);o[i]=m}return o};
   // width may only change gradually along the lap (0.3 m per metre), and never beyond the limits found
@@ -214,7 +232,7 @@ limitGrade()}}
   TCELL=clamp((Math.max(BB[1]-BB[0],BB[3]-BB[2])+900)/300,6,12);TR0=def.wall+3+TCELL*1.5;
   CAPH=new Map();for(let i=0;i<N;i+=2)if(!BR[i]){const key=Math.floor(PX[i]/30)+','+Math.floor(PZ[i]/30);let l=CAPH.get(key);if(!l)CAPH.set(key,l=[]);l.push(PX[i],PZ[i],PY[i]-0.45-Math.abs(BK[i])*(Math.max(WL[i],WR[i])+1),WL[i]+1,WR[i]+1,NX[i],NZ[i])}
   // (around a raised banked corner the ground follows the low inner edge, not the built-up centre line)
-  {const xs=[],zs=[],ys=[];for(let i=0;i<N;i+=6)if(!BR[i]){xs.push(PX[i]);zs.push(PZ[i]);ys.push(PY[i]-(BKLIFT[i]?Math.abs(BK[i])*(HW+4):0))}TSX=Float32Array.from(xs);TSZ=Float32Array.from(zs);TSY=Float32Array.from(ys)}
+  {const xs=[],zs=[],ys=[];for(let i=0;i<N;i+=6)if(!BR[i]){xs.push(PX[i]);zs.push(PZ[i]);ys.push(PY[i]-(BKSTEEP[i]?Math.abs(BK[i])*(HW+4):0))}TSX=Float32Array.from(xs);TSZ=Float32Array.from(zs);TSY=Float32Array.from(ys)}
 }
 function terrainH(x,z){let best=1e18,sw=0,sy=0;const n=TSX.length;
   for(let k=0;k<n;k++){const dx=x-TSX[k],dz=z-TSZ[k],d2=dx*dx+dz*dz;if(d2<best)best=d2;const e=Math.sqrt(d2)+20;const w=1/(e*e*e*e);sw+=w;sy+=w*TSY[k]}
@@ -277,5 +295,5 @@ function buildProfile(team){const prof=new Float32Array(N);const mu=PHY.mu*team.
   return prof}
 
 const $=id=>document.getElementById(id);
-const VERSION='2.20.0';
+const VERSION='2.20.1';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};

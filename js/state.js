@@ -15,19 +15,26 @@ function ensureTrack(){if(typeof tpSettle==='function')tpSettle(true);const def=
 // only the track data (no scene): for numbers that need the centre line, e.g. the leaderboard's reference laps
 function trackCore(){if(typeof tpSettle==='function'&&TP.gen&&TP.genFor!==opts.track)tpSettle(false);const def=TRACKS[opts.track];if(TRK!==def)loadTrackCore(def)}
 
+// grid slot of position gp (0 = pole): one slot every 8 m back from 15 m behind the line, alternating left / right of
+// the centre line like a real F1 grid (16 m between two cars on the same side); the painted slot marks use it too
+const GRID_GAP=8;
+function gridSlot(gp){return {s:-15-gp*GRID_GAP,d:(gp%2?-1:1)*Math.min(3,HW-2)}}
 function spawnCars(){
   cars.forEach(c=>disposeCar(c.model));cars=[];
   const order=[];TEAMS.forEach((t,ti)=>t.nums.forEach((n,k)=>order.push({ti,k})));
   const meIdx=order.findIndex(o=>o.ti===opts.team&&o.k===0);const me=order.splice(meIdx,1)[0];
   order.sort((a,b)=>TEAMS[b.ti].pace+(b.k?-0.004:0)-(TEAMS[a.ti].pace+(a.k?-0.004:0)));order.splice(7,0,me);
   if(opts.mode==='tt'){order.length=0;order.push(me)}
-  const gl=Math.min(3,HW-2);
+  findT1();
   order.forEach((o,gp)=>{const t=TEAMS[o.ti];const model=carPoolTake(o.ti,o.k)||makeCar(t,t.nums[o.k]);scene.add(model.group);
-    const isMe=o===me;const s0=-15-gp*8,d0=gp%2?-gl:gl;const p=at(s0,d0,{});
+    const isMe=o===me,slot=gridSlot(gp),s0=slot.s,d0=slot.d;const p=at(s0,d0,{});
     const c={team:t,ti:o.ti,num:t.nums[o.k],name:isMe?playerName():t.drivers[o.k],code:isMe?playerName():t.code,me:isMe,model,
       x:p.x,y:p.y,z:p.z,h:p.h,v:0,s:wrapS(s0),d:d0,idx:p.i,laps:-1,lapStart:0,lapTimes:[],best:Infinity,secT:[0,0,0],pbS:[Infinity,Infinity,Infinity],secStart:0,secCol:['idle','idle','idle'],
       finished:false,finishT:0,hist:new Map(),aero:0,xmode:false,steer:0,yaw:0,soc:PHY.batt,wear:0,ersP:0,otAvail:false,otActive:false,otZone:-1,lrpm:4000,launchPend:false,lTr:1,lPw:1,lT:0,lDist:0,lSpin:0,penalty:0,
-      gear:1,rpm:4000,shiftCut:0,skill:clamp(t.pace*opts.diff+(o.k?-0.006:0),0.8,1.012),lane:0,laneT:0,offT:0,wheelRot:0,lastPos:0};
+      gear:1,rpm:4000,shiftCut:0,skill:clamp(t.pace*opts.diff+(o.k?-0.006:0),0.8,1.012),lane:0,laneT:0,offT:0,wheelRot:0,lastPos:0,
+      // the start: reaction after the lights go out (front rows first, a little spread) and launch strength for the first
+      // seconds, both easing off down the grid, so the gaps open from the front instead of the field closing up
+      gp,react:isMe?0:0.16+gp*0.012+Math.random()*0.06,launchK:isMe?1:1-gp*0.0035-Math.random()*0.03,dv:0,dvel:0};
     cars.push(c);if(isMe)player=c});
 }
 // the cars of the next race, built one per frame behind the loading veil (flow.js) and taken by spawnCars
