@@ -5,6 +5,8 @@ const show=(id,on)=>{$(id).hidden=!on};
 const HUDS=['tower','lap','cluster','mini'];
 const SCREENS=['menu','trackScreen','pause','results'];
 function screen(id){SCREENS.forEach(s=>show(s,s===id));if(id==='pause'&&typeof renderPauseLine==='function')renderPauseLine()}
+// race distance: laps x lap length, less the stretch between the timing line and a start line further on (def.grid)
+const raceKm=def=>(def.km*opts.laps-(def.grid||0)/1000).toFixed(1)+' km';
 // flying start: as far back as the start straight stays straight (80–420 m)
 function flyDist(){let d=0;while(d<420&&Math.abs(KS[Math.floor(wrapS(-d-30)/DS)%N])<1/350)d+=DS;return Math.max(80,d)}
 // every way into a race goes through the loading veil (flow.js); `after` runs once the race is set up, before its first frame
@@ -92,7 +94,7 @@ const DIFF_LBL=['','入門','簡單','中等','困難','極難'];
 function renderTrackDetail(){const def=TRACKS[opts.track];if(typeof renderTod==='function')renderTod();[...trksEl.children].forEach((e,k)=>{const on=String(k===opts.track);if(e.getAttribute('aria-pressed')!==on)e.setAttribute('aria-pressed',on)});
   $('tdRank').textContent=`難度 ${opts.track+1} / ${TRACKS.length} · ${DIFF_LBL[def.diff]}`;$('tdName').textContent=def.name;$('tdRef').textContent=def.zh+' · '+def.country;$('tdDesc').textContent=def.desc;
   tdStatsTo(def,TP.on);if(!TP.on||TD_OL.def!==def)tdOutlineFull();
-  $('raceKm').textContent=(def.km*opts.laps).toFixed(1)+' km';renderMode()}
+  $('raceKm').textContent=raceKm(def);renderMode()}
 
 function seg(id,key,parse,after){const el=$(id);[...el.children].forEach(b=>{b.setAttribute('aria-pressed',String(parse(b.dataset.v)===opts[key]));b.onclick=()=>{opts[key]=parse(b.dataset.v);[...el.children].forEach(x=>x.setAttribute('aria-pressed',String(x===b)));after&&after()}})}
 const DIFF_NOTE={0.88:'AI 約慢 12%，會早煞車、出彎保守。適合第一次上手。',0.92:'AI 約慢 8%。',0.95:'AI 約慢 5%，用自動變速也追得上。',0.975:'接近真實車隊差距，前段車隊略快於你。',0.99:'頂尖車隊幾乎跑到極限，需要穩定的煞車點。',1.005:'AI 跑在理論極限，需要善用直道模式與 Overtake。',1.02:'AI 超出一般極限，排位第 8 起跑幾乎要完美才拿得到領獎台。'};
@@ -103,7 +105,7 @@ function renderTod(){const def=TRACKS[opts.track];[...$('optTod').children].forE
 [...$('optTod').children].forEach(b=>b.onclick=()=>{opts.tod=b.dataset.v;ls.set('grid26.tod',opts.tod);renderTod();if(trackGroup)todApply()});
 const renderMode=()=>{const tt=opts.mode==='tt';show('ttOpts',tt);show('raceOpts',!tt);show('raceLaps',!tt);$('tdPaneSet').classList.toggle('tt',tt);const rec=parseFloat(ls.get(ttKey())),recBy=normalizePlayerName(ls.get(ttKey()+'.name'));$('ttNote').textContent=(opts.ttStart==='pit'?'從你的維修站出發，跑一圈暖胎圈，過起跑線開始計時。維修道限速 80 km/h。':'直接在起跑線前以比賽速度進場，過線就開始計時。')+(rec?' 這條賽道的紀錄：'+fmt(rec)+'（'+recBy+'）':' 這條賽道還沒有紀錄。');$('go').textContent=tt?'開始計時':'上場'};
 seg('optMode','mode',String,renderMode);seg('optTT','ttStart',String,renderMode);
-seg('optLaps','laps',Number,()=>{$('raceKm').textContent=(TRACKS[opts.track].km*opts.laps).toFixed(1)+' km'});seg('optDiff','diff',Number,renderDiff);renderDiff();
+seg('optLaps','laps',Number,()=>{$('raceKm').textContent=raceKm(TRACKS[opts.track])});seg('optDiff','diff',Number,renderDiff);renderDiff();
 $('toTracks').onclick=toTracks;$('backTeams').onclick=()=>toTeams(true);$('go').onclick=startRace;
 $('again').onclick=startRace;$('toTrackSel').onclick=toTracks;$('quit').onclick=()=>toTeams();$('restart').onclick=()=>tut?startTutorial():startRace();
 $('resume').onclick=()=>{paused=false;screen(null)};
@@ -118,11 +120,19 @@ function renderTyrePick(){const S=settings.setup;[...$('optTyre').children].forE
 let lbNew=0,lbFilter=null,lbLastD=0;
 const LB_KEEP=10;
 const lbLoad=id=>{try{const a=JSON.parse(ls.get('grid26.lb.'+id)||'[]');return Array.isArray(a)?a.filter(e=>e&&isFinite(e.t)).map(e=>Object.assign({},e,{trk:id,name:normalizePlayerName(e.name)})):[]}catch(e){return []}};
-function lbBench(id){try{const b=JSON.parse(ls.get('grid26.bench.'+id)||'null');if(b&&b.v===1&&Array.isArray(b.rows))return b.rows.map(r=>Object.assign({},r,{trk:id}))}catch(e){}
+// the reference laps follow the track's geometry: GEO_REV counts the reshapes of a track since reference laps were first
+// stored (2.20.1: heights of the five 2.19 tracks, banking at Zandvoort and Madring; 2.20.2: road widths, short height
+// wiggles, Monza start line). Stored laps carry geoSig; laps of another shape are worked out again, and laps stored
+// before 2.20.2 (no signature) are kept only for tracks that never changed
+const GEO_REV={'nl-1948':1,'us-2012':2,'az-2016':2,'sg-2008':1,'sa-2021':1,'es-2026':1,
+  'at-1969':1,'it-1922':1,'bh-2002':1,'es-1991':1,'ca-1978':1,'gb-1948':1,'be-1925':1,'jp-1962':1,'mc-1929':1};
+const geoSig=def=>[def.hw,JSON.stringify(def.narrow||[]),JSON.stringify(def.bank||[]),def.grid||0,GEO_REV[def.id]||0].join('|');
+function lbBench(id){const def=TRACKS.find(t=>t.id===id),sig=def?geoSig(def):'';
+  try{const b=JSON.parse(ls.get('grid26.bench.'+id)||'null');if(b&&b.v===1&&Array.isArray(b.rows)&&(b.g!=null?b.g===sig:!GEO_REV[id]))return b.rows.map(r=>Object.assign({},r,{trk:id}))}catch(e){}
   if(id!==TRACKS[opts.track].id)return []; // reference laps need that track loaded; they appear once it has been driven or selected
   trackCore();const pr=buildProfile(TEAMS[0]);let acc=0,s1=0,s2=0;const i1=Math.floor(SECT[0]/DS),i2=Math.floor(SECT[1]/DS);for(let i=0;i<N;i++){if(i===i1)s1=acc;if(i===i2)s2=acc;acc+=DS/Math.max(5,pr[i])}
   const rows=[[1.03,0,'S'],[1.07,1,'S'],[1.12,2,'M'],[1.18,4,'H']].map(([f,tm,ty])=>({t:+(acc*f).toFixed(3),s:[s1*f,(s2-s1)*f,(acc-s2)*f].map(x=>+x.toFixed(2)),team:tm,ty,ai:1}));
-  ls.set('grid26.bench.'+id,JSON.stringify({v:1,rows}));return rows.map(r=>Object.assign({},r,{trk:id}))}
+  ls.set('grid26.bench.'+id,JSON.stringify({v:1,g:sig,rows}));return rows.map(r=>Object.assign({},r,{trk:id}))}
 function lbAdd(lt,c){const id=TRACKS[opts.track].id;let a;try{a=JSON.parse(ls.get('grid26.lb.'+id)||'[]');if(!Array.isArray(a))a=[]}catch(e){a=[]}
   const t=TEAMS[opts.team],e={t:+lt.toFixed(3),s:c.secT.map(x=>+x.toFixed(2)),team:opts.team,num:t.nums[0],name:playerName(),ty:c.tyre?c.tyre.comp:'M',d:(lbLastD=Math.max(Date.now(),lbLastD+1))};
   a.push(e);a.sort((x,y)=>x.t-y.t);const top=a.slice(0,LB_KEEP);ls.set('grid26.lb.'+id,JSON.stringify(top));

@@ -1,8 +1,118 @@
 <!doctype html>
 <!--
-  Grid 2026 · v2.20.0（單一檔案版，由 tools/build_single.py 從專案檔案產生）
+  Grid 2026 · v2.20.2（單一檔案版，由 tools/build_single.py 從專案檔案產生）
 
 版本規則：主版.功能.修正（大改版 +1.0.0，加功能 +0.1.0，修問題 +0.0.1）
+
+## 2.20.2
+
+全部 18 條賽道的尺寸與高低起伏總檢查；修正路面寬度、30 m 內的小起伏、蒙札的起跑線位置與小地圖變形（修正）
+
+保留：所有功能、設定、存檔、最佳圈速、排行榜與觸控配置。沒有問題的 7 條賽道（Grid Park、Interlagos、Hungaroring、贊德沃特、馬德里、吉達、濱海灣）產生出來的中心線、高度、傾斜、路寬、護欄、賽車線、維修區、直道模式區與計時段逐點比對完全相同。
+
+一、量測結果（修正前）
+- 中心線總長：與官方長度差 −0.70%～+0.52%，全部在 1% 內，座標比例正確，不需要調整
+- 彎數：17 條正式賽道全部和官方相同
+- 行進方向：全部正確。逆時針：Interlagos、COTA、巴庫、濱海灣、吉達；鈴鹿是 8 字形立體交叉；其餘順時針。方向用中心線的帶號面積判斷，並和 OpenStreetMap 來源的 TUMFTM 賽道資料逐條比對一致；小地圖北方朝上、沒有左右顛倒
+- 起跑線：遊戲的起跑線放在計時線（終點線）上。和 OpenStreetMap 來源的 TUMFTM 資料（起點同樣是計時線）比對，12 條有資料的賽道中有 10 條相差在 45 m 以內；另外兩條（巴塞隆納、COTA）與公開的「桿位到第 1 彎」數字相符
+  - 蒙札：FIA 資料記載 1998 年起終點線往後移約 250 m（在維修區入口附近），起跑線還在前方，真實的桿位到第 1 彎約 638 m；遊戲讓車隊從終點線後方起跑，桿位到第 1 彎有 875 m → 修正
+- 路面寬度：紅牛、蒙札、巴林、巴塞隆納、銀石、COTA、斯帕是 16–17 m，超過一般 12–15 m；摩納哥 11 m，超過 8–10 m；巴庫城堡段最窄 7.8 m（參考 7.6 m）
+- 高低差：全部和參考特性一致（斯帕 102 m 最大、Eau Rouge 上坡 15%；COTA 第 1 彎上坡 11.5%；摩納哥賭場上坡、隧道前下坡；「幾乎平坦」的蒙札、加拿大、濱海灣、吉達最大坡度 0.9–4.1%，沒有明顯起伏）
+- 30 m 內上下來回的小起伏：蒙札 1 處、加拿大 2 處、COTA 1 處、鈴鹿 1 處，各約 5–6 cm
+- 傾斜角：只有贊德沃特第 3 彎 19.0°、最後一彎 18.0°，馬德里 La Monumental 13.5°，其他彎都是 0°，都符合真實賽道
+- 小地圖：18 條都完整放進地圖框、保持長寬比（340×300 畫布四邊留 20 px，每像素 3.2–10.6 m，依賽道大小）。但駕駛艙視角與手機版面的地圖框長寬比和畫布不同，地圖被橫向拉長 18%（120×90）到 32%（84×56）
+
+二、修正
+- 路面寬度（中心線不變，只改寬度）
+  - 紅牛、蒙札、巴林、巴塞隆納、銀石、COTA、斯帕：16–17 m → 15 m
+  - 摩納哥：11 m → 9.5 m
+  - 巴庫城堡段最窄：7.8 m → 7.6 m（前後 30 m 平順收窄，和原本一樣）
+  - 路面變窄後，急彎「轉彎半徑至少路寬一半加 2.5 m」的中心線整理範圍跟著變小，所以紅牛、蒙札、巴林、COTA、斯帕、摩納哥的總長變化 −0.06～+2.2 m（最多 0.04%）
+- 30 m 內的小起伏：找出相距不到 30 m、高度差超過 5 mm 的高點與低點，只把那一段（前後各多 20 m）換成一條和前後高度、坡度平順銜接的曲線，再套用原本的坡度變化限制。只有蒙札、加拿大、COTA、鈴鹿被改到，高度最多變動 2.6／5.3／8.2／11.7 cm；鈴鹿立體交叉的上下淨空仍是 7.5 m。修正後 18 條賽道都沒有超過 5 mm 的小起伏
+- 蒙札起跑線：比賽的發車格移到計時線後 250 m 的起跑線後方（桿位到第 1 彎 625 m），起跑線畫一條白線、起跑燈號架移到起跑線上，格子線跟著移動；計時線（棋盤格）留在原處。第 1 圈從起跑開始算到第一次通過計時線，所以比賽總長少 0.25 km（和真實比賽相同），選單顯示的比賽距離也跟著扣掉。計時賽與教學不受影響
+- 小地圖：地圖畫面一律以「完整放進地圖框、保持長寬比」縮放，框比較扁時左右留空，不再拉伸。所有版面量測拉伸 0%
+- 計時賽排行榜：沒有任何賽道長度改變超過 1%，所以舊的圈速紀錄都不需要標示「舊版賽道」，全部保留。基準成績改成記錄賽道形狀版本，形狀改過的賽道（本版與 2.20.1 改過的 15 條）下次選到時依新路形重新計算；沒改過的 3 條沿用原本的數字
+
+三、跟著重新產生並檢查
+- 路緣石、緩衝區、護欄、維修區、告示牌、看台、直道模式區、偵測點、煞車距離牌、賽車線與 AI 速度曲線都由路寬與中心線產生，修正後重新產生
+- 看台：18 條賽道看台數量不變，離護欄最近 2.3 m，沒有看台壓到維修區、告示牌或擋住彎道視線
+- 告示牌、距離牌、燈號架與路燈的柱子：沒有任何一根立在路面上（鈴鹿立體交叉橋上的 2 塊廣告在修正前後相同，是在橋上）
+- 發車格：10 個格位全部在路面內，車身離路邊至少 1 m
+- 直道模式區與計時段：位置變化不超過 2 m
+
+四、AI 跑完一圈（10 台車全部由 AI 駕駛，包括玩家的車，固定物理步長）
+- 18 條賽道 10 台車全部完成第 1 圈，沒有車離開路面超過 1 m、沒有停在牆邊（低於 3 m/s 超過 1 秒）；離護牆最近 0.82 m（巴庫、濱海灣的窄街道）
+- 每條賽道最快的第 1 圈和修正前相差 0.2 秒以內（蒙札因起跑線往前、第 1 圈少 250 m，快 3 秒）；後段車的圈速受起跑反應的隨機值與第 1 彎的碰撞影響，前後兩次會差到約 1 秒
+
+## 2.20.1
+
+修正贊德沃特傾斜彎、五條新賽道的高低起伏、觸控配置（賽道地圖與效能面板）以及起跑與比賽中的車輛穿模（修正）
+
+保留：所有功能、設定、存檔、最佳圈速、排行榜，以及已經擺好的觸控按鈕位置。其餘 13 條賽道（含 Grid Park）的高度資料逐點比對完全相同，沒有改動。
+
+一、贊德沃特傾斜彎
+- 修正前量測
+  - 第 3 彎：779 m 開始傾斜，859–975 m 為全角 19.0°，1055 m 回到 0；中心線被墊高 2.41 m
+  - 最後一彎：3635 m 開始，3715–3968 m 為全角 18.0°，4048 m 回到 0；中心線被墊高 2.27 m
+- 原因
+  - 舊做法把傾斜面「從內側往外墊高」，整段路面的中心線被抬高 tan(角度) × 半個路寬。外側路緣比內側高約 4.8 m，看起來像一面斜牆，高度曲線也多出兩個約 2.4 m 的鼓包（坡度 5.3%）
+  - 80 m 的漸變以彎道兩端為中心：第 3 彎在第 2 彎還在轉的時候就開始傾斜，進彎 40 m 後才到全角，全角段比彎道本身短
+  - 角度本身只套用一次：BK 存 tan(角度)，路面、路緣石、緩衝區、護欄都用同一個「tan × 離中心線距離」，車身側傾由四個輪子接地點的高度算出，物理只加一次 g × tan(角度)。量測路面、緩衝區與車身側傾都是 19.00°，沒有重複累加
+- 修正
+  - 傾斜改成以中心線為軸旋轉路面：中心線高度不變，不再墊高
+  - 漸變：彎前 40 m 從 0 開始，進彎處到全角，整個彎道維持全角，出彎後 40 m 回到 0（平滑曲線），傾斜角每公尺最多變化約 0.7°
+  - 彎道範圍依曲率重新量測：第 3 彎 850–990 m、最後一彎 3709–3984 m
+  - 修正後量測：第 3 彎 812 m 開始、850–990 m 全角 19.0°、1030 m 回到 0；最後一彎 3671 m 開始、3709–3984 m 全角 18.0°、4026 m 回到 0；其他彎 0°
+  - 路面、路緣石、緩衝區、護欄與車身側傾量到的角度相同（19.00° / 18.00°），中心線高度和高度曲線的差為 0，地面在傾斜路面與緩衝區下方至少 1.0 m，不會穿出路面
+  - 追尾鏡頭的地平線維持水平（量測 0°），只有車身跟著傾斜；駕駛艙視角照舊跟著車身
+- 馬德里的傾斜彎（舊賽道）用同一套漸變：開始與結束位置不變（2193 m／2707 m），全角 13.5° 的範圍改為 2230–2665 m，高度不變
+
+二、五條新賽道的高低起伏
+- 資料來源：這五條在 2.19 用公開數值地形資料（沿賽道取樣）建立，不是遙測資料。地形資料會把建築、樹木與網格誤差當成路面起伏
+- 處理流程（只套用在這五條）
+  1. 對齊：依沿賽道距離對齊，第 1 個值放在起跑線，整組資料剛好一圈，起跑線對起跑線、總長一致
+  2. 平滑：沿賽道做高斯低通（寬度 12 m；濱海灣與吉達用 20 m，同時消掉資料 0.1 m 的階梯）。30 m 以內的上下波動剩不到 4%，200 m 以上的起伏保留 90% 以上
+  3. 限制坡度：COTA 最多 11.5%（第 1 彎實際約 11%）、巴庫 9%、贊德沃特 6%、濱海灣與吉達 2%
+  4. 限制坡度變化：每公尺最多 0.15%（和舊賽道相同）
+- 總高低差（修正前 → 修正後，括號內為公開資料）
+  - 巴庫：34.2 → 26.8 m（F1 官方 26.8 m）。地形資料把老城區的城牆與建築量成地面，高出約 7 m，所以依官方數字等比例校正。最大坡度 12.8% → 9.0%。城堡段（T8–T12，約 2540–3060 m）爬升 15.9 m，是全圈主要的爬坡
+  - COTA：32.8 → 32.7 m（F1 官方第 1 彎 30.9 m，常見總高低差 41 m）。最大坡度 13.1% → 11.5%
+  - 贊德沃特：5.7 → 5.0 m（維基百科 8.9 m，另有 14 m 的說法）。去掉傾斜彎的墊高後回到地形資料原本的 5.0 m。地形資料比公開數字低，但兩個來源差很多，起伏位置也無法確認，所以不放大，保留原樣
+  - 濱海灣：3.5 → 3.5 m（F1 官方 5.3 m，2023 年改線前）
+  - 吉達：3.0 → 3.0 m（官方資料為平坦賽道，各來源 5–8 m 以下）
+
+三、觸控配置：賽道地圖與效能面板
+- 原因
+  - 賽道地圖：套用 HUD 面板位置的程式裡，「清除位置」的分支接錯了條件，在配置畫面中每次套用新位置後立刻被清掉。拖曳與大小其實有存下來，但畫面上的地圖一直彈回原位
+  - 標籤被蓋住：按鈕的名稱標籤畫在觸控按鈕的圖層裡，HUD 面板（地圖、儀表板）在更上層，所以 X 鈕（直道模式）的標籤被地圖蓋住
+- 修正
+  - 賽道地圖、儀表板、輪胎狀態在配置畫面中可以拖曳，也可以用滑桿或 −／＋ 調整大小，畫面即時跟著動
+  - 新增「效能面板」項目：可拖曳、可縮放；效能顯示關閉時，配置畫面中顯示一個實際大小的虛線框（內容是示意數字）讓你擺放。它的位置在選單與比賽中都會套用
+  - 所有名稱標籤移到單獨的最上層，任何項目都蓋不到。每個標籤會自動找不蓋到其他項目、其他標籤與工具列的位置（上、下、四角、左右）
+  - 工具列會自動移到上方或下方，選擇蓋到比較少項目的一側；拖曳時變淡，看得到下面的位置；手機上縮成兩列
+  - 新項目沿用目前的位置當預設，只有在你移動或縮放它時才會存入；已經擺好的按鈕與面板不受影響
+
+四、起跑與比賽中的車輛穿模
+- 原因
+  - 只有玩家和電腦車之間會碰撞，電腦車彼此完全不碰撞
+  - 碰撞是以玩家車身為準的方框，撞到時直接把電腦車往前後「跳」一整段重疊距離
+  - 熄燈後所有電腦車同時起步、加速度相同，而且立刻往賽車線併過去，兩排車擠成一排，後車直接開進前車的位置；跟車只在 6 m 內才把速度降到前車的 92%，擋不住追撞
+- 發車格：每個格位前後間距 8 m、左右交錯（同一側前後 16 m），和真實 F1 一樣；起跑前量測最小間距 8.00 m、沒有任何重疊，每個格位都畫有格線
+- 碰撞（玩家與電腦車、電腦車與電腦車都計算）
+  - 碰撞範圍是跟著車身轉向的長方形，長 5.5 m、寬 2.0 m
+  - 每個物理步長（固定 1/120 秒）先預測：照目前速度走一步後會重疊、而且正在靠近的兩台車，先把沿兩車中心連線的靠近速度扣掉（平分，帶一點反彈）
+  - 移動後如果還重疊，沿兩車中心連線推開；每台車每一步最多移動 0.3 m，不會瞬間跳位。一台車推不動（例如已經靠在路邊）時，由另一台車承擔
+  - 電腦車被從側面推開後，會暫時把走線往外移，不會馬上又切回去
+  - 碰撞在固定物理步長裡計算，30、60、120 FPS 的結果完全相同
+- 電腦車起步
+  - 熄燈後依格位錯開反應時間（約 0.16 秒起，每往後一格多 0.012 秒，再加 0–0.06 秒隨機），前 6 秒的加速度也依格位稍微遞減
+  - 跟車：和前方同一車道的車保持至少 1.2 m + 0.12 秒車速的車距，前車沒拉開前不會開進它的位置
+  - 到第 1 彎前，電腦車維持自己的發車列；只有左右與前方都沒車時才切到賽車線，切到一半有車就停在原車道
+  - 任何時候都不會往旁邊有車的方向切過去（保持一個車寬加 0.6 m）
+- 實測：COTA、贊德沃特、巴庫、濱海灣、吉達各用 3 個隨機種子起跑，從熄燈跑到過第 1 彎後 10 秒，逐個物理步長檢查 10 台車兩兩的長方形重疊
+  - 修正前：15 次全部有重疊，每次 441–861 個步長，最大重疊 1.26–2.34 m
+  - 修正後：14 次完全沒有重疊；巴庫一次有 1 個步長重疊不到 1 mm（下一步即推開）
+  - 同一場起跑在 30、60、120 FPS 跑到第 3000 步，10 台車的位置與速度完全相同
 
 ## 2.20.0
 
@@ -833,7 +943,7 @@ button{font:inherit}
 #mDep.otc i.on{background:#ff5ad1}
 .gside #mERS.otc{background:#ff5ad1;border-color:#ff5ad1;color:#0b1016}
 #mini{bottom:calc(14px + var(--sab));left:calc(12px + var(--sal));width:170px;height:150px;padding:0}
-#mini canvas{width:100%;height:100%;display:block}
+#mini canvas{width:100%;height:100%;display:block;object-fit:contain}
 #startl{top:30%;left:50%;transform:translateX(-50%);display:flex;gap:10px;padding:12px 16px}
 #startl i{width:34px;height:34px;border-radius:50%;background:#26070a;border:3px solid #1a1f26}
 #tyreHud{left:calc(50% - 212px);bottom:calc(14px + var(--sab));padding:6px 7px;display:flex;gap:6px;align-items:center}
@@ -982,15 +1092,30 @@ canvas,.hud{touch-action:none}
 #touchBar{position:fixed;top:calc(12px + var(--sat));left:50%;transform:translateX(-50%);z-index:51;width:min(480px,calc(100vw - 32px));padding:12px 14px;display:grid;gap:8px;font-size:13px;line-height:1.5;pointer-events:auto;font-family:var(--f-body)}
 #touchBar .szrow{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;color:var(--dim)}
 #touchBar{z-index:53}
+/* the editor toolbar moves to the bottom when it would cover more of the items at the top; it fades while an item is
+   dragged so the spot under it stays visible; phones drop the hint line to keep it short */
+#touchBar.bot{top:auto;bottom:calc(12px + var(--sab))}
+#touchBar.dim{opacity:.18;pointer-events:none;transition:opacity .12s}
+body.compact #touchBar{padding:8px 12px;gap:6px}
+body.compact #touchBar .tbHint{display:none}
+body.compact #touchBar{grid-template-columns:1fr auto;align-items:center}
+body.compact #touchBar .szrow{grid-column:1/-1;grid-row:2}
+body.compact #touchBar .row2{grid-column:2;grid-row:1;display:flex;gap:6px;margin:0}
+body.compact #touchBar .row2 .mini-btn{min-height:32px;padding:0 12px}
 #touchBar .szctl{display:grid;grid-template-columns:auto 1fr auto 3.2em;gap:8px;align-items:center}
 #touchBar .szctl .mini-btn{min-width:40px;min-height:36px;font-size:18px;padding:0}
 #touchBar .szctl b{font:600 12px var(--f-mono);color:var(--ink);text-align:right}
 #tbSize{width:100%;height:36px;margin:0;touch-action:pan-x;accent-color:var(--signal)}
-/* layout editor: HUD panels sit above the dimmed backdrop and can be dragged like the buttons */
-body.tcEdit #cluster,body.tcEdit #mini,body.tcEdit #tyreHud{z-index:52;pointer-events:auto;touch-action:none;cursor:grab;outline:1px dashed var(--dim);outline-offset:3px}
-body.tcEdit #cluster.sel,body.tcEdit #mini.sel,body.tcEdit #tyreHud.sel{outline:2px solid var(--signal)}
-body.tcEdit #cluster::after,body.tcEdit #mini::after,body.tcEdit #tyreHud::after{position:absolute;left:0;top:-20px;font:700 11px var(--f-display);letter-spacing:.1em;color:var(--signal);white-space:nowrap;pointer-events:none}
-body.tcEdit #cluster::after{content:'儀表板'}body.tcEdit #mini::after{content:'賽道地圖'}body.tcEdit #tyreHud::after{content:'輪胎狀態'}
+/* layout editor: HUD panels sit above the dimmed backdrop and can be dragged like the buttons; every item's name is
+   drawn in #tcLabels, one layer higher, so no panel or button can cover a name (only the toolbar sits above it) */
+body.tcEdit #cluster,body.tcEdit #mini,body.tcEdit #tyreHud,body.tcEdit #perfHud{z-index:51;pointer-events:auto;touch-action:none;cursor:grab;outline:1px dashed var(--dim);outline-offset:3px}
+body.tcEdit #cluster.sel,body.tcEdit #mini.sel,body.tcEdit #tyreHud.sel,body.tcEdit #perfHud.sel{outline:2px solid var(--signal)}
+#tcLabels{position:fixed;inset:0;z-index:52;pointer-events:none}
+#tcLabels span{position:absolute;font:700 10.5px/1.5 var(--f-body);letter-spacing:0;color:#c9d1da;background:rgba(11,16,22,.92);border:1px solid rgba(232,237,243,.2);padding:0 6px;border-radius:4px;white-space:nowrap}
+#tcLabels span.sel{color:#0b1016;background:var(--signal);border-color:var(--signal)}
+/* the performance panel while its display is off: a dashed box of its real size, with sample numbers dimmed */
+#perfHud.ph{border:1px dashed rgba(232,237,243,.6);background:rgba(11,16,22,.4)}
+#perfHud.ph > *{opacity:.35}
 /* with touch controls on, the gauge moves to the centre and the map to the top right */
 body.touching #cluster{right:auto;left:50%;transform:translateX(-50%) scale(.8);transform-origin:bottom center}
 body.touching #cluster .gside{display:none}
@@ -1401,8 +1526,6 @@ body.compact #tut{top:calc(var(--st) + 40px);max-height:calc(100vh - var(--st) -
 /* touch layout editor: grid, centre lines, a name on every item, strong selection */
 #touch.edit{background-color:rgba(8,12,17,.9);background-image:linear-gradient(rgba(232,237,243,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(232,237,243,.06) 1px,transparent 1px),linear-gradient(rgba(242,179,61,.3),rgba(242,179,61,.3)),linear-gradient(rgba(242,179,61,.3),rgba(242,179,61,.3));background-size:5vw 5vh,5vw 5vh,1px 100%,100% 1px;background-position:0 0,0 0,50% 0,0 50%;background-repeat:repeat,repeat,no-repeat,no-repeat}
 #touch.edit > .tc{overflow:visible}
-#touch.edit > .tc::before{content:attr(data-name);position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);font:700 10.5px var(--f-body);letter-spacing:0;color:#c9d1da;background:rgba(11,16,22,.88);padding:1px 6px;border-radius:4px;white-space:nowrap;pointer-events:none;text-shadow:none}
-#touch.edit > .tc.sel::before{color:#0b1016;background:var(--signal)}
 #touch.edit > .tc.sel{outline:3px solid var(--signal);box-shadow:0 0 0 7px rgba(242,179,61,.22)}
 /* team cards: livery, performance bars, engine character */
 .tbars{display:flex;gap:12px;margin-top:5px}
@@ -1941,8 +2064,9 @@ body.mflow[data-mstep~="2"] #mNav .btn:not(.ghost){text-shadow:none}
   <div class="tc" id="tClutch" aria-label="離合器" hidden>離合器</div>
   <div class="tc" id="tCam">視角</div>
 </div>
+<div id="tcLabels" aria-hidden="true" hidden></div>
 <div class="box" id="touchBar" hidden>
-  <div><b>調整觸控配置</b>（<span id="tbProf">平板／電腦配置</span>）· 拖曳任一按鈕、儀表板、賽道地圖或輪胎狀態到順手的位置；點選後可用下方滑桿或 −／＋ 調整大小。</div>
+  <div><b>調整觸控配置</b>（<span id="tbProf">平板／電腦配置</span>）<span class="tbHint">· 拖曳任一按鈕、儀表板、賽道地圖、輪胎狀態或效能面板到順手的位置；點選後可用下方滑桿或 −／＋ 調整大小。</span></div>
   <div class="szrow"><span id="tbSel">尚未選取項目</span><span class="szctl"><button class="mini-btn" id="tbMinus" type="button" aria-label="縮小">−</button><input type="range" id="tbSize" min="0.5" max="1.8" step="0.05" value="1" aria-label="大小" disabled><button class="mini-btn" id="tbPlus" type="button" aria-label="放大">＋</button><b id="tbVal">—</b></span></div>
   <div class="row2"><button class="mini-btn" id="tbReset" type="button">恢復預設配置</button><button class="mini-btn" id="tbDone" type="button">完成</button></div>
 </div>
@@ -2161,23 +2285,23 @@ const PHY={m:800,g:9.81,rho:1.225,mu:1.62,ClA_Z:3.4,ClA_X:2.1,CdA_Z:1.25,CdA_X:0
 // Ordered by difficulty. Geometry: bacinger/f1-circuits (MIT), projected to metres.
 const TRACKS=[
  {id:'park',name:'Grid Park',zh:'原創練習賽道',country:'虛構',km:4.14,turns:12,diff:1,hw:8,wall:30,run:17,theme:'green',desc:'兩段長直道加一個髮夾彎，用來熟悉換檔、直道模式與電池管理。'},
- {id:'at-1969',pit:-1,name:'Red Bull Ring',zh:'紅牛賽道',country:'奧地利 · 史匹堡',km:4.318,turns:10,diff:1,hw:8,wall:30,run:17,theme:'green',desc:'只有 10 個彎，三段長直道接重煞彎，最容易上手的正式賽道。'},
- {id:'it-1922',pit:-1,name:'Monza',zh:'蒙札',country:'義大利',km:5.793,turns:11,diff:2,hw:8,wall:28,run:16,theme:'park',desc:'速度神殿。長直道接減速彎，重點是煞車點和直道模式的時機。'},
- {id:'bh-2002',pit:-1,name:'Bahrain',zh:'巴林國際賽道',country:'巴林 · 薩基爾',km:5.412,turns:15,diff:2,hw:8.5,wall:30,run:18,theme:'desert',desc:'多個重煞髮夾彎，出彎加速與電量回收決定圈速。'},
- {id:'es-1991',pit:-1,name:'Barcelona-Catalunya',zh:'巴塞隆納－加泰隆尼亞',country:'西班牙 · 蒙梅洛',km:4.657,turns:14,diff:2,hw:8,wall:30,run:17,theme:'park',desc:'經典測試賽道。超長起跑直道接 T1–T2，T3 高速長右彎最吃下壓力與左前胎，T9 Campsa 是坡頂盲彎，最後兩個右彎全油門衝回直道。'},
+ {id:'at-1969',pit:-1,name:'Red Bull Ring',zh:'紅牛賽道',country:'奧地利 · 史匹堡',km:4.318,turns:10,diff:1,hw:7.5,wall:30,run:17,theme:'green',desc:'只有 10 個彎，三段長直道接重煞彎，最容易上手的正式賽道。'},
+ {id:'it-1922',pit:-1,name:'Monza',zh:'蒙札',country:'義大利',km:5.793,turns:11,diff:2,hw:7.5,grid:250,wall:28,run:16,theme:'park',desc:'速度神殿。長直道接減速彎，重點是煞車點和直道模式的時機。'},
+ {id:'bh-2002',pit:-1,name:'Bahrain',zh:'巴林國際賽道',country:'巴林 · 薩基爾',km:5.412,turns:15,diff:2,hw:7.5,wall:30,run:18,theme:'desert',desc:'多個重煞髮夾彎，出彎加速與電量回收決定圈速。'},
+ {id:'es-1991',pit:-1,name:'Barcelona-Catalunya',zh:'巴塞隆納－加泰隆尼亞',country:'西班牙 · 蒙梅洛',km:4.657,turns:14,diff:2,hw:7.5,wall:30,run:17,theme:'park',desc:'經典測試賽道。超長起跑直道接 T1–T2，T3 高速長右彎最吃下壓力與左前胎，T9 Campsa 是坡頂盲彎，最後兩個右彎全油門衝回直道。'},
  {id:'ca-1978',pit:1,name:'Gilles-Villeneuve',zh:'吉爾·維倫紐夫賽道',country:'加拿大 · 蒙特婁',km:4.361,turns:14,diff:3,hw:7.5,wall:17,run:8,theme:'park',desc:'島上的半永久賽道，牆很近，最後減速彎一碰就撞牆。'},
- {id:'gb-1948',pit:-1,name:'Silverstone',zh:'銀石',country:'英國',km:5.891,turns:18,diff:3,hw:8.5,wall:30,run:17,theme:'green',desc:'高速連續彎多，考驗下壓力設定與連續換向。'},
+ {id:'gb-1948',pit:-1,name:'Silverstone',zh:'銀石',country:'英國',km:5.891,turns:18,diff:3,hw:7.5,wall:30,run:17,theme:'green',desc:'高速連續彎多，考驗下壓力設定與連續換向。'},
  {id:'br-1940',name:'Interlagos',zh:'英特拉格斯',country:'巴西 · 聖保羅',km:4.309,turns:15,diff:3,hw:7.5,wall:22,run:13,theme:'city',desc:'逆時針賽道，開場的 Senna S 是最好的超車點。'},
- {id:'us-2012',pit:1,name:'Circuit of the Americas',zh:'美洲賽道 COTA',country:'美國 · 奧斯汀',km:5.513,turns:20,diff:3,hw:8.5,wall:32,run:18,theme:'prairie',desc:'逆時針。起跑後衝上約 20 公尺高、最陡超過 10% 的陡坡，坡頂就是 T1 左轉大髮夾；接著是一連串高速 S 彎，T11 髮夾彎後是超過 1 公里的背直道。'},
- {id:'be-1925',pit:-1,name:'Spa-Francorchamps',zh:'斯帕',country:'比利時',km:7.004,turns:19,diff:4,hw:8,wall:28,run:16,theme:'forest',desc:'7 公里，全年最長賽道。Kemmel 長直道和高速 Pouhon 左彎。'},
+ {id:'us-2012',pit:1,name:'Circuit of the Americas',zh:'美洲賽道 COTA',country:'美國 · 奧斯汀',km:5.513,turns:20,diff:3,hw:7.5,wall:32,run:18,theme:'prairie',desc:'逆時針。起跑後衝上約 20 公尺高、最陡超過 10% 的陡坡，坡頂就是 T1 左轉大髮夾；接著是一連串高速 S 彎，T11 髮夾彎後是超過 1 公里的背直道。'},
+ {id:'be-1925',pit:-1,name:'Spa-Francorchamps',zh:'斯帕',country:'比利時',km:7.004,turns:19,diff:4,hw:7.5,wall:28,run:16,theme:'forest',desc:'7 公里，全年最長賽道。Kemmel 長直道和高速 Pouhon 左彎。'},
  {id:'hu-1986',pit:-1,name:'Hungaroring',zh:'匈牙利賽道',country:'匈牙利 · 布達佩斯',km:4.381,turns:14,diff:4,hw:7.5,wall:24,run:14,theme:'green',desc:'彎多直道少，幾乎沒有超車機會，排位就是一切。'},
- {id:'nl-1948',pit:-1,name:'Zandvoort',zh:'贊德沃特',country:'荷蘭 · 贊德沃特',km:4.259,turns:14,diff:4,hw:7,wall:22,run:12,theme:'dune',zk:450,bank:[{a:0.192,b:0.238,deg:19,lift:1},{a:0.862,b:0.94,deg:18,lift:1}],desc:'夾在海邊沙丘間、起伏不斷的老派賽道。T3 Hugenholtz 與最後一彎 Arie Luyendyk 是約 19 度與 18 度的高傾斜彎，傾斜越大越能用高速過彎；路窄、超車難。'},
+ {id:'nl-1948',pit:-1,name:'Zandvoort',zh:'贊德沃特',country:'荷蘭 · 贊德沃特',km:4.259,turns:14,diff:4,hw:7,wall:22,run:12,theme:'dune',zk:450,bank:[{a:0.1994,b:0.2322,deg:19,steep:1},{a:0.8701,b:0.9346,deg:18,steep:1}],desc:'夾在海邊沙丘間、起伏不斷的老派賽道。T3 Hugenholtz 與最後一彎 Arie Luyendyk 是約 19 度與 18 度的高傾斜彎，傾斜越大越能用高速過彎；路窄、超車難。'},
  {id:'jp-1962',name:'Suzuka',zh:'鈴鹿',country:'日本',km:5.807,turns:18,diff:4,hw:7.5,wall:22,run:13,pit:-1,theme:'park',desc:'8 字形立體交叉，第一區的 S 字連續彎要一口氣串起來。'},
  {id:'es-2026',pit:-1,name:'Madring',zh:'馬德里環賽道',country:'西班牙 · 馬德里',km:5.474,turns:22,diff:4,hw:7.5,wall:18,run:9,theme:'city',bank:{a:0.41,b:0.49,deg:13.5},desc:'2026 年新加入的半街道賽道，穿過 IFEMA 展館區的連續技術彎，La Monumental 是路面帶傾斜角的長右彎，後段有連續重煞超車點。'},
- {id:'az-2016',pit:1,name:'Baku City Circuit',zh:'巴庫城市賽道',country:'亞塞拜然 · 巴庫',km:6.003,turns:20,diff:4,hw:6.5,wall:12,run:4,theme:'city',narrow:[{a:0.424,b:0.473,hw:3.9,castle:1}],desc:'逆時針街道賽。舊城區城堡旁的上坡彎道最窄只有約 7.6 公尺，兩側護牆緊貼路緣；之後是約 2.2 公里的全油門直道，尾流與直道模式決定超車。'},
+ {id:'az-2016',pit:1,name:'Baku City Circuit',zh:'巴庫城市賽道',country:'亞塞拜然 · 巴庫',km:6.003,turns:20,diff:4,hw:6.5,wall:12,run:4,theme:'city',narrow:[{a:0.424,b:0.473,hw:3.8,castle:1}],desc:'逆時針街道賽。舊城區城堡旁的上坡彎道最窄只有約 7.6 公尺，兩側護牆緊貼路緣；之後是約 2.2 公里的全油門直道，尾流與直道模式決定超車。'},
  {id:'sa-2021',pit:1,name:'Jeddah Corniche',zh:'吉達濱海賽道',country:'沙烏地阿拉伯 · 吉達',km:6.174,turns:27,diff:5,hw:7,wall:12,run:4,theme:'corniche',tight:3,desc:'全年最快的街道賽。27 個彎大多是全油門的高速盲彎，護牆緊貼路緣石，T13 是長長的大回轉，最後的髮夾彎之後衝回起跑直道。'},
  {id:'sg-2008',pit:1,name:'Marina Bay',zh:'濱海灣賽道',country:'新加坡',km:4.94,turns:19,diff:5,hw:6,wall:9,run:3,theme:'city',night:true,tight:2.5,narrow:[{a:0.523,b:0.539,hw:4.8}],desc:'夜間街道賽。兩側都是護牆，19 個彎一個接一個，Anderson 橋一段特別窄；幾乎沒有能喘息的直道，專注力與體力是最大的敵人。'},
- {id:'mc-1929',pit:-1,name:'Monaco',zh:'摩納哥',country:'摩納哥 · 蒙地卡羅',km:3.337,turns:19,diff:5,hw:5.5,wall:11.5,run:4,theme:'city',desc:'狹窄街道、全年最慢的髮夾彎，兩側都是護欄，沒有犯錯空間。'}
+ {id:'mc-1929',pit:-1,name:'Monaco',zh:'摩納哥',country:'摩納哥 · 蒙地卡羅',km:3.337,turns:19,diff:5,hw:4.75,wall:11.5,run:4,theme:'city',desc:'狹窄街道、全年最慢的髮夾彎，兩側都是護欄，沒有犯錯空間。'}
 ];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -2202,7 +2326,7 @@ const smooth=(src,w)=>{const o=new Float32Array(N);for(let i=0;i<N;i++){let s=0;
 // BK: road cross-slope (tan of the banking angle, signed so the outside of the corner is higher)
 let BK=new Float32Array(0);
 // HWA: road half-width per sample (def.hw, narrowed by def.narrow sections); NRW: 1 inside a narrow street section
-let HWA=new Float32Array(0),NRW=new Uint8Array(0),BKLIFT=new Uint8Array(0);
+let HWA=new Float32Array(0),NRW=new Uint8Array(0),BKSTEEP=new Uint8Array(0);
 const hwAt=s=>lerpS(HWA,s);
 // the whole cross-section (road, kerbs, run-off, walls) shares one plane, so there is no crease at the kerb
 const bankY=(bk,d)=>bk?bk*d:0;
@@ -2210,6 +2334,30 @@ const bankY=(bk,d)=>bk?bk*d:0;
 const SLOPE_DG=0.0015;
 function limitGrade(){const lim=SLOPE_DG*DS*DS;for(let it=0;it<3000;it++){let worst=0;for(let i=0;i<N;i++){const a=(i-1+N)%N,c=(i+1)%N,d2=PY[a]-2*PY[i]+PY[c],ex=Math.abs(d2)-lim;
   if(ex>0){PY[i]+=Math.sign(d2)*ex*0.5;if(ex>worst)worst=ex}}if(worst<lim*0.002)break}}
+// the five tracks added in 2.19 take their heights from terrain data (DEM), which reads short ups and downs from
+// buildings, trees and its own grid. Per track: sig = low-pass width (m) of a gaussian along the lap (12 m keeps under
+// 4 % of a 30 m wave and over 90 % of a 200 m one; the two flat street tracks use 20 m, which also irons out the
+// 0.1 m steps of the data), g = steepest grade allowed, range = total height difference calibrated to the published
+// figure (Baku: the terrain data reads the old town's walls and buildings as ground, 34 m against a real 26.8 m)
+const ELEV_FIX={'us-2012':{sig:12,g:0.115},'az-2016':{sig:12,g:0.09,range:26.8},'nl-1948':{sig:12,g:0.06},'sg-2008':{sig:20,g:0.02},'sa-2021':{sig:20,g:0.02}};
+function gaussLoop(a,sig){const n=a.length,r=Math.ceil(3*sig/DS),w=new Float32Array(2*r+1);let sw=0;for(let k=-r;k<=r;k++){w[k+r]=Math.exp(-0.5*(k*DS/sig)**2);sw+=w[k+r]}
+  const o=new Float32Array(n);for(let i=0;i<n;i++){let sum=0;for(let k=-r;k<=r;k++)sum+=w[k+r]*a[(i+k+n)%n];o[i]=sum/sw}return o}
+// the grade may be at most g: a pair of samples that climbs more is pulled together evenly (the lap's mean height stays)
+// short ups and downs: two turning points of the height (a crest and a dip) less than WIG_L apart and more than
+// WIG_H different. Only the stretch around them is touched: from 20 m before the first to 20 m after the last turning
+// point of a cluster, the heights are replaced by one smooth curve (cubic Hermite) between the heights and gradients
+// just outside, so the gradient stays continuous and the bump is gone; then the grade-change limit is applied again.
+// A profile without such a pair is left exactly as it is.
+const WIG_L=30,WIG_H=0.005;
+function wiggleSpans(pad){const ext=[];for(let i=0;i<N;i++){const a=PY[(i-1+N)%N],b=PY[i],c=PY[(i+1)%N];if((b>a&&b>=c)||(b<a&&b<=c))ext.push(i)}
+  const sp=[];for(let k=1;k<ext.length;k++){const i0=ext[k-1],i1=ext[k];if((i1-i0)*DS<WIG_L&&Math.abs(PY[i1]-PY[i0])>WIG_H){const a=i0-Math.ceil(pad/DS),b=i1+Math.ceil(pad/DS),l=sp[sp.length-1];if(l&&a<=l[1])l[1]=b;else sp.push([a,b])}}
+  return sp}
+function dewiggle(){let touched=false;for(let pass=0;pass<6;pass++){const sp=wiggleSpans(20+pass*10);if(!sp.length)break;touched=true;
+    for(const [a,b] of sp){const g=k=>{const i=(k%N+N)%N;return (PY[(i+1)%N]-PY[(i-1+N)%N])/(2*DS)},y=k=>PY[(k%N+N)%N],L=(b-a)*DS,y0=y(a),y1=y(b),m0=g(a-1),m1=g(b+1);
+      for(let k=a+1;k<b;k++){const t=(k-a)/(b-a),t2=t*t,t3=t2*t;PY[(k%N+N)%N]=(2*t3-3*t2+1)*y0+(t3-2*t2+t)*L*m0+(-2*t3+3*t2)*y1+(t3-t2)*L*m1}}
+    limitGrade()}
+  return touched}
+function capGrade(g){const lim=g*DS;for(let it=0;it<4000;it++){let worst=0;for(let i=0;i<N;i++){const j=(i+1)%N,d=PY[j]-PY[i],ex=Math.abs(d)-lim;if(ex>0){const m=Math.sign(d)*ex*0.5;PY[i]+=m;PY[j]-=m;if(ex>worst)worst=ex}}if(worst<lim*0.002)break}}
 let OTDET=-1,TGL=new Uint8Array(0),TGR=new Uint8Array(0),HUBS=[],HUBKL=new Int16Array(0),HUBKR=new Int16Array(0);
 // one height for every surface of a cross-section (road, kerbs, run-off, gravel, cars): Catmull-Rom through the samples
 const surfY=(i,t)=>{if(!t)return PY[i];const a=PY[(i-1+N)%N],b=PY[i],c=PY[(i+1)%N],d=PY[(i+2)%N];return 0.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t)};
@@ -2253,16 +2401,24 @@ function loadTrackCore(def){
    LINE=smooth(fine,3);for(let i=0;i<N;i++)LINE[i]=clamp(LINE[i],-(HWA[i]-1.5),HWA[i]-1.5)}
   HASH=new Map();for(let i=0;i<N;i++){const key=hashKey(PX[i],PZ[i]);let l=HASH.get(key);if(!l)HASH.set(key,l=[]);l.push(i)}
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<N;i++){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);z0=Math.min(z0,PZ[i]);z1=Math.max(z1,PZ[i])}CX=(x0+x1)/2;CZ=(z0+z1)/2;RAD=Math.hypot(x1-x0,z1-z0)/2;BB=[x0,x1,z0,z1];
-  // real elevation profile (from car-position telemetry), sampled at equal lap fractions
-  {const ev=TRACK_ELEV[def.id];if(ev){const K=ev.length,rawY=new Float32Array(N);for(let i=0;i<N;i++){const f=i/N*K,a=Math.floor(f)%K,b=(a+1)%K;const t=f-Math.floor(f),e0=ev[(a-1+K)%K],e1=ev[a],e2=ev[b],e3=ev[(b+1)%K];rawY[i]=0.5*((2*e1)+(-e0+e2)*t+(2*e0-5*e1+4*e2-e3)*t*t+(-e0+3*e1-3*e2+e3)*t*t*t)}PY=smooth(smooth(rawY,5),5);
-limitGrade()}}
-  // banked corners: def.bank {a,b,deg} (or a list of them) as lap fractions; 80 m ramps in and out. The outside of the
-  // corner is the high side; every other corner keeps a flat (0) cross-slope
-  BK=new Float32Array(N);BKLIFT=new Uint8Array(N);for(const B of (Array.isArray(def.bank)?def.bank:def.bank?[def.bank]:[])){const a=B.a*TL,b=B.b*TL,ramp=80;let ks=0;for(let i=Math.floor(a/DS);i<b/DS;i++)ks+=KS[i%N];const sg=Math.sign(ks)||1,tb=Math.tan(B.deg*Math.PI/180);
-   for(let i=0;i<N;i++){const x=i*DS,w=clamp(Math.min(x-a,b-x)/ramp+0.5,0,1);if(w>0){const v=sg*tb*w*w*(3-2*w);if(Math.abs(v)>Math.abs(BK[i])){
-     // B.lift: the banking is built up from the inside, like a real raised bowl: the inner road edge stays at the
-     // original height and the centre line rises by tan(angle) x half-width (smoothly, with the ramps)
-     if(B.lift){PY[i]+=(Math.abs(v)-Math.abs(BK[i]))*HW;BKLIFT[i]=1}BK[i]=v}}}}
+  // elevation profile. Aligned by distance along the lap: value k of the array sits k/K of a lap after the start line
+  // (every array was taken along the same centre line, start line first, at even spacing), so start line meets start
+  // line and the profile spans exactly one lap; Catmull-Rom in between. The older tracks (car-position telemetry) keep
+  // their clean-up exactly as before; the five tracks added in 2.19 (terrain data, see ELEV_FIX) get their own
+  {const ev=TRACK_ELEV[def.id];if(ev){const K=ev.length,rawY=new Float32Array(N);for(let i=0;i<N;i++){const f=i*DS/TL*K,a=Math.floor(f)%K,b=(a+1)%K;const t=f-Math.floor(f),e0=ev[(a-1+K)%K],e1=ev[a],e2=ev[b],e3=ev[(b+1)%K];rawY[i]=0.5*((2*e1)+(-e0+e2)*t+(2*e0-5*e1+4*e2-e3)*t*t+(-e0+3*e1-3*e2+e3)*t*t*t)}
+    const F=ELEV_FIX[def.id];if(!F){PY=smooth(smooth(rawY,5),5);limitGrade()}
+    else{let y=gaussLoop(rawY,F.sig);
+      if(F.range){let mn=1e9,mx=-1e9;for(let i=0;i<N;i++){mn=Math.min(mn,y[i]);mx=Math.max(mx,y[i])}const k=F.range/Math.max(0.01,mx-mn);for(let i=0;i<N;i++)y[i]=mn+(y[i]-mn)*k}
+      PY=y;for(let r=0;r<6;r++){capGrade(F.g);limitGrade()}}}}
+  // banked corners: def.bank {a,b,deg} (or a list of them), a..b = the corner itself from entry to exit, as lap fractions.
+  // BK holds tan(angle), signed so the outside of the corner is the high side; it is applied once, as a turn of the whole
+  // cross-section about the centre line (bankY = tan x offset): road, kerbs, run-off and barriers all use it, the centre
+  // line keeps its height (nothing is raised), and the car rolls with its four wheel contacts on that surface.
+  // Ramps: 0 at 40 m before the entry, full at the entry, full to the exit, back to 0 at 40 m after it (smoothstep).
+  // Every other corner keeps a flat (0) cross-slope. B.steep: a steep bowl with short run-off (see the barriers below)
+  BK=new Float32Array(N);BKSTEEP=new Uint8Array(N);for(const B of (Array.isArray(def.bank)?def.bank:def.bank?[def.bank]:[])){const a=B.a*TL,b=B.b*TL,ramp=40,span=b-a+2*ramp;let ks=0;for(let i=Math.floor(a/DS);i<b/DS;i++)ks+=KS[i%N];const sg=Math.sign(ks)||1,tb=Math.tan(B.deg*Math.PI/180);
+   for(let i=0;i<N;i++){const u=((i*DS-(a-ramp))%TL+TL)%TL;if(u>=span)continue;const w=clamp(Math.min(u,span-u)/ramp,0,1),v=sg*tb*w*w*(3-2*w);
+     if(Math.abs(v)>Math.abs(BK[i])){BK[i]=v;if(B.steep)BKSTEEP[i]=1}}}
   // crossovers (figure-8): the higher branch becomes a bridge; top up the real gap to a drivable clearance
   XN=new Uint8Array(N);BR=new Uint8Array(N);const centers=[];
   for(let i=0;i<N;i+=2)forNear(PX[i],PZ[i],5,j=>{if(j>i&&cdist(i,j)>300&&(PX[i]-PX[j])**2+(PZ[i]-PZ[j])**2<25&&!centers.some(c=>cdist(c[1],j)<120))centers.push([i,j])});
@@ -2270,6 +2426,7 @@ limitGrade()}}
     for(let i=0;i<N;i++){const dd=cdist(i,hi)*DS;if(need>0&&dd<250)PY[i]+=need*(dd<50?1:0.5+0.5*Math.cos(Math.PI*(dd-50)/200));if(dd<75)BR[i]=1}
     for(let i=0;i<N;i++)if(Math.hypot(PX[i]-PX[hi],PZ[i]-PZ[hi])<45)XN[i]=1});
   if(centers.length)limitGrade();
+  dewiggle();
   // barrier offsets, pulled in wherever another part of the circuit runs close by
   const sep=Math.ceil(1.7*(def.wall+HW+6)/DS),minW=HW+(def.tight||4);
   const hitAny=(i,side,d,r)=>{const px=PX[i]+NX[i]*d*side,pz=PZ[i]+NZ[i]*d*side;let hit=false;forNear(px,pz,r,j=>{if(!hit&&cdist(i,j)>sep&&!BR[j]&&(px-PX[j])**2+(pz-PZ[j])**2<r*r)hit=true});return hit};
@@ -2284,9 +2441,9 @@ limitGrade()}}
     // two sections really close (e.g. Monaco): share the gap with a barrier just off each road edge
     d=minW;while(d>HW+0.6&&nearer(i,side,d,0.7))d-=0.25;return Math.max(d,HW+0.6)};
   const wl=new Float32Array(N),wr=new Float32Array(N);for(let i=0;i<N;i++){wl[i]=wallFor(i,1);wr[i]=wallFor(i,-1)}
-  // raised banked corners (B.lift) keep their run-off short, so the tilted plane does not climb (or sink) metres beyond the road
+  // steep banked corners (B.steep) keep their run-off short, so the tilted plane does not climb (or sink) metres beyond the road
   // (the low, inner side shorter still: its edge sits below the road and the infield beside it)
-  for(let i=0;i<N;i++)if(Math.abs(BK[i])>0.02&&BKLIFT[i]){const f=clamp(Math.abs(BK[i])/0.2,0,1),hi=lerp(def.wall,HW+6,f),lo=lerp(def.wall,HW+3.5,f);
+  for(let i=0;i<N;i++)if(Math.abs(BK[i])>0.02&&BKSTEEP[i]){const f=clamp(Math.abs(BK[i])/0.2,0,1),hi=lerp(def.wall,HW+6,f),lo=lerp(def.wall,HW+3.5,f);
     wl[i]=Math.min(wl[i],Math.max(HW+3,BK[i]>0?hi:lo));wr[i]=Math.min(wr[i],Math.max(HW+3,BK[i]<0?hi:lo))}
   const minf=a=>{const o=new Float32Array(N);for(let i=0;i<N;i++){let m=1e9;for(let k=-6;k<=6;k++)m=Math.min(m,a[(i+k+N)%N]);o[i]=m}return o};
   // width may only change gradually along the lap (0.3 m per metre), and never beyond the limits found
@@ -2362,7 +2519,7 @@ limitGrade()}}
   TCELL=clamp((Math.max(BB[1]-BB[0],BB[3]-BB[2])+900)/300,6,12);TR0=def.wall+3+TCELL*1.5;
   CAPH=new Map();for(let i=0;i<N;i+=2)if(!BR[i]){const key=Math.floor(PX[i]/30)+','+Math.floor(PZ[i]/30);let l=CAPH.get(key);if(!l)CAPH.set(key,l=[]);l.push(PX[i],PZ[i],PY[i]-0.45-Math.abs(BK[i])*(Math.max(WL[i],WR[i])+1),WL[i]+1,WR[i]+1,NX[i],NZ[i])}
   // (around a raised banked corner the ground follows the low inner edge, not the built-up centre line)
-  {const xs=[],zs=[],ys=[];for(let i=0;i<N;i+=6)if(!BR[i]){xs.push(PX[i]);zs.push(PZ[i]);ys.push(PY[i]-(BKLIFT[i]?Math.abs(BK[i])*(HW+4):0))}TSX=Float32Array.from(xs);TSZ=Float32Array.from(zs);TSY=Float32Array.from(ys)}
+  {const xs=[],zs=[],ys=[];for(let i=0;i<N;i+=6)if(!BR[i]){xs.push(PX[i]);zs.push(PZ[i]);ys.push(PY[i]-(BKSTEEP[i]?Math.abs(BK[i])*(HW+4):0))}TSX=Float32Array.from(xs);TSZ=Float32Array.from(zs);TSY=Float32Array.from(ys)}
 }
 function terrainH(x,z){let best=1e18,sw=0,sy=0;const n=TSX.length;
   for(let k=0;k<n;k++){const dx=x-TSX[k],dz=z-TSZ[k],d2=dx*dx+dz*dz;if(d2<best)best=d2;const e=Math.sqrt(d2)+20;const w=1/(e*e*e*e);sw+=w;sy+=w*TSY[k]}
@@ -2425,7 +2582,7 @@ function buildProfile(team){const prof=new Float32Array(N);const mu=PHY.mu*team.
   return prof}
 
 const $=id=>document.getElementById(id);
-const VERSION='2.20.0';
+const VERSION='2.20.2';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 </script>
@@ -3211,13 +3368,18 @@ function* trackBuildSteps(def){
   yield 5;
   // bridge pillars at crossovers
   {const pm=new THREE.MeshLambertMaterial({color:0x9aa3ab});for(let i=0;i<N;i+=6)if(BR[i])[-1,1].forEach(sd=>{const off=(sd>0?WL[i]:WR[i])-0.4,x=PX[i]+NX[i]*off*sd,z=PZ[i]+NZ[i]*off*sd;let clear=true;forNear(x,z,30,j=>{if(clear&&!BR[j]&&Math.hypot(x-PX[j],z-PZ[j])<Math.max(WL[j],WR[j])+1.5)clear=false});if(!clear)return;const h=PY[i]-meshGroundY(x,z)+0.65;const b=new THREE.Mesh(new THREE.BoxGeometry(1,h,1),pm);b.position.set(x,PY[i]-0.6-h/2,z);G.add(b);POSTS.push([x,z,'pillar'])})}
-  // start line, grid slots, gantry
+  // finish (timing) line, start line, grid slots, gantry. The chequered line is the timing line (s = 0); where the real
+  // start line is further on (def.grid, gridLine()) it gets a plain white line of its own and the start gantry stands over it
+  const G0=gridLine();
+  if(G0>0){const g=new THREE.PlaneGeometry(HW*2,0.6);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,lineMat);const p=at(G0,0,{});m.position.set(p.x,p.y+0.07,p.z);m.rotation.set(-Math.atan(GR[p.i]),p.h,0,'YXZ');G.add(m)}
   {const g=new THREE.PlaneGeometry(HW*2,2.4);g.rotateX(-Math.PI/2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*7,uv.getY(i)*1.2);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:texCheck}));const p=at(0,0,{});m.position.set(p.x,p.y+0.07,p.z);m.rotation.set(-Math.atan(GR[p.i]),p.h,0,'YXZ');G.add(m)}
-  const gl=Math.min(3,HW-2);
-  for(let k=0;k<10;k++){const p=at(-15-k*8+2.6,k%2?-gl:gl,{});const g=new THREE.PlaneGeometry(2.2,0.25);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,lineMat);m.position.set(p.x,p.y+0.06,p.z);m.rotation.set(-Math.atan(GR[p.i]),p.h,0,'YXZ');G.add(m)}
-  {const grp=new THREE.Group();const p=at(6,0,{});grp.position.set(p.x,p.y,p.z);grp.rotation.y=p.h;const mat=new THREE.MeshLambertMaterial({color:0x1b232c});
-   const gxs=[PIT.side*(PIT.front-0.3),-PIT.side*(HW+3)].sort((a,b)=>b-a),beam=new THREE.Mesh(new THREE.BoxGeometry(gxs[0]-gxs[1]+0.6,1.2,0.8),mat);beam.position.set((gxs[0]+gxs[1])/2,7.2,0);grp.add(beam);
-   gxs.forEach(x=>{const post=new THREE.Mesh(new THREE.BoxGeometry(0.6,7.8,0.6),mat);post.position.set(x,3.9,0);grp.add(post);const w=at(6,x,{});POSTS.push([w.x,w.z,'startgantry'])});
+  // a mark at the front of every grid slot, one for each car of a full field (gridSlot, state.js)
+  const nGrid=TEAMS.reduce((n,t)=>n+t.nums.length,0);
+  for(let k=0;k<nGrid;k++){const sl=gridSlot(k,G0),p=at(sl.s+2.6,sl.d,{});const g=new THREE.PlaneGeometry(2.2,0.25);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,lineMat);m.position.set(p.x,p.y+0.06,p.z);m.rotation.set(-Math.atan(GR[p.i]),p.h,0,'YXZ');G.add(m)}
+  {const gs=G0+6,inPitZone=(()=>{const r=pitRel(gs);return r>PIT.T&&r<PIT.len-PIT.T})();
+   const grp=new THREE.Group();const p=at(gs,0,{});grp.position.set(p.x,p.y,p.z);grp.rotation.y=p.h;const mat=new THREE.MeshLambertMaterial({color:0x1b232c});
+   const gxs=[inPitZone?PIT.side*(PIT.front-0.3):PIT.side*(HW+3),-PIT.side*(HW+3)].sort((a,b)=>b-a),beam=new THREE.Mesh(new THREE.BoxGeometry(gxs[0]-gxs[1]+0.6,1.2,0.8),mat);beam.position.set((gxs[0]+gxs[1])/2,7.2,0);grp.add(beam);
+   gxs.forEach(x=>{const post=new THREE.Mesh(new THREE.BoxGeometry(0.6,7.8,0.6),mat);post.position.set(x,3.9,0);grp.add(post);const w=at(gs,x,{});POSTS.push([w.x,w.z,'startgantry'])});
    for(let k=0;k<5;k++){const lm=new THREE.MeshBasicMaterial({color:0x2a0608});const l=new THREE.Mesh(new THREE.CircleGeometry(0.34,16),lm);l.position.set((k-2)*1.1,7.2,-0.42);l.rotation.y=Math.PI;grp.add(l);gantryLamps.push(lm)}
    G.add(grp)}
   // pit complex: entry and exit roads, pit wall with debris fence, fast lane, working lane with team boxes, garages
@@ -3487,19 +3649,29 @@ function ensureTrack(){if(typeof tpSettle==='function')tpSettle(true);const def=
 // only the track data (no scene): for numbers that need the centre line, e.g. the leaderboard's reference laps
 function trackCore(){if(typeof tpSettle==='function'&&TP.gen&&TP.genFor!==opts.track)tpSettle(false);const def=TRACKS[opts.track];if(TRK!==def)loadTrackCore(def)}
 
+// grid slot of position gp (0 = pole): one slot every 8 m back from 15 m behind the start line, alternating left / right of
+// the centre line like a real F1 grid (16 m between two cars on the same side); the painted slot marks use it too.
+// The start line is the timing line (s = 0) unless the track's real start line is further on (def.grid metres, e.g. Monza,
+// whose finish line sits about 250 m before the grid): the race grid lines up behind that line and lap 1 is that much shorter
+const GRID_GAP=8;
+const gridLine=()=>(TRK&&TRK.grid)||0;
+function gridSlot(gp,base=gridLine()){return {s:base-15-gp*GRID_GAP,d:(gp%2?-1:1)*Math.min(3,HW-2)}}
 function spawnCars(){
   cars.forEach(c=>disposeCar(c.model));cars=[];
   const order=[];TEAMS.forEach((t,ti)=>t.nums.forEach((n,k)=>order.push({ti,k})));
   const meIdx=order.findIndex(o=>o.ti===opts.team&&o.k===0);const me=order.splice(meIdx,1)[0];
   order.sort((a,b)=>TEAMS[b.ti].pace+(b.k?-0.004:0)-(TEAMS[a.ti].pace+(a.k?-0.004:0)));order.splice(7,0,me);
   if(opts.mode==='tt'){order.length=0;order.push(me)}
-  const gl=Math.min(3,HW-2);
+  findT1();
   order.forEach((o,gp)=>{const t=TEAMS[o.ti];const model=carPoolTake(o.ti,o.k)||makeCar(t,t.nums[o.k]);scene.add(model.group);
-    const isMe=o===me;const s0=-15-gp*8,d0=gp%2?-gl:gl;const p=at(s0,d0,{});
+    const isMe=o===me,slot=gridSlot(gp,opts.mode==='race'?gridLine():0),s0=slot.s,d0=slot.d;const p=at(s0,d0,{});
     const c={team:t,ti:o.ti,num:t.nums[o.k],name:isMe?playerName():t.drivers[o.k],code:isMe?playerName():t.code,me:isMe,model,
-      x:p.x,y:p.y,z:p.z,h:p.h,v:0,s:wrapS(s0),d:d0,idx:p.i,laps:-1,lapStart:0,lapTimes:[],best:Infinity,secT:[0,0,0],pbS:[Infinity,Infinity,Infinity],secStart:0,secCol:['idle','idle','idle'],
+      x:p.x,y:p.y,z:p.z,h:p.h,v:0,s:wrapS(s0),d:d0,idx:p.i,laps:s0<0?-1:0,lapStart:0,lapTimes:[],best:Infinity,secT:[0,0,0],pbS:[Infinity,Infinity,Infinity],secStart:0,secCol:['idle','idle','idle'],
       finished:false,finishT:0,hist:new Map(),aero:0,xmode:false,steer:0,yaw:0,soc:PHY.batt,wear:0,ersP:0,otAvail:false,otActive:false,otZone:-1,lrpm:4000,launchPend:false,lTr:1,lPw:1,lT:0,lDist:0,lSpin:0,penalty:0,
-      gear:1,rpm:4000,shiftCut:0,skill:clamp(t.pace*opts.diff+(o.k?-0.006:0),0.8,1.012),lane:0,laneT:0,offT:0,wheelRot:0,lastPos:0};
+      gear:1,rpm:4000,shiftCut:0,skill:clamp(t.pace*opts.diff+(o.k?-0.006:0),0.8,1.012),lane:0,laneT:0,offT:0,wheelRot:0,lastPos:0,
+      // the start: reaction after the lights go out (front rows first, a little spread) and launch strength for the first
+      // seconds, both easing off down the grid, so the gaps open from the front instead of the field closing up
+      gp,react:isMe?0:0.16+gp*0.012+Math.random()*0.06,launchK:isMe?1:1-gp*0.0035-Math.random()*0.03,dv:0,dvel:0};
     cars.push(c);if(isMe)player=c});
 }
 // the cars of the next race, built one per frame behind the loading veil (flow.js) and taken by spawnCars
@@ -3827,8 +3999,14 @@ function resetPlayer(){wAng=wTgt=0;const c=player;c.pside=0;c.ap=null;const p=at
 /* Grid 2026 — 電腦車 */
 /* ================= AI ================= */
 const tmp={};
+// the first corner: where the opening run ends (the computer cars hold their grid column until the racing line is free)
+let T1S=400;
+function findT1(){const g=opts.mode==='race'?gridLine():0;T1S=g+400;for(let i=Math.round((g+30)/DS);i<N*0.5;i++)if(Math.abs(KS[i])>1/250){T1S=i*DS;break}}
+const startPhase=c=>c.laps<0||(c.laps===0&&c.s<T1S);
 function updateAI(c,dt){
-  const prof=PROFILES[c.ti];const prevS=c.s;const racing=raceT>0;
+  // lights out: each car reacts after its own delay (front rows first, with a little spread, see spawnCars) and until
+  // then stays in its box
+  const prof=PROFILES[c.ti];const prevS=c.s,prevD=c.d;const racing=raceT>(c.react||0);
   const i=Math.floor(c.s/DS)%N;const look=(i+Math.round(Math.max(c.v,10)*0.25/DS))%N;
   const lineAt=lerpS(LINE,c.s); // the racing line and the speed profile between the two samples either side
   let target=Math.min(lerpS(prof,c.s),prof[look])*c.skill;
@@ -3838,26 +4016,77 @@ function updateAI(c,dt){
   if(block&&!block.finished){const desired=block.d>0?block.d-3.4:block.d+3.4;const alt=block.d>0?block.d+3.4:block.d-3.4;
     const hwc=hwAt(c.s),free=dd=>Math.abs(dd)<hwc-1.2&&!cars.some(o=>o!==c&&o!==block&&Math.abs(progress(o)-pc)<10&&Math.abs(o.d-dd)<2.4);
     if(c.laneT<=0){if(free(desired)){c.lane=desired-lineAt;c.laneT=2.5}else if(free(alt)){c.lane=alt-lineAt;c.laneT=2.5}}
-    if(bg<9)target=Math.min(target,block.v*(bg<6?0.92:0.99))}
+    }
+  // following: the nearest car ahead whose footprint overlaps this one's lane sets the speed, so the gap bumper to
+  // bumper never shrinks below 1.2 m + 0.12 s of speed; a car never drives into the spot the car ahead still holds
+  {let fo=null,fg=Infinity;for(const o of cars){if(o===c||Math.abs(o.y-c.y)>2.5)continue;const g=progress(o)-pc;if(g>0&&g<80&&Math.abs(o.d-c.d)<CAR_W+0.5&&g<fg){fg=g;fo=o}}
+    if(fo){const gap=fg-CAR_L,safe=1.2+0.12*c.v,vAllow=Math.max(0,fo.v+(gap-safe)*1.6);if(vAllow<target)target=vAllow;if(gap<safe*0.5)c.v=Math.min(c.v,Math.max(0,fo.v+(gap-safe*0.5)*2))}}
   c.laneT-=dt;if(c.laneT<=0)c.lane*=Math.pow(0.5,dt);
   if(!racing)target=0;if(c.finished&&raceT-c.finishT>2)target=Math.min(target,35);
   const v=c.v;const ClA=c.xmode?PHY.ClA_X:PHY.ClA_Z,CdA=c.xmode?PHY.CdA_X:PHY.CdA_Z;const k=0.5*PHY.rho*ClA/PHY.m;
-  if(v<target){const P=(PHY.ice+PHY.ers*ersTaper(v*3.6,c.otActive)*0.85)*c.team.power;const a=Math.min(P/Math.max(v,4)/PHY.m,PHY.mu*c.team.grip*(PHY.g+k*v*v)*0.62)-0.5*PHY.rho*CdA*v*v/PHY.m-PHY.g*lerpS(GR,c.s);c.v=Math.min(target,v+Math.max(0,a)*dt*c.skill)}
+  if(v<target){const P=(PHY.ice+PHY.ers*ersTaper(v*3.6,c.otActive)*0.85)*c.team.power;const a=Math.min(P/Math.max(v,4)/PHY.m,PHY.mu*c.team.grip*(PHY.g+k*v*v)*0.62)-0.5*PHY.rho*CdA*v*v/PHY.m-PHY.g*lerpS(GR,c.s);c.v=Math.min(target,v+Math.max(0,a)*dt*c.skill*(raceT<6&&c.launchK?c.launchK:1))}
   else{const a=PHY.mu*c.team.grip*(PHY.g+k*v*v)+0.5*PHY.rho*CdA*v*v/PHY.m;c.v=Math.max(target,v-a*dt)}
   c.s=wrapS(c.s+c.v*dt);
-  const hwd=hwAt(c.s),dT=clamp(lerpS(LINE,c.s)+c.lane,-(hwd-1.1),hwd-1.1);c.d+=(dT-c.d)*(1-Math.exp(-dt*1.4*Math.min(1,c.v/14)));
+  const hwd=hwAt(c.s);let dT=lerpS(LINE,c.s)+c.lane;
+  // the opening run to the first corner: a car keeps its grid column and only moves over to the racing line once
+  // the way across is clear (no car beside it or just ahead in the lanes it would cross); blocked half-way, it holds
+  if(startPhase(c)&&racing){const lo=Math.min(c.d,dT)-(CAR_W+0.4),hi=Math.max(c.d,dT)+(CAR_W+0.4);
+    const blocked=cars.some(o=>{if(o===c||Math.abs(o.y-c.y)>2.5||Math.abs(o.d-c.d)<CAR_W*0.8)return false;const g=progress(o)-pc;return g>-(CAR_L+2)&&g<CAR_L+4+0.3*c.v&&o.d>lo&&o.d<hi});
+    if(blocked)dT=c.d}
+  // never steer into a car alongside: the target stays a car's width plus 0.6 m clear of it, on this car's side
+  for(const o of cars){if(o===c||Math.abs(o.y-c.y)>2.5)continue;const g=progress(o)-pc;if(Math.abs(g)>CAR_L+1)continue;const od=o.d-c.d,sd=Math.sign(od)||1;
+    if(Math.sign(dT-c.d)===sd&&Math.abs(dT-o.d)<CAR_W+0.6)dT=o.d-sd*(CAR_W+0.6)}
+  dT=clamp(dT,-(hwd-1.1),hwd-1.1);c.d+=(dT-c.d)*(1-Math.exp(-dt*1.4*Math.min(1,c.v/14)));
+  if(c.dv){c.d+=c.dv*dt;c.dv*=Math.exp(-dt*5);if(Math.abs(c.dv)<0.02)c.dv=0} // sideways drift from a contact, fading
+  c.d=clamp(c.d,-(hwd-0.9),hwd-0.9);c.dvel=(c.d-prevD)/dt;
   at(c.s,c.d,tmp);const ph=c.h;c.x=tmp.x;c.z=tmp.z;let dh=tmp.h-ph;dh=((dh+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;c.h=ph+dh*(1-Math.exp(-dt*12));c.yaw=dh/Math.max(dt,1e-4);
   // body height, pitch and roll from the ground under the four contact patches (same as the player's car)
   c.idx=tmp.i;rideHeight(c,dt);
   c.aero+=((c.xmode?1:0)-c.aero)*Math.min(1,dt*5);c.idx=i;
   advanceTiming(c,prevS);
 }
-function collide(){const p=player;const fx=Math.sin(p.h),fz=Math.cos(p.h);
-  for(const c of cars){if(c===p||Math.abs(c.y-p.y)>2.5)continue;const rx=c.x-p.x,rz=c.z-p.z;if(rx*rx+rz*rz>49)continue;
-    const lon=rx*fx+rz*fz,lat=rx*fz-rz*fx;const ol=4.9-Math.abs(lon),oa=1.95-Math.abs(lat);
-    if(ol>0&&oa>0){if(oa<ol){const s=Math.sign(lat)||1;p.x-=fz*s*oa*0.4;p.z+=fx*s*oa*0.4;c.d=clamp(c.d+(Math.sign(c.d-p.d)||1)*oa*0.8,-(hwAt(c.s)-1),hwAt(c.s)-1)}
-      else if(lon>0){c.s=wrapS(c.s+ol);c.v=Math.max(c.v,p.v)}   // player runs into a car ahead: it is shoved forward
-      else{c.s=wrapS(c.s-ol);c.v=Math.min(c.v,p.v*0.97)}}}}     // a car hits the player from behind: it backs off
+// ---- car-to-car contact: every pair (player and computer cars alike), each car a rectangle of its footprint, 5.5 m
+// long and 2.0 m wide, turned with the car. Runs inside every fixed physics step (1/120 s), so it behaves the same at
+// any frame rate:
+// 1) contactPredict, before the cars move: where each pair will be one step on at its present velocity; a pair that
+//    would overlap and is closing loses its closing speed along the line between the two centres (shared evenly,
+//    with a little bounce)
+// 2) contactResolve, after the move: a pair that still overlaps is pushed apart along the line between the centres by
+//    the overlap measured on that line (at most 0.3 m per car per step: never a jump), its closing speed is taken out
+//    again, and a computer car pushed sideways shifts its line away for a moment instead of steering straight back
+const CAR_L=5.5,CAR_W=2.0,CON_E=0.15,CON_MAXP=0.3;
+// separating-axis test of two footprints at the given centres: 0 when apart, else the smallest overlap on the 4 axes
+function footOverlap(a,ax,az,b,bx,bz){const dx=bx-ax,dz=bz-az,fa=Math.sin(a.h),ga=Math.cos(a.h),fb=Math.sin(b.h),gb=Math.cos(b.h);let m=Infinity;
+  for(let k=0;k<4;k++){const ux=k===0?fa:k===1?ga:k===2?fb:gb,uz=k===0?ga:k===1?-fa:k===2?gb:-fb;
+    const o=CAR_L/2*(Math.abs(fa*ux+ga*uz)+Math.abs(fb*ux+gb*uz))+CAR_W/2*(Math.abs(ga*ux-fa*uz)+Math.abs(gb*ux-fb*uz))-Math.abs(dx*ux+dz*uz);if(o<=0)return 0;if(o<m)m=o}return m}
+// half-extent of a footprint along the unit direction (nx,nz)
+const footR=(c,nx,nz)=>{const f=Math.sin(c.h),g=Math.cos(c.h);return CAR_L/2*Math.abs(f*nx+g*nz)+CAR_W/2*Math.abs(g*nx-f*nz)};
+// world velocity: speed along the heading, plus a computer car's sideways speed (its +d side is (cos h, -sin h))
+const _cvel=[0,0];function carVel(c){const f=Math.sin(c.h),g=Math.cos(c.h),l=c.me?0:(c.dvel||0);_cvel[0]=c.v*f+l*g;_cvel[1]=c.v*g-l*f;return _cvel}
+// a change of world velocity: along the car into its speed; across it, a computer car drifts sideways (fading) and
+// the player's car (which has no sideways speed of its own) is moved by the position correction alone
+function addVel(c,jx,jz){const f=Math.sin(c.h),g=Math.cos(c.h),lon=jx*f+jz*g,lat=jx*g-jz*f;if(c.me)c.v+=lon;else{c.v=Math.max(0,c.v+lon);c.dv=(c.dv||0)+lat;c.dvel=(c.dvel||0)+lat}}
+function addPos(c,mx,mz){const s0=c.s;
+  if(c.me){c.x+=mx;c.z+=mz;trackLocate(c)}
+  else{const f=Math.sin(c.h),g=Math.cos(c.h),hw=hwAt(c.s)-0.9;c.s=wrapS(c.s+mx*f+mz*g);c.d=clamp(c.d+mx*g-mz*f,-hw,hw);at(c.s,c.d,tmp);c.x=tmp.x;c.z=tmp.z}
+  if(state==='race')advanceTiming(c,s0)} // a push across the line or a sector mark still counts
+const conPair=(A,B)=>Math.abs(A.y-B.y)<=2.5&&(B.x-A.x)**2+(B.z-A.z)**2<49;
+function contactPredict(h){for(let a=0;a<cars.length;a++){const A=cars[a];for(let b=a+1;b<cars.length;b++){const B=cars[b];if(!conPair(A,B))continue;
+  const av=carVel(A),avx=av[0],avz=av[1],bv=carVel(B),bvx=bv[0],bvz=bv[1],ax=A.x+avx*h,az=A.z+avz*h,bx=B.x+bvx*h,bz=B.z+bvz*h;if(!footOverlap(A,ax,az,B,bx,bz))continue;
+  let nx=bx-ax,nz=bz-az;const l=Math.hypot(nx,nz);if(l<1e-4)continue;nx/=l;nz/=l;const vn=(bvx-avx)*nx+(bvz-avz)*nz;if(vn>=0)continue;
+  const j=-(1+CON_E)*vn/2;addVel(A,-j*nx,-j*nz);addVel(B,j*nx,j*nz)}}}
+// moves a car by up to m along sg·(nx,nz), within its 0.3 m budget for this step; returns how far it really went
+// along that line (a computer car already at the edge of the road cannot go further sideways)
+function shove(c,sg,m,nx,nz){m=Math.min(m,CON_MAXP-c.pushT);if(m<=1e-5)return 0;const x0=c.x,z0=c.z;addPos(c,sg*m*nx,sg*m*nz);const got=Math.abs((c.x-x0)*nx+(c.z-z0)*nz);c.pushT+=got;return got}
+function contactResolve(h){for(const c of cars)c.pushT=0;
+  for(let pass=0;pass<4;pass++){let any=false;for(let a=0;a<cars.length;a++){const A=cars[a];for(let b=a+1;b<cars.length;b++){const B=cars[b];if(!conPair(A,B)||!footOverlap(A,A.x,A.z,B,B.x,B.z))continue;
+    let nx=B.x-A.x,nz=B.z-A.z;const dist=Math.hypot(nx,nz);if(dist<1e-4){nx=Math.cos(A.h);nz=-Math.sin(A.h)}else{nx/=dist;nz/=dist}
+    const pen=footR(A,nx,nz)+footR(B,nx,nz)-dist;if(pen<=0)continue;any=true;
+    // shared evenly; a share one car cannot take (budget used, or at the road edge) goes to the other
+    const want=pen+0.01;let got=shove(A,-1,want/2,nx,nz);got+=shove(B,1,want-got,nx,nz);if(got<want-1e-4)shove(A,-1,want-got,nx,nz);
+    const av=carVel(A),avx=av[0],avz=av[1],bv=carVel(B),vn=(bv[0]-avx)*nx+(bv[1]-avz)*nz;if(vn<0){const j=-(1+CON_E)*vn/2;addVel(A,-j*nx,-j*nz);addVel(B,j*nx,j*nz)}
+    for(const [C,sg] of [[A,-1],[B,1]])if(!C.me){const f=Math.sin(C.h),g=Math.cos(C.h),lat=sg*(nx*g-nz*f);if(Math.abs(lat)>0.3){C.lane=C.d-lerpS(LINE,C.s)+Math.sign(lat)*0.5;C.laneT=Math.max(C.laneT,1.2)}}
+    if((A.me||B.me)&&raceT>0&&vn<-3)buzz(20)}}if(!any)break}}
 
 </script>
 <script>
@@ -4065,6 +4294,8 @@ const show=(id,on)=>{$(id).hidden=!on};
 const HUDS=['tower','lap','cluster','mini'];
 const SCREENS=['menu','trackScreen','pause','results'];
 function screen(id){SCREENS.forEach(s=>show(s,s===id));if(id==='pause'&&typeof renderPauseLine==='function')renderPauseLine()}
+// race distance: laps x lap length, less the stretch between the timing line and a start line further on (def.grid)
+const raceKm=def=>(def.km*opts.laps-(def.grid||0)/1000).toFixed(1)+' km';
 // flying start: as far back as the start straight stays straight (80–420 m)
 function flyDist(){let d=0;while(d<420&&Math.abs(KS[Math.floor(wrapS(-d-30)/DS)%N])<1/350)d+=DS;return Math.max(80,d)}
 // every way into a race goes through the loading veil (flow.js); `after` runs once the race is set up, before its first frame
@@ -4152,7 +4383,7 @@ const DIFF_LBL=['','入門','簡單','中等','困難','極難'];
 function renderTrackDetail(){const def=TRACKS[opts.track];if(typeof renderTod==='function')renderTod();[...trksEl.children].forEach((e,k)=>{const on=String(k===opts.track);if(e.getAttribute('aria-pressed')!==on)e.setAttribute('aria-pressed',on)});
   $('tdRank').textContent=`難度 ${opts.track+1} / ${TRACKS.length} · ${DIFF_LBL[def.diff]}`;$('tdName').textContent=def.name;$('tdRef').textContent=def.zh+' · '+def.country;$('tdDesc').textContent=def.desc;
   tdStatsTo(def,TP.on);if(!TP.on||TD_OL.def!==def)tdOutlineFull();
-  $('raceKm').textContent=(def.km*opts.laps).toFixed(1)+' km';renderMode()}
+  $('raceKm').textContent=raceKm(def);renderMode()}
 
 function seg(id,key,parse,after){const el=$(id);[...el.children].forEach(b=>{b.setAttribute('aria-pressed',String(parse(b.dataset.v)===opts[key]));b.onclick=()=>{opts[key]=parse(b.dataset.v);[...el.children].forEach(x=>x.setAttribute('aria-pressed',String(x===b)));after&&after()}})}
 const DIFF_NOTE={0.88:'AI 約慢 12%，會早煞車、出彎保守。適合第一次上手。',0.92:'AI 約慢 8%。',0.95:'AI 約慢 5%，用自動變速也追得上。',0.975:'接近真實車隊差距，前段車隊略快於你。',0.99:'頂尖車隊幾乎跑到極限，需要穩定的煞車點。',1.005:'AI 跑在理論極限，需要善用直道模式與 Overtake。',1.02:'AI 超出一般極限，排位第 8 起跑幾乎要完美才拿得到領獎台。'};
@@ -4163,7 +4394,7 @@ function renderTod(){const def=TRACKS[opts.track];[...$('optTod').children].forE
 [...$('optTod').children].forEach(b=>b.onclick=()=>{opts.tod=b.dataset.v;ls.set('grid26.tod',opts.tod);renderTod();if(trackGroup)todApply()});
 const renderMode=()=>{const tt=opts.mode==='tt';show('ttOpts',tt);show('raceOpts',!tt);show('raceLaps',!tt);$('tdPaneSet').classList.toggle('tt',tt);const rec=parseFloat(ls.get(ttKey())),recBy=normalizePlayerName(ls.get(ttKey()+'.name'));$('ttNote').textContent=(opts.ttStart==='pit'?'從你的維修站出發，跑一圈暖胎圈，過起跑線開始計時。維修道限速 80 km/h。':'直接在起跑線前以比賽速度進場，過線就開始計時。')+(rec?' 這條賽道的紀錄：'+fmt(rec)+'（'+recBy+'）':' 這條賽道還沒有紀錄。');$('go').textContent=tt?'開始計時':'上場'};
 seg('optMode','mode',String,renderMode);seg('optTT','ttStart',String,renderMode);
-seg('optLaps','laps',Number,()=>{$('raceKm').textContent=(TRACKS[opts.track].km*opts.laps).toFixed(1)+' km'});seg('optDiff','diff',Number,renderDiff);renderDiff();
+seg('optLaps','laps',Number,()=>{$('raceKm').textContent=raceKm(TRACKS[opts.track])});seg('optDiff','diff',Number,renderDiff);renderDiff();
 $('toTracks').onclick=toTracks;$('backTeams').onclick=()=>toTeams(true);$('go').onclick=startRace;
 $('again').onclick=startRace;$('toTrackSel').onclick=toTracks;$('quit').onclick=()=>toTeams();$('restart').onclick=()=>tut?startTutorial():startRace();
 $('resume').onclick=()=>{paused=false;screen(null)};
@@ -4178,11 +4409,19 @@ function renderTyrePick(){const S=settings.setup;[...$('optTyre').children].forE
 let lbNew=0,lbFilter=null,lbLastD=0;
 const LB_KEEP=10;
 const lbLoad=id=>{try{const a=JSON.parse(ls.get('grid26.lb.'+id)||'[]');return Array.isArray(a)?a.filter(e=>e&&isFinite(e.t)).map(e=>Object.assign({},e,{trk:id,name:normalizePlayerName(e.name)})):[]}catch(e){return []}};
-function lbBench(id){try{const b=JSON.parse(ls.get('grid26.bench.'+id)||'null');if(b&&b.v===1&&Array.isArray(b.rows))return b.rows.map(r=>Object.assign({},r,{trk:id}))}catch(e){}
+// the reference laps follow the track's geometry: GEO_REV counts the reshapes of a track since reference laps were first
+// stored (2.20.1: heights of the five 2.19 tracks, banking at Zandvoort and Madring; 2.20.2: road widths, short height
+// wiggles, Monza start line). Stored laps carry geoSig; laps of another shape are worked out again, and laps stored
+// before 2.20.2 (no signature) are kept only for tracks that never changed
+const GEO_REV={'nl-1948':1,'us-2012':2,'az-2016':2,'sg-2008':1,'sa-2021':1,'es-2026':1,
+  'at-1969':1,'it-1922':1,'bh-2002':1,'es-1991':1,'ca-1978':1,'gb-1948':1,'be-1925':1,'jp-1962':1,'mc-1929':1};
+const geoSig=def=>[def.hw,JSON.stringify(def.narrow||[]),JSON.stringify(def.bank||[]),def.grid||0,GEO_REV[def.id]||0].join('|');
+function lbBench(id){const def=TRACKS.find(t=>t.id===id),sig=def?geoSig(def):'';
+  try{const b=JSON.parse(ls.get('grid26.bench.'+id)||'null');if(b&&b.v===1&&Array.isArray(b.rows)&&(b.g!=null?b.g===sig:!GEO_REV[id]))return b.rows.map(r=>Object.assign({},r,{trk:id}))}catch(e){}
   if(id!==TRACKS[opts.track].id)return []; // reference laps need that track loaded; they appear once it has been driven or selected
   trackCore();const pr=buildProfile(TEAMS[0]);let acc=0,s1=0,s2=0;const i1=Math.floor(SECT[0]/DS),i2=Math.floor(SECT[1]/DS);for(let i=0;i<N;i++){if(i===i1)s1=acc;if(i===i2)s2=acc;acc+=DS/Math.max(5,pr[i])}
   const rows=[[1.03,0,'S'],[1.07,1,'S'],[1.12,2,'M'],[1.18,4,'H']].map(([f,tm,ty])=>({t:+(acc*f).toFixed(3),s:[s1*f,(s2-s1)*f,(acc-s2)*f].map(x=>+x.toFixed(2)),team:tm,ty,ai:1}));
-  ls.set('grid26.bench.'+id,JSON.stringify({v:1,rows}));return rows.map(r=>Object.assign({},r,{trk:id}))}
+  ls.set('grid26.bench.'+id,JSON.stringify({v:1,g:sig,rows}));return rows.map(r=>Object.assign({},r,{trk:id}))}
 function lbAdd(lt,c){const id=TRACKS[opts.track].id;let a;try{a=JSON.parse(ls.get('grid26.lb.'+id)||'[]');if(!Array.isArray(a))a=[]}catch(e){a=[]}
   const t=TEAMS[opts.team],e={t:+lt.toFixed(3),s:c.secT.map(x=>+x.toFixed(2)),team:opts.team,num:t.nums[0],name:playerName(),ty:c.tyre?c.tyre.comp:'M',d:(lbLastD=Math.max(Date.now(),lbLastD+1))};
   a.push(e);a.sort((x,y)=>x.t-y.t);const top=a.slice(0,LB_KEEP);ls.set('grid26.lb.'+id,JSON.stringify(top));
@@ -4333,9 +4572,10 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{const act=KEYMAP[e.code];if(act==='aero'||act==='overtake')input.clutchK=0;if(act==='throttle')input.thrK=0;else if(act==='brake')input.brkK=0;else if(act==='left')input.left=0;else if(act==='right')input.right=0;else if(act==='overtake')input.ot=0});
 addEventListener('blur',()=>{Object.assign(input,{thrK:0,brkK:0,left:0,right:0,ot:0});if(state==='race'&&raceT>0&&!paused){paused=true;screen('pause')}});
 // touch: steering wheel, analog pedals, buttons — all repositionable
-const TC=['tWheel','tLeft','tRight','tBrake','tThr','tUp','tDn','tX','tOT','tMode','tClutch','tCam'],TC_NAME={tLeft:'左轉鍵 ◀',tRight:'右轉鍵 ▶',tClutch:'離合器（起跑）',tMode:'電能模式',tERSp:'電能微調 +',tERSm:'電能微調 −',tCam:'切換視角',tWheel:'方向盤',tBrake:'煞車踏板',tThr:'油門踏板',tUp:'升檔',tDn:'降檔',tX:'直道模式',tOT:'Overtake',cluster:'儀表板',mini:'賽道地圖',tyreHud:'輪胎狀態'};
-// HUD panels that can be moved too; their saved spot only applies while the touch controls are in use
-const TC_HUD=['cluster','mini','tyreHud'],TC_ALL=TC.concat(TC_HUD);
+const TC=['tWheel','tLeft','tRight','tBrake','tThr','tUp','tDn','tX','tOT','tMode','tClutch','tCam'],TC_NAME={tLeft:'左轉鍵 ◀',tRight:'右轉鍵 ▶',tClutch:'離合器（起跑）',tMode:'電能模式',tERSp:'電能微調 +',tERSm:'電能微調 −',tCam:'切換視角',tWheel:'方向盤',tBrake:'煞車踏板',tThr:'油門踏板',tUp:'升檔',tDn:'降檔',tX:'直道模式',tOT:'Overtake',cluster:'儀表板',mini:'賽道地圖',tyreHud:'輪胎狀態',perfHud:'效能面板'};
+// HUD panels that can be moved too; their saved spot only applies while the touch controls are in use, except the
+// performance panel, which has the same default spot in every view and so keeps its saved spot everywhere
+const TC_HUD=['cluster','mini','tyreHud','perfHud'],TC_ALL=TC.concat(TC_HUD),HUD_ALWAYS=['perfHud'];
 // phones (short or narrow landscape screens) get their own compact defaults and their own saved layout,
 // so moving a button on a phone never disturbs the layout tuned on a tablet, and the other way round
 const isCompact=()=>innerHeight<600||innerWidth<932;
@@ -4343,12 +4583,35 @@ const tlKey=()=>document.body.classList.contains('compact')?'touchLayoutM':'touc
 const TLay=()=>settings[tlKey()]||(settings[tlKey()]={});
 function updCompact(){const c=isCompact(),b=document.body.classList;if(b.contains('compact')!==c){b.toggle('compact',c);if(touchEdit)tcSelect(null)}}
 let touchEdit=false,tcSel=null,hudWasHidden=null;updCompact();
-function applyTouchLayout(){const L=TLay();if(steerMode()==='buttons')splitSteerKeys(L);TC.forEach(id=>{const el=$(id),l=L[id];if(l&&el.offsetWidth){el.style.left=(l.cx*innerWidth-el.offsetWidth/2)+'px';el.style.top=(l.cy*innerHeight-el.offsetHeight/2)+'px';el.style.right='auto';el.style.bottom='auto';el.style.transform=`scale(${l.s||1})`}else if(!l){el.style.left=el.style.top=el.style.right=el.style.bottom=el.style.transform=''}});applyHudLayout()}
+function applyTouchLayout(){const L=TLay();if(steerMode()==='buttons')splitSteerKeys(L);TC.forEach(id=>{const el=$(id),l=L[id];if(l&&el.offsetWidth){el.style.left=(l.cx*innerWidth-el.offsetWidth/2)+'px';el.style.top=(l.cy*innerHeight-el.offsetHeight/2)+'px';el.style.right='auto';el.style.bottom='auto';el.style.transform=`scale(${l.s||1})`}else if(!l){el.style.left=el.style.top=el.style.right=el.style.bottom=el.style.transform=''}});applyHudLayout();drawTcLabels()}
 // positioned by their centre in viewport units, so a panel that is still hidden lands in the right place once shown
-function applyHudLayout(){const L=TLay(),act=touchEdit||document.body.classList.contains('touching');TC_HUD.forEach(id=>{const el=$(id),l=L[id],st=el.style;
-  if(act&&l){st.left=(l.cx*100).toFixed(3)+'vw';st.top=(l.cy*100).toFixed(3)+'vh';st.right=st.bottom='auto';st.transformOrigin='50% 50%';st.transform=`translate(-50%,-50%) scale(${l.s||1})`}
-  if(act&&l&&el.offsetWidth&&!touchEdit){const r=el.getBoundingClientRect(),b=safeBox(),dx=r.left<b.l?b.l-r.left:r.right>b.r?b.r-r.right:0,dy=r.top<b.t?b.t-r.top:r.bottom>b.b?b.b-r.bottom:0;if(dx||dy){l.cx+=dx/innerWidth;l.cy+=dy/innerHeight;st.left=(l.cx*100).toFixed(3)+'vw';st.top=(l.cy*100).toFixed(3)+'vh';saveSettings()}}
+function applyHudLayout(){const L=TLay(),tch=touchEdit||document.body.classList.contains('touching');TC_HUD.forEach(id=>{const el=$(id),l=L[id],st=el.style,act=tch||HUD_ALWAYS.includes(id);
+  if(act&&l){st.left=(l.cx*100).toFixed(3)+'vw';st.top=(l.cy*100).toFixed(3)+'vh';st.right=st.bottom='auto';st.transformOrigin='50% 50%';st.transform=`translate(-50%,-50%) scale(${l.s||1})`
+    // kept inside the safe area at run time (not in the editor, and not while the panel is hidden: it has no size then)
+    if(el.offsetWidth&&!touchEdit){const r=el.getBoundingClientRect(),b=safeBox(),dx=r.left<b.l?b.l-r.left:r.right>b.r?b.r-r.right:0,dy=r.top<b.t?b.t-r.top:r.bottom>b.b?b.b-r.bottom:0;if(dx||dy){l.cx+=dx/innerWidth;l.cy+=dy/innerHeight;st.left=(l.cx*100).toFixed(3)+'vw';st.top=(l.cy*100).toFixed(3)+'vh';saveSettings()}}}
+  // (this reset used to hang off the safe-area check, so in the editor, and for a hidden panel, a moved or resized
+  // panel snapped straight back to its default spot: the map could be dragged but never moved on screen)
   else st.left=st.top=st.right=st.bottom=st.transform=st.transformOrigin=''})}
+// item names in the layout editor live in their own layer above every panel and button (only the toolbar is higher),
+// so no item can cover another one's name; each name takes the first spot round its item (above, below, the corners,
+// the sides) that covers no other item, no other name and not the toolbar, else the spot that covers the least
+function drawTcLabels(){const lay=$('tcLabels');if(!lay)return;if(!touchEdit){if(!lay.hidden){lay.hidden=true;lay.textContent=''}return}lay.hidden=false;
+  const vis=TC_ALL.filter(id=>{const e=$(id);return e&&!e.hidden&&e.offsetWidth&&getComputedStyle(e).display!=='none'}).map(id=>{const r=$(id).getBoundingClientRect();return {id,q:{x0:r.left,y0:r.top,x1:r.right,y1:r.bottom}}});
+  const W=innerWidth,H=innerHeight,placed=[],ov=(a,b)=>Math.max(0,Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0))*Math.max(0,Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0));
+  // the toolbar sits at the top or the bottom, whichever covers less of the items (the selected one counts five times),
+  // and only switches when the other side is clearly better, so it does not flick back and forth during a drag
+  {const tb=$('touchBar'),bw=tb.offsetWidth,bh=tb.offsetHeight,sb=safeBox(),x0=(W-bw)/2,spot={t:{x0,x1:x0+bw,y0:sb.t+12,y1:sb.t+12+bh},b:{x0,x1:x0+bw,y0:sb.b-12-bh,y1:sb.b-12}};
+    const cost=q=>vis.reduce((a,o)=>a+ov(q,o.q)*(o.id===tcSel?5:1),0),cur=tb.classList.contains('bot')?'b':'t',oth=cur==='t'?'b':'t';
+    if(cost(spot[oth])<cost(spot[cur])*0.7-400)tb.classList.toggle('bot',oth==='b')}
+  const br=$('touchBar').getBoundingClientRect(),bar={x0:br.left,y0:br.top,x1:br.right,y1:br.bottom};
+  while(lay.children.length<vis.length)lay.appendChild(document.createElement('span'));
+  [...lay.children].forEach((s,k)=>{if(k>=vis.length)s.hidden=true});
+  vis.slice().sort((a,b)=>(b.id===tcSel)-(a.id===tcSel)).forEach((v,k)=>{const s=lay.children[k];s.hidden=false;s.textContent=TC_NAME[v.id];s.classList.toggle('sel',v.id===tcSel);s.dataset.for=v.id;
+    const w=s.offsetWidth,h=s.offsetHeight,r=v.q,g=4,cx=(r.x0+r.x1)/2,cy=(r.y0+r.y1)/2;let best=null,bs=Infinity;
+    [[cx-w/2,r.y0-g-h],[cx-w/2,r.y1+g],[r.x0,r.y0-g-h],[r.x1-w,r.y0-g-h],[r.x0,r.y1+g],[r.x1-w,r.y1+g],[r.x0-g-w,cy-h/2],[r.x1+g,cy-h/2],[cx-w/2,r.y0+2],[cx-w/2,r.y1-h-2]].forEach(([x,y],n)=>{
+      x=clamp(x,2,W-w-2);y=clamp(y,2,H-h-2);const q={x0:x,y0:y,x1:x+w,y1:y+h};let sc=n*0.01+3*ov(q,bar);
+      vis.forEach(o=>{if(o.id!==v.id)sc+=ov(q,o.q);else sc+=0.3*ov(q,o.q)});placed.forEach(p=>sc+=2*ov(q,p));if(sc<bs){bs=sc;best=q}});
+    s.style.left=best.x0.toFixed(1)+'px';s.style.top=best.y0.toFixed(1)+'px';placed.push(best)})}
 // ---- layout guard: every touch control (pedals with their invisible touch margin) keeps 8 px from every other
 // control, from the HUD panels, from the safe-area edges and, in the cockpit view, from the halo and the road ahead.
 // Overlapping controls move to the nearest free spot (at run time); a moved custom position is announced once per session.
@@ -4396,10 +4659,13 @@ function tickTouchGuard(dt){if((tcGuardT-=dt)>0)return;tcGuardT=0.5;if(touchEdit
   const ctl=TC.map(id=>[id,R(id)]).filter(x=>x[1]),hud=['tower','lap','mini','cluster','tyreHud','startl','launchTip'].map(R).filter(Boolean),fixed=['tWheel','tLeft','tRight','tThr','tBrake'];
   const bad=ctl.some(([id,q],k)=>!fixed.includes(id)&&(q.x0<sb.l||q.y0<sb.t||q.x1>sb.r||q.y1>sb.b||hud.some(p=>rHit(q,p,TC_GAP-0.5))||zones.some(z=>rHit(q,z,0))||ctl.some(([j,p],m)=>m!==k&&rHit(q,p,TC_GAP-0.5))));
   if(bad)resolveTouchOverlaps()}
-function applyTouchVisibility(){updCompact();const t=settings.assist.touch;const want=t==='on'||(t==='auto'&&matchMedia('(pointer:coarse)').matches);const on=touchEdit||(want&&state==='race'&&!!player);show('touch',on);document.body.classList.toggle('touching',on);document.body.classList.toggle('tcEdit',touchEdit);const man=settings.assist.gearbox==='manual'||touchEdit;show('tUp',man);show('tDn',man);if(touchEdit)show('tClutch',true);$('touch').classList.toggle('edit',touchEdit);show('touchBar',touchEdit);if(on)applyTouchLayout();else applyHudLayout();if(on&&!touchEdit)scheduleTouchCheck()}
-function tcSelect(id){tcSel=id;TC_ALL.forEach(k=>$(k).classList.toggle('sel',k===id));const l=id&&TLay()[id];$('tbSel').textContent=id?TC_NAME[id]+' 大小':'尚未選取項目';$('tbProf').textContent=tlKey()==='touchLayoutM'?'手機配置':'平板／電腦配置';$('tbSize').value=l?l.s||1:1;$('tbSize').disabled=!id;$('tbVal').textContent=l?Math.round((l.s||1)*100)+'%':'—'}
-function openTouchEdit(){capture=null;show('settings',false);touchEdit=true;TC_ALL.forEach(k=>{$(k).dataset.name=TC_NAME[k]});TC_ALL.forEach(k=>$(k).classList.remove('on'));hudWasHidden=TC_HUD.map(k=>$(k).hidden);TC_HUD.forEach(k=>show(k,true));tcSelect(null);applyTouchVisibility()}
-$('tbDone').onclick=()=>{touchEdit=false;tcSelect(null);if(hudWasHidden)TC_HUD.forEach((k,n)=>show(k,!hudWasHidden[n]));hudWasHidden=null;show('tClutch',false);saveSettings();show('settings',true);renderSettings()};
+function applyTouchVisibility(){updCompact();const t=settings.assist.touch;const want=t==='on'||(t==='auto'&&matchMedia('(pointer:coarse)').matches);const on=touchEdit||(want&&state==='race'&&!!player);show('touch',on);document.body.classList.toggle('touching',on);document.body.classList.toggle('tcEdit',touchEdit);const man=settings.assist.gearbox==='manual'||touchEdit;show('tUp',man);show('tDn',man);if(touchEdit)show('tClutch',true);$('touch').classList.toggle('edit',touchEdit);show('touchBar',touchEdit);if(on)applyTouchLayout();else applyHudLayout();drawTcLabels();if(on&&!touchEdit)scheduleTouchCheck()}
+function tcSelect(id){tcSel=id;TC_ALL.forEach(k=>$(k).classList.toggle('sel',k===id));const l=id&&TLay()[id];$('tbSel').textContent=id?TC_NAME[id]+' 大小':'尚未選取項目';$('tbProf').textContent=tlKey()==='touchLayoutM'?'手機配置':'平板／電腦配置';$('tbSize').value=l?l.s||1:1;$('tbSize').disabled=!id;$('tbVal').textContent=l?Math.round((l.s||1)*100)+'%':'—';drawTcLabels()}
+function openTouchEdit(){capture=null;show('settings',false);touchEdit=true;TC_ALL.forEach(k=>{$(k).dataset.name=TC_NAME[k]});TC_ALL.forEach(k=>$(k).classList.remove('on'));hudWasHidden=TC_HUD.map(k=>$(k).hidden);TC_HUD.forEach(k=>show(k,true));perfPlaceholder(!settings.assist.perf);tcSelect(null);applyTouchVisibility()}
+// with the performance display off, the editor still shows the panel as a dashed box of its real size, filled with sample
+// numbers, so it can be put in place before it is switched on
+function perfPlaceholder(on){const el=$('perfHud');el.classList.toggle('ph',on);if(on)$('perfTxt').textContent='60 FPS · 平均 16.7 ms · 最長 18.0 ms\nJS 4.0 ms（最長 6.0）· 超過 33 ms：近 4 秒 0 格 · 累計 0 格\n物理 120 步/秒 · 繪製 300 次 · 500k 三角形 · 解析度 1.00x'}
+$('tbDone').onclick=()=>{touchEdit=false;tcSelect(null);perfPlaceholder(false);if(hudWasHidden)TC_HUD.forEach((k,n)=>show(k,!hudWasHidden[n]));hudWasHidden=null;show('tClutch',false);saveSettings();show('settings',true);renderSettings()};
 $('tbReset').onclick=()=>{settings[tlKey()]={};tcSelect(null);applyTouchLayout()};
 const tcSize=v=>{if(!tcSel)return;const l=TLay()[tcSel];if(!l)return;l.s=clamp(Math.round(v*100)/100,0.5,1.8);$('tbSize').value=l.s;$('tbVal').textContent=Math.round(l.s*100)+'%';applyTouchLayout()};
 $('tbSize').addEventListener('input',e=>tcSize(+e.target.value));
@@ -4407,9 +4673,9 @@ $('tbMinus').onclick=()=>tcSize(+$('tbSize').value-0.05);$('tbPlus').onclick=()=
 TC_ALL.forEach(id=>{const el=$(id);let grab=null;
   el.addEventListener('pointerdown',e=>{if(!touchEdit)return;e.preventDefault();e.stopPropagation();const r=el.getBoundingClientRect(),old=TLay()[id];
     const l=TLay()[id]={cx:(r.left+r.width/2)/innerWidth,cy:(r.top+r.height/2)/innerHeight,s:old?old.s||1:Math.round(r.width/(el.offsetWidth||r.width)*100)/100};
-    grab={dx:e.clientX-l.cx*innerWidth,dy:e.clientY-l.cy*innerHeight};tcSelect(id);try{el.setPointerCapture(e.pointerId)}catch(_){}applyTouchLayout()});
+    grab={dx:e.clientX-l.cx*innerWidth,dy:e.clientY-l.cy*innerHeight};$('touchBar').classList.add('dim');tcSelect(id);try{el.setPointerCapture(e.pointerId)}catch(_){}applyTouchLayout()});
   el.addEventListener('pointermove',e=>{if(!touchEdit||!grab)return;const l=TLay()[id];l.cx=Math.round(clamp((e.clientX-grab.dx)/innerWidth,0.04,0.96)*200)/200;l.cy=Math.round(clamp((e.clientY-grab.dy)/innerHeight,0.05,0.96)*200)/200; /* snaps to a 0.5 % grid */applyTouchLayout()});
-  const end=()=>{grab=null};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)});
+  const end=()=>{if(grab)$('touchBar').classList.remove('dim');grab=null;drawTcLabels()};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)});
 const padEnders=[];
 // each control follows exactly one pointer id; any way that finger can go away releases it
 function pad(el,onMove,onEnd,leave,sib){let id=null;
@@ -4470,6 +4736,7 @@ function tickWheel(dt){const L=wheelLock(),v=player?Math.abs(player.v):0,hs=clam
 const padSL=pad($('tLeft'),()=>{input.tL=1;input.tR=0},()=>{input.tL=0},0,()=>padSR),padSR=pad($('tRight'),()=>{input.tR=1;input.tL=0},()=>{input.tR=0},0,()=>padSL); // like the old square: a press only ends when the finger lifts, however far apart the keys are
 tap($('tUp'),()=>{shiftReq=1});tap($('tDn'),()=>{shiftReq=-1});tap($('tX'),()=>{xPress=true});tap($('tOT'),()=>toggleOT());$('tMode').addEventListener('pointerdown',e=>{if(touchEdit)return;e.preventDefault();const b=e.target.closest('b');if(b){setMode(+b.dataset.m);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),220)}});tap($('tCam'),()=>cycleCam());
 addEventListener('resize',applyTouchVisibility);
+applyHudLayout(); // the performance panel's saved spot applies from the first frame
 
 // no text selection, callout menu or pinch/scroll gestures while driving
 ['contextmenu','selectstart','gesturestart','gesturechange','dragstart'].forEach(t=>document.addEventListener(t,e=>{if(e.target&&e.target.closest&&e.target.closest('textarea,input'))return;e.preventDefault()}));
@@ -6175,7 +6442,8 @@ function simStep(h){cars.forEach(c=>{c.px=c.x;c.py=c.y;c.pz=c.z;c.ph=c.h;c.ppitc
     if(player.v>2&&!player.penalty){player.penalty=5;radio('偷跑！5 秒罰時','jump',99)}
     if(lightsT>5+goT){raceT=0;lightsOn=0;[...$('startl').children].forEach(e=>e.classList.remove('on'));gantryLamps.forEach(m=>m.color.setHex(0x2a0608));show('startl',false);radio('燈號熄滅，衝！','go',99);crowdEvent('go')}}
   else raceT+=h;
-  updatePlayer(player,h);if(raceT>=0||opts.mode!=='race'){for(const c of cars)if(!c.me)updateAI(c,h);collide()}
+  // contacts run on the grid too (only the player's car can move there: a jumped start cannot push into the car ahead)
+  contactPredict(h);updatePlayer(player,h);if(raceT>=0||opts.mode!=='race'){for(const c of cars)if(!c.me)updateAI(c,h)}contactResolve(h)
   if(raceT>0)cars.forEach(record)}
 function runPhysics(dt,frozen){physAcc+=Math.min(dt,0.25);let steps=0;
   while(physAcc>=PHYS_DT&&steps<PHYS_MAX){if(!frozen)simStep(PHYS_DT);physAcc-=PHYS_DT;steps++}
@@ -6188,7 +6456,7 @@ function perfTick(now,frameMs){PERF._n++;PERF._ms+=frameMs;if(frameMs>PERF._max)
   if(on){if(el.hidden)el.hidden=false;let win=0;for(let i=0;i<PERF.ring.length;i++)if(PERF.ring[i]>PERF_SPIKE)win++;
     $('perfTxt').textContent=`${PERF.fps.toFixed(0)} FPS · 平均 ${PERF.ms.toFixed(1)} ms · 最長 ${PERF.max.toFixed(1)} ms\nJS ${PERF.js.toFixed(1)} ms（最長 ${PERF.jsMax.toFixed(1)}）· 超過 33 ms：近 4 秒 ${win} 格 · 累計 ${PERF.spikes} 格\n`+
       (state==='race'||state==='results'?`物理 ${PERF.stepsPerSec.toFixed(0)} 步/秒 · `:'')+`繪製 ${PERF.calls} 次 · ${(PERF.tris/1000).toFixed(0)}k 三角形 · 解析度 ${PERF.ratio.toFixed(2)}x`}
-  else if(!el.hidden)el.hidden=true}
+  else if(!el.hidden&&!touchEdit)el.hidden=true} // the layout editor keeps it on show (as a dashed placeholder) while it is off
 // after each drawn frame: its time between frames and its main-thread time go into the ring, and the graph is redrawn
 // (at most ten times a second, only while the panel is on)
 function perfFrame(now,frameMs,jsMs){PERF._js+=jsMs;if(jsMs>PERF._jsMax)PERF._jsMax=jsMs;if(!PERF.on)return;
