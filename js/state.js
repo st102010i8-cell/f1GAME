@@ -35,9 +35,11 @@ function spawnCars(){
       x:p.x,y:p.y,z:p.z,h:p.h,v:0,s:wrapS(s0),d:d0,idx:p.i,laps:s0<0?-1:0,lapStart:0,lapTimes:[],best:Infinity,secT:[0,0,0],pbS:[Infinity,Infinity,Infinity],secStart:0,secCol:['idle','idle','idle'],
       finished:false,finishT:0,hist:new Map(),aero:0,xmode:false,steer:0,yaw:0,soc:PHY.batt,wear:0,ersP:0,otAvail:false,otActive:false,otZone:-1,lrpm:4000,launchPend:false,lTr:1,lPw:1,lT:0,lDist:0,lSpin:0,penalty:0,
       gear:1,rpm:4000,shiftCut:0,skill:clamp(t.pace*opts.diff+(o.k?-0.006:0),0.8,1.012),lane:0,laneT:0,offT:0,wheelRot:0,lastPos:0,
-      // the start: reaction after the lights go out (front rows first, a little spread) and launch strength for the first
-      // seconds, both easing off down the grid, so the gaps open from the front instead of the field closing up
-      gp,react:isMe?0:0.16+gp*0.012+Math.random()*0.06,launchK:isMe?1:1-gp*0.0035-Math.random()*0.03,dv:0,dvel:0};
+      // the start, staggered by grid slot: reaction after the lights go out row by row from the front (0.07 s a row, a
+      // little spread) and launch strength for the first seconds, lower for every slot further back (each car's launch is
+      // weaker than that of the car ahead in its column), so the gaps open from the front instead of the field closing up;
+      // col = its grid column, which it keeps until just before the first corner (see holdColumn)
+      gp,react:isMe?0:0.18+(gp>>1)*0.07+Math.random()*0.04,launchK:isMe?1:1-gp*0.006-Math.random()*0.01,col:d0,dv:0,dvel:0};
     cars.push(c);if(isMe)player=c});
 }
 // the cars of the next race, built one per frame behind the loading veil (flow.js) and taken by spawnCars

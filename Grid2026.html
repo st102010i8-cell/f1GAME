@@ -1,8 +1,89 @@
 <!doctype html>
 <!--
-  Grid 2026 · v2.20.2（單一檔案版，由 tools/build_single.py 從專案檔案產生）
+  Grid 2026 · v2.20.3（單一檔案版，由 tools/build_single.py 從專案檔案產生）
 
 版本規則：主版.功能.修正（大改版 +1.0.0，加功能 +0.1.0，修問題 +0.0.1）
+
+## 2.20.3
+
+起跑後 AI 車排成一直線、車身前後貼在一起；雲上出現紅綠藍黃的彩色小點（修正）
+
+保留：所有功能、設定、存檔、最佳圈速、排行榜與觸控配置。
+
+一、起跑時 AI 車互相穿模
+量測：熄燈後 15 秒內，每個物理步驟（1/120 秒）把所有車兩兩當成 5.5×2.0 m 的旋轉長方形（分離軸測試），記錄重疊步數與最大深度；另外記錄同一車道（左右錯開不到 1.6 m）前後間距不到 1 m 的步數，以及「3 台以上 AI 前後各相距 12 m 內排成一直線」的次數。18 條賽道 × 3 種難度與車隊 × 3 種玩家行為（自動駕駛、直線全油、原地不動），共 162 組，每組輪流用 30、60 或不穩定（每格 8–45 ms 隨機）FPS（各 54 組），修正前後用同樣條件
+
+原因
+- 2.20.2 的長方形碰撞其實幾乎不會重疊（162 組只有 1 個步驟、深度 2.6 cm），看到的是「貼太近」：AI 沒有跟車距離，只要前車在前面就照自己的速度曲線一直加速，直到撞上才被碰撞推開，所以前後間距常常只有 0.1–0.3 m，從追車視角看起來就像車身疊在一起
+- AI 全部在同一時間、用同樣的加速度起步，而且一熄燈就往賽車線靠，左右兩排在第 1 彎前併成一排，形成一直線
+- 碰撞把車推開後，下一個步驟 AI 的轉向又把車拉回賽車線，反覆貼著前車
+- 3D 車模（前翼到後翼約 5.1 m、輪胎外緣 1.9 m）在 5.5×2.0 m 碰撞框之內，不是碰撞框比車小
+
+修正
+- 碰撞：每個物理步驟所有車兩兩（玩家與 AI、AI 與 AI）用 5.5×2.0 m 旋轉長方形檢查；重疊時沿最短分離方向推開到完全不重疊（最多 6 輪）。前後追撞只推後車（後車被擋住才推前車），後車速度降到不超過前車，不能再往前擠；並排擦撞兩車各推一半。步驟開始前先用下一步的預測位置檢查，正在接近的車先修正速度
+- 推開後 0.8 秒內，AI 的轉向目標停在被推到的位置，不會被賽車線或原本的換線拉回去
+- 跟車：AI 偵測前方約 30 m（車速快時更遠）同車道的車，保持「1.5 m + 0.22 秒 × 車速」的間距，不夠就減速跟車
+- 讓開並排：比前車快、前方 25 m 內有車時，找左右沒有車的位置換線並排，不全擠同一條線
+- 起步錯開：依格位每往後一排晚 0.07 秒反應（再加最多 0.04 秒隨機），起步加速度每個格位遞減 0.6%，前面的車先拉開
+- 車道：正賽起跑時左右兩排各自保持自己的車道，直到第 1 彎前「80 m 加上煞車距離（約車速²／60）」才開始回到賽車線（例如 280 km/h 時約在彎前 180 m），兩排在煞車區之前就分批併好，不會全部擠在煞車區裡同時併線；路上有車擋住時先等，放開之後不會再回到原本的車道
+- 物理步長固定 1/120 秒（原本就是）：紅牛同一場起跑分別用 30、60、120 FPS 跑到第 2 彎，3000 個步驟後與到第 2 彎時所有車的位置、速度逐位元相同（4,692 個步驟、重疊 0）
+
+結果（162 組，熄燈後 15 秒，共 291,762 個物理步驟；修正前 → 修正後）
+| 項目 | 修正前 2.20.2 | 修正後 2.20.3 |
+|－－-|－－-|－－-|
+| 長方形重疊（每個物理步驟後檢查，所有車兩兩） | 1 步，最大 2.6 cm | 0 |
+| 其中 AI 與 AI | 1 步，2.6 cm | 0 |
+| 畫面上（兩個物理步驟之間插值後的位置） | 3 格，最大 0.7 cm | 17 格，最大 2.1 cm（全部是玩家車撞上 AI 的那一格） |
+| 熄燈後 3／4／5 秒，前方 12 m 內有 AI 同車道的 AI 車（排成一直線） | 299／186／148 | 23／16／35（少 88%） |
+| AI 與 AI 同車道前後間距不到 1 m 的步數 | 5,588 | 3,256（少 42%） |
+- 玩家行為分開看：玩家自動駕駛時，所有車（含玩家）前後不到 1 m 的步數 14,117 → 7,631；玩家原地不動 1,557 → 788；玩家一直全油門直線衝時 11,399 → 19,159（AI 起步錯開、前排先走，玩家從後面直接撞上前車的時間變長，碰撞都在後車被擋下、沒有重疊）
+- 30、60 與不穩定 FPS 三組（各 54 組）重疊都是 0
+- 18 條賽道裡 13 條的 AI 近距離步數變少；巴庫、贊德沃特、濱海灣、鈴鹿、Interlagos 第 1 彎是急彎，兩排在彎前併線時還是會比較近（沒有重疊）
+
+正賽起跑驗收（紅牛、斯帕、摩納哥、蒙札、巴庫各 3 次，10 台車、玩家在第 8 格自動駕駛，熄燈到最後一台車過第 2 彎，每 2 秒截圖）
+| 賽道・次 | 到第 2 彎 | 修正前（步數／重疊步數／最大深度） | 修正後 | 到第 2 彎時間 | 截圖 |
+|－－-|－－-|－－-|－－-|－－-|－－-|
+| 紅牛 #1 | 1424 m | 4524 步 / 0 / 0.000 m | 4692 步 / 0 / 0.000 m | 32.79 s | 17 |
+| 紅牛 #2 | 1424 m | 4624 步 / 0 / 0.000 m | 4710 步 / 0 / 0.000 m | 32.45 s | 17 |
+| 紅牛 #3 | 1424 m | 4572 步 / 0 / 0.000 m | 4618 步 / 0 / 0.000 m | 31.99 s | 16 |
+| 斯帕 #1 | 1067 m | 3920 步 / 0 / 0.000 m | 3928 步 / 0 / 0.000 m | 25.44 s | 13 |
+| 斯帕 #2 | 1067 m | 3856 步 / 0 / 0.000 m | 3940 步 / 0 / 0.000 m | 25.46 s | 13 |
+| 斯帕 #3 | 1067 m | 3740 步 / 0 / 0.000 m | 3910 步 / 0 / 0.000 m | 25.85 s | 13 |
+| 摩納哥 #1 | 547 m | 2782 步 / 0 / 0.000 m | 2976 步 / 0 / 0.000 m | 17.53 s | 9 |
+| 摩納哥 #2 | 547 m | 2910 步 / 0 / 0.000 m | 2986 步 / 0 / 0.000 m | 18.5 s | 10 |
+| 摩納哥 #3 | 547 m | 2890 步 / 0 / 0.000 m | 2798 步 / 0 / 0.000 m | 17.12 s | 9 |
+| 蒙札 #1 | 1125 m | 3540 步 / 0 / 0.000 m | 3614 步 / 0 / 0.000 m | 23.24 s | 12 |
+| 蒙札 #2 | 1125 m | 3538 步 / 0 / 0.000 m | 3708 步 / 0 / 0.000 m | 23.44 s | 12 |
+| 蒙札 #3 | 1125 m | 3554 步 / 0 / 0.000 m | 3668 步 / 0 / 0.000 m | 23.62 s | 12 |
+| 巴庫 #1 | 582 m | 3166 步 / 0 / 0.000 m | 3282 步 / 0 / 0.000 m | 19.91 s | 10 |
+| 巴庫 #2 | 582 m | 3110 步 / 0 / 0.000 m | 3234 步 / 0 / 0.000 m | 20.15 s | 11 |
+| 巴庫 #3 | 582 m | 3074 步 / 0 / 0.000 m | 3282 步 / 0 / 0.000 m | 20.52 s | 11 |
+（步數＝熄燈到第 2 彎的物理步驟數；重疊步數與最大深度：所有車兩兩的 5.5×2.0 m 長方形，每個步驟都檢查）
+
+二、雲上的彩色小點
+原因
+- 雲原本用 canvas 的放射漸層畫在 256×96 的畫布上。canvas 內部存的是「預乘透明度」的顏色，而且漸層會逐色版加上抖動（dithering）；雲的邊緣透明度只有幾 /255，上傳到 WebGL 時要把顏色除回透明度，每個色版 1 階的抖動差會被放大幾十倍，變成飽和的紅、綠、藍、黃、洋紅像素。這些像素本身幾乎透明，但貼圖的線性過濾與 mipmap 會把它們的顏色和旁邊不透明的白色混在一起，雲又被放大到 650–1300 m 寬（一個像素好幾公尺），於是雲的邊緣出現一顆顆像觀眾花色的小點。抖動依瀏覽器與顯示晶片而定（測試用的軟體繪圖沒有抖動，所以截圖裡看不到彩色；但貼圖裡完全透明的像素顏色是黑色，證實顏色是從預乘值還原的，邊緣也會因此偏暗）
+- 雲的貼圖沒有列在保留清單，每次換賽道都被釋放、下次再重新上傳同一張畫布
+- 另外還有一張每像素隨機彩色的座位貼圖（texSeat）留在程式裡沒有使用
+- 雲沒有和觀眾、看台、廣告看板、地形共用任何貼圖或材質（稽核結果如下）
+
+修正
+- 雲改用獨立的貼圖與材質：直接逐像素計算的 256×128 貼圖（2 的次方，WebGL 1、2 的 mipmap 一樣），每一個像素（包含完全透明的）都是白到淺灰（R=G=B，218–255），只有透明度做柔和漸層；外形是 5–8 個大小與位置隨機的柔和圓形漸層組合，上方較白、下方略灰，貼圖邊緣前就淡出。做 3 種外形，各自一個材質，16 朵雲輪流使用；不用頂點顏色、不用隨機彩色雜訊
+- 雲的貼圖放進保留清單，換賽道不再釋放
+- 夜間雲改成較暗的中性灰（原本帶藍色），透明度 0.5
+- 刪除沒有使用的隨機彩色座位貼圖；觀眾、看台座位、旗子與看板的貼圖不變
+
+稽核（紅牛、摩納哥、濱海灣夜賽，換賽道後檢查整個場景）
+- 場景中 54–70 張貼圖，各自用不同的圖像，沒有兩張貼圖共用同一張畫布
+- 3 張雲貼圖只被 16 朵雲使用（6／5／5），雲沒有使用其他貼圖；98,304 個像素全部 R=G=B、最暗 218
+- 沒有任何「已釋放又重新使用」的貼圖（修正前：雲貼圖每次換賽道都是）
+- 唯一被多種物件共用的是煙霧光點貼圖（白色圓形漸層），只給輪胎煙、排氣火光與選賽道畫面的光點用，和雲、觀眾無關
+
+天空截圖（紅牛、斯帕、摩納哥，從起跑格看天空，雲在畫面中）
+- 雲是白色到淺灰的柔和圓團，邊緣淡出
+- 逐像素檢查截圖上半部天空與雲的亮像素（共約 6,000–46,000 個）：紅或綠高於藍的像素 0 個（摩納哥的 39 個在修正前後一樣，是天空前的建築），沒有任何彩色小點
+- 測試用的軟體繪圖不會產生 canvas 漸層抖動，所以修正前的截圖也拍不到彩色點；修正是否有效以貼圖本身判斷：3 張雲貼圖所有像素（包含透明的）R=G=B
+- 觀眾、看台座位、旗子與看板的貼圖程式沒有改動，花色不變
 
 ## 2.20.2
 
@@ -2582,7 +2663,7 @@ function buildProfile(team){const prof=new Float32Array(N);const mu=PHY.mu*team.
   return prof}
 
 const $=id=>document.getElementById(id);
-const VERSION='2.20.2';
+const VERSION='2.20.3';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 </script>
@@ -2648,7 +2729,6 @@ function garageTex(t){const key=t?t.code:'n';if(GAR_TEX[key])return GAR_TEX[key]
   else{c.fillStyle='#98a0a8';c.fillRect(24,210,w-48,h-210);c.fillStyle='rgba(0,0,0,.16)';for(let y=214;y<h;y+=11)c.fillRect(24,y,w-48,2)}});KEEP_TEX.push(tx);return GAR_TEX[key]=tx}
 const texKerb=canvasTex(64,16,(c,w,h)=>{c.fillStyle='#e8e8e8';c.fillRect(0,0,w,h);c.fillStyle='#d4282c';c.fillRect(0,0,w/2,h)},true);
 const texCheck=canvasTex(64,64,(c,w,h)=>{for(let y=0;y<8;y++)for(let x=0;x<8;x++){c.fillStyle=(x+y)%2?'#111':'#f2f2f2';c.fillRect(x*8,y*8,8,8)}},true);
-const texSeat=canvasTex(128,64,(c,w,h)=>{const cols=['#c9d3db','#556677','#d9a441','#8aa1b1','#3d4c5c'];for(let y=0;y<h;y+=4)for(let x=0;x<w;x+=3){c.fillStyle=cols[(Math.random()*cols.length)|0];c.fillRect(x,y,3,3)}c.fillStyle='rgba(0,0,0,.35)';for(let y=0;y<h;y+=4)c.fillRect(0,y+3,w,1)});
 
 // ---- draw-call saver ----
 // meshes directly under `parent` that share a material (and the same quality level, draw order and visibility) become
@@ -3235,7 +3315,7 @@ const THEMES={
 let trackGroup=null,gantryLamps=[],miniPath=null,miniZones=null;
 // every post, pillar and board base placed beside the track (x, z, kind): checked against the road and pit lane in testing
 let POSTS=[];
-function disposeGroup(g){g.traverse(o=>{if(o.isInstancedMesh&&o.dispose)o.dispose();if(o.userData.altMat)o.userData.altMat.dispose();if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map&&![texKerb,texCheck,texSeat,...KEEP_TEX].includes(m.map))m.map.dispose();m.dispose()})}})}
+function disposeGroup(g){g.traverse(o=>{if(o.isInstancedMesh&&o.dispose)o.dispose();if(o.userData.altMat)o.userData.altMat.dispose();if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map&&![texKerb,texCheck,...KEEP_TEX].includes(m.map))m.map.dispose();m.dispose()})}})}
 // track surfaces are built from one shared list of rows: two per track sample (1.25 m) on straights and gentle bends,
 // three (0.83 m) where the radius is under 60 m, so tight corners get round edges. Every surface (road, kerbs, run-off,
 // gravel, lines, rubber) uses the same rows and the same height function, so their edges meet exactly; across the
@@ -3273,7 +3353,24 @@ function signSpot(s0,side){const i=Math.floor(wrapS(s0)/DS)%N,r=pitRel(s0),pit=s
 const SIGN_BACK=1.75,SIGN_CLEAR=2.8;
 function board(text,color){const t=canvasTex(256,128,(c,w,h)=>{c.fillStyle='#10161d';c.fillRect(0,0,w,h);c.fillStyle=color;c.font='800 74px "Saira Condensed",Arial Narrow,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(text,w/2,h/2+4)});return new THREE.Mesh(new THREE.PlaneGeometry(4,2),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}))}
 let rlMesh=null,rlCol=null,rlI0=0,rlN=0;
-const cloudTex=canvasTex(256,96,(c,w,h)=>{for(let k=0;k<9;k++){const x=30+Math.random()*(w-60),y=38+Math.random()*26,r=22+Math.random()*24,g=c.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h)}});
+// clouds have their own textures (no other object uses them; kept across track changes, never disposed and reused),
+// computed texel by texel instead of drawn with canvas gradients: a canvas stores premultiplied colour and dithers its
+// gradients channel by channel, so at the faint edges (alpha of a few /255) WebGL's un-premultiply on upload blows that
+// one-step dither up into saturated red / green / blue / yellow / magenta texels, the coloured specks seen in the clouds.
+// Here every texel, the fully transparent ones too, is white to light grey (R = G = B, 218..255) and only alpha fades:
+// a few round soft falloffs of random size and place, lighter on top and a little greyer underneath, faded out before
+// the texture's border (rows written bottom-up, as a DataTexture is not flipped). Power-of-two size, so mipmaps work
+// the same on WebGL 1 and 2
+const CLOUD_W=256,CLOUD_H=128;
+function cloudTexture(){const W=CLOUD_W,H=CLOUD_H,data=new Uint8Array(W*H*4),B=[],n=5+(Math.random()*4|0);
+  for(let k=0;k<n;k++){const r=H*(0.16+Math.random()*0.2),x=W*0.2+Math.random()*W*0.6,y=H*0.5+(Math.random()-0.35)*H*0.2;B.push([x,y,r])}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let keep=1,top=1;
+    for(const [bx,by,r] of B){const q=((x-bx)*(x-bx)+(y-by)*(y-by))/(r*r);if(q>=1)continue;const f=(1-q)*(1-q);keep*=1-0.9*f;if(f>0.2)top=Math.min(top,(y-by)/r)}
+    const ex=Math.min(x,W-1-x)/(W*0.08),ey=Math.min(y,H-1-y)/(H*0.1),edge=Math.min(1,ex,ey),a=(1-keep)*edge*edge*(3-2*edge);
+    const g=Math.round(255-37*clamp((top+0.15)/1.15,0,1)),i=((H-1-y)*W+x)*4;data[i]=data[i+1]=data[i+2]=g;data[i+3]=Math.round(255*clamp(a,0,1))}
+  const t=new THREE.DataTexture(data,W,H,THREE.RGBAFormat);t.encoding=THREE.sRGBEncoding;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps=true;t.needsUpdate=true;t.name='cloud';KEEP_TEX.push(t);return t}
+const CLOUD_TEX=[cloudTexture(),cloudTexture(),cloudTexture()];
 const lay=(m,n)=>{m.userData.layer=n;return m};
 // sandstone blocks with battlements along the top (transparent gaps), for old city walls
 const texCastle=canvasTex(128,128,(c,w,h)=>{c.clearRect(0,0,w,h);noise(c,w,h,'#c9ae84',0.16,2600);c.clearRect(0,0,w,16);c.fillStyle='#c9ae84';for(let x=0;x<w;x+=32)c.fillRect(x,0,18,16);
@@ -3463,7 +3560,9 @@ function* trackBuildSteps(def){
     const ib=new THREE.InstancedMesh(body,new THREE.MeshLambertMaterial({color:0xffffff}),L.length),ih=new THREE.InstancedMesh(head,new THREE.MeshLambertMaterial({color:0x22262b}),L.length);
     L.forEach(([p,t],k)=>{o.position.set(p.x,p.y,p.z);o.rotation.set(0,p.h+Math.PI/2*PIT.side,0);o.updateMatrix();ib.setMatrixAt(k,o.matrix);ih.setMatrixAt(k,o.matrix);col.set(TEAMS[t].base);ib.setColorAt(k,col)});ib.userData.q=ih.userData.q=2;G.add(ib,ih)}
    // clouds and a second, hazier range of mountains
-   {const mat=new THREE.SpriteMaterial({map:cloudTex,transparent:true,opacity:0.8,depthWrite:false,fog:false});G.userData.cloudMat=mat;for(let k=0;k<16;k++){const a=k/16*Math.PI*2+Math.random()*0.3,r=RAD+900+Math.random()*1900,sp=new THREE.Sprite(mat);sp.position.set(CX+Math.cos(a)*r,HAVG+520+Math.random()*520,CZ+Math.sin(a)*r);const w=650+Math.random()*650;sp.scale.set(w,w*0.36,1);sp.userData.q=2;G.add(sp)}
+   {// one material per cloud texture, used by the cloud sprites only (night.js dims them to a darker grey)
+    const mats=CLOUD_TEX.map(t=>new THREE.SpriteMaterial({map:t,color:0xffffff,transparent:true,opacity:0.8,depthWrite:false,fog:false}));G.userData.cloudMats=mats;
+    for(let k=0;k<16;k++){const a=k/16*Math.PI*2+Math.random()*0.3,r=RAD+900+Math.random()*1900,sp=new THREE.Sprite(mats[k%mats.length]);sp.userData.cloud=true;sp.position.set(CX+Math.cos(a)*r,HAVG+520+Math.random()*520,CZ+Math.sin(a)*r);const w=650+Math.random()*650;sp.scale.set(w,w*0.36,1);sp.userData.q=2;G.add(sp)}
     const hm=new THREE.MeshLambertMaterial({color:new THREE.Color(th.hill).lerp(new THREE.Color(th.fog),0.45)});for(let k=0;k<14;k++){const a=(k+0.5)/14*Math.PI*2,r=RAD+2500+Math.random()*500,h=new THREE.Mesh(new THREE.ConeGeometry(520+Math.random()*380,420+Math.random()*380,6),hm);h.position.set(CX+Math.cos(a)*r,HAVG+90,CZ+Math.sin(a)*r);h.userData.q=2;G.add(h)}}}
   yield 8;
   // scenery
@@ -3669,9 +3768,11 @@ function spawnCars(){
       x:p.x,y:p.y,z:p.z,h:p.h,v:0,s:wrapS(s0),d:d0,idx:p.i,laps:s0<0?-1:0,lapStart:0,lapTimes:[],best:Infinity,secT:[0,0,0],pbS:[Infinity,Infinity,Infinity],secStart:0,secCol:['idle','idle','idle'],
       finished:false,finishT:0,hist:new Map(),aero:0,xmode:false,steer:0,yaw:0,soc:PHY.batt,wear:0,ersP:0,otAvail:false,otActive:false,otZone:-1,lrpm:4000,launchPend:false,lTr:1,lPw:1,lT:0,lDist:0,lSpin:0,penalty:0,
       gear:1,rpm:4000,shiftCut:0,skill:clamp(t.pace*opts.diff+(o.k?-0.006:0),0.8,1.012),lane:0,laneT:0,offT:0,wheelRot:0,lastPos:0,
-      // the start: reaction after the lights go out (front rows first, a little spread) and launch strength for the first
-      // seconds, both easing off down the grid, so the gaps open from the front instead of the field closing up
-      gp,react:isMe?0:0.16+gp*0.012+Math.random()*0.06,launchK:isMe?1:1-gp*0.0035-Math.random()*0.03,dv:0,dvel:0};
+      // the start, staggered by grid slot: reaction after the lights go out row by row from the front (0.07 s a row, a
+      // little spread) and launch strength for the first seconds, lower for every slot further back (each car's launch is
+      // weaker than that of the car ahead in its column), so the gaps open from the front instead of the field closing up;
+      // col = its grid column, which it keeps until just before the first corner (see holdColumn)
+      gp,react:isMe?0:0.18+(gp>>1)*0.07+Math.random()*0.04,launchK:isMe?1:1-gp*0.006-Math.random()*0.01,col:d0,dv:0,dvel:0};
     cars.push(c);if(isMe)player=c});
 }
 // the cars of the next race, built one per frame behind the loading veil (flow.js) and taken by spawnCars
@@ -3746,7 +3847,8 @@ function todApply(){const def=trackGroup&&trackGroup.userData.def||TRK;if(!def)r
   if(n){skyU.top.value.setRGB(0.012,0.018,0.04);skyU.hor.value.setRGB(...(th.bld?[0.15,0.12,0.12]:[0.07,0.08,0.11]));scene.fog.color.setHex(th.bld?0x17161d:0x0d1118)}
   else{skyU.top.value.setRGB(...th.top);skyU.hor.value.setRGB(...th.hor);scene.fog.color.setHex(th.fog)}
   todLights();if(!trackGroup)return;const U=trackGroup.userData;
-  if(U.cloudMat){U.cloudMat.color.setHex(n?0x2c3344:0xffffff);U.cloudMat.opacity=n?0.45:0.8}
+  // clouds: white to light grey by day, a darker neutral grey at night
+  (U.cloudMats||[]).forEach(m=>{m.color.setHex(n?0x4a4c50:0xffffff);m.opacity=n?0.5:0.8})
   // away from the floodlights the ground and run-off fall into darkness (the road keeps its light pools)
   if(U.groundMat)U.groundMat.color.setHex(n?0x3c414b:0xffffff);if(U.runMat)U.runMat.color.setHex(n?0x8b909a:0xffffff);
   (U.inst||[]).forEach(m=>{if(!m.userData.bld)return;
@@ -4003,40 +4105,59 @@ const tmp={};
 let T1S=400;
 function findT1(){const g=opts.mode==='race'?gridLine():0;T1S=g+400;for(let i=Math.round((g+30)/DS);i<N*0.5;i++)if(Math.abs(KS[i])>1/250){T1S=i*DS;break}}
 const startPhase=c=>c.laps<0||(c.laps===0&&c.s<T1S);
+// the race start: the two grid columns keep their own lanes on the run to the first corner, until 80 m plus the
+// braking distance (about v²/60 m) before it, so the columns merge before the braking zone rather than all at once in it;
+// from there each car moves over to the racing line once the way across is clear (a car beside it or just ahead in the
+// lanes it would cross keeps it where it is). Once let go, a car does not go back to its column (colDone)
+const T1_HOLD=80;
+const holdColumn=c=>{if(c.col==null||c.colDone||opts.mode!=='race'||!startPhase(c))return false;
+  if(progress(c)<T1S-T1_HOLD-c.v*c.v/60)return true;c.colDone=true;return false};
+// the lateral position a computer car keeps when nothing is in its way: its grid column during the opening run, else the
+// racing line (its own lane offset, c.lane, is added on top: pulling out to pass, or the spot it was pushed to)
+const aiBase=c=>holdColumn(c)?c.col:lerpS(LINE,c.s);
+// following: a car looks at least 30 m ahead (more at speed) for the nearest car in its own lane (the two footprints
+// overlap sideways, with 0.4 m to spare) or in the lane it is moving into, and keeps a bumper gap of at least
+// 1.5 m + 0.22 s of its own speed (about 8 m at 100 km/h, 19 m at 280 km/h); inside the last metre it never closes in
+const FOL_LOOK=30,FOL_G0=1.5,FOL_T=0.22;
 function updateAI(c,dt){
-  // lights out: each car reacts after its own delay (front rows first, with a little spread, see spawnCars) and until
-  // then stays in its box
+  // lights out: each car reacts after its own delay (row by row from the front, with a little spread, see spawnCars)
+  // and until then stays in its box
   const prof=PROFILES[c.ti];const prevS=c.s,prevD=c.d;const racing=raceT>(c.react||0);
   const i=Math.floor(c.s/DS)%N;const look=(i+Math.round(Math.max(c.v,10)*0.25/DS))%N;
-  const lineAt=lerpS(LINE,c.s); // the racing line and the speed profile between the two samples either side
-  let target=Math.min(lerpS(prof,c.s),prof[look])*c.skill;
+  const hold=holdColumn(c),base=hold?c.col:lerpS(LINE,c.s);
+  let target=Math.min(lerpS(prof,c.s),prof[look])*c.skill;const want=target;
   const zi=zoneAt(c.s);c.xmode=zi>=0&&c.v>30;c.otActive=c.otAvail&&zi>=0;if(c.otActive)target*=1.015;
-  let block=null,bg=Infinity;const pc=progress(c);
-  for(const o of cars){if(o===c||Math.abs(o.y-c.y)>2.5)continue;const g=progress(o)-pc;if(g>0&&g<Math.max(18,c.v*0.9)&&Math.abs(o.d-c.d)<2.3&&g<bg){bg=g;block=o}}
-  if(block&&!block.finished){const desired=block.d>0?block.d-3.4:block.d+3.4;const alt=block.d>0?block.d+3.4:block.d-3.4;
-    const hwc=hwAt(c.s),free=dd=>Math.abs(dd)<hwc-1.2&&!cars.some(o=>o!==c&&o!==block&&Math.abs(progress(o)-pc)<10&&Math.abs(o.d-dd)<2.4);
-    if(c.laneT<=0){if(free(desired)){c.lane=desired-lineAt;c.laneT=2.5}else if(free(alt)){c.lane=alt-lineAt;c.laneT=2.5}}
-    }
-  // following: the nearest car ahead whose footprint overlaps this one's lane sets the speed, so the gap bumper to
-  // bumper never shrinks below 1.2 m + 0.12 s of speed; a car never drives into the spot the car ahead still holds
-  {let fo=null,fg=Infinity;for(const o of cars){if(o===c||Math.abs(o.y-c.y)>2.5)continue;const g=progress(o)-pc;if(g>0&&g<80&&Math.abs(o.d-c.d)<CAR_W+0.5&&g<fg){fg=g;fo=o}}
-    if(fo){const gap=fg-CAR_L,safe=1.2+0.12*c.v,vAllow=Math.max(0,fo.v+(gap-safe)*1.6);if(vAllow<target)target=vAllow;if(gap<safe*0.5)c.v=Math.min(c.v,Math.max(0,fo.v+(gap-safe*0.5)*2))}}
+  const pc=progress(c),lookD=Math.max(FOL_LOOK,c.v*0.6+10),dPlan=c.dT==null?c.d:c.dT;
+  let fo=null,fg=Infinity;
+  for(const o of cars){if(o===c||Math.abs(o.y-c.y)>2.5)continue;const g=progress(o)-pc;if(g<=0||g>lookD+CAR_L||g>=fg)continue;
+    if(Math.abs(o.d-c.d)<CAR_W+0.4||(g<CAR_L+12&&Math.abs(o.d-dPlan)<CAR_W+0.4)){fg=g;fo=o}}
+  if(fo){const gap=fg-CAR_L,safe=FOL_G0+FOL_T*c.v,vAllow=Math.max(0,fo.v+(gap-safe)*1.5);if(vAllow<target)target=vAllow;
+    if(gap<1)c.v=Math.min(c.v,Math.max(0,fo.v-(1-gap)*2))}
+  // pulling out: held up by a slower car within 25 m, a car moves into a free lane beside it (the side nearer the middle
+  // of the road first) and runs alongside instead of queuing on the racing line; the lane is free when no other car is
+  // in it from 6 m behind to 20 m ahead of this car
+  if(fo&&!fo.finished&&racing&&fg-CAR_L<25&&want>fo.v+1.5&&c.laneT<=0){
+    const hwc=hwAt(c.s),sides=[fo.d+3.4,fo.d-3.4].sort((a,b)=>Math.abs(a)-Math.abs(b));
+    const freeLane=dd=>Math.abs(dd)<hwc-1.2&&!cars.some(o=>{if(o===c||o===fo||Math.abs(o.y-c.y)>2.5)return false;const g=progress(o)-pc;return g>-(CAR_L+6)&&g<CAR_L+20&&Math.abs(o.d-dd)<CAR_W+0.6});
+    for(const dd of sides)if(freeLane(dd)){c.lane=dd-base;c.laneT=hold?1.2:2.5;break}}
   c.laneT-=dt;if(c.laneT<=0)c.lane*=Math.pow(0.5,dt);
   if(!racing)target=0;if(c.finished&&raceT-c.finishT>2)target=Math.min(target,35);
   const v=c.v;const ClA=c.xmode?PHY.ClA_X:PHY.ClA_Z,CdA=c.xmode?PHY.CdA_X:PHY.CdA_Z;const k=0.5*PHY.rho*ClA/PHY.m;
   if(v<target){const P=(PHY.ice+PHY.ers*ersTaper(v*3.6,c.otActive)*0.85)*c.team.power;const a=Math.min(P/Math.max(v,4)/PHY.m,PHY.mu*c.team.grip*(PHY.g+k*v*v)*0.62)-0.5*PHY.rho*CdA*v*v/PHY.m-PHY.g*lerpS(GR,c.s);c.v=Math.min(target,v+Math.max(0,a)*dt*c.skill*(raceT<6&&c.launchK?c.launchK:1))}
   else{const a=PHY.mu*c.team.grip*(PHY.g+k*v*v)+0.5*PHY.rho*CdA*v*v/PHY.m;c.v=Math.max(target,v-a*dt)}
   c.s=wrapS(c.s+c.v*dt);
-  const hwd=hwAt(c.s);let dT=lerpS(LINE,c.s)+c.lane;
-  // the opening run to the first corner: a car keeps its grid column and only moves over to the racing line once
-  // the way across is clear (no car beside it or just ahead in the lanes it would cross); blocked half-way, it holds
-  if(startPhase(c)&&racing){const lo=Math.min(c.d,dT)-(CAR_W+0.4),hi=Math.max(c.d,dT)+(CAR_W+0.4);
+  const hwd=hwAt(c.s),holdNow=holdColumn(c);let dT=(holdNow?c.col:lerpS(LINE,c.s))+c.lane;
+  // after the column hold, the way over to the racing line must be clear (no car beside it or just ahead in the lanes it
+  // would cross); blocked half-way, it holds
+  if(startPhase(c)&&racing&&!holdNow){const lo=Math.min(c.d,dT)-(CAR_W+0.4),hi=Math.max(c.d,dT)+(CAR_W+0.4);
     const blocked=cars.some(o=>{if(o===c||Math.abs(o.y-c.y)>2.5||Math.abs(o.d-c.d)<CAR_W*0.8)return false;const g=progress(o)-pc;return g>-(CAR_L+2)&&g<CAR_L+4+0.3*c.v&&o.d>lo&&o.d<hi});
     if(blocked)dT=c.d}
   // never steer into a car alongside: the target stays a car's width plus 0.6 m clear of it, on this car's side
   for(const o of cars){if(o===c||Math.abs(o.y-c.y)>2.5)continue;const g=progress(o)-pc;if(Math.abs(g)>CAR_L+1)continue;const od=o.d-c.d,sd=Math.sign(od)||1;
     if(Math.sign(dT-c.d)===sd&&Math.abs(dT-o.d)<CAR_W+0.6)dT=o.d-sd*(CAR_W+0.6)}
-  dT=clamp(dT,-(hwd-1.1),hwd-1.1);c.d+=(dT-c.d)*(1-Math.exp(-dt*1.4*Math.min(1,c.v/14)));
+  // pushed sideways by a contact: for a moment the car does not steer back towards the car it touched
+  if(c.phT>0){c.phT-=dt;if((dT-c.phD)*c.phS<0)dT=c.phD}
+  dT=clamp(dT,-(hwd-1.1),hwd-1.1);c.dT=dT;c.d+=(dT-c.d)*(1-Math.exp(-dt*1.4*Math.min(1,c.v/14)));
   if(c.dv){c.d+=c.dv*dt;c.dv*=Math.exp(-dt*5);if(Math.abs(c.dv)<0.02)c.dv=0} // sideways drift from a contact, fading
   c.d=clamp(c.d,-(hwd-0.9),hwd-0.9);c.dvel=(c.d-prevD)/dt;
   at(c.s,c.d,tmp);const ph=c.h;c.x=tmp.x;c.z=tmp.z;let dh=tmp.h-ph;dh=((dh+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;c.h=ph+dh*(1-Math.exp(-dt*12));c.yaw=dh/Math.max(dt,1e-4);
@@ -4047,20 +4168,24 @@ function updateAI(c,dt){
 }
 // ---- car-to-car contact: every pair (player and computer cars alike), each car a rectangle of its footprint, 5.5 m
 // long and 2.0 m wide, turned with the car. Runs inside every fixed physics step (1/120 s), so it behaves the same at
-// any frame rate:
+// any frame rate (30, 60 or 120 FPS run the same steps):
 // 1) contactPredict, before the cars move: where each pair will be one step on at its present velocity; a pair that
-//    would overlap and is closing loses its closing speed along the line between the two centres (shared evenly,
-//    with a little bounce)
-// 2) contactResolve, after the move: a pair that still overlaps is pushed apart along the line between the centres by
-//    the overlap measured on that line (at most 0.3 m per car per step: never a jump), its closing speed is taken out
-//    again, and a computer car pushed sideways shifts its line away for a moment instead of steering straight back
-const CAR_L=5.5,CAR_W=2.0,CON_E=0.15,CON_MAXP=0.3;
-// separating-axis test of two footprints at the given centres: 0 when apart, else the smallest overlap on the 4 axes
-function footOverlap(a,ax,az,b,bx,bz){const dx=bx-ax,dz=bz-az,fa=Math.sin(a.h),ga=Math.cos(a.h),fb=Math.sin(b.h),gb=Math.cos(b.h);let m=Infinity;
+//    would overlap and is closing loses its closing speed (nose to tail: all of it from the car behind)
+// 2) contactResolve, after the move: a pair that still overlaps is pushed apart along the shortest way out (the axis of
+//    least overlap of the two rectangles) until they no longer overlap; nose to tail only the car behind moves back and
+//    slows to the speed of the car ahead (it cannot keep pushing forward), side by side both move half the way and the
+//    closing speed is taken out of both. A computer car pushed sideways keeps the spot it was pushed to for 0.8 s (its
+//    steering and the racing line cannot pull it back into the other car)
+const CAR_L=5.5,CAR_W=2.0,CON_E=0.1,CON_MAXP=1.5;
+// separating-axis test of two footprints at the given centres: depth 0 when apart, else the smallest overlap on the four
+// axes and that axis (pointing from a to b), the shortest way to separate them
+const _sat={pen:0,nx:0,nz:0};
+function footSAT(a,ax,az,b,bx,bz){const dx=bx-ax,dz=bz-az,fa=Math.sin(a.h),ga=Math.cos(a.h),fb=Math.sin(b.h),gb=Math.cos(b.h);let m=Infinity,mx=0,mz=0;
   for(let k=0;k<4;k++){const ux=k===0?fa:k===1?ga:k===2?fb:gb,uz=k===0?ga:k===1?-fa:k===2?gb:-fb;
-    const o=CAR_L/2*(Math.abs(fa*ux+ga*uz)+Math.abs(fb*ux+gb*uz))+CAR_W/2*(Math.abs(ga*ux-fa*uz)+Math.abs(gb*ux-fb*uz))-Math.abs(dx*ux+dz*uz);if(o<=0)return 0;if(o<m)m=o}return m}
-// half-extent of a footprint along the unit direction (nx,nz)
-const footR=(c,nx,nz)=>{const f=Math.sin(c.h),g=Math.cos(c.h);return CAR_L/2*Math.abs(f*nx+g*nz)+CAR_W/2*Math.abs(g*nx-f*nz)};
+    const o=CAR_L/2*(Math.abs(fa*ux+ga*uz)+Math.abs(fb*ux+gb*uz))+CAR_W/2*(Math.abs(ga*ux-fa*uz)+Math.abs(gb*ux-fb*uz))-Math.abs(dx*ux+dz*uz);
+    if(o<=0){_sat.pen=0;return _sat}if(o<m){m=o;const sg=dx*ux+dz*uz<0?-1:1;mx=ux*sg;mz=uz*sg}}
+  _sat.pen=m;_sat.nx=mx;_sat.nz=mz;return _sat}
+function footOverlap(a,ax,az,b,bx,bz){return footSAT(a,ax,az,b,bx,bz).pen}
 // world velocity: speed along the heading, plus a computer car's sideways speed (its +d side is (cos h, -sin h))
 const _cvel=[0,0];function carVel(c){const f=Math.sin(c.h),g=Math.cos(c.h),l=c.me?0:(c.dvel||0);_cvel[0]=c.v*f+l*g;_cvel[1]=c.v*g-l*f;return _cvel}
 // a change of world velocity: along the car into its speed; across it, a computer car drifts sideways (fading) and
@@ -4071,21 +4196,29 @@ function addPos(c,mx,mz){const s0=c.s;
   else{const f=Math.sin(c.h),g=Math.cos(c.h),hw=hwAt(c.s)-0.9;c.s=wrapS(c.s+mx*f+mz*g);c.d=clamp(c.d+mx*g-mz*f,-hw,hw);at(c.s,c.d,tmp);c.x=tmp.x;c.z=tmp.z}
   if(state==='race')advanceTiming(c,s0)} // a push across the line or a sector mark still counts
 const conPair=(A,B)=>Math.abs(A.y-B.y)<=2.5&&(B.x-A.x)**2+(B.z-A.z)**2<49;
+// nose to tail or side by side: the shortest way apart (nx,nz, from A to B) against the direction both cars travel;
+// returns the car behind (or null when they are side by side)
+function rearOf(A,B,nx,nz){const fx=Math.sin(A.h)+Math.sin(B.h),fz=Math.cos(A.h)+Math.cos(B.h),l=Math.hypot(fx,fz);if(l<1e-3)return null;
+  const al=(nx*fx+nz*fz)/l;if(Math.abs(al)<0.6)return null;return al>0?A:B}
+// takes the closing speed out of a pair: nose to tail all of it from the car behind (it slows, the car ahead is not
+// pushed on), side by side shared evenly with a little bounce
+function unClose(A,B,nx,nz,vn){const R=rearOf(A,B,nx,nz);
+  if(R){const fr=Math.max(0.3,Math.abs(Math.sin(R.h)*nx+Math.cos(R.h)*nz));R.v=Math.max(0,R.v+vn*(1+CON_E)/fr);return}
+  const j=-(1+CON_E)*vn/2;addVel(A,-j*nx,-j*nz);addVel(B,j*nx,j*nz)}
 function contactPredict(h){for(let a=0;a<cars.length;a++){const A=cars[a];for(let b=a+1;b<cars.length;b++){const B=cars[b];if(!conPair(A,B))continue;
-  const av=carVel(A),avx=av[0],avz=av[1],bv=carVel(B),bvx=bv[0],bvz=bv[1],ax=A.x+avx*h,az=A.z+avz*h,bx=B.x+bvx*h,bz=B.z+bvz*h;if(!footOverlap(A,ax,az,B,bx,bz))continue;
-  let nx=bx-ax,nz=bz-az;const l=Math.hypot(nx,nz);if(l<1e-4)continue;nx/=l;nz/=l;const vn=(bvx-avx)*nx+(bvz-avz)*nz;if(vn>=0)continue;
-  const j=-(1+CON_E)*vn/2;addVel(A,-j*nx,-j*nz);addVel(B,j*nx,j*nz)}}}
-// moves a car by up to m along sg·(nx,nz), within its 0.3 m budget for this step; returns how far it really went
-// along that line (a computer car already at the edge of the road cannot go further sideways)
+  const av=carVel(A),avx=av[0],avz=av[1],bv=carVel(B),bvx=bv[0],bvz=bv[1],ax=A.x+avx*h,az=A.z+avz*h,bx=B.x+bvx*h,bz=B.z+bvz*h;
+  const q=footSAT(A,ax,az,B,bx,bz);if(!q.pen)continue;const nx=q.nx,nz=q.nz,vn=(bvx-avx)*nx+(bvz-avz)*nz;if(vn>=0)continue;unClose(A,B,nx,nz,vn)}}}
+// moves a car by up to m along sg·(nx,nz), within its budget for this step; returns how far it really went along that
+// line (a computer car already at the edge of the road cannot go further sideways)
 function shove(c,sg,m,nx,nz){m=Math.min(m,CON_MAXP-c.pushT);if(m<=1e-5)return 0;const x0=c.x,z0=c.z;addPos(c,sg*m*nx,sg*m*nz);const got=Math.abs((c.x-x0)*nx+(c.z-z0)*nz);c.pushT+=got;return got}
 function contactResolve(h){for(const c of cars)c.pushT=0;
-  for(let pass=0;pass<4;pass++){let any=false;for(let a=0;a<cars.length;a++){const A=cars[a];for(let b=a+1;b<cars.length;b++){const B=cars[b];if(!conPair(A,B)||!footOverlap(A,A.x,A.z,B,B.x,B.z))continue;
-    let nx=B.x-A.x,nz=B.z-A.z;const dist=Math.hypot(nx,nz);if(dist<1e-4){nx=Math.cos(A.h);nz=-Math.sin(A.h)}else{nx/=dist;nz/=dist}
-    const pen=footR(A,nx,nz)+footR(B,nx,nz)-dist;if(pen<=0)continue;any=true;
-    // shared evenly; a share one car cannot take (budget used, or at the road edge) goes to the other
-    const want=pen+0.01;let got=shove(A,-1,want/2,nx,nz);got+=shove(B,1,want-got,nx,nz);if(got<want-1e-4)shove(A,-1,want-got,nx,nz);
-    const av=carVel(A),avx=av[0],avz=av[1],bv=carVel(B),vn=(bv[0]-avx)*nx+(bv[1]-avz)*nz;if(vn<0){const j=-(1+CON_E)*vn/2;addVel(A,-j*nx,-j*nz);addVel(B,j*nx,j*nz)}
-    for(const [C,sg] of [[A,-1],[B,1]])if(!C.me){const f=Math.sin(C.h),g=Math.cos(C.h),lat=sg*(nx*g-nz*f);if(Math.abs(lat)>0.3){C.lane=C.d-lerpS(LINE,C.s)+Math.sign(lat)*0.5;C.laneT=Math.max(C.laneT,1.2)}}
+  for(let pass=0;pass<6;pass++){let any=false;for(let a=0;a<cars.length;a++){const A=cars[a];for(let b=a+1;b<cars.length;b++){const B=cars[b];if(!conPair(A,B))continue;
+    const q=footSAT(A,A.x,A.z,B,B.x,B.z);if(!q.pen)continue;any=true;const nx=q.nx,nz=q.nz,want=q.pen+0.005,R=rearOf(A,B,nx,nz),dA0=A.d,dB0=B.d;
+    if(R){const F=R===A?B:A,sg=R===A?-1:1;let got=shove(R,sg,want,nx,nz);if(got<want-1e-4)shove(F,-sg,want-got,nx,nz)} // the car behind backs off; what it cannot take, the car ahead
+    else{let got=shove(A,-1,want/2,nx,nz);got+=shove(B,1,want-got,nx,nz);if(got<want-1e-4)shove(A,-1,want-got,nx,nz)}
+    const av=carVel(A),avx=av[0],avz=av[1],bv=carVel(B),vn=(bv[0]-avx)*nx+(bv[1]-avz)*nz;if(vn<0)unClose(A,B,nx,nz,vn);
+    if(R){const F=R===A?B:A;if(R.v>F.v)R.v=F.v} // nose to tail: the car behind is no faster than the car ahead
+    for(const [C,d0] of [[A,dA0],[B,dB0]])if(!C.me&&Math.abs(C.d-d0)>0.005){const sd=Math.sign(C.d-d0);C.phT=0.8;C.phD=C.d;C.phS=sd;C.lane=C.d-aiBase(C);C.laneT=Math.max(C.laneT,0.8);C.dT=C.d}
     if((A.me||B.me)&&raceT>0&&vn<-3)buzz(20)}}if(!any)break}}
 
 </script>

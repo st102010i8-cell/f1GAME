@@ -35,7 +35,6 @@ function garageTex(t){const key=t?t.code:'n';if(GAR_TEX[key])return GAR_TEX[key]
   else{c.fillStyle='#98a0a8';c.fillRect(24,210,w-48,h-210);c.fillStyle='rgba(0,0,0,.16)';for(let y=214;y<h;y+=11)c.fillRect(24,y,w-48,2)}});KEEP_TEX.push(tx);return GAR_TEX[key]=tx}
 const texKerb=canvasTex(64,16,(c,w,h)=>{c.fillStyle='#e8e8e8';c.fillRect(0,0,w,h);c.fillStyle='#d4282c';c.fillRect(0,0,w/2,h)},true);
 const texCheck=canvasTex(64,64,(c,w,h)=>{for(let y=0;y<8;y++)for(let x=0;x<8;x++){c.fillStyle=(x+y)%2?'#111':'#f2f2f2';c.fillRect(x*8,y*8,8,8)}},true);
-const texSeat=canvasTex(128,64,(c,w,h)=>{const cols=['#c9d3db','#556677','#d9a441','#8aa1b1','#3d4c5c'];for(let y=0;y<h;y+=4)for(let x=0;x<w;x+=3){c.fillStyle=cols[(Math.random()*cols.length)|0];c.fillRect(x,y,3,3)}c.fillStyle='rgba(0,0,0,.35)';for(let y=0;y<h;y+=4)c.fillRect(0,y+3,w,1)});
 
 // ---- draw-call saver ----
 // meshes directly under `parent` that share a material (and the same quality level, draw order and visibility) become

@@ -14,7 +14,7 @@ const THEMES={
 let trackGroup=null,gantryLamps=[],miniPath=null,miniZones=null;
 // every post, pillar and board base placed beside the track (x, z, kind): checked against the road and pit lane in testing
 let POSTS=[];
-function disposeGroup(g){g.traverse(o=>{if(o.isInstancedMesh&&o.dispose)o.dispose();if(o.userData.altMat)o.userData.altMat.dispose();if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map&&![texKerb,texCheck,texSeat,...KEEP_TEX].includes(m.map))m.map.dispose();m.dispose()})}})}
+function disposeGroup(g){g.traverse(o=>{if(o.isInstancedMesh&&o.dispose)o.dispose();if(o.userData.altMat)o.userData.altMat.dispose();if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map&&![texKerb,texCheck,...KEEP_TEX].includes(m.map))m.map.dispose();m.dispose()})}})}
 // track surfaces are built from one shared list of rows: two per track sample (1.25 m) on straights and gentle bends,
 // three (0.83 m) where the radius is under 60 m, so tight corners get round edges. Every surface (road, kerbs, run-off,
 // gravel, lines, rubber) uses the same rows and the same height function, so their edges meet exactly; across the
@@ -52,7 +52,24 @@ function signSpot(s0,side){const i=Math.floor(wrapS(s0)/DS)%N,r=pitRel(s0),pit=s
 const SIGN_BACK=1.75,SIGN_CLEAR=2.8;
 function board(text,color){const t=canvasTex(256,128,(c,w,h)=>{c.fillStyle='#10161d';c.fillRect(0,0,w,h);c.fillStyle=color;c.font='800 74px "Saira Condensed",Arial Narrow,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(text,w/2,h/2+4)});return new THREE.Mesh(new THREE.PlaneGeometry(4,2),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}))}
 let rlMesh=null,rlCol=null,rlI0=0,rlN=0;
-const cloudTex=canvasTex(256,96,(c,w,h)=>{for(let k=0;k<9;k++){const x=30+Math.random()*(w-60),y=38+Math.random()*26,r=22+Math.random()*24,g=c.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h)}});
+// clouds have their own textures (no other object uses them; kept across track changes, never disposed and reused),
+// computed texel by texel instead of drawn with canvas gradients: a canvas stores premultiplied colour and dithers its
+// gradients channel by channel, so at the faint edges (alpha of a few /255) WebGL's un-premultiply on upload blows that
+// one-step dither up into saturated red / green / blue / yellow / magenta texels, the coloured specks seen in the clouds.
+// Here every texel, the fully transparent ones too, is white to light grey (R = G = B, 218..255) and only alpha fades:
+// a few round soft falloffs of random size and place, lighter on top and a little greyer underneath, faded out before
+// the texture's border (rows written bottom-up, as a DataTexture is not flipped). Power-of-two size, so mipmaps work
+// the same on WebGL 1 and 2
+const CLOUD_W=256,CLOUD_H=128;
+function cloudTexture(){const W=CLOUD_W,H=CLOUD_H,data=new Uint8Array(W*H*4),B=[],n=5+(Math.random()*4|0);
+  for(let k=0;k<n;k++){const r=H*(0.16+Math.random()*0.2),x=W*0.2+Math.random()*W*0.6,y=H*0.5+(Math.random()-0.35)*H*0.2;B.push([x,y,r])}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let keep=1,top=1;
+    for(const [bx,by,r] of B){const q=((x-bx)*(x-bx)+(y-by)*(y-by))/(r*r);if(q>=1)continue;const f=(1-q)*(1-q);keep*=1-0.9*f;if(f>0.2)top=Math.min(top,(y-by)/r)}
+    const ex=Math.min(x,W-1-x)/(W*0.08),ey=Math.min(y,H-1-y)/(H*0.1),edge=Math.min(1,ex,ey),a=(1-keep)*edge*edge*(3-2*edge);
+    const g=Math.round(255-37*clamp((top+0.15)/1.15,0,1)),i=((H-1-y)*W+x)*4;data[i]=data[i+1]=data[i+2]=g;data[i+3]=Math.round(255*clamp(a,0,1))}
+  const t=new THREE.DataTexture(data,W,H,THREE.RGBAFormat);t.encoding=THREE.sRGBEncoding;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps=true;t.needsUpdate=true;t.name='cloud';KEEP_TEX.push(t);return t}
+const CLOUD_TEX=[cloudTexture(),cloudTexture(),cloudTexture()];
 const lay=(m,n)=>{m.userData.layer=n;return m};
 // sandstone blocks with battlements along the top (transparent gaps), for old city walls
 const texCastle=canvasTex(128,128,(c,w,h)=>{c.clearRect(0,0,w,h);noise(c,w,h,'#c9ae84',0.16,2600);c.clearRect(0,0,w,16);c.fillStyle='#c9ae84';for(let x=0;x<w;x+=32)c.fillRect(x,0,18,16);
@@ -242,7 +259,9 @@ function* trackBuildSteps(def){
     const ib=new THREE.InstancedMesh(body,new THREE.MeshLambertMaterial({color:0xffffff}),L.length),ih=new THREE.InstancedMesh(head,new THREE.MeshLambertMaterial({color:0x22262b}),L.length);
     L.forEach(([p,t],k)=>{o.position.set(p.x,p.y,p.z);o.rotation.set(0,p.h+Math.PI/2*PIT.side,0);o.updateMatrix();ib.setMatrixAt(k,o.matrix);ih.setMatrixAt(k,o.matrix);col.set(TEAMS[t].base);ib.setColorAt(k,col)});ib.userData.q=ih.userData.q=2;G.add(ib,ih)}
    // clouds and a second, hazier range of mountains
-   {const mat=new THREE.SpriteMaterial({map:cloudTex,transparent:true,opacity:0.8,depthWrite:false,fog:false});G.userData.cloudMat=mat;for(let k=0;k<16;k++){const a=k/16*Math.PI*2+Math.random()*0.3,r=RAD+900+Math.random()*1900,sp=new THREE.Sprite(mat);sp.position.set(CX+Math.cos(a)*r,HAVG+520+Math.random()*520,CZ+Math.sin(a)*r);const w=650+Math.random()*650;sp.scale.set(w,w*0.36,1);sp.userData.q=2;G.add(sp)}
+   {// one material per cloud texture, used by the cloud sprites only (night.js dims them to a darker grey)
+    const mats=CLOUD_TEX.map(t=>new THREE.SpriteMaterial({map:t,color:0xffffff,transparent:true,opacity:0.8,depthWrite:false,fog:false}));G.userData.cloudMats=mats;
+    for(let k=0;k<16;k++){const a=k/16*Math.PI*2+Math.random()*0.3,r=RAD+900+Math.random()*1900,sp=new THREE.Sprite(mats[k%mats.length]);sp.userData.cloud=true;sp.position.set(CX+Math.cos(a)*r,HAVG+520+Math.random()*520,CZ+Math.sin(a)*r);const w=650+Math.random()*650;sp.scale.set(w,w*0.36,1);sp.userData.q=2;G.add(sp)}
     const hm=new THREE.MeshLambertMaterial({color:new THREE.Color(th.hill).lerp(new THREE.Color(th.fog),0.45)});for(let k=0;k<14;k++){const a=(k+0.5)/14*Math.PI*2,r=RAD+2500+Math.random()*500,h=new THREE.Mesh(new THREE.ConeGeometry(520+Math.random()*380,420+Math.random()*380,6),hm);h.position.set(CX+Math.cos(a)*r,HAVG+90,CZ+Math.sin(a)*r);h.userData.q=2;G.add(h)}}}
   yield 8;
   // scenery
