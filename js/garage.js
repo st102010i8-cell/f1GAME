@@ -41,7 +41,9 @@ const GAR_NOD_W=2*Math.PI*1.6,GAR_NOD_Z=0.32,GAR_NOD_K=0.02,GAR_NOD_MAX=0.02,GAR
 const garRM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):null;
 const garMotion=()=>settings.assist.showcase!==false&&!(garRM&&garRM.matches);
 // a dialog on top, or the loading veil still there: the intro waits (it starts on a picture the player can see)
-const garModal=()=>!$('tutAsk').hidden||!$('settings').hidden||!$('fsHelp').hidden||!$('veil').hidden;
+// (the touch layout editor counts as one: the intro's tap-to-skip catches every tap before anything else sees it, so
+// on a phone, where the editor opens over the menu, it took the taps meant for the map and the performance panel)
+const garModal=()=>!$('tutAsk').hidden||!$('settings').hidden||!$('fsHelp').hidden||!$('veil').hidden||touchEdit;
 const garSmooth=x=>{x=clamp(x,0,1);return x*x*x*(x*(x*6-15)+10)};
 const garCol=hex=>new THREE.Color(hex).convertSRGBToLinear();
 

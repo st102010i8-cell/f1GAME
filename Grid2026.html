@@ -1,8 +1,61 @@
 <!doctype html>
 <!--
-  Grid 2026 · v2.20.3（單一檔案版，由 tools/build_single.py 從專案檔案產生）
+  Grid 2026 · v2.20.4（單一檔案版，由 tools/build_single.py 從專案檔案產生）
 
 版本規則：主版.功能.修正（大改版 +1.0.0，加功能 +0.1.0，修問題 +0.0.1）
+
+## 2.20.4
+
+調整觸控配置：賽道地圖與效能面板可以選取、拖曳、調整大小，位置和大小在比賽中、切換視角、切換賽道、重新整理後都會維持（修正）
+
+保留：所有功能、設定、存檔、最佳圈速、排行榜與其他按鈕的自訂位置。
+
+一、逐項檢查的實際原因
+1. 平常不能點（pointer-events:none）：配置模式（body.tcEdit）已改成可點（pointer-events:auto、z-index 51，比配置模式的深色遮罩 50 高）。這一項正常
+2. 被遮罩或其他元素蓋住：在配置模式用 document.elementFromPoint 檢查兩者中心點，打到的是面板本身；但有三個會擋住的東西
+   - 手機上配置模式開在選單（車庫）上面。選單開場動畫的「點一下加速」掛在 window 的捕捉階段，開場還沒播完時會先攔下每一次按下並停止傳遞，地圖、效能面板（和其他按鈕）收不到按下事件，所以選不到、拖不動，滑桿一直是「尚未選取項目」。這是手機上完全不能用的主因
+   - 配置工具列只會放在畫面上方或下方：效能面板拖到右上角後，下次進入配置時工具列蓋住面板中央，點不到
+   - 選單的「略過」提示和手機的導覽列層級比配置模式高，會蓋住畫面下緣的項目
+3. 拖曳有更新位置，但被改回或變形
+   - 比賽中「保持在安全區域內」的檢查會直接改寫存檔裡的位置並存檔，在不同視角或視窗大小下位置被一點一點推走
+   - 配置模式只限制中心點在畫面 4%～96%，面板可以有一半拖出畫面，比賽時再被上一點推回
+   - 地圖的大小由 CSS 依視角和觸控模式決定（追車 136×120、駕駛艙 120×90、手機 96×84 或 84×56），存檔只有倍率，所以換視角後大小就變了
+   - 地圖的存檔位置只在「觸控按鈕顯示中」才套用；用鍵盤或滑鼠時（或觸控設成自動但不是觸控裝置），地圖回到預設位置
+   - 沒有 !important、媒體查詢或每格執行的程式把兩者固定回原位
+4. 儲存與載入：兩者和其他按鈕存在同一份設定（平板／電腦 touchLayout、手機 touchLayoutM），按「完成」存檔、重新整理後載入。問題在第 3 點的套用條件與改寫
+5. 滑桿與 −／＋：選到之後就對應；手機上因為第 2 點選不到，所以沒有作用
+
+二、修正
+- 配置模式中停用開場動畫的「點一下加速」，按下事件全部交給項目本身
+- 工具列多一個畫面中間的位置，自動選擇蓋住項目最少的位置（上、下、中），進入配置時直接選最好的位置
+- 配置模式中隱藏選單的「略過」提示與手機導覽列
+- 拖曳和調整大小時，整個項目（依目前大小）限制在畫面安全區域內，拖不出畫面
+- 比賽中只在顯示時把面板推回畫面內，不再改寫存檔
+- 地圖第一次被移動時記住當時的外框大小，之後一律以「外框 × 倍率」顯示，所以每個視角、觸控或鍵盤都一樣大；手機上收合的小地圖仍是小標籤
+- 地圖與效能面板的存檔位置一律套用（觸控、鍵盤、手機、iPad 版面都讀取）；儀表板與輪胎狀態維持原本只在觸控模式套用
+- 效能面板的數字變長、寬度改變時，重新檢查是否超出畫面
+- 「恢復預設配置」清除兩者的位置、倍率與地圖外框，回到預設；效能顯示關閉時配置模式仍顯示虛線框（和之前一樣）
+
+三、驗收（Playwright 實際操作，觸控用 CDP 觸控事件、滑鼠用滑鼠事件）
+流程：選單 → 設定 → 駕駛與觸控 → 調整按鈕與儀表位置 → 地圖拖到左下 → ＋ 8 次（140%）→ 效能面板拖到右上（拖過畫面邊緣）→ − 4 次（80%）→ 完成 → 紅牛正賽 → 駕駛艙、車頂視角 → 重新整理 → 摩納哥正賽 → 暫停 → 設定 → 再進配置，把效能面板拖過暫停選單的 4 個按鈕 → 恢復預設配置
+
+| 畫面・操作 | 地圖：配置中 140% | 比賽中 | 駕駛艙視角 | 重新整理後換摩納哥 | 效能面板：配置中 80% | 重新整理後 |
+|－－-|－－-|－－-|－－-|－－-|－－-|－－-|
+| 手機橫向 844×390・觸控 | 31,263 140×123 | 同左 | 同左 | 同左 | 505,13 293×75 | 505,13 293×75 |
+| 手機橫向 844×390・滑鼠 | 31,263 140×123 | 同左 | 同左 | 同左 | 508,13 293×75 | 508,13 293×75 |
+| iPad 橫向 1180×820・觸控 | 44,602 196×174 | 同左 | 同左 | 同左 | 845,13 298×75 | 847,13 293×75 |
+| iPad 橫向 1180×820・滑鼠 | 44,602 196×174 | 同左 | 同左 | 同左 | 847,13 293×75 | 847,13 293×75 |
+
+（左上角座標與寬×高，單位 px；效能面板的寬度隨數字長短改變 ±5 px，中心不動）
+- 四種組合：兩者都能點選（黃色外框與名稱、工具列顯示「賽道地圖 大小」「效能面板 大小」）、拖曳、＋／− 調整，數值 140%／80%；效能面板拖過畫面邊緣時停在邊緣，所有步驟兩者都完整在畫面內
+- 配置模式中 elementFromPoint 檢查兩者中心點：都打到面板本身
+- 車頂視角、駕駛艙視角、重新整理、換賽道後位置與大小都不變
+- 從暫停選單進入配置，把效能面板拖過暫停選單的 4 個按鈕：比賽仍是暫停、暫停選單沒有被按到
+- 恢復預設配置：兩者回到預設位置（手機 738,68 98×86；iPad 1030,171 138×122），存檔清空
+- 效能顯示關閉：配置模式顯示虛線框與範例數字，可以拖曳與調整，比賽中不顯示
+- 觸控關閉（鍵盤）：地圖與效能面板一樣在存檔位置，駕駛艙視角也不變
+- 修正前（同樣的操作）：開場動畫還在播時進入配置，第一次拖曳被攔下（地圖沒被選取、沒移動）；效能面板可以拖到畫面外（iPad 右邊超出 142 px、上方超出 6 px）；駕駛艙視角時地圖從 193×171 變成 171×129；觸控關閉時地圖回到預設位置、換到駕駛艙時跳到上方並縮成 122×92
+- 其他按鈕的位置、大小與存檔格式不變；舊存檔裡的地圖位置第一次套用時補記外框大小
 
 ## 2.20.3
 
@@ -1176,6 +1229,7 @@ canvas,.hud{touch-action:none}
 /* the editor toolbar moves to the bottom when it would cover more of the items at the top; it fades while an item is
    dragged so the spot under it stays visible; phones drop the hint line to keep it short */
 #touchBar.bot{top:auto;bottom:calc(12px + var(--sab))}
+#touchBar.mid{top:50%;transform:translate(-50%,-50%)}
 #touchBar.dim{opacity:.18;pointer-events:none;transition:opacity .12s}
 body.compact #touchBar{padding:8px 12px;gap:6px}
 body.compact #touchBar .tbHint{display:none}
@@ -1192,6 +1246,8 @@ body.compact #touchBar .row2 .mini-btn{min-height:32px;padding:0 12px}
 body.tcEdit #cluster,body.tcEdit #mini,body.tcEdit #tyreHud,body.tcEdit #perfHud{z-index:51;pointer-events:auto;touch-action:none;cursor:grab;outline:1px dashed var(--dim);outline-offset:3px}
 body.tcEdit #cluster.sel,body.tcEdit #mini.sel,body.tcEdit #tyreHud.sel,body.tcEdit #perfHud.sel{outline:2px solid var(--signal)}
 #tcLabels{position:fixed;inset:0;z-index:52;pointer-events:none}
+/* nothing above the editor but its own toolbar: the menu's skip hint and phone navigation bar would cover items */
+body.tcEdit #garSkip,body.tcEdit #mNav{display:none}
 #tcLabels span{position:absolute;font:700 10.5px/1.5 var(--f-body);letter-spacing:0;color:#c9d1da;background:rgba(11,16,22,.92);border:1px solid rgba(232,237,243,.2);padding:0 6px;border-radius:4px;white-space:nowrap}
 #tcLabels span.sel{color:#0b1016;background:var(--signal);border-color:var(--signal)}
 /* the performance panel while its display is off: a dashed box of its real size, with sample numbers dimmed */
@@ -2663,7 +2719,7 @@ function buildProfile(team){const prof=new Float32Array(N);const mu=PHY.mu*team.
   return prof}
 
 const $=id=>document.getElementById(id);
-const VERSION='2.20.3';
+const VERSION='2.20.4';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 </script>
@@ -4246,7 +4302,7 @@ function wheelScreen(p){if(camMode!==1||!p||!p.model||!p.model.scr)return;const 
 function hudLayoutVars(){const st=document.documentElement.style,l=$('lap'),c=$('cluster');
   if(!l.hidden){const b=Math.round(l.getBoundingClientRect().bottom);if(b>0&&b!==lapB){lapB=b;st.setProperty('--lapB',b+'px');if(typeof scheduleTouchCheck==='function')scheduleTouchCheck()}}
   if(!c.hidden){const x=Math.round(c.getBoundingClientRect().left);if(x!==clL){clL=x;st.setProperty('--clL',x+'px');if(typeof scheduleTouchCheck==='function')scheduleTouchCheck()}}}$('tower').addEventListener('click',()=>{towerFull=!towerFull});
-$('mini').addEventListener('click',()=>{if(!touchEdit)document.body.classList.toggle('miniOff')});
+$('mini').addEventListener('click',()=>{if(!touchEdit){document.body.classList.toggle('miniOff');applyHudLayout()}}); // folded / unfolded: its box changes
 const mini=$('miniC'),mctx=mini.getContext('2d');let mB;
 function buildMiniPath(){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<N;i++){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);z0=Math.min(z0,PZ[i]);z1=Math.max(z1,PZ[i])}const sc=Math.min((mini.width-40)/(x1-x0),(mini.height-40)/(z1-z0));mB={x0,z0,sc,ox:(mini.width-(x1-x0)*sc)/2,oz:(mini.height-(z1-z0)*sc)/2};
   miniPath=new Path2D();for(let i=0;i<=N;i+=3){const [x,y]=mp(PX[i%N],PZ[i%N]);i?miniPath.lineTo(x,y):miniPath.moveTo(x,y)}miniPath.closePath();
@@ -4706,36 +4762,51 @@ addEventListener('keyup',e=>{const act=KEYMAP[e.code];if(act==='aero'||act==='ov
 addEventListener('blur',()=>{Object.assign(input,{thrK:0,brkK:0,left:0,right:0,ot:0});if(state==='race'&&raceT>0&&!paused){paused=true;screen('pause')}});
 // touch: steering wheel, analog pedals, buttons — all repositionable
 const TC=['tWheel','tLeft','tRight','tBrake','tThr','tUp','tDn','tX','tOT','tMode','tClutch','tCam'],TC_NAME={tLeft:'左轉鍵 ◀',tRight:'右轉鍵 ▶',tClutch:'離合器（起跑）',tMode:'電能模式',tERSp:'電能微調 +',tERSm:'電能微調 −',tCam:'切換視角',tWheel:'方向盤',tBrake:'煞車踏板',tThr:'油門踏板',tUp:'升檔',tDn:'降檔',tX:'直道模式',tOT:'Overtake',cluster:'儀表板',mini:'賽道地圖',tyreHud:'輪胎狀態',perfHud:'效能面板'};
-// HUD panels that can be moved too; their saved spot only applies while the touch controls are in use, except the
-// performance panel, which has the same default spot in every view and so keeps its saved spot everywhere
-const TC_HUD=['cluster','mini','tyreHud','perfHud'],TC_ALL=TC.concat(TC_HUD),HUD_ALWAYS=['perfHud'];
+// HUD panels that can be moved too; the gauge's and the tyre panel's saved spots only apply while the touch controls
+// are in use (they make room for the controls), the map and the performance panel keep their saved spot and size
+// everywhere: with or without touch controls, in every view, on every track and after a reload
+const TC_HUD=['cluster','mini','tyreHud','perfHud'],TC_ALL=TC.concat(TC_HUD),HUD_ALWAYS=['perfHud','mini'];
 // phones (short or narrow landscape screens) get their own compact defaults and their own saved layout,
 // so moving a button on a phone never disturbs the layout tuned on a tablet, and the other way round
 const isCompact=()=>innerHeight<600||innerWidth<932;
 const tlKey=()=>document.body.classList.contains('compact')?'touchLayoutM':'touchLayout';
 const TLay=()=>settings[tlKey()]||(settings[tlKey()]={});
 function updCompact(){const c=isCompact(),b=document.body.classList;if(b.contains('compact')!==c){b.toggle('compact',c);if(touchEdit)tcSelect(null)}}
-let touchEdit=false,tcSel=null,hudWasHidden=null;updCompact();
+let touchEdit=false,tcSel=null,hudWasHidden=null,tcBarFresh=false;updCompact();
 function applyTouchLayout(){const L=TLay();if(steerMode()==='buttons')splitSteerKeys(L);TC.forEach(id=>{const el=$(id),l=L[id];if(l&&el.offsetWidth){el.style.left=(l.cx*innerWidth-el.offsetWidth/2)+'px';el.style.top=(l.cy*innerHeight-el.offsetHeight/2)+'px';el.style.right='auto';el.style.bottom='auto';el.style.transform=`scale(${l.s||1})`}else if(!l){el.style.left=el.style.top=el.style.right=el.style.bottom=el.style.transform=''}});applyHudLayout();drawTcLabels()}
-// positioned by their centre in viewport units, so a panel that is still hidden lands in the right place once shown
+// a centre c of an item h half-size wide kept between lo and hi with a little air (centred when it does not fit)
+const FIT_AIR=4,fitC=(c,h,lo,hi)=>(h+=FIT_AIR,hi-lo<2*h?(lo+hi)/2:clamp(c,lo+h,hi-h));
+// the map's default box differs per view and touch mode (CSS), so a moved map keeps the box it had when it was first
+// grabbed (l.w × l.h, then scaled by l.s) and has the same size in every view; folded on a phone it stays a small pill
+const miniFold=()=>document.body.classList.contains('compact')&&document.body.classList.contains('miniOff');
+function hudBox(id,l){const st=$(id).style;if(id!=='mini')return;
+  if(!l.w&&!miniFold()&&!document.body.classList.contains('cam1')&&$(id).offsetWidth){l.w=$(id).offsetWidth;l.h=$(id).offsetHeight} // saved by an older version
+  const on=l.w&&!miniFold();st.width=on?l.w+'px':'';st.height=on?l.h+'px':''}
+// positioned by their centre in viewport units, so a panel that is still hidden lands in the right place once shown;
+// on screen a panel is kept inside the safe area, but its saved spot is never rewritten for that (another view or
+// window size may need another shift), only the editor changes it
 function applyHudLayout(){const L=TLay(),tch=touchEdit||document.body.classList.contains('touching');TC_HUD.forEach(id=>{const el=$(id),l=L[id],st=el.style,act=tch||HUD_ALWAYS.includes(id);
-  if(act&&l){st.left=(l.cx*100).toFixed(3)+'vw';st.top=(l.cy*100).toFixed(3)+'vh';st.right=st.bottom='auto';st.transformOrigin='50% 50%';st.transform=`translate(-50%,-50%) scale(${l.s||1})`
-    // kept inside the safe area at run time (not in the editor, and not while the panel is hidden: it has no size then)
-    if(el.offsetWidth&&!touchEdit){const r=el.getBoundingClientRect(),b=safeBox(),dx=r.left<b.l?b.l-r.left:r.right>b.r?b.r-r.right:0,dy=r.top<b.t?b.t-r.top:r.bottom>b.b?b.b-r.bottom:0;if(dx||dy){l.cx+=dx/innerWidth;l.cy+=dy/innerHeight;st.left=(l.cx*100).toFixed(3)+'vw';st.top=(l.cy*100).toFixed(3)+'vh';saveSettings()}}}
+  if(act&&l){hudBox(id,l);let cx=l.cx*innerWidth,cy=l.cy*innerHeight;
+    if(el.offsetWidth){const s=l.s||1,b=safeBox();cx=fitC(cx,el.offsetWidth*s/2,b.l,b.r);cy=fitC(cy,el.offsetHeight*s/2,b.t,b.b)}
+    st.left=(cx/innerWidth*100).toFixed(3)+'vw';st.top=(cy/innerHeight*100).toFixed(3)+'vh';st.right=st.bottom='auto';st.transformOrigin='50% 50%';st.transform=`translate(-50%,-50%) scale(${l.s||1})`}
   // (this reset used to hang off the safe-area check, so in the editor, and for a hidden panel, a moved or resized
   // panel snapped straight back to its default spot: the map could be dragged but never moved on screen)
-  else st.left=st.top=st.right=st.bottom=st.transform=st.transformOrigin=''})}
+  else st.left=st.top=st.right=st.bottom=st.transform=st.transformOrigin=st.width=st.height=''})}
 // item names in the layout editor live in their own layer above every panel and button (only the toolbar is higher),
 // so no item can cover another one's name; each name takes the first spot round its item (above, below, the corners,
 // the sides) that covers no other item, no other name and not the toolbar, else the spot that covers the least
 function drawTcLabels(){const lay=$('tcLabels');if(!lay)return;if(!touchEdit){if(!lay.hidden){lay.hidden=true;lay.textContent=''}return}lay.hidden=false;
   const vis=TC_ALL.filter(id=>{const e=$(id);return e&&!e.hidden&&e.offsetWidth&&getComputedStyle(e).display!=='none'}).map(id=>{const r=$(id).getBoundingClientRect();return {id,q:{x0:r.left,y0:r.top,x1:r.right,y1:r.bottom}}});
   const W=innerWidth,H=innerHeight,placed=[],ov=(a,b)=>Math.max(0,Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0))*Math.max(0,Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0));
-  // the toolbar sits at the top or the bottom, whichever covers less of the items (the selected one counts five times),
-  // and only switches when the other side is clearly better, so it does not flick back and forth during a drag
-  {const tb=$('touchBar'),bw=tb.offsetWidth,bh=tb.offsetHeight,sb=safeBox(),x0=(W-bw)/2,spot={t:{x0,x1:x0+bw,y0:sb.t+12,y1:sb.t+12+bh},b:{x0,x1:x0+bw,y0:sb.b-12-bh,y1:sb.b-12}};
-    const cost=q=>vis.reduce((a,o)=>a+ov(q,o.q)*(o.id===tcSel?5:1),0),cur=tb.classList.contains('bot')?'b':'t',oth=cur==='t'?'b':'t';
-    if(cost(spot[oth])<cost(spot[cur])*0.7-400)tb.classList.toggle('bot',oth==='b')}
+  // the toolbar sits at the top, the bottom or the middle, whichever covers least of the items (the selected one counts
+  // five times), so a panel moved to the top (the performance panel) is not hidden under it; it only switches when
+  // another spot is clearly better, so it does not flick back and forth during a drag (when the editor opens, it simply
+  // takes the best spot)
+  {const tb=$('touchBar'),bw=tb.offsetWidth,bh=tb.offsetHeight,sb=safeBox(),x0=(W-bw)/2,
+      spot={t:{x0,x1:x0+bw,y0:sb.t+12,y1:sb.t+12+bh},b:{x0,x1:x0+bw,y0:sb.b-12-bh,y1:sb.b-12},m:{x0,x1:x0+bw,y0:(H-bh)/2,y1:(H+bh)/2}};
+    const cost=q=>vis.reduce((a,o)=>a+ov(q,o.q)*(o.id===tcSel?5:1),0),cur=tb.classList.contains('bot')?'b':tb.classList.contains('mid')?'m':'t';
+    let best=cur;['t','b','m'].forEach(k=>{if(cost(spot[k])<cost(spot[best]))best=k});
+    if(best!==cur&&(tcBarFresh||cost(spot[best])<cost(spot[cur])*0.7-400)){tb.classList.toggle('bot',best==='b');tb.classList.toggle('mid',best==='m')}tcBarFresh=false}
   const br=$('touchBar').getBoundingClientRect(),bar={x0:br.left,y0:br.top,x1:br.right,y1:br.bottom};
   while(lay.children.length<vis.length)lay.appendChild(document.createElement('span'));
   [...lay.children].forEach((s,k)=>{if(k>=vis.length)s.hidden=true});
@@ -4794,20 +4865,25 @@ function tickTouchGuard(dt){if((tcGuardT-=dt)>0)return;tcGuardT=0.5;if(touchEdit
   if(bad)resolveTouchOverlaps()}
 function applyTouchVisibility(){updCompact();const t=settings.assist.touch;const want=t==='on'||(t==='auto'&&matchMedia('(pointer:coarse)').matches);const on=touchEdit||(want&&state==='race'&&!!player);show('touch',on);document.body.classList.toggle('touching',on);document.body.classList.toggle('tcEdit',touchEdit);const man=settings.assist.gearbox==='manual'||touchEdit;show('tUp',man);show('tDn',man);if(touchEdit)show('tClutch',true);$('touch').classList.toggle('edit',touchEdit);show('touchBar',touchEdit);if(on)applyTouchLayout();else applyHudLayout();drawTcLabels();if(on&&!touchEdit)scheduleTouchCheck()}
 function tcSelect(id){tcSel=id;TC_ALL.forEach(k=>$(k).classList.toggle('sel',k===id));const l=id&&TLay()[id];$('tbSel').textContent=id?TC_NAME[id]+' 大小':'尚未選取項目';$('tbProf').textContent=tlKey()==='touchLayoutM'?'手機配置':'平板／電腦配置';$('tbSize').value=l?l.s||1:1;$('tbSize').disabled=!id;$('tbVal').textContent=l?Math.round((l.s||1)*100)+'%':'—';drawTcLabels()}
-function openTouchEdit(){capture=null;show('settings',false);touchEdit=true;TC_ALL.forEach(k=>{$(k).dataset.name=TC_NAME[k]});TC_ALL.forEach(k=>$(k).classList.remove('on'));hudWasHidden=TC_HUD.map(k=>$(k).hidden);TC_HUD.forEach(k=>show(k,true));perfPlaceholder(!settings.assist.perf);tcSelect(null);applyTouchVisibility()}
+function openTouchEdit(){capture=null;show('settings',false);touchEdit=true;TC_ALL.forEach(k=>{$(k).dataset.name=TC_NAME[k]});TC_ALL.forEach(k=>$(k).classList.remove('on'));hudWasHidden=TC_HUD.map(k=>$(k).hidden);TC_HUD.forEach(k=>show(k,true));perfPlaceholder(!settings.assist.perf);tcBarFresh=true;tcSelect(null);applyTouchVisibility()}
 // with the performance display off, the editor still shows the panel as a dashed box of its real size, filled with sample
 // numbers, so it can be put in place before it is switched on
 function perfPlaceholder(on){const el=$('perfHud');el.classList.toggle('ph',on);if(on)$('perfTxt').textContent='60 FPS · 平均 16.7 ms · 最長 18.0 ms\nJS 4.0 ms（最長 6.0）· 超過 33 ms：近 4 秒 0 格 · 累計 0 格\n物理 120 步/秒 · 繪製 300 次 · 500k 三角形 · 解析度 1.00x'}
 $('tbDone').onclick=()=>{touchEdit=false;tcSelect(null);perfPlaceholder(false);if(hudWasHidden)TC_HUD.forEach((k,n)=>show(k,!hudWasHidden[n]));hudWasHidden=null;show('tClutch',false);saveSettings();show('settings',true);renderSettings()};
+// back to the defaults of this profile: every button and panel, the map and the performance panel included
 $('tbReset').onclick=()=>{settings[tlKey()]={};tcSelect(null);applyTouchLayout()};
-const tcSize=v=>{if(!tcSel)return;const l=TLay()[tcSel];if(!l)return;l.s=clamp(Math.round(v*100)/100,0.5,1.8);$('tbSize').value=l.s;$('tbVal').textContent=Math.round(l.s*100)+'%';applyTouchLayout()};
+// an item's centre in the editor: the whole item (at its size) stays on screen, inside the safe area
+function tcFit(id,l){const el=$(id);if(!el.offsetWidth)return;const s=l.s||1,b=safeBox();
+  l.cx=Math.round(fitC(l.cx*innerWidth,el.offsetWidth*s/2,b.l,b.r)/innerWidth*10000)/10000;l.cy=Math.round(fitC(l.cy*innerHeight,el.offsetHeight*s/2,b.t,b.b)/innerHeight*10000)/10000}
+const tcSize=v=>{if(!tcSel)return;const l=TLay()[tcSel];if(!l)return;l.s=clamp(Math.round(v*100)/100,0.5,1.8);$('tbSize').value=l.s;$('tbVal').textContent=Math.round(l.s*100)+'%';tcFit(tcSel,l);applyTouchLayout()};
 $('tbSize').addEventListener('input',e=>tcSize(+e.target.value));
 $('tbMinus').onclick=()=>tcSize(+$('tbSize').value-0.05);$('tbPlus').onclick=()=>tcSize(+$('tbSize').value+0.05);
 TC_ALL.forEach(id=>{const el=$(id);let grab=null;
   el.addEventListener('pointerdown',e=>{if(!touchEdit)return;e.preventDefault();e.stopPropagation();const r=el.getBoundingClientRect(),old=TLay()[id];
     const l=TLay()[id]={cx:(r.left+r.width/2)/innerWidth,cy:(r.top+r.height/2)/innerHeight,s:old?old.s||1:Math.round(r.width/(el.offsetWidth||r.width)*100)/100};
+    if(id==='mini'){if(old&&old.w){l.w=old.w;l.h=old.h}else if(!miniFold()){l.w=el.offsetWidth;l.h=el.offsetHeight}} // its box (kept)
     grab={dx:e.clientX-l.cx*innerWidth,dy:e.clientY-l.cy*innerHeight};$('touchBar').classList.add('dim');tcSelect(id);try{el.setPointerCapture(e.pointerId)}catch(_){}applyTouchLayout()});
-  el.addEventListener('pointermove',e=>{if(!touchEdit||!grab)return;const l=TLay()[id];l.cx=Math.round(clamp((e.clientX-grab.dx)/innerWidth,0.04,0.96)*200)/200;l.cy=Math.round(clamp((e.clientY-grab.dy)/innerHeight,0.05,0.96)*200)/200; /* snaps to a 0.5 % grid */applyTouchLayout()});
+  el.addEventListener('pointermove',e=>{if(!touchEdit||!grab)return;e.preventDefault();const l=TLay()[id];l.cx=Math.round((e.clientX-grab.dx)/innerWidth*200)/200;l.cy=Math.round((e.clientY-grab.dy)/innerHeight*200)/200; /* snaps to a 0.5 % grid */tcFit(id,l);applyTouchLayout()});
   const end=()=>{if(grab)$('touchBar').classList.remove('dim');grab=null;drawTcLabels()};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)});
 const padEnders=[];
 // each control follows exactly one pointer id; any way that finger can go away releases it
@@ -5945,7 +6021,9 @@ const GAR_NOD_W=2*Math.PI*1.6,GAR_NOD_Z=0.32,GAR_NOD_K=0.02,GAR_NOD_MAX=0.02,GAR
 const garRM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):null;
 const garMotion=()=>settings.assist.showcase!==false&&!(garRM&&garRM.matches);
 // a dialog on top, or the loading veil still there: the intro waits (it starts on a picture the player can see)
-const garModal=()=>!$('tutAsk').hidden||!$('settings').hidden||!$('fsHelp').hidden||!$('veil').hidden;
+// (the touch layout editor counts as one: the intro's tap-to-skip catches every tap before anything else sees it, so
+// on a phone, where the editor opens over the menu, it took the taps meant for the map and the performance panel)
+const garModal=()=>!$('tutAsk').hidden||!$('settings').hidden||!$('fsHelp').hidden||!$('veil').hidden||touchEdit;
 const garSmooth=x=>{x=clamp(x,0,1);return x*x*x*(x*(x*6-15)+10)};
 const garCol=hex=>new THREE.Color(hex).convertSRGBToLinear();
 
@@ -6588,7 +6666,9 @@ function perfTick(now,frameMs){PERF._n++;PERF._ms+=frameMs;if(frameMs>PERF._max)
   const el=$('perfHud'),on=!!settings.assist.perf;if(on!==PERF.on){PERF.on=on;PERF.spikes=0;PERF.ring.fill(0);PERF.ringJ.fill(0)}
   if(on){if(el.hidden)el.hidden=false;let win=0;for(let i=0;i<PERF.ring.length;i++)if(PERF.ring[i]>PERF_SPIKE)win++;
     $('perfTxt').textContent=`${PERF.fps.toFixed(0)} FPS · 平均 ${PERF.ms.toFixed(1)} ms · 最長 ${PERF.max.toFixed(1)} ms\nJS ${PERF.js.toFixed(1)} ms（最長 ${PERF.jsMax.toFixed(1)}）· 超過 33 ms：近 4 秒 ${win} 格 · 累計 ${PERF.spikes} 格\n`+
-      (state==='race'||state==='results'?`物理 ${PERF.stepsPerSec.toFixed(0)} 步/秒 · `:'')+`繪製 ${PERF.calls} 次 · ${(PERF.tris/1000).toFixed(0)}k 三角形 · 解析度 ${PERF.ratio.toFixed(2)}x`}
+      (state==='race'||state==='results'?`物理 ${PERF.stepsPerSec.toFixed(0)} 步/秒 · `:'')+`繪製 ${PERF.calls} 次 · ${(PERF.tris/1000).toFixed(0)}k 三角形 · 解析度 ${PERF.ratio.toFixed(2)}x`;
+    // its width follows the numbers: once it changes, the panel is fitted on screen again (a saved spot by the edge)
+    if(el.offsetWidth!==PERF._w){PERF._w=el.offsetWidth;applyHudLayout()}}
   else if(!el.hidden&&!touchEdit)el.hidden=true} // the layout editor keeps it on show (as a dashed placeholder) while it is off
 // after each drawn frame: its time between frames and its main-thread time go into the ring, and the graph is redrawn
 // (at most ten times a second, only while the panel is on)

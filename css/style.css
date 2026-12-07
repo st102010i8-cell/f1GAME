@@ -222,6 +222,7 @@ canvas,.hud{touch-action:none}
 /* the editor toolbar moves to the bottom when it would cover more of the items at the top; it fades while an item is
    dragged so the spot under it stays visible; phones drop the hint line to keep it short */
 #touchBar.bot{top:auto;bottom:calc(12px + var(--sab))}
+#touchBar.mid{top:50%;transform:translate(-50%,-50%)}
 #touchBar.dim{opacity:.18;pointer-events:none;transition:opacity .12s}
 body.compact #touchBar{padding:8px 12px;gap:6px}
 body.compact #touchBar .tbHint{display:none}
@@ -238,6 +239,8 @@ body.compact #touchBar .row2 .mini-btn{min-height:32px;padding:0 12px}
 body.tcEdit #cluster,body.tcEdit #mini,body.tcEdit #tyreHud,body.tcEdit #perfHud{z-index:51;pointer-events:auto;touch-action:none;cursor:grab;outline:1px dashed var(--dim);outline-offset:3px}
 body.tcEdit #cluster.sel,body.tcEdit #mini.sel,body.tcEdit #tyreHud.sel,body.tcEdit #perfHud.sel{outline:2px solid var(--signal)}
 #tcLabels{position:fixed;inset:0;z-index:52;pointer-events:none}
+/* nothing above the editor but its own toolbar: the menu's skip hint and phone navigation bar would cover items */
+body.tcEdit #garSkip,body.tcEdit #mNav{display:none}
 #tcLabels span{position:absolute;font:700 10.5px/1.5 var(--f-body);letter-spacing:0;color:#c9d1da;background:rgba(11,16,22,.92);border:1px solid rgba(232,237,243,.2);padding:0 6px;border-radius:4px;white-space:nowrap}
 #tcLabels span.sel{color:#0b1016;background:var(--signal);border-color:var(--signal)}
 /* the performance panel while its display is off: a dashed box of its real size, with sample numbers dimmed */

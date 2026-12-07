@@ -54,7 +54,9 @@ function perfTick(now,frameMs){PERF._n++;PERF._ms+=frameMs;if(frameMs>PERF._max)
   const el=$('perfHud'),on=!!settings.assist.perf;if(on!==PERF.on){PERF.on=on;PERF.spikes=0;PERF.ring.fill(0);PERF.ringJ.fill(0)}
   if(on){if(el.hidden)el.hidden=false;let win=0;for(let i=0;i<PERF.ring.length;i++)if(PERF.ring[i]>PERF_SPIKE)win++;
     $('perfTxt').textContent=`${PERF.fps.toFixed(0)} FPS · 平均 ${PERF.ms.toFixed(1)} ms · 最長 ${PERF.max.toFixed(1)} ms\nJS ${PERF.js.toFixed(1)} ms（最長 ${PERF.jsMax.toFixed(1)}）· 超過 33 ms：近 4 秒 ${win} 格 · 累計 ${PERF.spikes} 格\n`+
-      (state==='race'||state==='results'?`物理 ${PERF.stepsPerSec.toFixed(0)} 步/秒 · `:'')+`繪製 ${PERF.calls} 次 · ${(PERF.tris/1000).toFixed(0)}k 三角形 · 解析度 ${PERF.ratio.toFixed(2)}x`}
+      (state==='race'||state==='results'?`物理 ${PERF.stepsPerSec.toFixed(0)} 步/秒 · `:'')+`繪製 ${PERF.calls} 次 · ${(PERF.tris/1000).toFixed(0)}k 三角形 · 解析度 ${PERF.ratio.toFixed(2)}x`;
+    // its width follows the numbers: once it changes, the panel is fitted on screen again (a saved spot by the edge)
+    if(el.offsetWidth!==PERF._w){PERF._w=el.offsetWidth;applyHudLayout()}}
   else if(!el.hidden&&!touchEdit)el.hidden=true} // the layout editor keeps it on show (as a dashed placeholder) while it is off
 // after each drawn frame: its time between frames and its main-thread time go into the ring, and the graph is redrawn
 // (at most ten times a second, only while the panel is on)
