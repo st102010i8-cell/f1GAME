@@ -20,7 +20,7 @@ function wheelScreen(p){if(camMode!==1||!p||!p.model||!p.model.scr)return;const 
 function hudLayoutVars(){const st=document.documentElement.style,l=$('lap'),c=$('cluster');
   if(!l.hidden){const b=Math.round(l.getBoundingClientRect().bottom);if(b>0&&b!==lapB){lapB=b;st.setProperty('--lapB',b+'px');if(typeof scheduleTouchCheck==='function')scheduleTouchCheck()}}
   if(!c.hidden){const x=Math.round(c.getBoundingClientRect().left);if(x!==clL){clL=x;st.setProperty('--clL',x+'px');if(typeof scheduleTouchCheck==='function')scheduleTouchCheck()}}}$('tower').addEventListener('click',()=>{towerFull=!towerFull});
-$('mini').addEventListener('click',()=>{if(!touchEdit)document.body.classList.toggle('miniOff')});
+$('mini').addEventListener('click',()=>{if(!touchEdit){document.body.classList.toggle('miniOff');applyHudLayout()}}); // folded / unfolded: its box changes
 const mini=$('miniC'),mctx=mini.getContext('2d');let mB;
 function buildMiniPath(){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<N;i++){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);z0=Math.min(z0,PZ[i]);z1=Math.max(z1,PZ[i])}const sc=Math.min((mini.width-40)/(x1-x0),(mini.height-40)/(z1-z0));mB={x0,z0,sc,ox:(mini.width-(x1-x0)*sc)/2,oz:(mini.height-(z1-z0)*sc)/2};
   miniPath=new Path2D();for(let i=0;i<=N;i+=3){const [x,y]=mp(PX[i%N],PZ[i%N]);i?miniPath.lineTo(x,y):miniPath.moveTo(x,y)}miniPath.closePath();

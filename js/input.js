@@ -22,36 +22,51 @@ addEventListener('keyup',e=>{const act=KEYMAP[e.code];if(act==='aero'||act==='ov
 addEventListener('blur',()=>{Object.assign(input,{thrK:0,brkK:0,left:0,right:0,ot:0});if(state==='race'&&raceT>0&&!paused){paused=true;screen('pause')}});
 // touch: steering wheel, analog pedals, buttons — all repositionable
 const TC=['tWheel','tLeft','tRight','tBrake','tThr','tUp','tDn','tX','tOT','tMode','tClutch','tCam'],TC_NAME={tLeft:'左轉鍵 ◀',tRight:'右轉鍵 ▶',tClutch:'離合器（起跑）',tMode:'電能模式',tERSp:'電能微調 +',tERSm:'電能微調 −',tCam:'切換視角',tWheel:'方向盤',tBrake:'煞車踏板',tThr:'油門踏板',tUp:'升檔',tDn:'降檔',tX:'直道模式',tOT:'Overtake',cluster:'儀表板',mini:'賽道地圖',tyreHud:'輪胎狀態',perfHud:'效能面板'};
-// HUD panels that can be moved too; their saved spot only applies while the touch controls are in use, except the
-// performance panel, which has the same default spot in every view and so keeps its saved spot everywhere
-const TC_HUD=['cluster','mini','tyreHud','perfHud'],TC_ALL=TC.concat(TC_HUD),HUD_ALWAYS=['perfHud'];
+// HUD panels that can be moved too; the gauge's and the tyre panel's saved spots only apply while the touch controls
+// are in use (they make room for the controls), the map and the performance panel keep their saved spot and size
+// everywhere: with or without touch controls, in every view, on every track and after a reload
+const TC_HUD=['cluster','mini','tyreHud','perfHud'],TC_ALL=TC.concat(TC_HUD),HUD_ALWAYS=['perfHud','mini'];
 // phones (short or narrow landscape screens) get their own compact defaults and their own saved layout,
 // so moving a button on a phone never disturbs the layout tuned on a tablet, and the other way round
 const isCompact=()=>innerHeight<600||innerWidth<932;
 const tlKey=()=>document.body.classList.contains('compact')?'touchLayoutM':'touchLayout';
 const TLay=()=>settings[tlKey()]||(settings[tlKey()]={});
 function updCompact(){const c=isCompact(),b=document.body.classList;if(b.contains('compact')!==c){b.toggle('compact',c);if(touchEdit)tcSelect(null)}}
-let touchEdit=false,tcSel=null,hudWasHidden=null;updCompact();
+let touchEdit=false,tcSel=null,hudWasHidden=null,tcBarFresh=false;updCompact();
 function applyTouchLayout(){const L=TLay();if(steerMode()==='buttons')splitSteerKeys(L);TC.forEach(id=>{const el=$(id),l=L[id];if(l&&el.offsetWidth){el.style.left=(l.cx*innerWidth-el.offsetWidth/2)+'px';el.style.top=(l.cy*innerHeight-el.offsetHeight/2)+'px';el.style.right='auto';el.style.bottom='auto';el.style.transform=`scale(${l.s||1})`}else if(!l){el.style.left=el.style.top=el.style.right=el.style.bottom=el.style.transform=''}});applyHudLayout();drawTcLabels()}
-// positioned by their centre in viewport units, so a panel that is still hidden lands in the right place once shown
+// a centre c of an item h half-size wide kept between lo and hi with a little air (centred when it does not fit)
+const FIT_AIR=4,fitC=(c,h,lo,hi)=>(h+=FIT_AIR,hi-lo<2*h?(lo+hi)/2:clamp(c,lo+h,hi-h));
+// the map's default box differs per view and touch mode (CSS), so a moved map keeps the box it had when it was first
+// grabbed (l.w × l.h, then scaled by l.s) and has the same size in every view; folded on a phone it stays a small pill
+const miniFold=()=>document.body.classList.contains('compact')&&document.body.classList.contains('miniOff');
+function hudBox(id,l){const st=$(id).style;if(id!=='mini')return;
+  if(!l.w&&!miniFold()&&!document.body.classList.contains('cam1')&&$(id).offsetWidth){l.w=$(id).offsetWidth;l.h=$(id).offsetHeight} // saved by an older version
+  const on=l.w&&!miniFold();st.width=on?l.w+'px':'';st.height=on?l.h+'px':''}
+// positioned by their centre in viewport units, so a panel that is still hidden lands in the right place once shown;
+// on screen a panel is kept inside the safe area, but its saved spot is never rewritten for that (another view or
+// window size may need another shift), only the editor changes it
 function applyHudLayout(){const L=TLay(),tch=touchEdit||document.body.classList.contains('touching');TC_HUD.forEach(id=>{const el=$(id),l=L[id],st=el.style,act=tch||HUD_ALWAYS.includes(id);
-  if(act&&l){st.left=(l.cx*100).toFixed(3)+'vw';st.top=(l.cy*100).toFixed(3)+'vh';st.right=st.bottom='auto';st.transformOrigin='50% 50%';st.transform=`translate(-50%,-50%) scale(${l.s||1})`
-    // kept inside the safe area at run time (not in the editor, and not while the panel is hidden: it has no size then)
-    if(el.offsetWidth&&!touchEdit){const r=el.getBoundingClientRect(),b=safeBox(),dx=r.left<b.l?b.l-r.left:r.right>b.r?b.r-r.right:0,dy=r.top<b.t?b.t-r.top:r.bottom>b.b?b.b-r.bottom:0;if(dx||dy){l.cx+=dx/innerWidth;l.cy+=dy/innerHeight;st.left=(l.cx*100).toFixed(3)+'vw';st.top=(l.cy*100).toFixed(3)+'vh';saveSettings()}}}
+  if(act&&l){hudBox(id,l);let cx=l.cx*innerWidth,cy=l.cy*innerHeight;
+    if(el.offsetWidth){const s=l.s||1,b=safeBox();cx=fitC(cx,el.offsetWidth*s/2,b.l,b.r);cy=fitC(cy,el.offsetHeight*s/2,b.t,b.b)}
+    st.left=(cx/innerWidth*100).toFixed(3)+'vw';st.top=(cy/innerHeight*100).toFixed(3)+'vh';st.right=st.bottom='auto';st.transformOrigin='50% 50%';st.transform=`translate(-50%,-50%) scale(${l.s||1})`}
   // (this reset used to hang off the safe-area check, so in the editor, and for a hidden panel, a moved or resized
   // panel snapped straight back to its default spot: the map could be dragged but never moved on screen)
-  else st.left=st.top=st.right=st.bottom=st.transform=st.transformOrigin=''})}
+  else st.left=st.top=st.right=st.bottom=st.transform=st.transformOrigin=st.width=st.height=''})}
 // item names in the layout editor live in their own layer above every panel and button (only the toolbar is higher),
 // so no item can cover another one's name; each name takes the first spot round its item (above, below, the corners,
 // the sides) that covers no other item, no other name and not the toolbar, else the spot that covers the least
 function drawTcLabels(){const lay=$('tcLabels');if(!lay)return;if(!touchEdit){if(!lay.hidden){lay.hidden=true;lay.textContent=''}return}lay.hidden=false;
   const vis=TC_ALL.filter(id=>{const e=$(id);return e&&!e.hidden&&e.offsetWidth&&getComputedStyle(e).display!=='none'}).map(id=>{const r=$(id).getBoundingClientRect();return {id,q:{x0:r.left,y0:r.top,x1:r.right,y1:r.bottom}}});
   const W=innerWidth,H=innerHeight,placed=[],ov=(a,b)=>Math.max(0,Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0))*Math.max(0,Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0));
-  // the toolbar sits at the top or the bottom, whichever covers less of the items (the selected one counts five times),
-  // and only switches when the other side is clearly better, so it does not flick back and forth during a drag
-  {const tb=$('touchBar'),bw=tb.offsetWidth,bh=tb.offsetHeight,sb=safeBox(),x0=(W-bw)/2,spot={t:{x0,x1:x0+bw,y0:sb.t+12,y1:sb.t+12+bh},b:{x0,x1:x0+bw,y0:sb.b-12-bh,y1:sb.b-12}};
-    const cost=q=>vis.reduce((a,o)=>a+ov(q,o.q)*(o.id===tcSel?5:1),0),cur=tb.classList.contains('bot')?'b':'t',oth=cur==='t'?'b':'t';
-    if(cost(spot[oth])<cost(spot[cur])*0.7-400)tb.classList.toggle('bot',oth==='b')}
+  // the toolbar sits at the top, the bottom or the middle, whichever covers least of the items (the selected one counts
+  // five times), so a panel moved to the top (the performance panel) is not hidden under it; it only switches when
+  // another spot is clearly better, so it does not flick back and forth during a drag (when the editor opens, it simply
+  // takes the best spot)
+  {const tb=$('touchBar'),bw=tb.offsetWidth,bh=tb.offsetHeight,sb=safeBox(),x0=(W-bw)/2,
+      spot={t:{x0,x1:x0+bw,y0:sb.t+12,y1:sb.t+12+bh},b:{x0,x1:x0+bw,y0:sb.b-12-bh,y1:sb.b-12},m:{x0,x1:x0+bw,y0:(H-bh)/2,y1:(H+bh)/2}};
+    const cost=q=>vis.reduce((a,o)=>a+ov(q,o.q)*(o.id===tcSel?5:1),0),cur=tb.classList.contains('bot')?'b':tb.classList.contains('mid')?'m':'t';
+    let best=cur;['t','b','m'].forEach(k=>{if(cost(spot[k])<cost(spot[best]))best=k});
+    if(best!==cur&&(tcBarFresh||cost(spot[best])<cost(spot[cur])*0.7-400)){tb.classList.toggle('bot',best==='b');tb.classList.toggle('mid',best==='m')}tcBarFresh=false}
   const br=$('touchBar').getBoundingClientRect(),bar={x0:br.left,y0:br.top,x1:br.right,y1:br.bottom};
   while(lay.children.length<vis.length)lay.appendChild(document.createElement('span'));
   [...lay.children].forEach((s,k)=>{if(k>=vis.length)s.hidden=true});
@@ -110,20 +125,25 @@ function tickTouchGuard(dt){if((tcGuardT-=dt)>0)return;tcGuardT=0.5;if(touchEdit
   if(bad)resolveTouchOverlaps()}
 function applyTouchVisibility(){updCompact();const t=settings.assist.touch;const want=t==='on'||(t==='auto'&&matchMedia('(pointer:coarse)').matches);const on=touchEdit||(want&&state==='race'&&!!player);show('touch',on);document.body.classList.toggle('touching',on);document.body.classList.toggle('tcEdit',touchEdit);const man=settings.assist.gearbox==='manual'||touchEdit;show('tUp',man);show('tDn',man);if(touchEdit)show('tClutch',true);$('touch').classList.toggle('edit',touchEdit);show('touchBar',touchEdit);if(on)applyTouchLayout();else applyHudLayout();drawTcLabels();if(on&&!touchEdit)scheduleTouchCheck()}
 function tcSelect(id){tcSel=id;TC_ALL.forEach(k=>$(k).classList.toggle('sel',k===id));const l=id&&TLay()[id];$('tbSel').textContent=id?TC_NAME[id]+' 大小':'尚未選取項目';$('tbProf').textContent=tlKey()==='touchLayoutM'?'手機配置':'平板／電腦配置';$('tbSize').value=l?l.s||1:1;$('tbSize').disabled=!id;$('tbVal').textContent=l?Math.round((l.s||1)*100)+'%':'—';drawTcLabels()}
-function openTouchEdit(){capture=null;show('settings',false);touchEdit=true;TC_ALL.forEach(k=>{$(k).dataset.name=TC_NAME[k]});TC_ALL.forEach(k=>$(k).classList.remove('on'));hudWasHidden=TC_HUD.map(k=>$(k).hidden);TC_HUD.forEach(k=>show(k,true));perfPlaceholder(!settings.assist.perf);tcSelect(null);applyTouchVisibility()}
+function openTouchEdit(){capture=null;show('settings',false);touchEdit=true;TC_ALL.forEach(k=>{$(k).dataset.name=TC_NAME[k]});TC_ALL.forEach(k=>$(k).classList.remove('on'));hudWasHidden=TC_HUD.map(k=>$(k).hidden);TC_HUD.forEach(k=>show(k,true));perfPlaceholder(!settings.assist.perf);tcBarFresh=true;tcSelect(null);applyTouchVisibility()}
 // with the performance display off, the editor still shows the panel as a dashed box of its real size, filled with sample
 // numbers, so it can be put in place before it is switched on
 function perfPlaceholder(on){const el=$('perfHud');el.classList.toggle('ph',on);if(on)$('perfTxt').textContent='60 FPS · 平均 16.7 ms · 最長 18.0 ms\nJS 4.0 ms（最長 6.0）· 超過 33 ms：近 4 秒 0 格 · 累計 0 格\n物理 120 步/秒 · 繪製 300 次 · 500k 三角形 · 解析度 1.00x'}
 $('tbDone').onclick=()=>{touchEdit=false;tcSelect(null);perfPlaceholder(false);if(hudWasHidden)TC_HUD.forEach((k,n)=>show(k,!hudWasHidden[n]));hudWasHidden=null;show('tClutch',false);saveSettings();show('settings',true);renderSettings()};
+// back to the defaults of this profile: every button and panel, the map and the performance panel included
 $('tbReset').onclick=()=>{settings[tlKey()]={};tcSelect(null);applyTouchLayout()};
-const tcSize=v=>{if(!tcSel)return;const l=TLay()[tcSel];if(!l)return;l.s=clamp(Math.round(v*100)/100,0.5,1.8);$('tbSize').value=l.s;$('tbVal').textContent=Math.round(l.s*100)+'%';applyTouchLayout()};
+// an item's centre in the editor: the whole item (at its size) stays on screen, inside the safe area
+function tcFit(id,l){const el=$(id);if(!el.offsetWidth)return;const s=l.s||1,b=safeBox();
+  l.cx=Math.round(fitC(l.cx*innerWidth,el.offsetWidth*s/2,b.l,b.r)/innerWidth*10000)/10000;l.cy=Math.round(fitC(l.cy*innerHeight,el.offsetHeight*s/2,b.t,b.b)/innerHeight*10000)/10000}
+const tcSize=v=>{if(!tcSel)return;const l=TLay()[tcSel];if(!l)return;l.s=clamp(Math.round(v*100)/100,0.5,1.8);$('tbSize').value=l.s;$('tbVal').textContent=Math.round(l.s*100)+'%';tcFit(tcSel,l);applyTouchLayout()};
 $('tbSize').addEventListener('input',e=>tcSize(+e.target.value));
 $('tbMinus').onclick=()=>tcSize(+$('tbSize').value-0.05);$('tbPlus').onclick=()=>tcSize(+$('tbSize').value+0.05);
 TC_ALL.forEach(id=>{const el=$(id);let grab=null;
   el.addEventListener('pointerdown',e=>{if(!touchEdit)return;e.preventDefault();e.stopPropagation();const r=el.getBoundingClientRect(),old=TLay()[id];
     const l=TLay()[id]={cx:(r.left+r.width/2)/innerWidth,cy:(r.top+r.height/2)/innerHeight,s:old?old.s||1:Math.round(r.width/(el.offsetWidth||r.width)*100)/100};
+    if(id==='mini'){if(old&&old.w){l.w=old.w;l.h=old.h}else if(!miniFold()){l.w=el.offsetWidth;l.h=el.offsetHeight}} // its box (kept)
     grab={dx:e.clientX-l.cx*innerWidth,dy:e.clientY-l.cy*innerHeight};$('touchBar').classList.add('dim');tcSelect(id);try{el.setPointerCapture(e.pointerId)}catch(_){}applyTouchLayout()});
-  el.addEventListener('pointermove',e=>{if(!touchEdit||!grab)return;const l=TLay()[id];l.cx=Math.round(clamp((e.clientX-grab.dx)/innerWidth,0.04,0.96)*200)/200;l.cy=Math.round(clamp((e.clientY-grab.dy)/innerHeight,0.05,0.96)*200)/200; /* snaps to a 0.5 % grid */applyTouchLayout()});
+  el.addEventListener('pointermove',e=>{if(!touchEdit||!grab)return;e.preventDefault();const l=TLay()[id];l.cx=Math.round((e.clientX-grab.dx)/innerWidth*200)/200;l.cy=Math.round((e.clientY-grab.dy)/innerHeight*200)/200; /* snaps to a 0.5 % grid */tcFit(id,l);applyTouchLayout()});
   const end=()=>{if(grab)$('touchBar').classList.remove('dim');grab=null;drawTcLabels()};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)});
 const padEnders=[];
 // each control follows exactly one pointer id; any way that finger can go away releases it

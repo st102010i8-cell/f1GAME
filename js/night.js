@@ -29,7 +29,8 @@ function todApply(){const def=trackGroup&&trackGroup.userData.def||TRK;if(!def)r
   if(n){skyU.top.value.setRGB(0.012,0.018,0.04);skyU.hor.value.setRGB(...(th.bld?[0.15,0.12,0.12]:[0.07,0.08,0.11]));scene.fog.color.setHex(th.bld?0x17161d:0x0d1118)}
   else{skyU.top.value.setRGB(...th.top);skyU.hor.value.setRGB(...th.hor);scene.fog.color.setHex(th.fog)}
   todLights();if(!trackGroup)return;const U=trackGroup.userData;
-  if(U.cloudMat){U.cloudMat.color.setHex(n?0x2c3344:0xffffff);U.cloudMat.opacity=n?0.45:0.8}
+  // clouds: white to light grey by day, a darker neutral grey at night
+  (U.cloudMats||[]).forEach(m=>{m.color.setHex(n?0x4a4c50:0xffffff);m.opacity=n?0.5:0.8})
   // away from the floodlights the ground and run-off fall into darkness (the road keeps its light pools)
   if(U.groundMat)U.groundMat.color.setHex(n?0x3c414b:0xffffff);if(U.runMat)U.runMat.color.setHex(n?0x8b909a:0xffffff);
   (U.inst||[]).forEach(m=>{if(!m.userData.bld)return;
