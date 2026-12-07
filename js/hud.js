@@ -42,20 +42,23 @@ function updateHUD(dt){const p=player;const vk=Math.round(Math.abs(p.v)*3.6);bli
   $('gear').classList.toggle('shift',man&&p.rpm>=11650&&(blink*10|0)%2===0);
   const sf=p.soc/PHY.batt,sa=$('socArc');sa.setAttribute('stroke-dasharray',(sf*SOC_C).toFixed(1)+' 600');sa.setAttribute('stroke',p.otActive?((blink*6|0)%2?'#ff5ad1':'#ff9be6'):sf<0.15?'#ff4141':p.ersP<-1?'#35d873':'#ffd23f');sa.setAttribute('stroke-width',p.otActive?7:4);
   $('thrB').style.height=Math.max(input.thr,input.thrT)*100+'%';$('brkB').style.height=Math.max(input.brkK,input.brkT)*100+'%';
-  const zi=zoneAt(p.s);$('mX').textContent=p.inPit?'PIT 80':'X-MODE';$('mX').className='chip'+(p.inPit||p.aero>=0.5?' on':zi>=0?' ready':'');$('mOT').className='chip ot'+(otOn?' on':p.otAvail?' ready':'');
+  const zi=zoneAt(p.s);$('mX').textContent=p.inPit?'PIT 80':'X-MODE';$('mX').className='chip'+(p.inPit||p.aero>=0.5?' on':zi>=0&&!FORM.on?' ready':'');$('mOT').className='chip ot'+(otOn?' on':p.otAvail?' ready':'');
   {const S2=settings.setup,m=S2.mode;$('mERS').textContent=otOn?(p.otActive?'OT OVERRIDE 100% · 350 kW':'OT ACTIVE 90% · 315 kW')+' · 電量 '+Math.round(sf*100)+'%':'ERS '+Math.round(sf*100)+'% · '+deployKW()+' kW';$('mERS').classList.toggle('otc',p.otActive);const d=$('mDep'),tm=$('tMode');d.classList.toggle('otc',p.otActive);for(let k=0;k<4;k++){d.children[k].className=k===m?'on':'';tm.children[3-k].className=k===m?'cur':''}$('tOT').classList.toggle('act',otOn);$('tOT').classList.toggle('ovr',!!p.otAvail);$('mERS').classList.toggle('ota',otOn&&!p.otActive);}
-  {const ty=p.tyre;if(ty){const cp=TYRES[ty.comp];let at=0;for(let w=0;w<4;w++){const T=ty.T[w],e=$('ty'+w);at+=T;e.textContent=Math.round((1-ty.w[w])*100);e.style.background=T<75?'#4aa3ff':T<=110?'#35d873':T<=118?'#f59a3c':'#ef4444'}$('tyC').textContent=cp.k;$('tyC').style.borderColor=cp.col;$('tyT').textContent=Math.round(at/4)+'°C'}}
+  {const ty=p.tyre;if(ty){const cp=TYRES[ty.comp];let at=0;for(let w=0;w<4;w++){const T=ty.T[w],e=$('ty'+w);at+=T;e.textContent=Math.round((1-ty.w[w])*100);e.style.background=T<75?'#4aa3ff':T<=110?'#35d873':T<=118?'#f59a3c':'#ef4444'}$('tyC').textContent=cp.k;$('tyC').style.borderColor=cp.col;$('tyT').textContent=Math.round(at/4)+'°C'}
+   // brakes: cold below about 250 degC (blue), working range green, very hot (over 950 degC) orange
+   if(p.bT!=null){const b=$('bkT'),T=Math.round(p.bT);b.textContent='煞 '+T+'°';b.style.color=T<250?'#4aa3ff':T<=950?'#35d873':'#f59a3c'}}
   hudT-=dt;if(hudT>0)return;hudT=0.12;
 
-  const order=[...cars].sort((a,b)=>(b.finished-a.finished)||(a.finished&&b.finished?a.finishT-b.finishT:progress(b)-progress(a)));
+  formHud(false);
+  const order=FORM.on?[...cars].sort((a,b)=>a.gp-b.gp):[...cars].sort((a,b)=>(b.finished-a.finished)||(a.finished&&b.finished?a.finishT-b.finishT:progress(b)-progress(a)));
   const myPos=order.indexOf(p)+1;$('pos').textContent='P'+myPos;
   if(p.lastPos&&myPos<p.lastPos&&raceT>3)radio(`超車成功，現在 P${myPos}`,'pos',4);p.lastPos=myPos;
   {const me=order.indexOf(p),tt=opts.mode==='tt';$('tower').classList.toggle('tt',tt);let hid=0,prevH=false;rowEls.forEach((r,k)=>{const cp=camMode===1,cmp=document.body.classList.contains('compact'),far=cp?(cmp?k!==me:Math.abs(k-me)>1):(k>=3&&Math.abs(k-me)>1),h=tt||k>=order.length||(!towerFull&&far); /* cockpit: fewer rows so the tower stays above the halo */r.hidden=h;if(h&&k<order.length&&!tt)hid++;r.dataset.gap=!h&&prevH&&k<order.length?'1':'';prevH=h});const tw=$('tower');tw.classList.toggle('cut',hid>0);tw.classList.toggle('full',towerFull&&order.length>4)}
   hudLayoutVars();wheelScreen(p);if(camLayoutDue){camLayoutDue=false;resolveTouchOverlaps()}
   order.forEach((c,k)=>{const r=rowEls[k];r.className='trow'+(c.me?' me':'');r.children[0].textContent=k+1;r.children[1].style.background=c.team.base;r.children[2].textContent=c.code;
-    let g='';if(k===0)g=c.finished?'FINISH':'LEADER';else{const gg=gapBehind(order[k-1],c);g=gg==null?'—':'+'+gg.toFixed(1)}r.children[3].textContent=g});
-  if(opts.mode==='tt'){$('tLap').textContent=p.laps<0?'暖胎':p.laps+1;$('tTot').textContent='計時'}else{$('tLap').textContent=clamp(p.laps+1,1,opts.laps);$('tTot').textContent=opts.laps}
-  $('lapNow').textContent=raceT>0?fmt(raceT-p.lapStart):'0:00.000';
+    let g='';if(FORM.on)g=k===0?'暖胎圈':'—';else if(k===0)g=c.finished?'FINISH':'LEADER';else{const gg=gapBehind(order[k-1],c);g=gg==null?'—':'+'+gg.toFixed(1)}r.children[3].textContent=g});
+  if(opts.mode==='tt'){$('tLap').textContent=p.laps<0?'暖胎':p.laps+1;$('tTot').textContent='計時'}else if(FORM.on){$('tLap').textContent='暖胎';$('tTot').textContent=opts.laps}else{$('tLap').textContent=clamp(p.laps+1,1,opts.laps);$('tTot').textContent=opts.laps}
+  $('lapNow').textContent=FORM.on?'暖胎圈':raceT>0?fmt(raceT-p.lapStart):'0:00.000';
   $('lastLap').textContent=fmt(p.lapTimes[p.lapTimes.length-1]);$('bestLap').textContent=fmt(p.best);$('fastLap').textContent=fastest.car?fmt(fastest.t)+' '+fastest.car.code:'—';
   ['s1','s2','s3'].forEach((id,k)=>{const e=$(id);const col=p.secCol[k];e.className='sec '+col;e.textContent=col==='idle'?'S'+(k+1):p.secT[k].toFixed(2)});
   drawMini()}

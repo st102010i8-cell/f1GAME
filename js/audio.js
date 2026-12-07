@@ -39,7 +39,7 @@ function tickAudio(){if(!audio)return;const a=audio,t=a.ac.currentTime,nowP=perf
   if(a.team!==opts.team)setVoice(opts.team);const v=a.v,k=opts.team;
   let r=4000,thr=0,on=false,spd=0,ers=0,tension=0,ot=false;
   const pv=previewT?(performance.now()-previewT)/1000:9;
-  if(state==='race'&&!paused&&player){r=player.rpm;thr=Math.max(input.thr,input.thrT);if(player.ap)thr=0.45;on=true;spd=Math.abs(player.v);ers=Math.max(0,player.ersP||0)/PHY.ers;if(player.launchPend)thr=Math.max(thr,0.5);
+  if(state==='race'&&!paused&&player){r=player.rpm;thr=Math.max(input.thr,input.thrT);if(player.ap)thr=0.45;else if(player.fa&&FORM.on)thr=player.faThr||0;on=true;spd=Math.abs(player.v);ers=Math.max(0,player.ersP||0)/PHY.ers;if(player.launchPend)thr=Math.max(thr,0.5);
     if(player.shiftCut>0)thr*=0.15; // ignition cut on the shift: the note drops for a moment
     tension=(player.gear||1)/8*0.6+(player.aero>0.5?0.4:0);ot=!!player.otActive}
   else if(state==='menu'&&revHold&&document.getElementById('revBtn').offsetParent){on=true;revR+=((12200-revR)*1.9*VOICE_REV[k]*(revR<11800?1:0.2))*dt;r=revR;thr=1;spd=0;ers=0.6}

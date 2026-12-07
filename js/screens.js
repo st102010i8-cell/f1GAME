@@ -26,6 +26,7 @@ function startRaceNow(){audioSilence();
   screen(null);HUDS.forEach(h=>show(h,true));show('startl',!tt);applyTouchVisibility();
   if(tt)radio(opts.ttStart==='fly'?'飛行圈，過線開始計時':'出維修道後自由暖胎，過線開始計時','tt',1);
   [...$('startl').children].forEach(e=>e.classList.remove('on'));gantryLamps.forEach(m=>m.color.setHex(0x2a0608));
+  formStart(); // the formation lap (or straight to the lights: 跳過, time trial, tutorial)
   startAudio();
 }
 let endTimer=-1;
@@ -38,7 +39,7 @@ function showResults(){state='results';Object.assign(input,{thrK:0,brkK:0,left:0
   {const me=order.indexOf(player),gap=player.estT-win,tm=player.best;$('resSum').innerHTML=`<div><span>名次</span><b>P${me+1}</b></div><div><span>我的最快圈</span><b class="${fastest.car===player?'purple':''}">${fmt(tm)}</b></div><div><span>與冠軍差距</span><b>${me===0?'冠軍':player.lapsDown?'+'+player.lapsDown+' 圈':'+'+gap.toFixed(3)+'s'}</b></div>`}
   $('resBody').innerHTML=order.map((c,k)=>`<tr class="${c.me?'me':''}"><td>${k+1}</td><td>#${c.num} ${c.name}</td><td>${c.team.name}</td><td class="r">${k===0?fmt(c.estT):(c.lapsDown?'+'+c.lapsDown+' 圈':'+'+(c.estT-win).toFixed(3)+'s')}${c.finished?'':'*'}</td><td class="r">${fmt(c.best)}${fastest.car===c?' ◆':''}</td></tr>`).join('');
   screen('results')}
-function clearRace(){tutEnd();HUDS.forEach(h=>show(h,false));show('startl',false);cars.forEach(c=>disposeCar(c.model));cars=[];player=null;paused=false;applyTouchVisibility()}
+function clearRace(){tutEnd();FORM.on=false;formHud(true);HUDS.forEach(h=>show(h,false));show('startl',false);cars.forEach(c=>disposeCar(c.model));cars=[];player=null;paused=false;applyTouchVisibility()}
 // phone step flow: 0 name, 1 team + car, 2 track, 3 leaderboard (see mobileflow.js)
 let mstep=0;
 // back from the track screen (上一步) the garage shows at once (a short cross-fade); any other way in plays the intro;
@@ -103,8 +104,11 @@ const ttKey=()=>'grid26.tt.'+TRACKS[opts.track].id;
 // 時段: follow the track (Marina Bay runs at night), or force day / night for any track; the built scene switches at once
 function renderTod(){const def=TRACKS[opts.track];[...$('optTod').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===opts.tod)));$('todLbl').textContent=def.night?'· 這條賽道預設夜間賽':'· 這條賽道預設白天'}
 [...$('optTod').children].forEach(b=>b.onclick=()=>{opts.tod=b.dataset.v;ls.set('grid26.tod',opts.tod);renderTod();if(trackGroup)todApply()});
-const renderMode=()=>{const tt=opts.mode==='tt';show('ttOpts',tt);show('raceOpts',!tt);show('raceLaps',!tt);$('tdPaneSet').classList.toggle('tt',tt);const rec=parseFloat(ls.get(ttKey())),recBy=normalizePlayerName(ls.get(ttKey()+'.name'));$('ttNote').textContent=(opts.ttStart==='pit'?'從你的維修站出發，跑一圈暖胎圈，過起跑線開始計時。維修道限速 80 km/h。':'直接在起跑線前以比賽速度進場，過線就開始計時。')+(rec?' 這條賽道的紀錄：'+fmt(rec)+'（'+recBy+'）':' 這條賽道還沒有紀錄。');$('go').textContent=tt?'開始計時':'上場'};
+const renderMode=()=>{const tt=opts.mode==='tt';show('ttOpts',tt);show('raceOpts',!tt);show('raceLaps',!tt);show('formOpts',!tt);show('formNote',!tt);$('tdPaneSet').classList.toggle('tt',tt);const rec=parseFloat(ls.get(ttKey())),recBy=normalizePlayerName(ls.get(ttKey()+'.name'));$('ttNote').textContent=(opts.ttStart==='pit'?'從你的維修站出發，跑一圈暖胎圈，過起跑線開始計時。維修道限速 80 km/h。':'直接在起跑線前以比賽速度進場，過線就開始計時。')+(rec?' 這條賽道的紀錄：'+fmt(rec)+'（'+recBy+'）':' 這條賽道還沒有紀錄。');$('go').textContent=tt?'開始計時':'上場'};
 seg('optMode','mode',String,renderMode);seg('optTT','ttStart',String,renderMode);
+// 暖胎圈 (races only, remembered): who drives the formation lap, or none
+const FORM_NOTE={self:'從發車格出發，自己開一圈暖胎圈（約一般圈速的 55%），跟著前車不可超車，左右擺動車身可以加快暖胎；回到起跑直道停進自己的發車格，全部停好才開始五盞紅燈。',auto:'電腦幫你開完整圈暖胎圈並停進發車格，你只要看；途中點一下畫面或按「接手」就可以自己開。',skip:'直接從發車格起跑（和以前一樣）。'};
+const renderForm=()=>{$('formNote').textContent=FORM_NOTE[opts.form]||'';ls.set('grid26.form',opts.form)};seg('optForm','form',String,renderForm);renderForm();
 seg('optLaps','laps',Number,()=>{$('raceKm').textContent=raceKm(TRACKS[opts.track])});seg('optDiff','diff',Number,renderDiff);renderDiff();
 $('toTracks').onclick=toTracks;$('backTeams').onclick=()=>toTeams(true);$('go').onclick=startRace;
 $('again').onclick=startRace;$('toTrackSel').onclick=toTracks;$('quit').onclick=()=>toTeams();$('restart').onclick=()=>tut?startTutorial():startRace();
@@ -122,7 +126,7 @@ const LB_KEEP=10;
 const lbLoad=id=>{try{const a=JSON.parse(ls.get('grid26.lb.'+id)||'[]');return Array.isArray(a)?a.filter(e=>e&&isFinite(e.t)).map(e=>Object.assign({},e,{trk:id,name:normalizePlayerName(e.name)})):[]}catch(e){return []}};
 // the reference laps follow the track's geometry: GEO_REV counts the reshapes of a track since reference laps were first
 // stored (2.20.1: heights of the five 2.19 tracks, banking at Zandvoort and Madring; 2.20.2: road widths, short height
-// wiggles, Monza start line). Stored laps carry geoSig; laps of another shape are worked out again, and laps stored
+// wiggles, Monza start line; 2.21.0: Jeddah T13 banked 12°, which changes the bank part of geoSig). Stored laps carry geoSig; laps of another shape are worked out again, and laps stored
 // before 2.20.2 (no signature) are kept only for tracks that never changed
 const GEO_REV={'nl-1948':1,'us-2012':2,'az-2016':2,'sg-2008':1,'sa-2021':1,'es-2026':1,
   'at-1969':1,'it-1922':1,'bh-2002':1,'es-1991':1,'ca-1978':1,'gb-1948':1,'be-1925':1,'jp-1962':1,'mc-1929':1};

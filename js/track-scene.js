@@ -241,14 +241,14 @@ function* trackBuildSteps(def){
   yield* crowdPlanSteps(def,prof);
   // extra trackside detail, switched by graphics quality (userData.q: 1 = medium and up, 2 = high only)
   {const o=new THREE.Object3D(),col=new THREE.Color(),hd=i=>Math.atan2(TX[i],TZ[i]);
-   // impact barriers on the outside of corners
+   // impact barriers on the outside of corners (standing on the run-off, so raised with it on a banked corner)
    {const L=[];for(let i=0;i<N;i++){if(BR[i]||Math.abs(KS[i])<1/150)continue;const sg=KS[i]>0?1:-1,W=sg>0?WL[i]:WR[i];if(W<HW+3)continue;if(sg===PIT.side&&pitRel(i*DS)<=PIT.len)continue;L.push([i,sg*(W-0.75)])}
     if(L.length){const bx=new THREE.BoxGeometry(0.7,1.0,2.3);bx.translate(0,0.5,0);const im=new THREE.InstancedMesh(bx,new THREE.MeshLambertMaterial({color:0xffffff}),L.length);
-     L.forEach(([i,d],k)=>{o.position.set(PX[i]+NX[i]*d,PY[i],PZ[i]+NZ[i]*d);o.rotation.set(0,hd(i),0);o.scale.set(1,1,1);o.updateMatrix();im.setMatrixAt(k,o.matrix);col.setHex((i>>1)%2?0xd4282c:0xeeeeee);im.setColorAt(k,col)});im.userData.q=1;G.add(im)}}
+     L.forEach(([i,d],k)=>{o.position.set(PX[i]+NX[i]*d,PY[i]+bankY(BK[i],d),PZ[i]+NZ[i]*d);o.rotation.set(0,hd(i),0);o.scale.set(1,1,1);o.updateMatrix();im.setMatrixAt(k,o.matrix);col.setHex((i>>1)%2?0xd4282c:0xeeeeee);im.setColorAt(k,col)});im.userData.q=1;G.add(im)}}
    // advertising boards above the wall on the straights
    {const L=[],pal=[0xf2b33d,0x1f5a3d,0x4b3596,0xb51f5e,0xe8edf3,0x1e6fd9,0xd4282c];for(let i=0;i<N;i+=5){if(BR[i]||Math.abs(KS[i])>1/500)continue;for(const sd of [1,-1]){const r=pitRel(i*DS);if(sd===PIT.side&&(r<PIT.len+40||r>TL-40))continue;if((sd>0?WL[i]:WR[i])<def.wall-1.5)continue;L.push([i,sd*((sd>0?WL[i]:WR[i])+0.35)])}}
     if(L.length){const bx=new THREE.BoxGeometry(0.18,1.3,11.5);bx.translate(0,1.85,0);const im=new THREE.InstancedMesh(bx,new THREE.MeshLambertMaterial({color:0xffffff}),L.length);
-     L.forEach(([i,d],k)=>{o.position.set(PX[i]+NX[i]*d,PY[i],PZ[i]+NZ[i]*d);o.rotation.set(0,hd(i),0);o.updateMatrix();im.setMatrixAt(k,o.matrix);col.setHex(pal[(i/5|0)%pal.length]);im.setColorAt(k,col);POSTS.push([o.position.x,o.position.z,'ad'])});im.userData.q=1;G.add(im)}}
+     L.forEach(([i,d],k)=>{o.position.set(PX[i]+NX[i]*d,PY[i]+bankY(BK[i],d),PZ[i]+NZ[i]*d);o.rotation.set(0,hd(i),0);o.updateMatrix();im.setMatrixAt(k,o.matrix);col.setHex(pal[(i/5|0)%pal.length]);im.setColorAt(k,col);POSTS.push([o.position.x,o.position.z,'ad'])});im.userData.q=1;G.add(im)}}
    // gravel traps on the outside of corners
    {const tg=canvasTex(128,128,(c,w,h)=>noise(c,w,h,'#c8b48c',0.16,5200),true),gm=new THREE.MeshLambertMaterial({map:tg,side:THREE.DoubleSide});
     const gOn=sg=>i=>!BR[i]&&KS[i]*sg>1/170&&(sg>0?WL[i]:WR[i])>HW+6&&!(sg===PIT.side&&pitRel(i*DS)<=PIT.len);
