@@ -27,7 +27,7 @@ const TRACKS=[
  {id:'jp-1962',name:'Suzuka',zh:'鈴鹿',country:'日本',km:5.807,turns:18,diff:4,hw:7.5,wall:22,run:13,pit:-1,theme:'park',desc:'8 字形立體交叉，第一區的 S 字連續彎要一口氣串起來。'},
  {id:'es-2026',pit:-1,name:'Madring',zh:'馬德里環賽道',country:'西班牙 · 馬德里',km:5.474,turns:22,diff:4,hw:7.5,wall:18,run:9,theme:'city',bank:{a:0.41,b:0.49,deg:13.5},desc:'2026 年新加入的半街道賽道，穿過 IFEMA 展館區的連續技術彎，La Monumental 是路面帶傾斜角的長右彎，後段有連續重煞超車點。'},
  {id:'az-2016',pit:1,name:'Baku City Circuit',zh:'巴庫城市賽道',country:'亞塞拜然 · 巴庫',km:6.003,turns:20,diff:4,hw:6.5,wall:12,run:4,theme:'city',narrow:[{a:0.424,b:0.473,hw:3.8,castle:1}],desc:'逆時針街道賽。舊城區城堡旁的上坡彎道最窄只有約 7.6 公尺，兩側護牆緊貼路緣；之後是約 2.2 公里的全油門直道，尾流與直道模式決定超車。'},
- {id:'sa-2021',pit:1,name:'Jeddah Corniche',zh:'吉達濱海賽道',country:'沙烏地阿拉伯 · 吉達',km:6.174,turns:27,diff:5,hw:7,wall:12,run:4,theme:'corniche',tight:3,desc:'全年最快的街道賽。27 個彎大多是全油門的高速盲彎，護牆緊貼路緣石，T13 是長長的大回轉，最後的髮夾彎之後衝回起跑直道。'},
+ {id:'sa-2021',pit:1,name:'Jeddah Corniche',zh:'吉達濱海賽道',country:'沙烏地阿拉伯 · 吉達',km:6.174,turns:27,diff:5,hw:7,wall:12,run:4,theme:'corniche',tight:3,bank:{a:0.3703,b:0.4178,deg:12},desc:'全年最快的街道賽。27 個彎大多是全油門的高速盲彎，護牆緊貼路緣石，T13 是長長的大回轉（全場唯一有傾斜的彎，約 12°），最後的髮夾彎之後衝回起跑直道。'},
  {id:'sg-2008',pit:1,name:'Marina Bay',zh:'濱海灣賽道',country:'新加坡',km:4.94,turns:19,diff:5,hw:6,wall:9,run:3,theme:'city',night:true,tight:2.5,narrow:[{a:0.523,b:0.539,hw:4.8}],desc:'夜間街道賽。兩側都是護牆，19 個彎一個接一個，Anderson 橋一段特別窄；幾乎沒有能喘息的直道，專注力與體力是最大的敵人。'},
  {id:'mc-1929',pit:-1,name:'Monaco',zh:'摩納哥',country:'摩納哥 · 蒙地卡羅',km:3.337,turns:19,diff:5,hw:4.75,wall:11.5,run:4,theme:'city',desc:'狹窄街道、全年最慢的髮夾彎，兩側都是護欄，沒有犯錯空間。'}
 ];
@@ -245,7 +245,10 @@ function loadTrackCore(def){
   let ymin=1e9,ymax=-1e9,ysum=0;for(let i=0;i<N;i++){ymin=Math.min(ymin,PY[i]);ymax=Math.max(ymax,PY[i]);ysum+=PY[i]}HAVG=ysum/N;HRANGE=ymax-ymin;
   // terrain model: flat across each track corridor, inverse-distance blend between sections, fading to the mean far away
   TCELL=clamp((Math.max(BB[1]-BB[0],BB[3]-BB[2])+900)/300,6,12);TR0=def.wall+3+TCELL*1.5;
-  CAPH=new Map();for(let i=0;i<N;i+=2)if(!BR[i]){const key=Math.floor(PX[i]/30)+','+Math.floor(PZ[i]/30);let l=CAPH.get(key);if(!l)CAPH.set(key,l=[]);l.push(PX[i],PZ[i],PY[i]-0.45-Math.abs(BK[i])*(Math.max(WL[i],WR[i])+1),WL[i]+1,WR[i]+1,NX[i],NZ[i])}
+  CAPH=new Map();for(let i=0;i<N;i+=2)if(!BR[i]){const key=Math.floor(PX[i]/30)+','+Math.floor(PZ[i]/30);let l=CAPH.get(key);if(!l)CAPH.set(key,l=[]);// each side has its own height: on a banked corner the low inner side keeps the ground under its edge, the raised outer
+  // side lets the ground come up behind its barrier like an embankment (instead of a drop of several metres behind the wall)
+  const bk=BK[i],lo=PY[i]-0.45-Math.abs(bk)*(Math.max(WL[i],WR[i])+1);
+  l.push(PX[i],PZ[i],bk>0?PY[i]-0.45+bk*(WL[i]+1):lo,WL[i]+1,WR[i]+1,NX[i],NZ[i],bk<0?PY[i]-0.45-bk*(WR[i]+1):lo,PY[i]-0.45)}
   // (around a raised banked corner the ground follows the low inner edge, not the built-up centre line)
   {const xs=[],zs=[],ys=[];for(let i=0;i<N;i+=6)if(!BR[i]){xs.push(PX[i]);zs.push(PZ[i]);ys.push(PY[i]-(BKSTEEP[i]?Math.abs(BK[i])*(HW+4):0))}TSX=Float32Array.from(xs);TSZ=Float32Array.from(zs);TSY=Float32Array.from(ys)}
 }
@@ -256,8 +259,8 @@ function terrainH(x,z){let best=1e18,sw=0,sy=0;const n=TSX.length;
   // from 1 m behind the run-off edge (the drawn mesh is also carved under every surface, see buildTrackScene)
   // and never drop into a pit beside it either: within reach of a road it stays at most ~1 m under the run-off and then
   // falls away like an embankment (0.5 m per metre). Where two roads at different heights meet, the cap (lower road) wins.
-  let cap=1e9,flo=-1e9;const gx=Math.floor(x/30),gz=Math.floor(z/30);for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const l=CAPH.get((gx+a)+','+(gz+b));if(l)for(let q=0;q<l.length;q+=7){const d=Math.hypot(x-l[q],z-l[q+1]),e=Math.max(0,d-((x-l[q])*l[q+5]+(z-l[q+1])*l[q+6]>0?l[q+3]:l[q+4]));
-    const c=l[q+2]+0.7*e;if(c<cap)cap=c;const f=l[q+2]-1-0.5*e;if(f>flo)flo=f}}
+  let cap=1e9,flo=-1e9;const gx=Math.floor(x/30),gz=Math.floor(z/30);for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const l=CAPH.get((gx+a)+','+(gz+b));if(l)for(let q=0;q<l.length;q+=9){const d=Math.hypot(x-l[q],z-l[q+1]),lf=(x-l[q])*l[q+5]+(z-l[q+1])*l[q+6]>0,e=Math.max(0,d-(lf?l[q+3]:l[q+4])),y=lf?l[q+2]:l[q+7];
+    const c=y+0.7*e;if(c<cap)cap=c;const f=y-(y>l[q+8]+0.01?0.4:1)-0.5*e;if(f>flo)flo=f}}
   return Math.min(Math.max(h,flo),cap)}
 const wrapS=s=>((s%TL)+TL)%TL;
 const pitRel=s=>wrapS(s-PIT.a);
@@ -310,5 +313,5 @@ function buildProfile(team){const prof=new Float32Array(N);const mu=PHY.mu*team.
   return prof}
 
 const $=id=>document.getElementById(id);
-const VERSION='2.20.4';
+const VERSION='2.21.0';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};

@@ -1111,3 +1111,31 @@ body.compact #trackScreen .seg button{min-height:29px;padding:2px 3px;font-size:
 body.mflow[data-mstep~="2"] #mNav{background:none;text-shadow:var(--tsh)}
 body.mflow[data-mstep~="2"] #mNav .btn.ghost{background:transparent;border-color:rgba(232,237,243,.6);color:#fff;text-shadow:var(--tsh)}
 body.mflow[data-mstep~="2"] #mNav .btn:not(.ghost){text-shadow:none}
+/* formation lap (暖胎圈): the lap panel shows 暖胎圈 in place of the lap time, what to do now and, while the computer
+   drives, the 接手 button; sectors and lap times come back with the start lights */
+#lap.form:not([hidden]){display:block!important}
+#lap.form .sectors,#lap.form .kv{display:none!important}
+#lap.form .big{color:var(--signal)}
+#formSt{margin-top:6px;font:600 12px/1.35 var(--f-body);color:#e8edf3;white-space:normal}
+#formSt.warn{color:#ff6b6b}
+#formTake{pointer-events:auto;display:block;width:100%;margin-top:6px;min-height:40px;background:var(--signal);color:#0b1016;border:0;border-radius:4px;font:700 13px var(--f-body);cursor:pointer}
+#formSt[hidden],#formTake[hidden]{display:none}
+#lap.form #pauseBtn{margin-top:6px}
+body.compact #formSt{font-size:10.5px;margin-top:3px}
+body.compact #formTake{min-height:30px;font-size:11.5px;margin-top:4px}
+body.compact #lap.form #pauseBtn{margin-top:4px;padding:3px 4px}
+#bkT{display:block;font:600 9px var(--f-mono);text-align:center;margin-top:1px;color:var(--dim)}
+/* track screen on a phone: time of day and the formation lap as two rows, the label left of the buttons */
+body.compact #trackScreen .optPair{display:grid;gap:3px;margin-top:5px}
+body.compact #trackScreen .optPair>div{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:4px}
+body.compact #trackScreen .optPair>div[hidden]{display:none}
+body.compact #trackScreen .optPair .optl{margin:0;white-space:nowrap}
+body.compact #trackScreen #todLbl{display:none}
+body.compact #trackScreen .optPair>div{grid-template-columns:36px minmax(0,1fr)}
+body.compact #trackScreen .optPair .seg button{white-space:nowrap;padding:2px 1px;letter-spacing:0;font-size:11px}
+@media (max-width:700px) and (orientation:landscape){body.compact #trackScreen .optPair .seg button{font-size:10px}}
+@media (orientation:portrait){
+  body.compact #trackScreen .optPair{gap:0;margin-top:0}
+  body.compact #trackScreen .optPair>div{display:block}
+  body.compact #trackScreen .optPair .optl{margin:5px 0 2px}
+}

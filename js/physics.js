@@ -6,7 +6,7 @@ function shiftUp(c){if(c.gear<8){c.gear++;c.shiftCut=0.05}}
 function shiftDown(c,ratio){if(c.gear<=1)return;const vk=Math.abs(c.v)*3.6;if(rpmFor(vk,c.gear-1,ratio)>PHY.rev+80){toast('降檔保護：轉速過高');return}c.gear--;c.shiftCut=0.04}
 const LAUNCH_LO=10500,LAUNCH_HI=11500;
 const clutchOn=()=>settings.assist.launch!=='auto'&&opts.mode==='race'&&!tut;
-const clutchPhase=()=>state==='race'&&clutchOn()&&!!player&&(raceT<0||player.launchPend);
+const clutchPhase=()=>state==='race'&&clutchOn()&&!!player&&!FORM.on&&(raceT<0||player.launchPend); // not on the formation lap: the launch is for the lights
 const TYRES={S:{k:'S',n:'軟胎',grip:1.08,wear:2.8,heat:1.25,col:'#e8353b'},M:{k:'M',n:'中性胎',grip:1,wear:1,heat:1,col:'#f2c230'},H:{k:'H',n:'硬胎',grip:0.94,wear:0.45,heat:0.8,col:'#e8edf3'}};
 const TYK={h:6.5,c:0.022,w:0.0019};
 const newTyres=k=>({comp:TYRES[k]?k:'M',w:[0,0,0,0],T:[80,80,80,80],warned:false});
@@ -63,6 +63,7 @@ function rideHeight(c,dt){const hb=PHY.wb/2,fx=Math.sin(c.h),fz=Math.cos(c.h),lx
   const pitchT=-Math.atan(c.slope),rollT=Math.atan(((fl+rl)-(fr+rr))/(4*WHEEL_X)),liftT=Math.max(0,(fy+ry)/2-yC),k=dt>0?1-Math.exp(-dt*30):1;
   c.pitch=c.pitch==null?pitchT:c.pitch+(pitchT-c.pitch)*k;c.roll=c.roll==null?rollT:c.roll+(rollT-c.roll)*k;c.lift=c.lift==null?liftT:c.lift+(liftT-c.lift)*k;c.y=yC+c.lift}
 function updatePlayer(c,dt){
+  if(FORM.on&&formPlayerHold(c,dt))return; // formation lap: parked in (or being moved onto) its grid slot
   const A=settings.assist,S=settings.setup,ratio=RATIO[S.gearing]||1;
   const live=state==='race';const racing=live&&raceT>0;
   // inputs: keyboard (optionally ramped) or analog touch pedals
@@ -75,10 +76,11 @@ function updatePlayer(c,dt){
    c.steer+=clamp((st-c.steer)*Math.min(1,dt*k),-maxR*dt,maxR*dt)}
   c.apUserThr=thr;c.apUserSteer=input.steerTOn?input.steerT:(Math.max(input.left,input.tL)-Math.max(input.right,input.tR));
   autoPitCheck(c,live,dt);if(c.ap){const ap=autoPitDrive(c);thr=ap.thr;brk=ap.brk;c.xmode=false;otOn=false;input.clutchK=input.clutchT=0}
+  if(FORM.on&&c.fa){const fd=formDrive(c,dt);thr=fd.thr;brk=fd.brk;c.xmode=false;otOn=false;input.clutchK=input.clutchT=0} // 電腦帶跑 (formation.js)
   let v=c.v;const prevS=c.s;
   // launch: hold the clutch on the grid, rev into the window, let go when the lights go out
   let clutchHold=false;{const cin=clutchOn()&&(input.clutchK||input.clutchT),thrIn=thr;
-    if(cin&&raceT<0)c.launchPend=true;
+    if(cin&&raceT<0&&!FORM.on)c.launchPend=true;
     if(c.launchPend){if(cin){clutchHold=true;c.lrpm+=clamp(4000+thrIn*8500-c.lrpm,-5000*dt,7000*dt);thr=0;v=0;c.v=0}
       else{c.launchPend=false;if(raceT>=0&&thrIn>0.1){const r=c.lrpm;
         if(r>=LAUNCH_LO&&r<=LAUNCH_HI){c.lTr=1.3;c.lDist=100;toast(`完美起步！反應 ${raceT.toFixed(2)} 秒`);buzz([30,20,60])}
@@ -93,13 +95,13 @@ function updatePlayer(c,dt){
   if(live&&gfx().lv>=2&&v>22&&((brk>0.9&&Math.abs(c.steer)>0.45)||ad>hwc+1.4)){const fx=Math.sin(c.h),fz=Math.cos(c.h);emitSmoke(c.x-fx*1.75+fz*(Math.random()<.5?-0.8:0.8),c.y+0.2,c.z-fz*1.75)}
   if(ad>hwc+1.4){surfMu=0.75;surfDrag=0.04}
   if(ad>hwc+1.6&&(c.d>0?TGL:TGR)[c.idx]){surfMu=0.62;surfDrag=0.2}
-  if(ad>hwc+2.4&&v>15){c.offT+=dt;if(c.offT>1.2&&raceT-offWarned>10){offWarned=raceT;radio('出界了，回到賽道上','off',10)}}else c.offT=0;
+  if(ad>hwc+2.4&&v>15){c.offT+=dt;if(c.offT>1.2&&simT-offWarned>10){offWarned=simT;radio('出界了，回到賽道上','off',10)}}else c.offT=0;
   // active aero
   const zi=zoneAt(c.s);
-  if(c.ap)c.xmode=false;else if(A.aero==='auto')c.xmode=zi>=0&&brk<0.05&&Math.abs(c.steer)<0.5;
+  if(c.ap||FORM.on)c.xmode=false;else if(A.aero==='auto')c.xmode=zi>=0&&brk<0.05&&Math.abs(c.steer)<0.5;
   else{if(xPress&&zi>=0)c.xmode=!c.xmode;if(zi<0||brk>0.05)c.xmode=false}
-  if(xPress&&zi<0&&live)toast('不在直道模式區');xPress=false;
-  if(zi>=0&&!c.xmode&&A.aero==='manual'&&v>40)radio('直道模式區 — 展開前後翼','xm',25);
+  if(xPress&&live&&FORM.on)toast('暖胎圈不可使用直道模式');else if(xPress&&zi<0&&live)toast('不在直道模式區');xPress=false;
+  if(zi>=0&&!c.xmode&&A.aero==='manual'&&v>40&&!FORM.on)radio('直道模式區 — 展開前後翼','xm',25);
   c.aero+=((c.xmode?1:0)-c.aero)*Math.min(1,dt*5);
   {if(raceT<0&&!tut)otOn=false;if(otOn&&c.soc<=0){otOn=false;if(live)toast('電池用完，OT 關閉')}const was=c.otActive;c.otActive=otOn&&c.otAvail;if(live&&otOn&&was!==c.otActive)toast(otText())}
   const df=S.df||0;
@@ -111,7 +113,7 @@ function updatePlayer(c,dt){
   // automatic: full throttle shifts at 11 650 rpm as before; part throttle and the pit lane short-shift (from ~8 600 rpm), so
   // the car no longer cruises along in 1st at 9 000 rpm; under braking it still drops a gear as soon as it is below 10 600,
   // and flooring it at low speed kicks down a gear for the best pull
-  if(A.gearbox==='auto'||c.ap){const lane=c.inPit||!!c.ap,up=lane?8800:lerp(8600,11650,clamp((thr-0.3)/0.55,0,1));
+  if(A.gearbox==='auto'||c.ap||c.fa){const lane=c.inPit||!!c.ap,up=lane?8800:lerp(8600,11650,clamp((thr-0.3)/0.55,0,1));
     if(rpmFor(vk,c.gear,ratio)>up&&c.gear<8&&(thr>0.2||lane))shiftUp(c); /* road-speed rpm, never the clutch-slip rpm of a standing start (that made it hunt 1st/2nd) */else if(c.gear>1&&rpmFor(vk,c.gear-1,ratio)<(brk>0.1?10600:up-1050))shiftDown(c,ratio)}
   else if(vk<14&&c.gear>1)c.gear=1;
   c.shiftCut=Math.max(0,c.shiftCut-dt);
@@ -131,7 +133,9 @@ function updatePlayer(c,dt){
   const resist=vabs<0.05?0:0.5*PHY.rho*CdA*v*v+(PHY.Crr+surfDrag)*PHY.m*PHY.g+engBrake;
   const bias=S.bias||56,biasEff=1-0.012*Math.abs(bias-56);
   let Fb=0,reversing=false;
-  if(brk){if(v>0.5)Fb=brk*mu*1.05*gN*PHY.m*biasEff;else if(thr<0.05&&racing)reversing=true}
+  if(brk){if(v>0.5)Fb=brk*mu*1.05*gN*PHY.m*biasEff;else if(thr<0.05&&(racing||live&&FORM.on&&!c.fa))reversing=true}
+  // brake temperature (carbon discs, shown in the tyre panel): heated by the braking power, cooled by the air flow
+  if(c.bT==null)c.bT=300;c.bT+=dt*(Fb*vabs/PHY.m*0.06-0.009*(c.bT-35)*(0.4+vabs/35));
   // harvest: braking (MGU-K), lift-off, part throttle, super-clipping; scaled by the charge assist
   let harvest=0;if(Fb>0)harvest+=Math.min(PHY.ers,Fb*vabs*0.9);
   if(thr<0.05&&vabs>12)harvest+=90e3+engBrake*vabs*0.5;else if(thr<0.7&&vabs>12)harvest+=50e3;
@@ -163,15 +167,17 @@ function updatePlayer(c,dt){
     // angle - and on/off steering (keys, the touch arrows) does that on every correction, which cooked all four tyres in
     // normal driving. Long hard scrubbing still overheats the fronts (+60-100 % heat), and they cool once it stops.
     const sx=Math.min(1.5,slide*aLatMax*PHY.wb/Math.max(vabs*vabs,25)/0.1);
-    const wall=c.wallT!=null&&raceT-c.wallT<0.3?0.25:1,sp=c.inPit&&vabs>21?0:spin*wall;
-    for(let w=0;w<4;w++){const fr=w<2,ld=1+(w%2?1:-1)*0.4*sg*latN,E=(fr?0.55:0.5)*latN*ld*(1+(fr?1:0.5)*sx)*wall+(fr?0.5*bu:0.45*sp);
+    const wall=c.wallT!=null&&simT-c.wallT<0.3?0.25:1,sp=c.inPit&&vabs>21?0:spin*wall;
+    if(FORM.on){for(let w=0;w<4;w++){const fr=w<2,ld=1+(w%2?1:-1)*0.4*sg*latN,heat=0.09*Math.min(1.5,vabs/30)+1.5*latN*ld*wall+(fr?0.9*bu:0.5*sp+0.25*thr*clamp(1-vabs/40,0,1));
+      ty.T[w]+=dt*(cp.heat*heat-0.003*(ty.T[w]-40))}}
+    else for(let w=0;w<4;w++){const fr=w<2,ld=1+(w%2?1:-1)*0.4*sg*latN,E=(fr?0.55:0.5)*latN*ld*(1+(fr?1:0.5)*sx)*wall+(fr?0.5*bu:0.45*sp);
       ty.T[w]+=dt*(TYK.h*cp.heat*E-TYK.c*(ty.T[w]-40)*(1+vabs/90));
       ty.w[w]=Math.min(1,ty.w[w]+dt*E*TYK.w*cp.wear*(ty.T[w]>105?1+(ty.T[w]-105)/20:1));aw+=ty.w[w];worst=Math.max(worst,ty.w[w])}
-    c.wear=aw/4;if(live&&!tut&&!ty.warned&&worst>0.6){ty.warned=true;radio('Box, box：輪胎壽命剩不到 40%，進站換新胎','box',99)}}
+    if(!FORM.on)c.wear=aw/4;if(live&&!tut&&!ty.warned&&worst>0.6){ty.warned=true;radio('Box, box：輪胎壽命剩不到 40%，進站換新胎','box',99)}}
   // barrier
   // barrier and pit wall: width and normal interpolated between the two samples either side of the car
   const tq=trackLocate(c),nx=tq.tz,nz=-tq.tx,d2=tq.d,j2=(tq.i+1)%N;
-  const bump=()=>{const th=Math.atan2(tq.tx,tq.tz);let dh=((c.h-th+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;if(Math.abs(dh)>Math.PI/2)dh=dh>0?Math.PI-dh:-Math.PI-dh;const imp=Math.abs(Math.sin(dh));if(c.wallT==null||raceT-c.wallT>0.4)v*=1-0.3*imp;else v-=Math.sign(v)*Math.min(Math.abs(v),2.5*dt);c.wallT=raceT;c.h=th+dh*0.3;c.yaw=0};
+  const bump=()=>{const th=Math.atan2(tq.tx,tq.tz);let dh=((c.h-th+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;if(Math.abs(dh)>Math.PI/2)dh=dh>0?Math.PI-dh:-Math.PI-dh;const imp=Math.abs(Math.sin(dh));if(c.wallT==null||simT-c.wallT>0.4)v*=1-0.3*imp;else v-=Math.sign(v)*Math.min(Math.abs(v),2.5*dt);c.wallT=simT;c.h=th+dh*0.3;c.yaw=0};
   const W=lerp(d2>0?WL[tq.i]:WR[tq.i],d2>0?WL[j2]:WR[j2],tq.t)-1.2;
   if(Math.abs(d2)>W){const sg=Math.sign(d2),ex=Math.abs(d2)-W;c.x-=nx*ex*sg;c.z-=nz*ex*sg;bump()}
   // pit wall between the track and the pit lane
@@ -198,6 +204,6 @@ const otText=()=>player&&player.otAvail?'OT OVERRIDE · 100% · 350 kW · 不回
 const buzz=p=>{try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}};
 function setMode(m){const S=settings.setup;m=clamp(m|0,0,3);if(m===S.mode)return;S.mode=m;saveSettings();buzz(15);toast(ERS_MODES[m].full+' · '+ERS_MODES[m].kw+' kW'+(otOn?'（OT 開啟中）':''))}
 function cycleMode(d){setMode(settings.setup.mode+d)}
-function toggleOT(){if(!otOn&&player&&player.soc<=PHY.batt*0.01){toast('電池沒電，OT 開不了');buzz(20);return}otOn=!otOn;buzz(otOn?[40,30,90]:15);toast(otOn?otText():'OT 關閉 · 回到「'+ERS_MODES[settings.setup.mode].n+'」'+ERS_MODES[settings.setup.mode].kw+' kW')}
+function toggleOT(){if(FORM.on&&state==='race'){toast('暖胎圈不可使用 OT');buzz(20);return}if(!otOn&&player&&player.soc<=PHY.batt*0.01){toast('電池沒電，OT 開不了');buzz(20);return}otOn=!otOn;buzz(otOn?[40,30,90]:15);toast(otOn?otText():'OT 關閉 · 回到「'+ERS_MODES[settings.setup.mode].n+'」'+ERS_MODES[settings.setup.mode].kw+' kW')}
 
 function resetPlayer(){wAng=wTgt=0;const c=player;c.pside=0;c.ap=null;const p=at(c.s,0,{});c.x=p.x;c.z=p.z;c.h=p.h;c.v=0;c.yaw=0;c.steer=0;c.d=0;c.gear=1}

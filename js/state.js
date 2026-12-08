@@ -1,10 +1,13 @@
 'use strict';
 /* Grid 2026 — 遊戲狀態、無線電／提示、計時 */
 /* ================= GAME STATE ================= */
-const opts={team:0,track:0,laps:3,diff:0.975,mode:'race',ttStart:'pit'};
-{const dv=+ls.get('grid26.diff');if([0.88,0.92,0.95,0.975,0.99,1.005,1.02].includes(dv))opts.diff=dv;const t=ls.get('grid26.team');if(t!=null&&TEAMS[+t])opts.team=+t;const k=TRACKS.findIndex(x=>x.id===ls.get('grid26.track'));if(k>=0)opts.track=k}
+const opts={team:0,track:0,laps:3,diff:0.975,mode:'race',ttStart:'pit',form:'auto'};
+{const dv=+ls.get('grid26.diff');if([0.88,0.92,0.95,0.975,0.99,1.005,1.02].includes(dv))opts.diff=dv;const t=ls.get('grid26.team');if(t!=null&&TEAMS[+t])opts.team=+t;const k=TRACKS.findIndex(x=>x.id===ls.get('grid26.track'));if(k>=0)opts.track=k;const f=ls.get('grid26.form');if(['self','auto','skip'].includes(f))opts.form=f}
 let cars=[],player=null,PROFILES=[],state='menu',raceT=0,goT=0,lightsT=0,lightsOn=0,camMode=+ls.get('grid26.cam')||0,paused=false;
 let fastest={t:Infinity,car:null},bestSec=[Infinity,Infinity,Infinity];
+// physics clock: runs in every race step (formation lap and start lights included, where raceT stands still); for the
+// cool-downs of radio messages and warnings and the wall-contact timing
+let simT=0;
 const input={tL:0,tR:0,clutchK:0,clutchT:0,thrK:0,brkK:0,left:0,right:0,ot:0,thrT:0,brkT:0,steerT:0,steerTOn:false,thr:0};
 let menuCar=null,builtTrack=-1;
 // the track scene is rebuilt only for another track (the team only changes which box outline is shown, see markTeam);
@@ -54,7 +57,7 @@ function gapBehind(a,b){const t=a.hist.get(Math.floor(progress(b)/20));return t=
 
 /* ================= RADIO / TOAST ================= */
 let radioQ=[],radioT=0,radioCool={},toastT=0;
-function radio(msg,key,cool=8){if(tut)return;if(key){if(radioCool[key]!=null&&raceT-radioCool[key]<cool)return;radioCool[key]=raceT}radioQ.push(msg)}
+function radio(msg,key,cool=8){if(tut)return;if(key){if(radioCool[key]!=null&&simT-radioCool[key]<cool)return;radioCool[key]=simT}radioQ.push(msg)}
 // radio and short notices share one slot at the top centre: a notice takes it briefly, the radio line waits and resumes
 function tickRadio(dt){const R=$('radio');if(toastT>0){R.classList.remove('on');return}
   radioT-=dt;if(radioT<=0&&radioQ.length){$('radioT').textContent=radioQ.shift();R.classList.add('on');radioT=3.6}else if(radioT<=0)R.classList.remove('on');else R.classList.add('on')}
@@ -74,7 +77,9 @@ function crossLine(c){c.laps++;
     else if(c.me&&c.laps===opts.laps-1)radio('最後一圈，全力推進！','final',1);
     c.secStart=raceT;if(c.me){c.secCol[0]='idle';c.secCol[1]='idle'}}}
 function carAhead(c){const pc=progress(c);let best=null,bd=Infinity;for(const o of cars){if(o===c)continue;const d=progress(o)-pc;if(d>0&&d<bd){bd=d;best=o}}return best}
-function advanceTiming(c,prevS){const s=c.s;if(prevS>TL*0.8&&s<TL*0.2)crossLine(c);else if(prevS<TL*0.2&&s>TL*0.8)c.laps--;
+function advanceTiming(c,prevS){const s=c.s;
+  if(FORM.on){if(prevS>TL*0.8&&s<TL*0.2)c.laps++;else if(prevS<TL*0.2&&s>TL*0.8)c.laps--;return} // formation lap: only where the car is, nothing timed
+  if(prevS>TL*0.8&&s<TL*0.2)crossLine(c);else if(prevS<TL*0.2&&s>TL*0.8)c.laps--;
   if(c.laps>=0)for(let k=0;k<2;k++)if(prevS<SECT[k]&&s>=SECT[k]&&s-prevS<200){sectorDone(c,k,raceT-c.secStart);c.secStart=raceT}
   if(OTDET>=0&&prevS<OTDET&&s>=OTDET&&s-prevS<200){const ahead=carAhead(c),g=ahead?gapBehind(ahead,c):null,was=c.otAvail;
     c.otAvail=g!=null&&g<1.0&&raceT>4;c.otBonus=c.otAvail?0.5e6:0;if(!c.me)c.otActive=false;

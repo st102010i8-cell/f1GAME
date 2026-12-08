@@ -35,8 +35,9 @@ function applyRenderScale(){renderer.setPixelRatio(Math.min(devicePixelRatio,gfx
 // an empty canvas), e.g. right after the cross-fade into or out of the track screen
 function renderScaleCheck(){const want=Math.min(devicePixelRatio,gfx().pr)*renderScaleNow();if(Math.abs(renderer.getPixelRatio()-want)>1e-3)applyRenderScale()}
 // one fixed physics step of the race (countdown lights, race clock, player, computer cars, contacts, lap history)
-function simStep(h){cars.forEach(c=>{c.px=c.x;c.py=c.y;c.pz=c.z;c.ph=c.h;c.ppitch=c.pitch||0;c.proll=c.roll||0});
+function simStep(h){simT+=h;cars.forEach(c=>{c.px=c.x;c.py=c.y;c.pz=c.z;c.ph=c.h;c.ppitch=c.pitch||0;c.proll=c.roll||0});
   if(state==='results'){updatePlayer(player,h);cars.forEach(c=>{if(!c.me)updateAI(c,h)});raceT+=h;return}
+  if(FORM.on){formStep(h);return} // the formation lap (formation.js); the lights start once every car stands in its slot
   if(raceT<0){lightsT+=h;const n=Math.min(5,Math.floor(lightsT));if(n!==lightsOn){lightsOn=n;[...$('startl').children].forEach((e,k)=>e.classList.toggle('on',k<n));gantryLamps.forEach((m,k)=>m.color.setHex(k<n?0xff2a2a:0x2a0608))}
     if(player.v>2&&!player.penalty){player.penalty=5;radio('偷跑！5 秒罰時','jump',99)}
     if(lightsT>5+goT){raceT=0;lightsOn=0;[...$('startl').children].forEach(e=>e.classList.remove('on'));gantryLamps.forEach(m=>m.color.setHex(0x2a0608));show('startl',false);radio('燈號熄滅，衝！','go',99);crowdEvent('go')}}
