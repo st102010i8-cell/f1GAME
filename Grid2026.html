@@ -38,7 +38,7 @@
 
 三、程式碼整理（行為、數值、外觀不變）
 1. 移除沒有用到的程式：nearestGlobal、ERS_CAP、footOverlap、賽道建構裡兩個沒被呼叫的區域函式（hitAny、minf）；移除沒有用到的 CSS（#mDep i.rdy、#tMode b.cur.otm）
-2. 移除被後面同一選擇器、同一媒體條件完全覆蓋的 CSS 宣告 __CSSN__ 條（樣式表 __CSSB__）；以 8 種螢幕尺寸 × 選單、設定各分頁、選賽道兩個分頁、計時賽、排行榜、引導、比賽三種視角、暫停、觸控配置、結果等狀態，逐一比對每個元素（含 ::before／::after）的計算後樣式，結果完全相同（__CSSCMP__）
+2. 移除被後面同一選擇器、同一媒體條件完全覆蓋的 CSS 宣告 185 條（約 7.9 KB）；以 8 種螢幕尺寸 × 選單、設定各分頁、選賽道兩個分頁、計時賽、排行榜、引導、比賽三種視角、暫停、觸控配置、結果等狀態，逐一比對每個元素（含 ::before／::after）的計算後樣式，結果完全相同（共 526,689 筆樣式，差異 0）
 3. 合併重複：角度折回 ±π 的運算（7 處）改用 wrapPi；一次掛多個事件的寫法（7 處）改用 listen（會回傳移除函式）；選項按鈕狀態同步抽成 segSync
 4. 命名常數：輪胎溫度門檻與顏色（TY_BEST、TY_HUD、TY_COL）、輪胎壽命警告（TY_LIFE_LOW），抓地力計算、HUD 輪胎面板、進站提醒和引導共用；賽車線顏色（RL_RGB）；數值與原本完全相同
 5. 改掉與全域函式同名的區域變數（updateLine 的 show、車庫佈景的 screen）
@@ -46,7 +46,13 @@
 7. 資源釋放：換畫面、換賽道時的幾何、材質、貼圖數量維持穩定（見下方實測）；計時器都是一次性，事件全部在載入時註冊一次，沒有累積
 
 四、實測
-__TESTS__
+1. 第一次遊玩（清空存檔）：844×390 與 1180×820 都依序出現 新手教學詢問 →（不用）→ 選車隊 → 選賽道 → 引導；11 步每一步的說明卡都完整在畫面內、亮起的範圍包住被說明的元件、兩者重疊 0；「套用新手推薦設定」後 3 圈／新手／電腦帶跑／中性胎都亮起；「直接上場」進入比賽，之後不再自動出現（兩種尺寸都有錄影）
+2. 再次開啟：電腦與手機都是開啟後 2 次點擊進入比賽，車隊、賽道、模式、圈數、對手強度、計時賽出發方式、暖胎圈全部還原
+3. 舊存檔：由 2.21.0 寫入的存檔（設定、自訂按鍵、平板與手機兩套觸控位置、排行榜、計時賽紀錄、車手名稱、車隊、賽道、對手強度、視角，共 11 個鍵）用新版開啟後，沒有任何一個鍵被改動或遺失，數值全部讀到；選賽道畫面顯示原本的最佳單圈
+4. 回歸測試（無任何錯誤）：18 條賽道全部載入並開跑；電腦帶跑的暖胎圈跑完接紅燈；自動進站把磨耗 70% 的軟胎換成硬胎；計時賽從維修區出發、暫停選單換胎立刻生效；新手教學載入、下一步、跳過回到車庫並還原選項。與 2.21.0 用同一個亂數種子跑，結果數字完全相同（唯一差別：從教學回到車庫不再重播開場動畫）
+5. 記憶體：6 條賽道各跑兩輪（選賽道 → 比賽 → 選賽道），同一條賽道第二輪的幾何、貼圖數量與第一輪相同，沒有累積
+6. FPS（軟體繪圖、1180×820、中畫質，各 3 次 6 秒；數字只用來比較前後）：車庫 8.4 → 8.0、選賽道 5.4 → 5.4、比賽 2.6 → 2.6，在量測誤差內
+7. 檔案大小（index.html＋CSS＋全部 JS）：675,287 → 694,719 bytes（5,884 → 6,092 行），增加的是 js/guide.js（18,067 bytes）；CSS 99,579 → 97,102 bytes（含新增的引導樣式）；單一檔案 Grid2026.html 783,109 → 814,668 bytes
 
 ## 2.21.0
 
@@ -1977,7 +1983,7 @@ body.mflow[data-mstep~="0"] .mDots i:not(.on),body.mflow[data-mstep~="1"] .mDots
 #veil .spin{width:30px;height:30px;border-radius:50%;border:3px solid rgba(232,237,243,.16);border-top-color:var(--signal);animation:veilSpin .8s linear infinite}
 /* progress: a thin bar and the step being loaded (v2.22) */
 #veil .vBar{width:min(220px,60vw);height:3px;border-radius:2px;background:rgba(232,237,243,.12);overflow:hidden}
-#veil .vBar i{display:block;height:100%;width:0;background:var(--signal);transition:width .18s linear}
+#veil .vBar i{display:block;height:100%;width:0;background:var(--signal)}
 #veilS{min-height:1.2em;font:500 11.5px/1.2 var(--f-mono);letter-spacing:.06em;color:#8b97a5}
 @keyframes veilSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#veil .spin{animation-duration:2.4s}}

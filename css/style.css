@@ -866,7 +866,7 @@ body.mflow[data-mstep~="0"] .mDots i:not(.on),body.mflow[data-mstep~="1"] .mDots
 #veil .spin{width:30px;height:30px;border-radius:50%;border:3px solid rgba(232,237,243,.16);border-top-color:var(--signal);animation:veilSpin .8s linear infinite}
 /* progress: a thin bar and the step being loaded (v2.22) */
 #veil .vBar{width:min(220px,60vw);height:3px;border-radius:2px;background:rgba(232,237,243,.12);overflow:hidden}
-#veil .vBar i{display:block;height:100%;width:0;background:var(--signal);transition:width .18s linear}
+#veil .vBar i{display:block;height:100%;width:0;background:var(--signal)}
 #veilS{min-height:1.2em;font:500 11.5px/1.2 var(--f-mono);letter-spacing:.06em;color:#8b97a5}
 @keyframes veilSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#veil .spin{animation-duration:2.4s}}
