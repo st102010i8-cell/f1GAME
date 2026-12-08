@@ -9,10 +9,15 @@ const clutchOn=()=>settings.assist.launch!=='auto'&&opts.mode==='race'&&!tut;
 const clutchPhase=()=>state==='race'&&clutchOn()&&!!player&&!FORM.on&&(raceT<0||player.launchPend); // not on the formation lap: the launch is for the lights
 const TYRES={S:{k:'S',n:'軟胎',grip:1.08,wear:2.8,heat:1.25,col:'#e8353b'},M:{k:'M',n:'中性胎',grip:1,wear:1,heat:1,col:'#f2c230'},H:{k:'H',n:'硬胎',grip:0.94,wear:0.45,heat:0.8,col:'#e8edf3'}};
 const TYK={h:6.5,c:0.022,w:0.0019};
+// tyre temperature (degC) and life bands, shared by the grip model, the HUD's tyre panel and the track-screen guide:
+// full grip between TY_BEST; the HUD shows blue below TY_HUD[0], green up to TY_HUD[1], orange up to TY_HUD[2], red above;
+// below TY_LIFE_LOW of the life left the grip falls off quickly and the pit wall calls the car in
+const TY_BEST=[85,105],TY_HUD=[75,110,118],TY_COL={cold:'#4aa3ff',ok:'#35d873',warm:'#f59a3c',hot:'#ef4444'},TY_LIFE_LOW=0.4;
+const tyHudCol=T=>T<TY_HUD[0]?TY_COL.cold:T<=TY_HUD[1]?TY_COL.ok:T<=TY_HUD[2]?TY_COL.warm:TY_COL.hot;
 const newTyres=k=>({comp:TYRES[k]?k:'M',w:[0,0,0,0],T:[80,80,80,80],warned:false});
 // grip falls gently down to 40% life, then quickly; best between 85 and 105 degC
-const tyWearF=w=>{const life=1-w;return life>0.4?1-0.06*(1-life)/0.6:0.94-0.22*(0.4-life)/0.4};
-const tyTempF=T=>T<70?0.98-0.08*Math.min(1,(70-T)/30):T<85?0.98+0.02*(T-70)/15:T<=105?1:T<=115?1-0.02*(T-105)/10:Math.max(0.86,0.98-0.10*(T-115)/20);
+const tyWearF=w=>{const life=1-w,L=TY_LIFE_LOW;return life>L?1-0.06*(1-life)/(1-L):0.94-0.22*(L-life)/L};
+const tyTempF=T=>T<70?0.98-0.08*Math.min(1,(70-T)/30):T<TY_BEST[0]?0.98+0.02*(T-70)/15:T<=TY_BEST[1]?1:T<=115?1-0.02*(T-TY_BEST[1])/10:Math.max(0.86,0.98-0.10*(T-115)/20);
 function tyreGrip(c){const ty=c.tyre;if(!ty)return 1;let a=0;for(let w=0;w<4;w++)a+=tyWearF(ty.w[w])*tyTempF(ty.T[w]);return TYRES[ty.comp].grip*a/4}
 // ---- auto pit: once the car is really in the pit lane, the team drives it to the box and back out ----
 // path in pit coordinates r = distance from the pit entry; dd = lateral offset towards the pit side
@@ -47,7 +52,7 @@ function autoPitDrive(c){const r=pitRel(c.s),v=c.v,rb=pitRel(PIT.boxes[opts.team
   const e=vt-v;let thr=e>0.3?clamp(e*0.35,0.15,1):0,brk=e<-0.3?clamp(-e*0.22,0.1,1):0;if(vt===0){thr=0;brk=v>0.7?Math.max(brk,0.6):0} // standing still: no brake (holding it would select reverse), hill hold keeps the car put
   // steering: pure pursuit towards a point on the path a little way ahead
   const Ld=clamp(Math.abs(v)*0.7,5,16),q=at(PIT.a+r+Ld,PIT.side*autoPitPath(c,r+Ld),{});
-  let a=Math.atan2(q.x-c.x,q.z-c.z)-c.h;a=((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
+  let a=Math.atan2(q.x-c.x,q.z-c.z)-c.h;a=wrapPi(a);
   const kap=2*Math.sin(a)/Ld,steerMax=0.34*(settings.assist.steer||1)/(1+Math.abs(v)/24);
   c.steer=clamp(Math.atan(kap*PHY.wb)/steerMax,-1,1);return {thr,brk}}
 // track position of a car, continuous between track samples (see trackPos): s along the lap, d across, the segment
@@ -172,12 +177,12 @@ function updatePlayer(c,dt){
       ty.T[w]+=dt*(cp.heat*heat-0.003*(ty.T[w]-40))}}
     else for(let w=0;w<4;w++){const fr=w<2,ld=1+(w%2?1:-1)*0.4*sg*latN,E=(fr?0.55:0.5)*latN*ld*(1+(fr?1:0.5)*sx)*wall+(fr?0.5*bu:0.45*sp);
       ty.T[w]+=dt*(TYK.h*cp.heat*E-TYK.c*(ty.T[w]-40)*(1+vabs/90));
-      ty.w[w]=Math.min(1,ty.w[w]+dt*E*TYK.w*cp.wear*(ty.T[w]>105?1+(ty.T[w]-105)/20:1));aw+=ty.w[w];worst=Math.max(worst,ty.w[w])}
-    if(!FORM.on)c.wear=aw/4;if(live&&!tut&&!ty.warned&&worst>0.6){ty.warned=true;radio('Box, box：輪胎壽命剩不到 40%，進站換新胎','box',99)}}
+      ty.w[w]=Math.min(1,ty.w[w]+dt*E*TYK.w*cp.wear*(ty.T[w]>TY_BEST[1]?1+(ty.T[w]-TY_BEST[1])/20:1));aw+=ty.w[w];worst=Math.max(worst,ty.w[w])}
+    if(!FORM.on)c.wear=aw/4;if(live&&!tut&&!ty.warned&&worst>1-TY_LIFE_LOW){ty.warned=true;radio('Box, box：輪胎壽命剩不到 '+Math.round(TY_LIFE_LOW*100)+'%，進站換新胎','box',99)}}
   // barrier
   // barrier and pit wall: width and normal interpolated between the two samples either side of the car
   const tq=trackLocate(c),nx=tq.tz,nz=-tq.tx,d2=tq.d,j2=(tq.i+1)%N;
-  const bump=()=>{const th=Math.atan2(tq.tx,tq.tz);let dh=((c.h-th+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;if(Math.abs(dh)>Math.PI/2)dh=dh>0?Math.PI-dh:-Math.PI-dh;const imp=Math.abs(Math.sin(dh));if(c.wallT==null||simT-c.wallT>0.4)v*=1-0.3*imp;else v-=Math.sign(v)*Math.min(Math.abs(v),2.5*dt);c.wallT=simT;c.h=th+dh*0.3;c.yaw=0};
+  const bump=()=>{const th=Math.atan2(tq.tx,tq.tz);let dh=wrapPi(c.h-th);if(Math.abs(dh)>Math.PI/2)dh=dh>0?Math.PI-dh:-Math.PI-dh;const imp=Math.abs(Math.sin(dh));if(c.wallT==null||simT-c.wallT>0.4)v*=1-0.3*imp;else v-=Math.sign(v)*Math.min(Math.abs(v),2.5*dt);c.wallT=simT;c.h=th+dh*0.3;c.yaw=0};
   const W=lerp(d2>0?WL[tq.i]:WR[tq.i],d2>0?WL[j2]:WR[j2],tq.t)-1.2;
   if(Math.abs(d2)>W){const sg=Math.sign(d2),ex=Math.abs(d2)-W;c.x-=nx*ex*sg;c.z-=nz*ex*sg;bump()}
   // pit wall between the track and the pit lane

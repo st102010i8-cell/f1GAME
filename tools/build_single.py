@@ -15,12 +15,43 @@ html = re.sub(r'((?:href|src)="(?:css|js)/[^"?]+\.(?:css|js))(?:\?v=[^"]*)?"', l
 if html != src:
     (root / 'index.html').write_text(html, encoding='utf-8')
 
+# the single file is read top to bottom by function: a table of contents, then each script under a banner naming its
+# section. The scripts keep index.html's load order (each one uses what the ones before it define), so a section's
+# files are not always next to each other; the contents list where each one is.
+SECTIONS = [
+    ('設定與存檔', ['js/settings.js', 'js/state.js']),
+    ('輸入', ['js/input.js', 'js/fullscreen.js']),
+    ('物理', ['js/physics.js']),
+    ('AI', ['js/ai.js', 'js/formation.js']),
+    ('賽道建構', ['js/data/tracks.js', 'js/core.js', 'js/track-scene.js', 'js/crowd.js', 'js/night.js']),
+    ('場景與畫質', ['js/renderer.js', 'js/car-model.js', 'js/graphics.js', 'js/camera.js', 'js/track-preview.js',
+               'js/garage-set.js', 'js/garage.js', 'js/crew.js']),
+    ('HUD', ['js/hud.js']),
+    ('選單與流程', ['js/screens.js', 'js/mobileflow.js', 'js/flow.js', 'js/main.js']),
+    ('教學與引導', ['js/tutorial.js', 'js/guide.js']),
+    ('音效', ['js/audio.js']),
+]
+SECTION_OF = {f: name for name, files in SECTIONS for f in files}
+order = re.findall(r'<script src="(js/[^"?]+)', html)
+missing = [f for f in order if f not in SECTION_OF]
+assert not missing, 'scripts without a section: ' + ', '.join(missing)
+def desc(f):
+    m = re.search(r'/\* Grid 2026 — (.*?) \*/', (root / f).read_text(encoding='utf-8'))
+    return m.group(1) if m else ''
+toc = ['程式目錄（依功能分區；括號內是載入順序）']
+for name, files in SECTIONS:
+    toc.append(f'  【{name}】')
+    toc += [f'    ({order.index(f) + 1:2d}) {f:24s} {desc(f)}' for f in files if f in order]
+TOC = '<script>\n/*\n' + '\n'.join(toc) + '\n*/\n</script>\n'
+
 def inline_css(m):
     return '<style>\n' + (root / m.group(1)).read_text(encoding='utf-8') + '\n</style>'
 def inline_js(m):
     code = (root / m.group(1)).read_text(encoding='utf-8')
     assert '</script' not in code.lower(), m.group(1)
-    return '<script>\n/* ---- ' + m.group(1) + ' ---- */\n' + code + '\n</script>'
+    f = m.group(1)
+    banner = f'/* {"=" * 24} 【{SECTION_OF[f]}】 {f} {"=" * 24} */'
+    return ('' if f != order[0] else TOC) + '<script>\n' + banner + '\n' + code + '\n</script>'
 
 html = re.sub(r'<link rel="stylesheet" href="(css/[^"?]+)(?:\?[^"]*)?">', inline_css, html)
 html = re.sub(r'<script src="(js/[^"?]+)(?:\?[^"]*)?"></script>', inline_js, html)

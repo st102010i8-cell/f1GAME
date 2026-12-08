@@ -33,7 +33,7 @@ const TUT=[
   run:(p,dt,st)=>[camMode!==st.c0,'目前：'+CAM_NAME[camMode]]},
  {t:'起跑與賽道界線',info:1,b:()=>`紅燈<b>全部熄滅</b>才能出發，偷跑罰 5 秒。出界會變滑、撞牆會掉速；卡住時${tutTouch()?'到暫停選單重新開始':`按 ${tK('reset')} 回到賽道`}。`},
  {t:'維修區與輪胎',info:1,b:()=>'輪胎會磨損、抓地變差。駛入維修道會自動限速 <b>80 km/h</b>，開著自動進站時車隊會幫你換胎。'},
- {t:'教學完成',final:1,b:()=>'完成！可以留下自由練習，或回主選單選車隊和賽道。'}
+ {t:'教學完成',final:1,b:()=>'完成！可以留下自由練習，或回到車庫選車隊和賽道。'}
 ];
 function tutHi(ids){document.querySelectorAll('.tutHi').forEach(e=>e.classList.remove('tutHi'));ids.forEach(id=>{const e=$(id);if(e)e.classList.add('tutHi')})}
 function tutExit(){const s=tut&&TUT[tut.i];if(s&&s.exit&&player)s.exit(player,tut.st)}
@@ -43,7 +43,7 @@ function tutGo(i){tutExit();tut.i=i;tut.st={};tut.okT=0;const s=TUT[i];
   $('tutN').textContent=`步驟 ${i+1} / ${TUT.length}`;$('tutBar').style.width=(i+1)/TUT.length*100+'%';$('tutT').textContent=s.t;$('tutB').innerHTML=s.b();
   $('tutP').textContent='';$('tutP').className='';show('tutP',!tut.frz);
   $('tutNext').textContent=s.final?'自由練習':tut.info?'下一步':'略過這一步';$('tutNext').className=tut.frz?'pri':'';
-  $('tutSkip').textContent=s.final?'回主選單':'跳過教學';
+  $('tutSkip').textContent=s.final?'回到車庫':'跳過教學';
   tutHi(s.hi?s.hi():[]);show('tut',true)}
 function tutTick(dt){const s=TUT[tut.i];if(!s||tut.frz||!s.run)return;
   if(tut.okT>0){tut.okT-=dt;if(tut.okT<=0)tutGo(tut.i+1);return}
@@ -51,7 +51,7 @@ function tutTick(dt){const s=TUT[tut.i];if(!s||tut.frz||!s.run)return;
   if(r[0]){el.textContent='✓ 完成';el.className='ok';tut.okT=1.1}else if(el.textContent!==r[1])el.textContent=r[1]}
 function tutNext(){if(!tut)return;if(TUT[tut.i].final)tutFree();else tutGo(tut.i+1)}
 // leave the guided part but stay on track; options are restored when the session is cleared
-function tutFree(){tutExit();tut=null;show('tut',false);tutHi([]);if(player)player.laps=-1;show('tower',true);radio('自由練習。按暫停可以回到主選單','free',1)}
+function tutFree(){tutExit();tut=null;show('tut',false);tutHi([]);if(player)player.laps=-1;show('tower',true);radio('自由練習。按暫停可以回到車庫','free',1)}
 function tutEnd(){tutExit();tut=null;show('tut',false);tutHi([]);if(tutSave){Object.assign(opts,tutSave);tutSave=null}}
 function startTutorial(){if(FL.nav)return;tutAskClose();tutExit();
   if(!tutSave)tutSave={track:opts.track,mode:opts.mode,ttStart:opts.ttStart};
@@ -62,5 +62,6 @@ function startTutorial(){if(FL.nav)return;tutAskClose();tutExit();
 $('tutNext').onclick=e=>{e.currentTarget.blur();tutNext()};
 $('tutSkip').onclick=e=>{e.currentTarget.blur();toTeams()};
 $('openTut').onclick=startTutorial;$('tutYes').onclick=startTutorial;
-function tutAskClose(){if($('tutNever').checked)ls.set('grid26.tutNoAsk','1');show('tutAsk',false)}
+// asked once: either answer is remembered (the tutorial stays on the team screen's 新手教學 button)
+function tutAskClose(){ls.set('grid26.tutNoAsk','1');show('tutAsk',false)}
 $('tutNo').onclick=tutAskClose;

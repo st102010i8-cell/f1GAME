@@ -124,7 +124,7 @@ function gsBuild(G,room){const lv=G.lv,M=G.mat,HW=GAR_W/2,HD=GAR_D/2,V=(x,y,z)=>
   const tube=(mat,pts,seg,r,rad)=>reg(new THREE.Mesh(garOwn(G,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),seg,r,rad||5,false)),mat));
   // a screen: frame, picture and the team-coloured header strip over the picture's top 12 px; facing the way ry turns +z
   const scr=lv>=1?gsScreens(G):null;
-  const screen=(k,x,y,z,ry,w,h)=>{const c=Math.cos(ry),s=Math.sin(ry);const at=d=>[x+s*d,z+c*d];
+  const wallScreen=(k,x,y,z,ry,w,h)=>{const c=Math.cos(ry),s=Math.sin(ry);const at=d=>[x+s*d,z+c*d];
     let p=at(-0.03);box(M.dark,p[0],y,p[1],w+0.06,h+0.06,0.05,ry);p=at(0.0);quad(scr[k],w,h,p[0],y,p[1],ry);p=at(0.003);quad(M.teamB,w,h*12/160,p[0],y+h/2-h*6/160,p[1],ry);
     G.banQ.push([[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>V(x+u*w/2*c,y+v*h/2,z-u*w/2*s)))};
 
@@ -150,7 +150,7 @@ function gsBuild(G,room){const lv=G.lv,M=G.mat,HW=GAR_W/2,HD=GAR_D/2,V=(x,y,z)=>
       cy(M.char,x,1.15,z,0.055,0.22,Math.PI/2);cy(M.team,x+sd*0.05,1.15,z,0.057,0.04,Math.PI/2);cy(M.alu,x-sd*0.16,1.15,z,0.034,0.1,Math.PI/2);
       box(M.rub,x+sd*0.07,1.15,z+0.085,0.045,0.05,0.12);cy(M.hose,x+sd*0.18,1.15,z,0.012,0.16,Math.PI/2,S.cyl8)}));
     // screens over the worktops
-    [[-1,[5.4,7.2]],[1,[2.6,4.6,6.6]]].forEach(([sd,zs])=>zs.forEach((z,i)=>{it('wallscr'+sd+'_'+i);box(M.dark,sd*(HW-0.05),2.05,z,0.06,0.12,0.12);screen((i+(sd>0?1:0))%3,sd*(HW-0.13),2.05,z,-sd*Math.PI/2,0.94,0.54)}))}
+    [[-1,[5.4,7.2]],[1,[2.6,4.6,6.6]]].forEach(([sd,zs])=>zs.forEach((z,i)=>{it('wallscr'+sd+'_'+i);box(M.dark,sd*(HW-0.05),2.05,z,0.06,0.12,0.12);wallScreen((i+(sd>0?1:0))%3,sd*(HW-0.13),2.05,z,-sd*Math.PI/2,0.94,0.54)}))}
 
   // tyre stacks against the right wall: four of four tyres in team blankets, a compound stripe round each tyre
   {const cmp=[M.red,M.red,M.yellow,M.white],x=HW-0.6;
@@ -195,7 +195,7 @@ function gsBuild(G,room){const lv=G.lv,M=G.mat,HW=GAR_W/2,HD=GAR_D/2,V=(x,y,z)=>
     it('desk');{const x0=-HW+0.05,xd=x0+0.4,zd=-7.8,L=3.8;
      box(M.desk,xd,0.74,zd,0.8,0.04,L);box(M.dark,x0+0.03,0.45,zd,0.03,0.5,L-0.1);
      [[x0+0.06,zd-L/2+0.12],[x0+0.06,zd+L/2-0.12],[x0+0.74,zd-L/2+0.12],[x0+0.74,zd+L/2-0.12]].forEach(([x,z])=>box(M.alu,x,0.36,z,0.05,0.72,0.05));
-     [-6.45,-7.3,-8.15,-9.0].forEach((z,i)=>{box(M.dark,x0+0.18,0.765,z,0.16,0.01,0.2);box(M.dark,x0+0.18,0.86,z,0.03,0.18,0.03);screen((i+2)%3,x0+0.25,1.12,z,Math.PI/2,0.58,0.34)});
+     [-6.45,-7.3,-8.15,-9.0].forEach((z,i)=>{box(M.dark,x0+0.18,0.765,z,0.16,0.01,0.2);box(M.dark,x0+0.18,0.86,z,0.03,0.18,0.03);wallScreen((i+2)%3,x0+0.25,1.12,z,Math.PI/2,0.58,0.34)});
      [-7.0,-8.6].forEach(z=>{box(M.dark,-10.27,0.77,z,0.16,0.02,0.42);box(M.dark,-10.25,0.77,z-0.33,0.07,0.02,0.05)})}
     const chair=(x,z,yaw,nm)=>{it(nm);const f=[Math.sin(yaw),Math.cos(yaw)],at=(u,y)=>V(x+f[0]*u,y,z+f[1]*u);
       box(M.dark,x,0.45,z,0.46,0.04,0.46,yaw);box(M.team,x,0.48,z,0.44,0.02,0.44,yaw);

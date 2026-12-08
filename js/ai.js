@@ -61,7 +61,7 @@ function updateAI(c,dt){
   dT=clamp(dT,-(hwd-1.1),hwd-1.1);c.dT=dT;c.d+=(dT-c.d)*(1-Math.exp(-dt*1.4*Math.min(1,c.v/14)));
   if(c.dv){c.d+=c.dv*dt;c.dv*=Math.exp(-dt*5);if(Math.abs(c.dv)<0.02)c.dv=0} // sideways drift from a contact, fading
   c.d=clamp(c.d,-(hwd-0.9),hwd-0.9);c.dvel=(c.d-prevD)/dt;
-  at(c.s,c.d,tmp);const ph=c.h;c.x=tmp.x;c.z=tmp.z;let dh=tmp.h-ph;dh=((dh+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;c.h=ph+dh*(1-Math.exp(-dt*12));c.yaw=dh/Math.max(dt,1e-4);
+  at(c.s,c.d,tmp);const ph=c.h;c.x=tmp.x;c.z=tmp.z;let dh=tmp.h-ph;dh=wrapPi(dh);c.h=ph+dh*(1-Math.exp(-dt*12));c.yaw=dh/Math.max(dt,1e-4);
   // body height, pitch and roll from the ground under the four contact patches (same as the player's car)
   c.idx=tmp.i;rideHeight(c,dt);
   c.aero+=((c.xmode?1:0)-c.aero)*Math.min(1,dt*5);c.idx=i;
@@ -86,7 +86,6 @@ function footSAT(a,ax,az,b,bx,bz){const dx=bx-ax,dz=bz-az,fa=Math.sin(a.h),ga=Ma
     const o=CAR_L/2*(Math.abs(fa*ux+ga*uz)+Math.abs(fb*ux+gb*uz))+CAR_W/2*(Math.abs(ga*ux-fa*uz)+Math.abs(gb*ux-fb*uz))-Math.abs(dx*ux+dz*uz);
     if(o<=0){_sat.pen=0;return _sat}if(o<m){m=o;const sg=dx*ux+dz*uz<0?-1:1;mx=ux*sg;mz=uz*sg}}
   _sat.pen=m;_sat.nx=mx;_sat.nz=mz;return _sat}
-function footOverlap(a,ax,az,b,bx,bz){return footSAT(a,ax,az,b,bx,bz).pen}
 // world velocity: speed along the heading, plus a computer car's sideways speed (its +d side is (cos h, -sin h))
 const _cvel=[0,0];function carVel(c){const f=Math.sin(c.h),g=Math.cos(c.h),l=c.me?0:(c.dvel||0);_cvel[0]=c.v*f+l*g;_cvel[1]=c.v*g-l*f;return _cvel}
 // a change of world velocity: along the car into its speed; across it, a computer car drifts sideways (fading) and

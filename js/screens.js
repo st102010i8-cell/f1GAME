@@ -41,7 +41,8 @@ function showResults(){state='results';Object.assign(input,{thrK:0,brkK:0,left:0
   screen('results')}
 function clearRace(){tutEnd();FORM.on=false;formHud(true);HUDS.forEach(h=>show(h,false));show('startl',false);cars.forEach(c=>disposeCar(c.model));cars=[];player=null;paused=false;applyTouchVisibility()}
 // phone step flow: 0 name, 1 team + car, 2 track, 3 leaderboard (see mobileflow.js)
-let mstep=0;
+// phone steps: a returning player (a team, track or name already saved) starts on the team step, not the name page
+let mstep=['grid26.team','grid26.track','grid26.name'].some(k=>ls.get(k)!=null)?1:0;
 // back from the track screen (上一步) the garage shows at once (a short cross-fade); any other way in plays the intro;
 // both go through flow.js, which also keeps the garage alive while the track screen is open
 function toTeams(fromTracks){flowToTeams(fromTracks===true)}
@@ -51,7 +52,7 @@ function toTracks(){flowToTracks()}
 const teamsEl=$('teams');
 TEAMS.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='team';b.id='team-'+t.code;b.setAttribute('aria-pressed',String(i===opts.team));
   b.style.setProperty('--tc',t.base);const pw=Math.round(t.power*1000-900),gr=Math.round(t.grip*1000-900);b.innerHTML=`<span class="sw" style="background:${t.base}"><i style="background:${t.acc}"></i></span><span><div class="tn">${t.name}</div><div class="tm">${t.tilt}</div><div class="tbars"><span>動力<i><b style="width:${pw}%"></b></i></span><span>下壓力<i><b style="width:${gr}%"></b></i></span></div><div class="tv">♪ ${VOICE_NOTE[i]}</div></span><span class="tp">對應積分 P${t.rank}<b>${t.pts} 分</b></span>`;
-  b.onclick=()=>{if(opts.team===i){audioSilence();previewVoice();return}opts.team=i;[...teamsEl.children].forEach((e,k)=>e.setAttribute('aria-pressed',String(k===i)));renderStats();audioSilence();garageTeam(i);markTeam();previewVoice()};teamsEl.appendChild(b)});
+  b.onclick=()=>{if(opts.team===i){audioSilence();previewVoice();return}opts.team=i;ls.set('grid26.team',i);[...teamsEl.children].forEach((e,k)=>e.setAttribute('aria-pressed',String(k===i)));renderStats();audioSilence();garageTeam(i);markTeam();previewVoice()};teamsEl.appendChild(b)});
 // the selected team's panel: built once, then only its texts change; the bars ease from the old values to the new ones
 // (0.4 s, 0.2 s in the static garage) by a scaleX transform, so nothing in the layout moves while they do
 const STAT_DEF=[['動力',t=>Math.round(t.power*1000-900),100],['下壓力',t=>Math.round(t.grip*1000-900),100],['綜合',t=>Math.round(t.pace*1000-860),112]];
@@ -97,7 +98,9 @@ function renderTrackDetail(){const def=TRACKS[opts.track];if(typeof renderTod===
   tdStatsTo(def,TP.on);if(!TP.on||TD_OL.def!==def)tdOutlineFull();
   $('raceKm').textContent=raceKm(def);renderMode()}
 
-function seg(id,key,parse,after){const el=$(id);[...el.children].forEach(b=>{b.setAttribute('aria-pressed',String(parse(b.dataset.v)===opts[key]));b.onclick=()=>{opts[key]=parse(b.dataset.v);[...el.children].forEach(x=>x.setAttribute('aria-pressed',String(x===b)));after&&after()}})}
+// a row of option buttons bound to opts[key]; segSync redraws it after opts changed elsewhere (the guide's recommended settings)
+const segSync=(id,key,parse)=>[...$(id).children].forEach(b=>b.setAttribute('aria-pressed',String(parse(b.dataset.v)===opts[key])));
+function seg(id,key,parse,after){const el=$(id);segSync(id,key,parse);[...el.children].forEach(b=>{b.onclick=()=>{opts[key]=parse(b.dataset.v);[...el.children].forEach(x=>x.setAttribute('aria-pressed',String(x===b)));after&&after()}})}
 const DIFF_NOTE={0.88:'AI 約慢 12%，會早煞車、出彎保守。適合第一次上手。',0.92:'AI 約慢 8%。',0.95:'AI 約慢 5%，用自動變速也追得上。',0.975:'接近真實車隊差距，前段車隊略快於你。',0.99:'頂尖車隊幾乎跑到極限，需要穩定的煞車點。',1.005:'AI 跑在理論極限，需要善用直道模式與 Overtake。',1.02:'AI 超出一般極限，排位第 8 起跑幾乎要完美才拿得到領獎台。'};
 const renderDiff=()=>{$('diffNote').textContent=DIFF_NOTE[opts.diff]||'';ls.set('grid26.diff',opts.diff)};
 const ttKey=()=>'grid26.tt.'+TRACKS[opts.track].id;
@@ -105,13 +108,13 @@ const ttKey=()=>'grid26.tt.'+TRACKS[opts.track].id;
 function renderTod(){const def=TRACKS[opts.track];[...$('optTod').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===opts.tod)));$('todLbl').textContent=def.night?'· 這條賽道預設夜間賽':'· 這條賽道預設白天'}
 [...$('optTod').children].forEach(b=>b.onclick=()=>{opts.tod=b.dataset.v;ls.set('grid26.tod',opts.tod);renderTod();if(trackGroup)todApply()});
 const renderMode=()=>{const tt=opts.mode==='tt';show('ttOpts',tt);show('raceOpts',!tt);show('raceLaps',!tt);show('formOpts',!tt);show('formNote',!tt);$('tdPaneSet').classList.toggle('tt',tt);const rec=parseFloat(ls.get(ttKey())),recBy=normalizePlayerName(ls.get(ttKey()+'.name'));$('ttNote').textContent=(opts.ttStart==='pit'?'從你的維修站出發，跑一圈暖胎圈，過起跑線開始計時。維修道限速 80 km/h。':'直接在起跑線前以比賽速度進場，過線就開始計時。')+(rec?' 這條賽道的紀錄：'+fmt(rec)+'（'+recBy+'）':' 這條賽道還沒有紀錄。');$('go').textContent=tt?'開始計時':'上場'};
-seg('optMode','mode',String,renderMode);seg('optTT','ttStart',String,renderMode);
+seg('optMode','mode',String,()=>{ls.set('grid26.mode',opts.mode);renderMode()});seg('optTT','ttStart',String,()=>{ls.set('grid26.ttStart',opts.ttStart);renderMode()});
 // 暖胎圈 (races only, remembered): who drives the formation lap, or none
 const FORM_NOTE={self:'從發車格出發，自己開一圈暖胎圈（約一般圈速的 55%），跟著前車不可超車，左右擺動車身可以加快暖胎；回到起跑直道停進自己的發車格，全部停好才開始五盞紅燈。',auto:'電腦幫你開完整圈暖胎圈並停進發車格，你只要看；途中點一下畫面或按「接手」就可以自己開。',skip:'直接從發車格起跑（和以前一樣）。'};
 const renderForm=()=>{$('formNote').textContent=FORM_NOTE[opts.form]||'';ls.set('grid26.form',opts.form)};seg('optForm','form',String,renderForm);renderForm();
-seg('optLaps','laps',Number,()=>{$('raceKm').textContent=raceKm(TRACKS[opts.track])});seg('optDiff','diff',Number,renderDiff);renderDiff();
+seg('optLaps','laps',Number,()=>{ls.set('grid26.laps',opts.laps);$('raceKm').textContent=raceKm(TRACKS[opts.track])});seg('optDiff','diff',Number,renderDiff);renderDiff();
 $('toTracks').onclick=toTracks;$('backTeams').onclick=()=>toTeams(true);$('go').onclick=startRace;
-$('again').onclick=startRace;$('toTrackSel').onclick=toTracks;$('quit').onclick=()=>toTeams();$('restart').onclick=()=>tut?startTutorial():startRace();
+$('again').onclick=startRace;$('toTrackSel').onclick=toTracks;$('toGarage').onclick=()=>toTeams();$('quit').onclick=()=>toTeams();$('restart').onclick=()=>tut?startTutorial():startRace();
 $('resume').onclick=()=>{paused=false;screen(null)};
 const TY_NOTE={S:'抓地力最高（+8%）、升溫快，但大約 4 到 5 圈後明顯衰退。',M:'抓地力與壽命均衡。',H:'抓地力略低（−6%）、暖胎慢，但非常耐磨。'};
 function renderTyrePick(){const S=settings.setup;[...$('optTyre').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.tyre)));$('tyreNote').textContent=TY_NOTE[S.tyre]||'';

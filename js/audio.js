@@ -33,7 +33,7 @@ function previewVoice(){audioWake();if(audio)previewT=performance.now()}
 function setMuted(m){muted=!!m;ls.set('grid26.mute',muted?'1':'0');if(!muted)audioWake();renderEngBtn()}
 function renderEngBtn(){const b=document.getElementById('engBtn');if(b){b.textContent=muted?'引擎聲：關':'引擎聲：開';b.setAttribute('aria-pressed',String(!muted))}}
 // browsers only start audio inside a user gesture: the first tap, click or key press anywhere unlocks it
-['pointerdown','keydown','touchend'].forEach(t=>addEventListener(t,()=>audioWake(),{capture:true,passive:true}));
+listen(window,'pointerdown keydown touchend',()=>audioWake(),{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(!audio)return;try{document.hidden?audio.ac.suspend():(audioIdle=0)}catch(e){}});
 function tickAudio(){if(!audio)return;const a=audio,t=a.ac.currentTime,nowP=performance.now(),dt=Math.min(0.1,audT?(nowP-audT)/1000:0.016);audT=nowP;
   if(a.team!==opts.team)setVoice(opts.team);const v=a.v,k=opts.team;

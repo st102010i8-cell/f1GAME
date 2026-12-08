@@ -386,9 +386,13 @@ function garageDraw(){if(!GRG||!GRG.ready){draw();return}renderer.render(GRG.sce
 addEventListener('resize',garFrostReset);$('menu').addEventListener('scroll',garFrostReset,{passive:true});
 if(window.ResizeObserver){const ro=new ResizeObserver(garFrostReset);['#menu .menuMain','#menu .side','#menu .teams'].forEach(s=>{const e=document.querySelector(s);if(e)ro.observe(e)})}
 
-// tap anywhere (or any key) during the first part of the intro speeds the rest of it up; the tap does nothing else
+// tap anywhere (or any key) during the first part of the intro speeds the rest of it up; the tap does nothing else.
+// Once the menu is in (stage 2), a press on one of its controls ends the intro at once and goes through (v2.22: a
+// returning player's first tap on 「下一步」 counts)
 const garCanSkip=()=>GRG&&GRG.intro&&GRG.intro.ui>=1&&GRG.intro.ui<3&&!garModal()&&!garAway();
-addEventListener('pointerdown',e=>{if(garCanSkip()){garageSkip();e.stopPropagation()}},true);
+addEventListener('pointerdown',e=>{if(!garCanSkip())return;const t=e.target;
+  if(GRG.intro.ui>=2&&t&&t.closest&&t.closest('#menu button,#menu input,#mNav button')){const G=GRG;garIntroEnd(G);crewSnap(G);return}
+  garageSkip();e.stopPropagation()},true);
 addEventListener('keydown',e=>{if(garCanSkip()){garageSkip();e.preventDefault();e.stopPropagation()}},true);
 // the banners and liveries are drawn before the race fonts may have arrived: once they are in, their canvases are drawn
 // again (once)

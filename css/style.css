@@ -65,7 +65,6 @@ button{font:inherit}
 .gside .chip.info{font-family:var(--f-mono);font-weight:600;font-size:11px;letter-spacing:0;color:var(--ink)}
 .gside #mDep{display:flex;gap:3px;justify-content:center;padding:4px 5px}
 #mDep i{flex:1;font:700 11px var(--f-body);font-style:normal;line-height:1;padding:3px 0;border-radius:2px;background:#26313d;color:var(--dim);text-align:center;border:1px solid transparent}
-#mDep i.rdy{border-color:var(--signal);color:var(--signal)}
 #mDep i.on{background:var(--yellow);color:#0b1016}
 #mDep.otc i.on{background:#ff5ad1}
 .gside #mERS.otc{background:#ff5ad1;border-color:#ff5ad1;color:#0b1016}
@@ -200,7 +199,6 @@ canvas,.hud{touch-action:none}
 #tMode b:first-child{border-top:0}
 #tMode b.cur{background:var(--yellow);color:#0b1016}
 #tMode b.lock{opacity:.35}
-#tMode b.cur.otm{background:#ff5ad1}
 #touch > #tOT.act{background:var(--yellow);color:#0b1016;border-color:var(--yellow)}
 #touch > #tOT.ovr{border-color:#ff5ad1;color:#ff5ad1}
 #touch > #tOT.act.ovr{background:#ff5ad1;color:#0b1016}
@@ -929,6 +927,10 @@ body.mflow[data-mstep~="0"] .mDots i:not(.on),body.mflow[data-mstep~="1"] .mDots
    #veil: the loading veil (its spinner turns on the compositor, so it keeps turning while the loading work runs) */
 #veil{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--night);color:var(--dim);font:600 13px/1.2 var(--f-body);letter-spacing:.14em;touch-action:none}
 #veil .spin{width:30px;height:30px;border-radius:50%;border:3px solid rgba(232,237,243,.16);border-top-color:var(--signal);animation:veilSpin .8s linear infinite}
+/* progress: a thin bar and the step being loaded (v2.22) */
+#veil .vBar{width:min(220px,60vw);height:3px;border-radius:2px;background:rgba(232,237,243,.12);overflow:hidden}
+#veil .vBar i{display:block;height:100%;width:0;background:var(--signal);transition:width .18s linear}
+#veilS{min-height:1.2em;font:500 11.5px/1.2 var(--f-mono);letter-spacing:.06em;color:#8b97a5}
 @keyframes veilSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#veil .spin{animation-duration:2.4s}}
 /* stat bars: full width, scaled from the left (a value change eases the scale: no layout while it moves) */
@@ -1062,7 +1064,8 @@ body.compact #trackScreen .tsGrid{grid-template-columns:minmax(0,46fr) minmax(0,
 body.mflow #trackScreen .tsGrid{padding-bottom:calc(var(--navH) + 4px)}
 body.compact #trackScreen .tsHead{grid-column:1 / -1;align-items:center}
 body.compact #trackScreen .tsTitle h2,body.compact #trackScreen .tsLede,body.compact #trackScreen .tsBar{display:none}
-body.mflow #trackScreen .tsHead .tools{display:none}
+body.mflow #trackScreen .tsHead .tools > :not(#guideBtn){display:none} /* the phone step bar replaces them; 「？引導」 stays */
+body.compact #trackScreen #guideBtn{min-height:30px;padding:3px 10px;font-size:12.5px}
 body.compact #trackScreen .tsList{grid-column:1}
 body.compact #trackScreen .tsSide{grid-column:2}
 body.compact #trackScreen .trks{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-content:start}
@@ -1139,3 +1142,62 @@ body.compact #trackScreen .optPair .seg button{white-space:nowrap;padding:2px 1p
   body.compact #trackScreen .optPair>div{display:block}
   body.compact #trackScreen .optPair .optl{margin:5px 0 2px}
 }
+
+/* ================= 選賽道引導 (js/guide.js) =================
+   #gdHole: the light (a box-shadow dims everything around it); .gdBlk: four transparent click blockers around it;
+   #gdCard: the card, placed beside the light by guidePlace() and never larger than the window */
+#guide{position:fixed;inset:0;z-index:98;pointer-events:none}
+#guide .gdBlk{position:fixed;pointer-events:auto;touch-action:none}
+#gdHole{position:fixed;border-radius:10px;box-shadow:0 0 0 2px var(--signal),0 0 0 200vmax rgba(4,7,11,.66);pointer-events:none;transition:left .18s,top .18s,width .18s,height .18s}
+#gdHole.none{box-shadow:0 0 0 200vmax rgba(4,7,11,.72)}
+#gdCard{position:fixed;pointer-events:auto;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;padding:12px 14px;border-radius:10px;
+  background:rgba(14,20,28,.97);border:1px solid var(--rule);box-shadow:0 12px 40px rgba(0,0,0,.55);color:var(--ink);font:400 14px/1.55 var(--f-body);overflow:hidden}
+#gdCard .gdTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#gdCard .gdTop .eyebrow{font-size:12px;letter-spacing:.16em}
+#gdCard h3{margin:0;font:800 22px/1.1 var(--f-display);letter-spacing:.04em;color:var(--ink)}
+#gdCard .gdBody{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#gdCard .gdBody b{color:#fff}
+#gdCard .gdFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--rule)}
+#gdCard .gdNever{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim);cursor:pointer}
+#gdCard .gdNever[hidden]{display:none}
+#gdCard .gdNever input{width:17px;height:17px;accent-color:var(--signal)}
+#gdCard .gdNav{display:flex;gap:8px;margin-left:auto}
+#gdCard .gdNav .btn{width:auto;min-height:38px;padding:6px 16px;font-size:15px}
+#gdCard .gdNav .btn:disabled{opacity:.35;cursor:default}
+#gdCard .gdList{margin:6px 0;padding-left:1.15em}
+#gdCard .gdList li{margin:2px 0}
+#gdCard .gdNote{margin:6px 0 0;font-size:12.5px;color:var(--dim)}
+#gdCard .gdSw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+#gdCard .gdBtns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+#gdCard .gdBtns .mini-btn{min-height:34px}
+#gdCard .gdBody > .btn{margin-top:6px;font-size:16px;min-height:42px}
+#gdCard .gdEnd{display:grid;gap:8px;margin-top:10px}
+#gdCard .gdEnd .btn{font-size:16px;min-height:42px}
+#gdCard .gdTys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0}
+#gdCard .gdTy{display:grid;gap:1px;justify-items:start;text-align:left;padding:7px 8px;border-radius:7px;background:var(--raise);border:1px solid var(--rule);color:var(--ink);font:500 12px/1.35 var(--f-body);cursor:pointer}
+#gdCard .gdTy.on{border-color:var(--signal);box-shadow:0 0 0 1px var(--signal) inset}
+#gdCard .gdTy b{font-size:14px}
+#gdCard .gdTy small{color:var(--dim);font-size:11px}
+#gdCard .gdDot{width:16px;height:16px;border-radius:50%;border:4px solid;box-sizing:border-box;margin-bottom:2px}
+#gdCard .gdTyN{margin:4px 0 0}
+#gdCard .gdTyPanel{display:flex;align-items:center;gap:12px;margin:4px 0 2px;font-size:12.5px;color:var(--dim)}
+#gdCard .gdTyGrid{display:grid;grid-template-columns:repeat(2,30px);gap:3px;flex:none}
+#gdCard .gdTyGrid b{display:flex;align-items:center;justify-content:center;height:24px;border-radius:4px;font:700 12px var(--f-mono);color:#0b1016}
+#gdCard .gdSeg{margin:2px 0 8px}
+#gdCard{--gdScrH:190px}
+#gdCard .gdScr{position:relative;margin:0 auto;border-radius:8px;border:1px solid #3a4757;background:linear-gradient(180deg,#1d2835,#121a24)}
+#gdCard .gdTc{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:6px;background:rgba(242,179,61,.18);border:1px solid rgba(242,179,61,.75);box-sizing:border-box;overflow:hidden}
+#gdCard .gdTc span{font:600 10.5px/1 var(--f-body);color:var(--ink);white-space:nowrap}
+#gdCard .gdKeys{width:100%;border-collapse:collapse;font-size:13px}
+#gdCard .gdKeys th{text-align:left;font-weight:500;color:var(--dim);padding:3px 8px 3px 0;white-space:nowrap}
+#gdCard .gdKeys td{padding:3px 0}
+#gdCard kbd{font:600 12px var(--f-mono);background:var(--raise);border:1px solid #3a4757;border-bottom-width:2px;border-radius:4px;padding:1px 6px;color:var(--ink);white-space:nowrap}
+body.compact #gdCard{padding:9px 11px;gap:4px;font-size:13px;line-height:1.45}
+body.compact #gdCard h3{font-size:18px}
+body.compact #gdCard .gdNav .btn{min-height:34px;padding:4px 14px;font-size:14px}
+body.compact #gdCard{--gdScrH:112px}
+@media (prefers-reduced-motion:reduce){#gdHole{transition:none}}
+
+/* results on short screens: the three actions stay in reach at the bottom while the table scrolls (v2.22) */
+body.compact #results .resAct{position:sticky;bottom:calc(-1 * var(--sb,6px));z-index:1;margin-top:8px;padding:8px 0 max(4px,var(--sab));background:linear-gradient(180deg,rgba(14,20,28,0),rgba(14,20,28,.96) 30%)}
+body.compact #results .resAct .btn{min-height:42px;font-size:16px;padding:8px 10px}
