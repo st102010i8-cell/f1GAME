@@ -1,6 +1,8 @@
-// 《Grid 2026》Java 版（libGDX）：三個模組
+// 《Grid 2026》Java 版：五個模組
 //   core   = 所有遊戲邏輯（平台無關）
 //   desktop = 桌面版啟動器（LWJGL3，用來在電腦上快速測試）
 //   teavm  = 網頁版啟動器（TeaVM 把 Java 轉成 JavaScript，輸出靜態網頁）
+//   physics = 遊戲核心：車輛物理、電腦車、車與車碰撞、暖胎圈、賽車線（純 Java，不依賴 libGDX）
+//   physweb = 把 physics 用 TeaVM 編譯成 ../js/core-java.js（原 JS 遊戲用 ?core=java 載入）
 rootProject.name = 'grid2026'
-include 'core', 'desktop', 'teavm'
+include 'core', 'desktop', 'teavm', 'physics', 'physweb'

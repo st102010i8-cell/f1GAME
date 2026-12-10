@@ -20,7 +20,7 @@ const aiBase=c=>holdColumn(c)?c.col:lerpS(LINE,c.s);
 // overlap sideways, with 0.4 m to spare) or in the lane it is moving into, and keeps a bumper gap of at least
 // 1.5 m + 0.22 s of its own speed (about 8 m at 100 km/h, 19 m at 280 km/h); inside the last metre it never closes in
 const FOL_LOOK=30,FOL_G0=1.5,FOL_T=0.22;
-function updateAI(c,dt){
+function updateAI(c,dt){if(CORE.aiPhys){updateAIPhys(c,dt);return}
   // lights out: each car reacts after its own delay (row by row from the front, with a little spread, see spawnCars)
   // and until then stays in its box
   const prof=PROFILES[c.ti];const prevS=c.s,prevD=c.d;const racing=raceT>(c.react||0);
@@ -87,12 +87,15 @@ function footSAT(a,ax,az,b,bx,bz){const dx=bx-ax,dz=bz-az,fa=Math.sin(a.h),ga=Ma
     if(o<=0){_sat.pen=0;return _sat}if(o<m){m=o;const sg=dx*ux+dz*uz<0?-1:1;mx=ux*sg;mz=uz*sg}}
   _sat.pen=m;_sat.nx=mx;_sat.nz=mz;return _sat}
 // world velocity: speed along the heading, plus a computer car's sideways speed (its +d side is (cos h, -sin h))
-const _cvel=[0,0];function carVel(c){const f=Math.sin(c.h),g=Math.cos(c.h),l=c.me?0:(c.dvel||0);_cvel[0]=c.v*f+l*g;_cvel[1]=c.v*g-l*f;return _cvel}
+// moved by the car physics (the player's car; computer cars too with ?core=java or ?aiphys=1, except on the formation lap,
+// which they drive along the track as before) or along the track (s, d)
+const carPhys=c=>c.me||(CORE.aiPhys&&!FORM.on);
+const _cvel=[0,0];function carVel(c){const f=Math.sin(c.h),g=Math.cos(c.h),l=carPhys(c)?0:(c.dvel||0);_cvel[0]=c.v*f+l*g;_cvel[1]=c.v*g-l*f;return _cvel}
 // a change of world velocity: along the car into its speed; across it, a computer car drifts sideways (fading) and
 // the player's car (which has no sideways speed of its own) is moved by the position correction alone
-function addVel(c,jx,jz){const f=Math.sin(c.h),g=Math.cos(c.h),lon=jx*f+jz*g,lat=jx*g-jz*f;if(c.me)c.v+=lon;else{c.v=Math.max(0,c.v+lon);c.dv=(c.dv||0)+lat;c.dvel=(c.dvel||0)+lat}}
+function addVel(c,jx,jz){const f=Math.sin(c.h),g=Math.cos(c.h),lon=jx*f+jz*g,lat=jx*g-jz*f;if(carPhys(c))c.v+=lon;else{c.v=Math.max(0,c.v+lon);c.dv=(c.dv||0)+lat;c.dvel=(c.dvel||0)+lat}}
 function addPos(c,mx,mz){const s0=c.s;
-  if(c.me){c.x+=mx;c.z+=mz;trackLocate(c)}
+  if(carPhys(c)){c.x+=mx;c.z+=mz;trackLocate(c)}
   else{const f=Math.sin(c.h),g=Math.cos(c.h),hw=hwAt(c.s)-0.9;c.s=wrapS(c.s+mx*f+mz*g);c.d=clamp(c.d+mx*g-mz*f,-hw,hw);at(c.s,c.d,tmp);c.x=tmp.x;c.z=tmp.z}
   if(state==='race')advanceTiming(c,s0)} // a push across the line or a sector mark still counts
 const conPair=(A,B)=>Math.abs(A.y-B.y)<=2.5&&(B.x-A.x)**2+(B.z-A.z)**2<49;
@@ -120,3 +123,74 @@ function contactResolve(h){for(const c of cars)c.pushT=0;
     if(R){const F=R===A?B:A;if(R.v>F.v)R.v=F.v} // nose to tail: the car behind is no faster than the car ahead
     for(const [C,d0] of [[A,dA0],[B,dB0]])if(!C.me&&Math.abs(C.d-d0)>0.005){const sd=Math.sign(C.d-d0);C.phT=0.8;C.phD=C.d;C.phS=sd;C.lane=C.d-aiBase(C);C.laneT=Math.max(C.laneT,0.8);C.dT=C.d}
     if((A.me||B.me)&&raceT>0&&vn<-3)buzz(20)}}if(!any)break}}
+
+// ---- computer cars on the car physics (?core=java, or ?aiphys=1): the decisions are the same as above (target speed from
+// the team's speed profile and skill, following, pulling out, the grid column at the start, keeping clear of a car
+// alongside), but instead of moving the car along the track they become throttle, brake and steering for the physics
+// core, which then moves every computer car in one batch (aiFlush, after the loop in simStep) ----
+// pace on the physics: the team's speed profile (the same one the kinematic cars use) with a margin, about what a driver
+// who follows the racing line cleanly reaches with this car (the profile assumes the perfect line at the grip limit)
+const AI_PHYS_PACE=0.95;
+const AI_PHYS_SET=Object.assign({},AI_SETUP,{aeroAuto:false});
+// the steering lock shrinks with speed (0.34 rad / (1 + v/24), carphys.js): in a hairpin the lock, not the grip, sets the
+// speed. Per sample, the curvature of the racing line itself (a circle through the points 15 m before and after) and the
+// speed at which 90 % of the lock still follows it, with a gentle braking curve (8 m/s²) before it. Rebuilt whenever a
+// new track is loaded.
+let aiLockRef=null,aiLockV=null;
+function aiLockSpeeds(){if(aiLockRef===PX)return aiLockV;aiLockRef=PX;const v=new Float32Array(N),P=new Float64Array(2*N),q={},w=Math.max(1,Math.round(15/DS));
+  for(let i=0;i<N;i++){at(i*DS,LINE[i],q);P[2*i]=q.x;P[2*i+1]=q.z}
+  for(let i=0;i<N;i++){const a=(i-w+N)%N,b=(i+w)%N,ax=P[2*a],az=P[2*a+1],bx=P[2*i],bz=P[2*i+1],cx=P[2*b],cz=P[2*b+1];
+    const cr=Math.abs((bx-ax)*(cz-az)-(bz-az)*(cx-ax)),kap=2*cr/Math.max(1e-6,Math.hypot(bx-ax,bz-az)*Math.hypot(cx-bx,cz-bz)*Math.hypot(cx-ax,cz-az));
+    const need=Math.atan(kap*PHY.wb);v[i]=need>1e-4?Math.min(100,Math.max(5,24*(0.34*0.9/need-1))):100}
+  for(let pass=0;pass<2;pass++)for(let c=N-1;c>=0;c--){const j=(c+1)%N,vp=Math.sqrt(v[j]*v[j]+2*8*DS);if(v[c]>vp)v[c]=vp}
+  return aiLockV=v}
+const _aiQ=[],_aiU=[],_aiSet=[],_aiPrev=[],_aiEnv={live:false,racing:false,raceT:0,simT:0,formOn:false,tut:false},_aiAt={};
+// steering towards a point on the track a speed-dependent distance ahead (pure pursuit), lateral offset dOff from the line
+function aiSteerTo(c,s0,dAt){const v=Math.abs(c.v),Ld=clamp(v*0.5,5,30),sa=s0+Ld,q=at(sa,dAt,_aiAt);
+  let a=Math.atan2(q.x-c.x,q.z-c.z)-c.h;a=wrapPi(a);const kap=2*Math.sin(a)/Ld,steerMax=0.34/(1+v/24);
+  return clamp(Math.atan(kap*PHY.wb)/steerMax,-1,1)}
+function updateAIPhys(c,dt){
+  const prof=PROFILES[c.ti];const racing=raceT>(c.react||0);
+  const i=c.idx|0;
+  const hold=holdColumn(c),base=hold?c.col:lerpS(LINE,c.s);
+  let target=Math.min(Math.min(lerpS(prof,c.s),prof[(i+4)%N])*c.skill*AI_PHYS_PACE,aiLockSpeeds()[(i+4)%N]);const want=target;
+  const zi=zoneAt(c.s);const otWant=c.otAvail&&zi>=0;if(otWant)target*=1.015;
+  const pc=progress(c),lookD=Math.max(FOL_LOOK,c.v*0.6+10),dPlan=c.dT==null?c.d:c.dT;
+  let fo=null,fg=Infinity;
+  for(const o of cars){if(o===c||Math.abs(o.y-c.y)>2.5)continue;const g=progress(o)-pc;if(g<=0||g>lookD+CAR_L||g>=fg)continue;
+    if(Math.abs(o.d-c.d)<CAR_W+0.4||(g<CAR_L+12&&Math.abs(o.d-dPlan)<CAR_W+0.4)){fg=g;fo=o}}
+  if(fo){const gap=fg-CAR_L,safe=FOL_G0+FOL_T*c.v,vAllow=Math.max(0,fo.v+(gap-safe)*1.5);if(vAllow<target)target=vAllow;
+    if(gap<1)target=Math.min(target,Math.max(0,fo.v-(1-gap)*2))}
+  if(fo&&!fo.finished&&racing&&fg-CAR_L<25&&want>fo.v+1.5&&c.laneT<=0){
+    const hwc=hwAt(c.s),sides=[fo.d+3.4,fo.d-3.4].sort((a,b)=>Math.abs(a)-Math.abs(b));
+    const freeLane=dd=>Math.abs(dd)<hwc-1.2&&!cars.some(o=>{if(o===c||o===fo||Math.abs(o.y-c.y)>2.5)return false;const g=progress(o)-pc;return g>-(CAR_L+6)&&g<CAR_L+20&&Math.abs(o.d-dd)<CAR_W+0.6});
+    for(const dd of sides)if(freeLane(dd)){c.lane=dd-base;c.laneT=hold?1.2:2.5;break}}
+  c.laneT-=dt;if(c.laneT<=0)c.lane*=Math.pow(0.5,dt);
+  if(!racing)target=0;if(c.finished&&raceT-c.finishT>2)target=Math.min(target,35);
+  // where across the track it wants to be (same rules as the kinematic cars)
+  const hwd=hwAt(c.s);let dT=base+c.lane;
+  if(startPhase(c)&&racing&&!hold){const lo=Math.min(c.d,dT)-(CAR_W+0.4),hi=Math.max(c.d,dT)+(CAR_W+0.4);
+    const blocked=cars.some(o=>{if(o===c||Math.abs(o.y-c.y)>2.5||Math.abs(o.d-c.d)<CAR_W*0.8)return false;const g=progress(o)-pc;return g>-(CAR_L+2)&&g<CAR_L+4+0.3*c.v&&o.d>lo&&o.d<hi});
+    if(blocked)dT=c.d}
+  for(const o of cars){if(o===c||Math.abs(o.y-c.y)>2.5)continue;const g=progress(o)-pc;if(Math.abs(g)>CAR_L+1)continue;const od=o.d-c.d,sd=Math.sign(od)||1;
+    if(Math.sign(dT-c.d)===sd&&Math.abs(dT-o.d)<CAR_W+0.6)dT=o.d-sd*(CAR_W+0.6)}
+  if(c.phT>0){c.phT-=dt;if((dT-c.phD)*c.phS<0)dT=c.phD}
+  dT=clamp(dT,-(hwd-1.1),hwd-1.1);c.dT=dT;
+  // throttle and brake: hold the target speed (a feed-forward for drag and rolling resistance, plus the error), brake
+  // hard as soon as it is above it; never brake at a standstill (that would select reverse)
+  const v=c.v,vt=target,e=vt-v;
+  let thr=e>0.5?clamp(e*0.3,0.2,1):0,brk=e<-1&&v>0.6?clamp(-e*0.15,0.1,1):0;if(vt<=0.01){thr=0;brk=v>0.7?Math.max(brk,0.6):0}
+  if(raceT<6&&c.launchK)thr*=c.launchK;
+  // steering: towards the point on its line a little way ahead (the offset from the line carries forward)
+  const off=dT-base,sAhead=c.s+clamp(Math.abs(v)*0.5,5,30),dAhead=clamp((hold?c.col:lerpS(LINE,sAhead))+off,-(hwAt(sAhead)-1.1),hwAt(sAhead)-1.1);
+  const st0=v>0.3?aiSteerTo(c,c.s,dAhead):0;
+  // the same steering response as a driver's analog input (carphys.js carControls: dead zone, lag and rate limit)
+  {const hs=clamp((Math.abs(v)*3.6-80)/220,0,1),dz=0.1+0.03*hs,a=Math.abs(st0),st=a<dz?0:Math.sign(st0)*Math.pow((a-dz)/(1-dz),1+0.45*hs),k=lerp(16,9,hs),maxR=lerp(5.5,2.6,hs);
+   c.steer+=clamp((st-c.steer)*Math.min(1,dt*k),-maxR*dt,maxR*dt)}
+  const k=_aiQ.length;_aiQ.push(c);_aiPrev[k]=c.s;
+  const u=_aiU[k]||(_aiU[k]={thr:0,brk:0,cin:false,xPress:false,shift:0,rnd:null,otOn:false,ap:false,fa:false});
+  u.thr=thr;u.brk=brk;u.otOn=otWant;u.rnd=rngNext(c);_aiSet[k]=AI_PHYS_SET}
+// moves every computer car queued this step through the physics core (one batch), then lap timing
+function aiFlush(dt){const n=_aiQ.length;if(!n)return;const env=physEnvNow(_aiEnv);
+  CORE.physicsMany(_aiQ,_aiU,_aiSet,env,dt); // uses the first n entries of the reused input arrays
+  for(let k=0;k<n;k++){const c=_aiQ[k];c.dvel=0;advanceTiming(c,_aiPrev[k])}_aiQ.length=0}

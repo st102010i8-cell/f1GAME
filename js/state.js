@@ -27,8 +27,19 @@ function trackCore(){if(typeof tpSettle==='function'&&TP.gen&&TP.genFor!==opts.t
 const GRID_GAP=8;
 const gridLine=()=>(TRK&&TRK.grid)||0;
 function gridSlot(gp,base=gridLine()){return {s:base-15-gp*GRID_GAP,d:(gp%2?-1:1)*Math.min(3,HW-2)}}
+// ---- seeded random numbers (mulberry32): everything random in a race (start reactions and launches, the rev-limiter
+// cut, the formation-lap weave, the start-light delay) comes from the race seed, so the same seed runs the same race in
+// either core (java/physics util/Rng.java is bit-identical). ?seed=123 fixes the seed; otherwise each race draws a new one
+// (shown in the console). Each car has its own stream (c.rs), the race one more (RACE_RNG); scenery, crowd and sound
+// effects keep Math.random (they do not change the race).
+function rngNext(o){const a=((o.rs|0)+0x6D2B79F5)|0;o.rs=a>>>0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296}
+function rngSeed(seed,k){let h=(seed|0)^Math.imul(k+1,0x9E3779B1);h=Math.imul(h^(h>>>16),0x85EBCA6B);h=Math.imul(h^(h>>>13),0xC2B2AE35);return (h^(h>>>16))>>>0}
+const RACE_RNG={seed:0,rs:0};
+function raceSeedNew(){const q=new URLSearchParams(location.search).get('seed'),n=q==null||q===''?NaN:+q;
+  RACE_RNG.seed=Number.isFinite(n)?n>>>0:Math.floor(Math.random()*4294967296)>>>0;RACE_RNG.rs=rngSeed(RACE_RNG.seed,999);console.info('[race] seed '+RACE_RNG.seed);return RACE_RNG.seed}
+const raceRnd=()=>rngNext(RACE_RNG);
 function spawnCars(){
-  cars.forEach(c=>disposeCar(c.model));cars=[];
+  cars.forEach(c=>disposeCar(c.model));cars=[];raceSeedNew();
   const order=[];TEAMS.forEach((t,ti)=>t.nums.forEach((n,k)=>order.push({ti,k})));
   const meIdx=order.findIndex(o=>o.ti===opts.team&&o.k===0);const me=order.splice(meIdx,1)[0];
   order.sort((a,b)=>TEAMS[b.ti].pace+(b.k?-0.004:0)-(TEAMS[a.ti].pace+(a.k?-0.004:0)));order.splice(7,0,me);
@@ -44,7 +55,7 @@ function spawnCars(){
       // little spread) and launch strength for the first seconds, lower for every slot further back (each car's launch is
       // weaker than that of the car ahead in its column), so the gaps open from the front instead of the field closing up;
       // col = its grid column, which it keeps until just before the first corner (see holdColumn)
-      gp,react:isMe?0:0.18+(gp>>1)*0.07+Math.random()*0.04,launchK:isMe?1:1-gp*0.006-Math.random()*0.01,col:d0,dv:0,dvel:0};
+      gp,react:isMe?0:0.18+(gp>>1)*0.07+raceRnd()*0.04,launchK:isMe?1:1-gp*0.006-raceRnd()*0.01,col:d0,dv:0,dvel:0,rs:rngSeed(RACE_RNG.seed,gp)};
     cars.push(c);if(isMe)player=c});
 }
 // the cars of the next race, built one per frame behind the loading veil (flow.js) and taken by spawnCars

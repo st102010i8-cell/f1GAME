@@ -27,9 +27,9 @@ function formStart(){const F=FORM;F.on=opts.mode==='race'&&!tut&&opts.form!=='sk
   const pole=cars.find(c=>c.gp===0)||cars[0];F.prof=PROFILES[pole.ti];
   // the formation pace: 55 % of a normal lap's speed at every point, with gentle braking (5 m/s²) into each corner, so
   // every car slows in good time and the train keeps its spacing through the slow corners
-  {const P=F.prof,fp=new Float32Array(N);for(let i=0;i<N;i++)fp[i]=P[i]*FORM_K;for(let pass=0;pass<2;pass++)for(let c=N-1;c>=0;c--){const j=(c+1)%N,vp=Math.sqrt(fp[j]*fp[j]+2*FORM_BRK*DS);if(fp[c]>vp)fp[c]=vp}F.fp=fp}F.byGp=[];cars.forEach(c=>{F.byGp[c.gp]=c});
+  {const P=F.prof,fp=new Float32Array(N);for(let i=0;i<N;i++)fp[i]=P[i]*FORM_K;for(let pass=0;pass<2;pass++)for(let c=N-1;c>=0;c--){const j=(c+1)%N,vp=Math.sqrt(fp[j]*fp[j]+2*FORM_BRK*DS);if(fp[c]>vp)fp[c]=vp}F.fp=fp}F.byGp=[];cars.forEach(c=>{F.byGp[c.gp]=c});if(CORE.java)coreFormInit(pole.ti);
   cars.forEach(c=>{c.fp0=progress(c);c.fTarget=c.fp0+TL;c.fS=c.s;c.fLaps0=c.laps;c.fParked=false;c.fGlide=null;c.fStuck=0;
-    c.fGo=1+c.gp*0.3;c.wvPh=Math.random()*6.283;c.wvA=0});
+    c.fGo=1+c.gp*0.3;c.wvPh=raceRnd()*6.283;c.wvA=0});
   // the tyres have been off their blankets for a while and the brakes are cold: both come up to temperature on the lap
   if(player.tyre)player.tyre.T=[62,62,62,62];
   player.fa=F.mode==='auto'?'lap':null;
@@ -43,7 +43,7 @@ function formEnd(){FORM.on=false;
     c.finished=false;c.otAvail=false;c.otBonus=0;c.otActive=false;c.xmode=false;c.aero=0;c.lastPos=0;c.fParked=false;c.fGlide=null;c.fa=null;rideHeight(c,0)});
   const p=player;p.steer=0;p.gear=1;p.tq=null;trackLocate(p);
   fastest={t:Infinity,car:null};bestSec=[Infinity,Infinity,Infinity];
-  lightsT=0;lightsOn=0;goT=1+Math.random()*1.5;show('startl',true);[...$('startl').children].forEach(e=>e.classList.remove('on'));gantryLamps.forEach(m=>m.color.setHex(0x2a0608));
+  lightsT=0;lightsOn=0;goT=1+raceRnd()*1.5;show('startl',true);[...$('startl').children].forEach(e=>e.classList.remove('on'));gantryLamps.forEach(m=>m.color.setHex(0x2a0608));
   radio('全部就位 — 準備起跑','form',1);formHud(true)}
 
 // the speed a car may run at now (m/s): the formation pace, the car ahead on the grid, any car ahead in its lane, and
@@ -115,7 +115,8 @@ function formGlide(c,dt){const G=c.fGlide;let step=G.sp*dt,p=progress(c),d=c.d;
   if(G.k>=G.pts.length)formPark(c)}
 
 // the player's car while the computer holds it (parked, or being moved onto its slot): true = nothing else to do this step
-function formPlayerHold(c,dt){if(c.fGlide){formGlide(c,dt);formCool(c,dt);return true}
+function formPlayerHold(c,dt){if(CORE.java){if(coreFormHold(c,dt))return true;return formCreep(c,dt)}
+  if(c.fGlide){formGlide(c,dt);formCool(c,dt);return true}
   if(c.fParked){formHold(c,dt);c.steer=0;c.gear=1;c.rpm=4000;c.lrpm=4000;formCool(c,dt);return true}
   return formCreep(c,dt)}
 // holding the brake at a standstill reverses the car (physics.js); stopped past its own slot (or beside it), that
@@ -131,7 +132,7 @@ function formSlotAt(c){const base=gridLine();for(let k=0;k<cars.length;k++){cons
     if(ds>-GBOX.b-0.6&&ds<GBOX.f+0.6&&Math.abs(c.d-sl.d)<GBOX.hw)return k}return -1}
 function formCool(c,dt){const ty=c.tyre;if(ty)for(let w=0;w<4;w++)ty.T[w]-=dt*0.003*(ty.T[w]-40);if(c.bT!=null)c.bT-=dt*0.012*(c.bT-35)*0.4}
 // the computer driving the player's car: speed as the computer cars, steering by pure pursuit along the formation path
-function formDrive(c,dt){const v=c.v,rem=formRem(c),vt=formTarget(c),e=vt-v;
+function formDrive(c,dt){if(CORE.java)return coreFormDrive(c,dt);const v=c.v,rem=formRem(c),vt=formTarget(c),e=vt-v;
   let thr=e>0.3?clamp(e*0.25,0.12,0.85):0,brk=e<-0.3?clamp(-e*0.2,0.08,1):0;if(vt<0.05&&v<0.6){thr=0;brk=0}
   const Ld=clamp(Math.abs(v)*0.55,4,24),sa=c.s+Ld,q=at(sa,formLineD(c,rem-Ld,sa,false),{});
   let a=Math.atan2(q.x-c.x,q.z-c.z)-c.h;a=wrapPi(a);
@@ -143,7 +144,8 @@ function formTakeover(){const p=player;if(!FORM.on||!p||!p.fa||p.fParked||p.fGli
 
 // one fixed physics step of the formation lap (in place of the start lights and the race)
 function formStep(h){const F=FORM;F.t+=h;
-  contactPredict(h);updatePlayer(player,h);for(const c of cars)if(!c.me)formAI(c,h);contactResolve(h);
+  if(CORE.java)coreRaceStep(h,true,true); // the same steps in the Java core (World.formAI for the computer cars)
+  else{contactPredict(h);updatePlayer(player,h);for(const c of cars)if(!c.me)formAI(c,h);contactResolve(h)}
   formPlayerRules(h);
   if(cars.every(c=>c.fParked)){if(F.allT<0)F.allT=0;F.allT+=h;if(F.allT>2.5)formEnd()}else F.allT=-1}
 function formPlayerRules(h){const F=FORM,c=player;F.wrong=-1;F.cue='';if(c.fParked||c.fGlide){F.otWarn=false;return}
