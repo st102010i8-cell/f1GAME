@@ -1,0 +1,6 @@
+// 《Grid 2026》Java 版（libGDX）：三個模組
+//   core   = 所有遊戲邏輯（平台無關）
+//   desktop = 桌面版啟動器（LWJGL3，用來在電腦上快速測試）
+//   teavm  = 網頁版啟動器（TeaVM 把 Java 轉成 JavaScript，輸出靜態網頁）
+rootProject.name = 'grid2026'
+include 'core', 'desktop', 'teavm'

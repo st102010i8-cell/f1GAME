@@ -1,0 +1,21 @@
+// 根專案：共用設定（Java 17、UTF-8、Maven Central）
+allprojects {
+    repositories {
+        mavenCentral()
+    }
+}
+
+subprojects {
+    apply plugin: 'java'
+
+    java {
+        // 原始碼與位元碼都鎖定 Java 17（TeaVM 也支援到這個層級的語法）
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = 17
+    }
+}

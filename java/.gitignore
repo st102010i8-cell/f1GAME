@@ -1,0 +1,11 @@
+# Gradle 與建置產物
+.gradle/
+build/
+*/build/
+# IDE
+.idea/
+*.iml
+.vscode/
+out/
+bin/
+local.properties

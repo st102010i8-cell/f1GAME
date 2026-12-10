@@ -1,0 +1,67 @@
+# 推上 main 分支後自動建置並部署到 GitHub Pages。
+#   原本的 JavaScript 版（index.html、Grid2026.html …）照舊放在網站根目錄，網址不變；
+#   Java 改寫版（libGDX + TeaVM）建置後放在 /java/ 子資料夾。
+# 第一次使用前：GitHub 專案 → Settings → Pages → Build and deployment → Source 選「GitHub Actions」。
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 取出程式碼
+        uses: actions/checkout@v4
+
+      - name: 安裝 Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 設定 Gradle（含快取）
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: 建置 Java 網頁版（TeaVM）
+        working-directory: java
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon teavm:buildJavaScript
+
+      - name: 組合網站（JS 版在根目錄，Java 版在 /java/）
+        run: |
+          mkdir -p _site/java
+          cp index.html Grid2026.html manifest.webmanifest _site/
+          cp -r css js icons _site/
+          cp -r java/teavm/build/dist/webapp/. _site/java/
+          rm -rf _site/java/WEB-INF
+          touch _site/.nojekyll
+          ls -la _site _site/java
+
+      - name: 上傳網站
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 部署到 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

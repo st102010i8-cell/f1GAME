@@ -16,6 +16,11 @@
 
 目前版本：**v2.22.1**（更新紀錄見 [CHANGELOG.md](CHANGELOG.md)）
 
+### Java 改寫版（開發中）
+
+`java/` 資料夾是正在進行的 Java 改寫版（libGDX + TeaVM，可輸出網頁版與桌面版），目前 **v3.0.0-alpha.1**（第 1 階段／共 6 階段：紅牛賽道、一台車、追車鏡頭、鍵盤與觸控）。
+建置與執行方式、GitHub Pages 自動部署的設定、與原版的差異，見 [java/README.md](java/README.md)。部署後網址是 `https://st102010i8-cell.github.io/f1GAME/java/`。
+
 ## 怎麼玩
 
 **線上**：開啟 GitHub Pages 後，網址是
@@ -73,6 +78,8 @@ js/main.js            主迴圈與啟動
 manifest.webmanifest  主畫面安裝資訊
 CREDITS.md            素材與授權（車庫全部程式產生，沒有外部素材）
 icons/                主畫面圖示
+java/                 Java 改寫版（libGDX + TeaVM；結構見 java/README.md）
+.github/workflows/pages.yml  推上 main 後自動建置 Java 網頁版並部署 GitHub Pages
 ```
 
 ### 修改時要注意
