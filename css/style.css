@@ -1138,3 +1138,16 @@ body.compact #gdCard{--gdScrH:112px}
 /* results on short screens: the three actions stay in reach at the bottom while the table scrolls (v2.22) */
 body.compact #results .resAct{position:sticky;bottom:calc(-1 * var(--sb,6px));z-index:1;margin-top:8px;padding:8px 0 max(4px,var(--sab));background:linear-gradient(180deg,rgba(14,20,28,0),rgba(14,20,28,.96) 30%)}
 body.compact #results .resAct .btn{min-height:42px;font-size:16px;padding:8px 10px}
+/* formation lap: the banner on the way back to the grid (formation.js formCue) */
+#gridCue{top:calc(80px + var(--sat));left:50%;transform:translateX(-50%);padding:8px 18px 9px;text-align:center;border:2px solid #ffcc1a;min-width:240px;max-width:min(560px,calc(100vw - 32px));box-sizing:border-box;z-index:6;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#gridCue .gcRow{display:flex;gap:12px;align-items:baseline;justify-content:center;flex-wrap:wrap;font:800 22px/1.15 var(--f-display);color:#ffcc1a;letter-spacing:.02em}
+#gcD{color:#e8edf3;white-space:nowrap}#gcD::before{content:'·';margin-right:12px;color:#8794a3}#gcD b{font-size:28px;color:#ffcc1a}
+#gcS{font:600 13px/1.35 var(--f-body);color:#d8dee6;margin-top:3px}
+#gridCue.ok{border-color:#2fe06a}#gridCue.ok .gcRow{color:#2fe06a}
+#gridCue.warn{border-color:#ff9f1a}#gridCue.warn .gcRow{color:#ff9f1a}
+#gridCue.bad{border-color:#ff4b40}#gridCue.bad .gcRow{color:#ff6a60}
+/* phones: the banner takes the radio's place at the top while it is up (the toast moves below it) */
+body.compact.gcOn #radio{visibility:hidden}body.compact.gcOn #toast{top:calc(var(--st) + 58px)}
+body.compact #gridCue{top:var(--st);padding:5px 12px 6px;min-width:0;max-width:min(52vw,420px)}
+body.compact #gridCue .gcRow{font-size:16px;gap:8px}body.compact #gcD b{font-size:20px}body.compact #gcD::before{margin-right:8px}
+body.compact #gcS{font-size:11px;margin-top:1px}

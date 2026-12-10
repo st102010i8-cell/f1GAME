@@ -30,6 +30,10 @@ function drawMini(){const c=mctx;c.clearRect(0,0,mini.width,mini.height);c.lineC
   c.strokeStyle='#3a4552';c.lineWidth=7;c.stroke(miniPath);c.strokeStyle='#f2b33d';c.lineWidth=3;c.stroke(miniZones);
   {const [x,y]=mp(PX[0],PZ[0]);c.fillStyle='#e8edf3';c.fillRect(x-2,y-2,5,5)}
   cars.forEach(o=>{if(o.me)return;const [x,y]=mp(o.x,o.z);c.fillStyle=o.team.base;c.strokeStyle='#0b1016';c.lineWidth=1.5;c.beginPath();c.arc(x,y,4.5,0,7);c.fill();c.stroke()});
+  // formation lap: the player's grid slot (yellow on the way, green once parked), with a ring pulsing round it
+  if(FORM.on&&player){const sl=gridSlot(player.gp),q=at(sl.s,sl.d,{}),[x,y]=mp(q.x,q.z),ok=player.fParked,t=performance.now()/1000;
+    if(!ok){c.strokeStyle='rgba(255,204,26,'+(0.9-0.8*(t%1.2)/1.2).toFixed(2)+')';c.lineWidth=2;c.beginPath();c.arc(x,y,6+9*(t%1.2)/1.2,0,7);c.stroke()}
+    c.save();c.translate(x,y);c.rotate(-q.h+Math.PI);c.fillStyle=ok?'#2fe06a':'#ffcc1a';c.strokeStyle='#0b1016';c.lineWidth=1.5;c.fillRect(-3.5,-5.5,7,11);c.strokeRect(-3.5,-5.5,7,11);c.restore()}
   {const [x,y]=mp(player.x,player.z);c.fillStyle='#f2b33d';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(x,y,6,0,7);c.fill();c.stroke()}}
 let hudT=0,blink=0,camLayoutDue=false; // camLayoutDue: set on a view switch, so the touch layout is redone in that same frame
 const REV_C=2*Math.PI*94*0.75,SOC_C=2*Math.PI*82*0.75;

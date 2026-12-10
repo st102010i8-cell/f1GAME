@@ -98,7 +98,7 @@ function frameBody(now){
     if(state==='race'&&!paused){
       runPhysics(frameMs/1000,!!(tut&&tut.frz));
       if(endTimer>0){endTimer-=dt;if(endTimer<=0)showResults()}
-      syncModels(dt);updateCamera(dt);crowdTick(dt);updateHUD(dt);tickRadio(dt);tickWheel(dt);tickTouchGuard(dt);tickAudio();tickSmoke(dt);tickFlame(dt);tickLaunchUI();if(tut)tutTick(dt);
+      syncModels(dt);updateCamera(dt);gridMarkTick(dt);crowdTick(dt);updateHUD(dt);tickRadio(dt);tickWheel(dt);tickTouchGuard(dt);tickAudio();tickSmoke(dt);tickFlame(dt);tickLaunchUI();if(tut)tutTick(dt);
     }else if(state==='results'&&player){runPhysics(frameMs/1000,false);syncModels(dt);updateCamera(dt);crowdTick(dt);tickAudio()}
     else tickAudio();
     draw()}
