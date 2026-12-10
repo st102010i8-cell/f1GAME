@@ -129,7 +129,7 @@ const LB_KEEP=10;
 const lbLoad=id=>{try{const a=JSON.parse(ls.get('grid26.lb.'+id)||'[]');return Array.isArray(a)?a.filter(e=>e&&isFinite(e.t)).map(e=>Object.assign({},e,{trk:id,name:normalizePlayerName(e.name)})):[]}catch(e){return []}};
 // the reference laps follow the track's geometry: GEO_REV counts the reshapes of a track since reference laps were first
 // stored (2.20.1: heights of the five 2.19 tracks, banking at Zandvoort and Madring; 2.20.2: road widths, short height
-// wiggles, Monza start line; 2.21.0: Jeddah T13 banked 12°, which changes the bank part of geoSig). Stored laps carry geoSig; laps of another shape are worked out again, and laps stored
+// wiggles, Monza start line; 2.21.0: Jeddah T13 banked 12°, which changes the bank part of geoSig; 2.22.1: Baku castle section widened, which changes the narrow part). Stored laps carry geoSig; laps of another shape are worked out again, and laps stored
 // before 2.20.2 (no signature) are kept only for tracks that never changed
 const GEO_REV={'nl-1948':1,'us-2012':2,'az-2016':2,'sg-2008':1,'sa-2021':1,'es-2026':1,
   'at-1969':1,'it-1922':1,'bh-2002':1,'es-1991':1,'ca-1978':1,'gb-1948':1,'be-1925':1,'jp-1962':1,'mc-1929':1};

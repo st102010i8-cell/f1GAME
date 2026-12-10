@@ -26,7 +26,7 @@ const TRACKS=[
  {id:'nl-1948',pit:-1,name:'Zandvoort',zh:'贊德沃特',country:'荷蘭 · 贊德沃特',km:4.259,turns:14,diff:4,hw:7,wall:22,run:12,theme:'dune',zk:450,bank:[{a:0.1994,b:0.2322,deg:19,steep:1},{a:0.8701,b:0.9346,deg:18,steep:1}],desc:'夾在海邊沙丘間、起伏不斷的老派賽道。T3 Hugenholtz 與最後一彎 Arie Luyendyk 是約 19 度與 18 度的高傾斜彎，傾斜越大越能用高速過彎；路窄、超車難。'},
  {id:'jp-1962',name:'Suzuka',zh:'鈴鹿',country:'日本',km:5.807,turns:18,diff:4,hw:7.5,wall:22,run:13,pit:-1,theme:'park',desc:'8 字形立體交叉，第一區的 S 字連續彎要一口氣串起來。'},
  {id:'es-2026',pit:-1,name:'Madring',zh:'馬德里環賽道',country:'西班牙 · 馬德里',km:5.474,turns:22,diff:4,hw:7.5,wall:18,run:9,theme:'city',bank:{a:0.41,b:0.49,deg:13.5},desc:'2026 年新加入的半街道賽道，穿過 IFEMA 展館區的連續技術彎，La Monumental 是路面帶傾斜角的長右彎，後段有連續重煞超車點。'},
- {id:'az-2016',pit:1,name:'Baku City Circuit',zh:'巴庫城市賽道',country:'亞塞拜然 · 巴庫',km:6.003,turns:20,diff:4,hw:6.5,wall:12,run:4,theme:'city',narrow:[{a:0.424,b:0.473,hw:3.8,castle:1}],desc:'逆時針街道賽。舊城區城堡旁的上坡彎道最窄只有約 7.6 公尺，兩側護牆緊貼路緣；之後是約 2.2 公里的全油門直道，尾流與直道模式決定超車。'},
+ {id:'az-2016',pit:1,name:'Baku City Circuit',zh:'巴庫城市賽道',country:'亞塞拜然 · 巴庫',km:6.003,turns:20,diff:4,hw:6.5,wall:12,run:4,theme:'city',narrow:[{a:0.424,b:0.473,hw:5,ramp:40,gap:1.2,castle:1}],desc:'逆時針街道賽。舊城區城堡旁的上坡彎道是全場最窄的一段（現實約 7.6 公尺，遊戲為了觸控操作放寬到約 10 公尺），兩側護牆緊貼路緣；之後是約 2.2 公里的全油門直道，尾流與直道模式決定超車。'},
  {id:'sa-2021',pit:1,name:'Jeddah Corniche',zh:'吉達濱海賽道',country:'沙烏地阿拉伯 · 吉達',km:6.174,turns:27,diff:5,hw:7,wall:12,run:4,theme:'corniche',tight:3,bank:{a:0.3703,b:0.4178,deg:12},desc:'全年最快的街道賽。27 個彎大多是全油門的高速盲彎，護牆緊貼路緣石，T13 是長長的大回轉（全場唯一有傾斜的彎，約 12°），最後的髮夾彎之後衝回起跑直道。'},
  {id:'sg-2008',pit:1,name:'Marina Bay',zh:'濱海灣賽道',country:'新加坡',km:4.94,turns:19,diff:5,hw:6,wall:9,run:3,theme:'city',night:true,tight:2.5,narrow:[{a:0.523,b:0.539,hw:4.8}],desc:'夜間街道賽。兩側都是護牆，19 個彎一個接一個，Anderson 橋一段特別窄；幾乎沒有能喘息的直道，專注力與體力是最大的敵人。'},
  {id:'mc-1929',pit:-1,name:'Monaco',zh:'摩納哥',country:'摩納哥 · 蒙地卡羅',km:3.337,turns:19,diff:5,hw:4.75,wall:11.5,run:4,theme:'city',desc:'狹窄街道、全年最慢的髮夾彎，兩側都是護欄，沒有犯錯空間。'}
@@ -57,7 +57,8 @@ const smooth=(src,w)=>{const o=new Float32Array(N);for(let i=0;i<N;i++){let s=0;
 // BK: road cross-slope (tan of the banking angle, signed so the outside of the corner is higher)
 let BK=new Float32Array(0);
 // HWA: road half-width per sample (def.hw, narrowed by def.narrow sections); NRW: 1 inside a narrow street section
-let HWA=new Float32Array(0),NRW=new Uint8Array(0),BKSTEEP=new Uint8Array(0);
+// (past half-way along its ramp in); NRE: 0..1 into the section along the ramp; NRG: road edge to barrier inside it
+let HWA=new Float32Array(0),NRW=new Uint8Array(0),NRE=new Float32Array(0),NRG=new Float32Array(0),BKSTEEP=new Uint8Array(0);
 const hwAt=s=>lerpS(HWA,s);
 // the whole cross-section (road, kerbs, run-off, walls) shares one plane, so there is no crease at the kerb
 const bankY=(bk,d)=>bk?bk*d:0;
@@ -115,9 +116,13 @@ function loadTrackCore(def){
   for(let i=0;i<N;i++){const j=(i+1)%N,h=(i-1+N)%N;let tx=PX[j]-PX[h],tz=PZ[j]-PZ[h];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;TX[i]=tx;TZ[i]=tz;NX[i]=tz;NZ[i]=-tx}
   const K=new Float32Array(N);for(let i=0;i<N;i++){const j=(i+1)%N;K[i]=Math.atan2(TX[i]*TZ[j]-TZ[i]*TX[j],TX[i]*TX[j]+TZ[i]*TZ[j])/DS}
   KS=smooth(K,8);const kl=smooth(K,22);
-  // narrow street sections (def.narrow: lap fractions a..b, half-width hw): 30 m smooth ramps in and out
-  HWA=new Float32Array(N).fill(HW);NRW=new Uint8Array(N);
-  (def.narrow||[]).forEach(nr=>{const a=nr.a*TL,b=nr.b*TL,ramp=30;for(let i=0;i<N;i++){const x=i*DS,w=clamp(Math.min(x-a,b-x)/ramp+0.5,0,1);if(w>0){const e=w*w*(3-2*w);HWA[i]=Math.min(HWA[i],lerp(HW,nr.hw,e));if(e>0.5)NRW[i]=1}}});
+  // narrow street sections (def.narrow: lap fractions a..b, half-width hw): smooth ramps in and out, nr.ramp metres long
+  // (30 unless the section says otherwise), centred on a and b. NRE: how far into the section a sample is (0..1, the
+  // same smoothstep as the width), so the barriers can follow the road in over the same stretch (only where the section
+  // gives its own ramp; otherwise 0 or 1, the barrier switching at half-way as before); nr.gap = road edge to
+  // barrier inside the section (0.9 m unless the section says otherwise: the kerb takes all of it but 0.2 m)
+  HWA=new Float32Array(N).fill(HW);NRW=new Uint8Array(N);NRE=new Float32Array(N);NRG=new Float32Array(N);
+  (def.narrow||[]).forEach(nr=>{const a=nr.a*TL,b=nr.b*TL,ramp=nr.ramp||30;for(let i=0;i<N;i++){const x=i*DS,w=clamp(Math.min(x-a,b-x)/ramp+0.5,0,1);if(w>0){const e=w*w*(3-2*w);HWA[i]=Math.min(HWA[i],lerp(HW,nr.hw,e));if(e>NRE[i]){NRE[i]=nr.ramp?e:e>0.5?1:0;NRG[i]=nr.gap||0.9}if(e>0.5)NRW[i]=1}}});
   LINE=new Float32Array(N);for(let i=0;i<N;i++)LINE[i]=clamp(-kl[i]*420,-(HWA[i]-1.8),HWA[i]-1.8);
   // relax a coarse copy of the line toward minimum bending (each point moves along its normal to the spot that
   // straightens its four neighbours), clamped to the track: this is what produces out-in-out
@@ -165,9 +170,11 @@ function loadTrackCore(def){
   // between their run-off areas instead of meeting at a tall retaining wall
   const nearer=(i,side,d,m,hg=0)=>{const px=PX[i]+NX[i]*d*side,pz=PZ[i]+NZ[i]*d*side,r=d+m;let hit=false;forNear(px,pz,r+hg*12,j=>{if(!hit&&cdist(i,j)>sep&&!BR[j]){const rr=r+hg*Math.min(12,Math.abs(PY[i]-PY[j]));if((px-PX[j])**2+(pz-PZ[j])**2<rr*rr)hit=true}});return hit};
   const wallFor=(i,side)=>{if(BR[i])return minW;
-    // narrow street: the barrier stands right behind a short kerb, no run-off at all
-    if(NRW[i]){let d=HWA[i]+0.9;while(d>HWA[i]+0.6&&nearer(i,side,d,0.7))d-=0.1;return d}
-    let d=def.wall;while(d>minW&&nearer(i,side,d,1.6,1.6))d-=0.5;if(d>minW||!nearer(i,side,d,1.6))return Math.max(d,minW);
+    // narrow street: the barrier stands right behind a short kerb, no run-off at all; on the way in and out it moves
+    // between its open-road place and that one over the same stretch as the road width (NRE)
+    if(NRE[i]>0){const g=NRG[i];let d=HWA[i]+g;while(d>HWA[i]+g-0.3&&nearer(i,side,d,0.7))d-=0.1;if(NRE[i]>=0.999)return d;return lerp(wallOpen(i,side),d,NRE[i])}
+    return wallOpen(i,side)};
+  const wallOpen=(i,side)=>{let d=def.wall;while(d>minW&&nearer(i,side,d,1.6,1.6))d-=0.5;if(d>minW||!nearer(i,side,d,1.6))return Math.max(d,minW);
     // two sections really close (e.g. Monaco): share the gap with a barrier just off each road edge
     d=minW;while(d>HW+0.6&&nearer(i,side,d,0.7))d-=0.25;return Math.max(d,HW+0.6)};
   const wl=new Float32Array(N),wr=new Float32Array(N);for(let i=0;i<N;i++){wl[i]=wallFor(i,1);wr[i]=wallFor(i,-1)}
@@ -313,5 +320,5 @@ function buildProfile(team){const prof=new Float32Array(N);const mu=PHY.mu*team.
   return prof}
 
 const $=id=>document.getElementById(id);
-const VERSION='2.22.0';
+const VERSION='2.22.1';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};

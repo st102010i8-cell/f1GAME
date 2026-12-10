@@ -81,7 +81,7 @@ function markTeam(){TEAM_MARKS.forEach((m,k)=>{if(m)m.visible=k===opts.team})}
 // drop a half-built scene when another track is picked (trackBuildAbort). Nothing is added to the scene until the end.
 function buildTrackScene(def){const g=trackBuildSteps(def);while(!g.next().done);}
 // a half-built scene is thrown away (its geometries, materials and textures released); the old one is already gone
-function trackBuildAbort(){if(trackGroup){if(trackGroup.parent)scene.remove(trackGroup);disposeGroup(trackGroup);trackGroup=null}rlMesh=null;chev=null;TEAM_MARKS=[];gantryLamps=[];CROWD=null}
+function trackBuildAbort(){if(trackGroup){if(trackGroup.parent)scene.remove(trackGroup);disposeGroup(trackGroup);trackGroup=null}rlMesh=null;chev=null;GM=null;TEAM_MARKS=[];gantryLamps=[];CROWD=null}
 const TRACK_BUILD_STEPS=19; // yields in trackBuildSteps (for the loading line's progress)
 function* trackBuildSteps(def){
   if(trackGroup){scene.remove(trackGroup);disposeGroup(trackGroup);trackGroup=null}TEAM_MARKS=[];rlMesh=null;chev=null;CROWD=null;
@@ -169,9 +169,8 @@ function* trackBuildSteps(def){
   const G0=gridLine();
   if(G0>0){const g=new THREE.PlaneGeometry(HW*2,0.6);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,lineMat);const p=at(G0,0,{});m.position.set(p.x,p.y+0.07,p.z);m.rotation.set(-Math.atan(GR[p.i]),p.h,0,'YXZ');G.add(m)}
   {const g=new THREE.PlaneGeometry(HW*2,2.4);g.rotateX(-Math.PI/2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*7,uv.getY(i)*1.2);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:texCheck}));const p=at(0,0,{});m.position.set(p.x,p.y+0.07,p.z);m.rotation.set(-Math.atan(GR[p.i]),p.h,0,'YXZ');G.add(m)}
-  // a mark at the front of every grid slot, one for each car of a full field (gridSlot, state.js)
-  const nGrid=TEAMS.reduce((n,t)=>n+t.nums.length,0);
-  for(let k=0;k<nGrid;k++){const sl=gridSlot(k,G0),p=at(sl.s+2.6,sl.d,{});const g=new THREE.PlaneGeometry(2.2,0.25);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,lineMat);m.position.set(p.x,p.y+0.06,p.z);m.rotation.set(-Math.atan(GR[p.i]),p.h,0,'YXZ');G.add(m)}
+  // a white box and a number on the road for every grid slot of a full field (gridSlot, state.js; formation.js)
+  buildGridMarks(G,G0);
   {const gs=G0+6,inPitZone=(()=>{const r=pitRel(gs);return r>PIT.T&&r<PIT.len-PIT.T})();
    const grp=new THREE.Group();const p=at(gs,0,{});grp.position.set(p.x,p.y,p.z);grp.rotation.y=p.h;const mat=new THREE.MeshLambertMaterial({color:0x1b232c});
    const gxs=[inPitZone?PIT.side*(PIT.front-0.3):PIT.side*(HW+3),-PIT.side*(HW+3)].sort((a,b)=>b-a),beam=new THREE.Mesh(new THREE.BoxGeometry(gxs[0]-gxs[1]+0.6,1.2,0.8),mat);beam.position.set((gxs[0]+gxs[1])/2,7.2,0);grp.add(beam);
