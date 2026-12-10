@@ -1,0 +1,31 @@
+// desktop：LWJGL3 桌面版。執行：./gradlew desktop:run
+apply plugin: 'application'
+
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"
+    implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
+}
+
+application {
+    mainClass = 'com.grid2026.desktop.DesktopLauncher'
+}
+
+tasks.named('run') {
+    workingDir = rootProject.file('assets')
+    // macOS 上 LWJGL3 需要在第一條執行緒啟動
+    if (System.getProperty('os.name').toLowerCase().contains('mac')) {
+        jvmArgs '-XstartOnFirstThread'
+    }
+}
+
+// 打包成一個可直接執行的 jar：./gradlew desktop:dist → desktop/build/libs/grid2026-desktop.jar
+tasks.register('dist', Jar) {
+    archiveBaseName = 'grid2026-desktop'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest { attributes 'Main-Class': application.mainClass.get() }
+    from sourceSets.main.output
+    dependsOn configurations.runtimeClasspath
+    from { configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }
+    with jar
+}

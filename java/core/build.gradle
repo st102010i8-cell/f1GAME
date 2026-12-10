@@ -1,0 +1,5 @@
+// core：遊戲邏輯，只依賴 libGDX 核心（不碰任何平台 API）
+apply plugin: 'java-library'
+dependencies {
+    api "com.badlogicgames.gdx:gdx:$gdxVersion"
+}

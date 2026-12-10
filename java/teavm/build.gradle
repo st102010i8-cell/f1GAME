@@ -1,0 +1,36 @@
+// teavm：網頁版。./gradlew teavm:buildJavaScript → 輸出到 teavm/build/dist/webapp（純靜態檔案）
+dependencies {
+    implementation project(':core')
+    implementation "com.github.xpenatan.gdx-teavm:backend-teavm:$gdxTeaVMVersion"
+}
+
+// 把共用的 assets 資料夾也放進 classpath，TeaVM 建置時會一起複製
+sourceSets.main.resources.srcDirs += [rootProject.file('assets').path]
+
+tasks.register('buildJavaScript', JavaExec) {
+    group = 'build'
+    description = '用 TeaVM 把遊戲編譯成網頁（JavaScript），輸出到 build/dist/webapp'
+    dependsOn classes
+    mainClass = 'com.grid2026.teavm.TeaVMBuilder'
+    classpath = sourceSets.main.runtimeClasspath
+    // 輸出資料夾路徑交給建置程式（相對於本模組）
+    workingDir = projectDir
+    args = [file('build/dist').absolutePath]
+    inputs.dir('src/main/java')
+    inputs.dir(rootProject.file('core/src/main/java'))
+    inputs.file('webapp/index.html')
+    outputs.dir('build/dist/webapp')
+    maxHeapSize = '2g'
+}
+build.dependsOn buildJavaScript
+
+// 本機測試：./gradlew teavm:run → 建置後在 http://localhost:8080/ 開網頁版
+tasks.register('run', JavaExec) {
+    group = 'application'
+    description = '建置網頁版並在 http://localhost:8080/ 啟動本機伺服器'
+    dependsOn buildJavaScript
+    mainClass = 'com.grid2026.teavm.WebServer'
+    classpath = sourceSets.main.runtimeClasspath
+    workingDir = projectDir
+    args = [file('build/dist/webapp').absolutePath, '8080']
+}
