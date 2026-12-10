@@ -87,7 +87,7 @@ function frameBody(now){
   const frameMs=Math.min(250,now-last);let dt=Math.min(0.05,Math.max(0.0005,frameMs/1000));last=now; /* two frames with the same timestamp must not divide by zero */
   const hold=flowHoldRace();
   perfTick(now,frameMs);renderScaleCheck();if(state==='race'&&!paused&&!hold||state==='tracks'&&tpSteady()&&!flowAnimating())dynResolution(frameMs,dt);
-  tickToast(dt);applyCamClass();{const cd=state==='race'&&raceT<0;if(document.body.classList.contains('countdown')!==cd)document.body.classList.toggle('countdown',cd)}if(now-menuDragT>2500)menuAng+=dt;if(state!=='menu'&&camera.view&&camera.view.enabled)camera.clearViewOffset();mflowTick();
+  tickToast(dt);applyCamClass();{const cd=state==='race'&&raceT<0;if(document.body.classList.contains('countdown')!==cd)document.body.classList.toggle('countdown',cd)}if(now-menuDragT>2500)menuAng+=dt;if(state!=='menu'&&camera.view&&camera.view.enabled)camera.clearViewOffset();mflowTick();guideTick(frameMs/1000);
   // transitions and the stat bars run on the real frame time (at most 0.25 s a frame)
   const uiDt=frameMs/1000;flowTick(uiDt);tickStats(uiDt);tdStatsTick(uiDt);tdOutlineTick(uiDt);
   if(flowCovered())return; // loading behind the veil: nothing is drawn, the frame goes to the loading work

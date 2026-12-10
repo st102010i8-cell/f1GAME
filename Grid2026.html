@@ -1,8 +1,58 @@
 <!doctype html>
 <!--
-  Grid 2026 · v2.21.0（單一檔案版，由 tools/build_single.py 從專案檔案產生）
+  Grid 2026 · v2.22.0（單一檔案版，由 tools/build_single.py 從專案檔案產生）
 
 版本規則：主版.功能.修正（大改版 +1.0.0，加功能 +0.1.0，修問題 +0.0.1）
+
+## 2.22.0
+
+選賽道畫面新手引導、整體流程優化、程式碼整理（新增功能）
+
+保留：所有功能、設定、存檔、最佳圈速、排行榜與觸控按鈕的自訂位置；存檔格式與 localStorage 鍵名都沒有改，舊存檔直接沿用（只新增 grid26.mode、grid26.laps、grid26.ttStart、grid26.guide 四個鍵）。
+
+一、選賽道畫面新手引導（js/guide.js）
+1. 第一次進入選賽道畫面、畫面穩定 0.6 秒後自動開始；新手教學詢問、設定、排行榜、全螢幕說明開著時不會出現，兩者不會同時顯示
+2. 右上角新增「？引導」按鈕（手機版也有）可隨時重看；任何時候可按「跳過」（或 Esc），勾「不再顯示」或看完最後一步就不再自動出現（grid26.guide）；← → 鍵切換上一步／下一步
+3. 聚光燈：其他地方變暗、亮出真正的元件（亮起的元件可以直接點，例如選賽道、選輪胎），說明卡放在旁邊放得下的一側，不會被裁切或擋住被說明的元件；手機橫向（844×390）與 iPad 橫向（1180×820）每一步都實測在畫面內、與亮起的元件零重疊
+4. 共 11 步
+   - 選賽道：★ 越多越難（入門／簡單／中等／困難／極難），建議原創練習賽道 Grid Park 或紅牛賽道（卡片上可直接點選）
+   - 賽道資訊：長度、彎道、直道模式區、高低差、自己的最佳單圈（讀目前賽道的數字）
+   - 模式：正賽（和 9 台電腦車比名次）與計時賽（只有自己、成績進排行榜）
+   - 圈數與對手強度：建議 3 圈、新手或簡單（說明文字取自遊戲的對手強度說明）
+   - 輪胎：軟（紅）／中性（黃）／硬（白）比較卡，可點選比較；抓地、磨耗、升溫倍率直接讀輪胎資料
+   - 胎溫與磨耗：示範比賽畫面的輪胎面板；藍＝太冷、綠＝正常（85–105°C 最佳）、橘紅＝過熱；出發時胎溫 80°C，第一圈要小心；數字是剩餘壽命，低於 40% 抓地明顯下降、車隊會提醒進站；維修道換胎、暫停選單選下一次的輪胎。溫度門檻、顏色、40% 都從遊戲常數讀取
+   - 暖胎圈：自己跑／電腦帶跑／跳過三種說明，建議電腦帶跑（計時賽改說明出發方式）
+   - 操作方式：觸控示意圖依你目前這個螢幕尺寸的實際按鈕位置畫出（方向盤或 ◀▶、踏板、升降檔、X、OT、電能、視角，含自訂位置）；鍵盤列出目前按鍵（含自訂）；可在觸控／鍵盤之間切換
+   - 駕駛要點與 2026 規則：先煞車再轉彎、出彎再踩油門；賽車線顏色 綠＝全油門、黃＝收油、紅＝重煞（顏色取自賽車線本身）；X 直道模式只在直道區段、進彎自動收回；ERS 四種模式的 kW、OT 315／350 kW 的用法
+   - 新手推薦設定：按下才套用 — 中性胎、3 圈、對手新手、自動換檔、賽車線完整顯示、暖胎圈電腦帶跑
+   - 最後一步：「開始新手教學（實際駕駛約 3 分鐘）」或「直接上場」
+
+二、流程
+1. 記住上次的選擇：車隊（選了就記）、賽道（選了就記）、模式、圈數、計時賽出發方式（新增），以及原本就會記住的對手強度、輪胎、暖胎圈、時段
+2. 再次開啟（已有存檔）：電腦／iPad 是「下一步 · 選擇賽道 → 上場」，手機直接從選車隊開始（跳過車手名稱頁），正賽在選賽道頁按「上場」就開始（排行榜頁只在計時賽出現）。實測開啟後 2 次點擊進入比賽，前次的選擇全部還原
+3. 開場動畫進行到選單出現後，點選單上的按鈕會立刻結束動畫並執行（之前那一下只會加快動畫）
+4. 新手教學詢問只問一次：不論選「開始教學」或「不用」都會記住，移除「下次不再詢問」勾選框；之後可從選車隊畫面右上角「新手教學」開始。第一次遊玩的順序是 詢問 →（不用）→ 選車隊 → 選賽道 → 引導
+5. 結果畫面：「再跑一次」「換賽道」「回到車庫」三個按鈕；手機版按鈕固定在畫面下方，不用捲動就按得到
+6. 返回一致：暫停選單「回到選單」改名「回到車庫」，教學完成的按鈕與無線電也改成「回到車庫」；從結果、暫停、教學回到車庫不再重播開場動畫；選賽道畫面按 Esc ＝ 上一步（排行榜開著時先關排行榜）
+7. 載入畫面加上進度條與目前步驟（字型、賽道、編譯材質、車庫；比賽：建立賽道、賽車 n / 10、排位與起跑、編譯材質、第一個畫面），仍然是畫面完成後才淡出，不會黑畫面或模型一塊一塊出現
+
+三、程式碼整理（行為、數值、外觀不變）
+1. 移除沒有用到的程式：nearestGlobal、ERS_CAP、footOverlap、賽道建構裡兩個沒被呼叫的區域函式（hitAny、minf）；移除沒有用到的 CSS（#mDep i.rdy、#tMode b.cur.otm）
+2. 移除被後面同一選擇器、同一媒體條件完全覆蓋的 CSS 宣告 185 條（約 7.9 KB）；以 8 種螢幕尺寸 × 選單、設定各分頁、選賽道兩個分頁、計時賽、排行榜、引導、比賽三種視角、暫停、觸控配置、結果等狀態，逐一比對每個元素（含 ::before／::after）的計算後樣式，結果完全相同（共 526,689 筆樣式，差異 0）
+3. 合併重複：角度折回 ±π 的運算（7 處）改用 wrapPi；一次掛多個事件的寫法（7 處）改用 listen（會回傳移除函式）；選項按鈕狀態同步抽成 segSync
+4. 命名常數：輪胎溫度門檻與顏色（TY_BEST、TY_HUD、TY_COL）、輪胎壽命警告（TY_LIFE_LOW），抓地力計算、HUD 輪胎面板、進站提醒和引導共用；賽車線顏色（RL_RGB）；數值與原本完全相同
+5. 改掉與全域函式同名的區域變數（updateLine 的 show、車庫佈景的 screen）
+6. 單一檔案版依功能分區：開頭有「程式目錄」（設定與存檔／輸入／物理／AI／賽道建構／場景與畫質／HUD／選單與流程／教學與引導／音效），每個檔案前有分區標題；腳本仍照相依順序載入
+7. 資源釋放：換畫面、換賽道時的幾何、材質、貼圖數量維持穩定（見下方實測）；計時器都是一次性，事件全部在載入時註冊一次，沒有累積
+
+四、實測
+1. 第一次遊玩（清空存檔）：844×390 與 1180×820 都依序出現 新手教學詢問 →（不用）→ 選車隊 → 選賽道 → 引導；11 步每一步的說明卡都完整在畫面內、亮起的範圍包住被說明的元件、兩者重疊 0；「套用新手推薦設定」後 3 圈／新手／電腦帶跑／中性胎都亮起；「直接上場」進入比賽，之後不再自動出現（兩種尺寸都有錄影）
+2. 再次開啟：電腦與手機都是開啟後 2 次點擊進入比賽，車隊、賽道、模式、圈數、對手強度、計時賽出發方式、暖胎圈全部還原
+3. 舊存檔：由 2.21.0 寫入的存檔（設定、自訂按鍵、平板與手機兩套觸控位置、排行榜、計時賽紀錄、車手名稱、車隊、賽道、對手強度、視角，共 11 個鍵）用新版開啟後，沒有任何一個鍵被改動或遺失，數值全部讀到；選賽道畫面顯示原本的最佳單圈
+4. 回歸測試（無任何錯誤）：18 條賽道全部載入並開跑；電腦帶跑的暖胎圈跑完接紅燈；自動進站把磨耗 70% 的軟胎換成硬胎；計時賽從維修區出發、暫停選單換胎立刻生效；新手教學載入、下一步、跳過回到車庫並還原選項。與 2.21.0 用同一個亂數種子跑，結果數字完全相同（唯一差別：從教學回到車庫不再重播開場動畫）
+5. 記憶體：6 條賽道各跑兩輪（選賽道 → 比賽 → 選賽道），同一條賽道第二輪的幾何、貼圖數量與第一輪相同，沒有累積
+6. FPS（軟體繪圖、1180×820、中畫質，各 3 次 6 秒；數字只用來比較前後）：車庫 8.4 → 8.0、選賽道 5.4 → 5.4、比賽 2.6 → 2.6，在量測誤差內
+7. 檔案大小（index.html＋CSS＋全部 JS）：675,287 → 694,719 bytes（5,884 → 6,092 行），增加的是 js/guide.js（18,067 bytes）；CSS 99,579 → 97,102 bytes（含新增的引導樣式）；單一檔案 Grid2026.html 783,109 → 814,668 bytes
 
 ## 2.21.0
 
@@ -1087,7 +1137,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--night);color:var
 canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:inherit}
 .hud{position:fixed;pointer-events:none;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
-.box{background:var(--panel);border:1px solid var(--rule);border-radius:6px;backdrop-filter:blur(4px)}
+.box{background:var(--panel);border:1px solid var(--rule);backdrop-filter:blur(4px)}
 #tower{top:calc(12px + var(--sat));left:calc(12px + var(--sal));width:178px;padding:6px 0;font-size:12px}
 #tower .hdr{font-family:var(--f-display);font-weight:700;letter-spacing:.12em;font-size:12px;color:var(--signal);padding:2px 10px 6px;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;align-items:baseline}
 #pos{font-size:22px;font-weight:800;color:var(--ink);letter-spacing:0;line-height:1}
@@ -1127,12 +1177,9 @@ button{font:inherit}
 .gside .chip{font-family:var(--f-display);font-weight:700;letter-spacing:.1em;font-size:13px;padding:4px 8px;border-radius:3px;border:1px solid var(--rule);color:var(--dim);background:var(--panel);text-align:center;white-space:nowrap}
 .gside .chip.on{background:var(--green);border-color:var(--green);color:#0b1016}
 .gside .chip.ready{border-color:var(--green);color:var(--green)}
-.gside .chip.ot.on{background:var(--signal);border-color:var(--signal);color:#0b1016}
-.gside .chip.ot.ready{border-color:var(--signal);color:var(--signal)}
 .gside .chip.info{font-family:var(--f-mono);font-weight:600;font-size:11px;letter-spacing:0;color:var(--ink)}
 .gside #mDep{display:flex;gap:3px;justify-content:center;padding:4px 5px}
 #mDep i{flex:1;font:700 11px var(--f-body);font-style:normal;line-height:1;padding:3px 0;border-radius:2px;background:#26313d;color:var(--dim);text-align:center;border:1px solid transparent}
-#mDep i.rdy{border-color:var(--signal);color:var(--signal)}
 #mDep i.on{background:var(--yellow);color:#0b1016}
 #mDep.otc i.on{background:#ff5ad1}
 .gside #mERS.otc{background:#ff5ad1;border-color:#ff5ad1;color:#0b1016}
@@ -1164,7 +1211,7 @@ body textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:de
 #touch > #tClutch{left:calc(50% - 215px);bottom:calc(84px + var(--sab));width:96px;height:66px;background:rgba(242,179,61,.22);border-color:var(--signal);font-size:15px}
 #touch > #tClutch.on{background:var(--signal);color:#0b1016}
 #startl i.on{background:var(--red);box-shadow:0 0 18px var(--red)}
-#toast{top:42%;left:50%;transform:translateX(-50%);padding:6px 12px;font-family:var(--f-display);font-weight:700;letter-spacing:.1em;color:var(--signal);opacity:0;transition:opacity .2s}
+#toast{left:50%;transform:translateX(-50%);font-family:var(--f-display);font-weight:700;color:var(--signal);opacity:0;transition:opacity .2s}
 #toast.on{opacity:1}
 /* overlays */
 .ov{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:max(16px,var(--sat)) max(16px,var(--sar)) max(16px,var(--sab)) max(16px,var(--sal));background:linear-gradient(90deg,rgba(11,16,22,.95) 0%,rgba(11,16,22,.8) 55%,rgba(11,16,22,.2) 100%);overflow-y:auto}
@@ -1188,7 +1235,7 @@ h2{font-family:var(--f-display);font-weight:800;font-size:clamp(34px,5vw,52px);l
 .tp{font-family:var(--f-mono);font-size:12px;color:var(--dim);text-align:right;white-space:nowrap}
 .tp b{display:block;font-size:15px;color:var(--ink)}
 .side{display:grid;gap:14px}
-.card{background:var(--panel-solid);border:1px solid var(--rule);border-radius:6px;padding:14px 16px}
+.card{padding:14px 16px}
 .card h3{font-family:var(--f-display);font-weight:700;letter-spacing:.14em;font-size:13px;color:var(--dim);margin:0 0 10px;text-transform:uppercase}
 .stat{display:grid;grid-template-columns:64px 1fr 40px;gap:8px;align-items:center;font-size:13px;margin:6px 0;color:var(--dim)}
 .stat .t{height:6px;background:#1c2530;border-radius:3px}
@@ -1197,21 +1244,21 @@ h2{font-family:var(--f-display);font-weight:800;font-size:clamp(34px,5vw,52px);l
 .spec{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:12px;color:var(--dim)}
 .spec b{display:block;font-family:var(--f-mono);color:var(--ink);font-size:13px;font-weight:600}
 .seg{display:flex;gap:4px;flex-wrap:wrap}
-.seg button{flex:1;min-width:58px;font:600 13px var(--f-body);color:var(--dim);background:var(--raise);border:1px solid var(--rule);border-radius:4px;padding:7px 6px;cursor:pointer}
+.seg button{flex:1;min-width:58px;font:600 13px var(--f-body);color:var(--dim);background:var(--raise);border:1px solid var(--rule);padding:7px 6px;cursor:pointer}
 .seg button[aria-pressed="true"]{color:#0b1016;background:var(--signal);border-color:var(--signal)}
 .optl{font-size:12px;color:var(--dim);margin:12px 0 6px;display:flex;justify-content:space-between;gap:8px}
 .optl b{color:var(--ink);font-family:var(--f-mono);font-weight:600}
-.btn{font-family:var(--f-display);font-weight:800;letter-spacing:.12em;font-size:20px;background:var(--signal);color:#0b1016;border:0;border-radius:5px;padding:12px 18px;cursor:pointer;width:100%}
+.btn{font-family:var(--f-display);font-weight:800;letter-spacing:.12em;font-size:20px;background:var(--signal);color:#0b1016;border:0;padding:12px 18px;cursor:pointer;width:100%}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--rule);font-size:16px}
 .row2{display:flex;gap:10px}
 .row2 > *{flex:1}
 .note{font-size:11.5px;color:var(--dim);line-height:1.6;margin:0}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
-.mini-btn{background:var(--raise);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:6px 12px;font:600 13px var(--f-body);cursor:pointer;white-space:nowrap}
+.mini-btn{background:var(--raise);color:var(--ink);border:1px solid var(--rule);font:600 13px var(--f-body);cursor:pointer;white-space:nowrap}
 /* track select */
 .trks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;max-height:min(66vh,640px);overflow-y:auto;padding-right:4px}
 @media (max-width:860px){.trks{max-height:none}}
-.trk{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;align-items:center;text-align:left;background:var(--panel-solid);border:1px solid var(--rule);border-radius:6px;padding:8px 10px;color:var(--ink);cursor:pointer}
+.trk{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;align-items:center;text-align:left;padding:8px 10px;color:var(--ink);cursor:pointer}
 .trk canvas{width:72px;height:54px;display:block}
 .trk .n{font-family:var(--f-display);font-weight:700;font-size:17px;line-height:1.05}
 .trk .c{font-size:11.5px;color:var(--dim);margin-top:2px}
@@ -1219,14 +1266,14 @@ h2{font-family:var(--f-display);font-weight:800;font-size:clamp(34px,5vw,52px);l
 .stars{color:var(--signal);letter-spacing:1px;font-size:11px}
 .stars i{color:#344150;font-style:normal}
 .rank{font-family:var(--f-mono);font-size:10px;color:var(--dim)}
-#trkBig{width:100%;height:auto;aspect-ratio:16/10;max-width:100%;display:block;background:#0e151d;border-radius:4px;margin-bottom:10px}
+#trkBig{max-width:100%;display:block;margin-bottom:10px}
 /* settings */
 .set{width:min(760px,100%);margin:auto 0}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--rule);margin:12px 0 14px;overflow-x:auto}
 .tab{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);padding:8px 12px;font:600 14px var(--f-body);cursor:pointer;white-space:nowrap}
 .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--signal)}
 .krow{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--rule);font-size:14px}
-.keyb{background:var(--raise);border:1px solid var(--rule);border-radius:4px;color:var(--ink);font:600 12px var(--f-mono);padding:6px 4px;cursor:pointer;min-height:30px}
+.keyb{background:var(--raise);border:1px solid var(--rule);border-radius:4px;color:var(--ink);font:600 12px var(--f-mono);padding:6px 4px;cursor:pointer;}
 .keyb.wait{border-color:var(--signal);color:var(--signal)}
 .keyb.empty{color:#4c5968}
 .srow{padding:10px 0;border-bottom:1px solid var(--rule)}
@@ -1260,14 +1307,12 @@ canvas,.hud{touch-action:none}
 .pedal span{position:relative}
 #tThr{right:max(14px,var(--sar))}
 #touch > #tBrake{right:calc(max(14px,var(--sar)) + 110px);height:min(170px,33vh)}
-#tBrake .fill{background:rgba(255,65,65,.45)}
 #tUp,#tDn,#tX,#tOT,#tERSp,#tERSm,#tCam{width:58px;height:44px}
 #touch > #tMode{right:calc(max(14px,var(--sar)) + 286px);bottom:calc(72px + var(--sab));width:58px;height:152px;flex-direction:column;align-items:stretch}
 #tMode b{flex:1;display:flex;align-items:center;justify-content:center;font-size:15px;letter-spacing:0;border-top:1px solid rgba(232,237,243,.16)}
 #tMode b:first-child{border-top:0}
 #tMode b.cur{background:var(--yellow);color:#0b1016}
 #tMode b.lock{opacity:.35}
-#tMode b.cur.otm{background:#ff5ad1}
 #touch > #tOT.act{background:var(--yellow);color:#0b1016;border-color:var(--yellow)}
 #touch > #tOT.ovr{border-color:#ff5ad1;color:#ff5ad1}
 #touch > #tOT.act.ovr{background:#ff5ad1;color:#0b1016}
@@ -1282,8 +1327,7 @@ canvas,.hud{touch-action:none}
 #touch > .tc.on{background:rgba(242,179,61,.3)}
 #touch.edit{z-index:50;background:rgba(8,12,17,.9);pointer-events:auto}
 #touch.edit > .tc{outline:1px dashed var(--dim);outline-offset:3px;cursor:grab}
-#touch.edit > .tc.sel{outline:2px solid var(--signal)}
-#touchBar{position:fixed;top:calc(12px + var(--sat));left:50%;transform:translateX(-50%);z-index:51;width:min(480px,calc(100vw - 32px));padding:12px 14px;display:grid;gap:8px;font-size:13px;line-height:1.5;pointer-events:auto;font-family:var(--f-body)}
+#touchBar{position:fixed;top:calc(12px + var(--sat));left:50%;transform:translateX(-50%);width:min(480px,calc(100vw - 32px));padding:12px 14px;display:grid;gap:8px;font-size:13px;line-height:1.5;pointer-events:auto;font-family:var(--f-body)}
 #touchBar .szrow{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;color:var(--dim)}
 #touchBar{z-index:53}
 /* the editor toolbar moves to the bottom when it would cover more of the items at the top; it fades while an item is
@@ -1327,7 +1371,7 @@ body.touching #mini{bottom:auto;left:auto;top:calc(204px + var(--sat));right:cal
   body.touching #cluster{bottom:auto;top:calc(128px + var(--sat));transform:translateX(-50%) scale(.62);transform-origin:top center}
 }
 /* tutorial */
-#tut{pointer-events:auto;top:calc(12px + var(--sat));left:calc(12px + var(--sal));width:min(430px,calc(100vw - 250px));padding:10px 14px 12px;font-family:var(--f-body);font-size:13.5px;line-height:1.65}
+#tut{pointer-events:auto;left:calc(12px + var(--sal));width:min(430px,calc(100vw - 250px));padding:10px 14px 12px;font-family:var(--f-body);font-size:13.5px;line-height:1.65}
 #tut .th{display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:var(--f-display);font-weight:700;letter-spacing:.14em;font-size:12px;color:var(--signal)}
 #tut .tbar{height:3px;background:#1c2530;border-radius:2px;margin:7px 0 9px;overflow:hidden}
 #tut .tbar i{display:block;height:100%;width:0;background:var(--signal);transition:width .3s}
@@ -1353,7 +1397,7 @@ body.touching #mini{bottom:auto;left:auto;top:calc(204px + var(--sat));right:cal
    body.compact is set when the window is shorter than 520px or narrower than 932px.
    Tablets and desktops never get this class, so their layout is untouched. Every edge offset
    includes the safe-area insets, so the notch / Dynamic Island side and the home bar are avoided. */
-body.compact{--sl:max(8px,var(--sal));--sr:max(8px,var(--sar));--st:max(6px,var(--sat));--sb:max(6px,var(--sab));--wh:min(38vh,170px);--thrW:88px;--brkW:96px;--gapP:10px}
+body.compact{--sl:max(8px,var(--sal));--sr:max(8px,var(--sar));--st:max(6px,var(--sat));--sb:max(6px,var(--sab));}
 /* top left: timing tower, top 3 + you, tap to show all 10 */
 body.compact #tower{top:var(--st);left:var(--sl);width:124px;padding:3px 0;font-size:9.5px;pointer-events:auto;cursor:pointer}
 body.compact #tower .hdr{font-size:9.5px;padding:0 7px 3px}
@@ -1363,7 +1407,7 @@ body.compact .trow .chip{height:9px}
 body.compact #tower.cut::after{content:'▾ 點擊展開全部';display:block;font:600 8px var(--f-body);color:var(--dim);text-align:center;padding-top:2px}
 /* tyre status and camera button next to the tower, clear of both thumbs */
 body.compact #tyreHud{top:var(--st);bottom:auto;left:calc(var(--sl) + 132px);transform:scale(.82);transform-origin:top left;padding:4px 5px}
-body.compact #touch > #tCam{top:var(--st);bottom:auto;right:auto;left:calc(var(--sl) + 226px);width:50px;height:30px;font-size:12px;border-radius:15px}
+body.compact #touch > #tCam{top:var(--st);bottom:auto;right:auto;border-radius:15px}
 /* top right: one compact timing row, then the map, then the ERS mode pill beside the map */
 body.compact #lap{top:var(--st);right:var(--sr);width:236px;padding:5px 8px;font-size:9.5px;display:grid;grid-template-columns:auto 1fr;column-gap:8px;row-gap:4px;align-items:center}
 body.compact #lap .big{font-size:19px;grid-column:1;grid-row:1}
@@ -1372,32 +1416,27 @@ body.compact #lap .sec{height:17px;font-size:9px}
 body.compact #lap .kv{display:none;margin:0}
 body.compact #lap .kv:nth-child(3){display:flex;gap:6px;grid-column:1;grid-row:2}
 body.compact #pauseBtn{grid-column:2;grid-row:2;margin:0;padding:2px 4px;font-size:11px}
-body.compact #mini,body.compact.touching #mini{display:block;top:calc(var(--st) + 64px);bottom:auto;left:auto;right:var(--sr);width:96px;height:84px;pointer-events:auto;cursor:pointer}
+body.compact #mini,body.compact.touching #mini{display:block;bottom:auto;left:auto;right:var(--sr);width:96px;height:84px;pointer-events:auto;cursor:pointer}
 body.compact.miniOff #mini{width:46px;height:22px}
 body.compact.miniOff #mini canvas{display:none}
 body.compact.miniOff #mini::before{content:'MAP';display:flex;height:100%;align-items:center;justify-content:center;font:700 10px var(--f-display);letter-spacing:.12em;color:var(--dim)}
-body.compact #touch > #tMode{top:calc(var(--st) + 64px);bottom:auto;right:calc(var(--sr) + 104px);width:144px;height:32px;flex-direction:row;border-radius:16px}
+body.compact #touch > #tMode{bottom:auto;flex-direction:row;border-radius:16px}
 body.compact #tMode b{border-top:0;border-left:1px solid rgba(232,237,243,.16);font-size:13px}
 body.compact #tMode b:first-child{border-left:0}
 /* bottom centre: gauge scaled to 0.78 and pinned to the bottom edge */
 body.compact #cluster{transform:scale(.78)}
-body.compact.touching #cluster{top:auto;bottom:var(--sb);right:auto;left:50%;transform:translateX(-50%) scale(.78);transform-origin:bottom center}
+body.compact.touching #cluster{top:auto;bottom:var(--sb);right:auto;left:50%;transform-origin:bottom center}
 body.compact.touching #cluster .pedbars{margin-bottom:12px}
 @media (max-height:400px){body.compact.touching #cluster{transform:translateX(-50%) scale(.68)}}
 /* bottom left: steering square sized from the screen height; clutch sits above it */
 body.compact #touch > #tWheel{left:var(--sl);bottom:var(--sb);width:var(--wh);height:var(--wh)}
-body.compact #touch > #tClutch{left:var(--sl);bottom:calc(var(--sb) + var(--wh) + 10px);width:96px;height:48px}
+body.compact #touch > #tClutch{left:var(--sl);}
 /* bottom right: throttle, brake, and X / OT above the brake with a 12px gap */
 body.compact #touch > .pedal{bottom:var(--sb)}
-body.compact #touch > #tThr{right:var(--sr);width:var(--thrW);height:50vh}
-body.compact #touch > #tBrake{right:calc(var(--sr) + var(--thrW) + var(--gapP));width:var(--brkW);height:40vh}
-body.compact #touch > #tX,body.compact #touch > #tOT{width:46px;height:44px;border-radius:22px;bottom:calc(var(--sb) + 40vh + 12px)}
+body.compact #touch > #tThr{right:var(--sr);width:var(--thrW);}
+body.compact #touch > #tBrake{right:calc(var(--sr) + var(--thrW) + var(--gapP));width:var(--brkW);}
 body.compact #touch > #tOT{right:calc(var(--sr) + var(--thrW) + var(--gapP))}
-body.compact #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 50px)}
 /* manual shifting: up / down continue the X / OT row, so the bottom centre stays free for the gauge */
-body.compact #touch > #tUp,body.compact #touch > #tDn{width:52px;height:44px;border-radius:22px;bottom:calc(var(--sb) + 40vh + 12px)}
-body.compact #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 106px)}
-body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 162px)}
 body.compact .pedal::after{inset:-12px -6px}
 /* messages move out of the top bar */
 body.compact #startl{top:calc(var(--st) + 66px);transform:translateX(-50%) scale(.5);transform-origin:top center}
@@ -1408,13 +1447,12 @@ body.compact .ov{padding:var(--st) var(--sr) var(--sb) var(--sl);overscroll-beha
 body.compact .sheet{gap:14px;margin:0}
 body.compact .set,body.compact .res{margin:0}
 body.compact h1{font-size:40px;margin:4px 0 6px}
-body.compact h2{font-size:30px}
 body.compact .lede{font-size:12.5px;margin-bottom:10px}
 body.compact .trks{max-height:none}
 body.compact .tabs{margin:6px 0 8px;position:sticky;top:calc(-1 * var(--st));background:var(--night);z-index:1}
 body.compact input[type=range]{height:32px;touch-action:pan-x}
 /* tutorial card: top left, never taller than the space above the steering square; scrolls inside if needed */
-body.compact #tut{top:var(--st);bottom:auto;left:var(--sl);width:min(420px,58vw);max-height:calc(100vh - var(--st) - var(--sb) - var(--wh) - 14px);overflow-y:auto;font-size:12px;line-height:1.5;padding:7px 10px;z-index:45}
+body.compact #tut{bottom:auto;left:var(--sl);width:min(420px,58vw);overflow-y:auto;font-size:12px;line-height:1.5;padding:7px 10px;z-index:45}
 body.compact #tut h4{font-size:16px;margin-bottom:3px}
 body.compact #tut .tbar{margin:4px 0 6px}
 body.compact #tut .tact{margin-top:6px}
@@ -1423,19 +1461,8 @@ body.compact #tut button{padding:4px 10px}
    the map moves into the top row, the ERS pill sits under the timer, X / OT and the shift buttons
    become columns to the left of the brake, and the gauge shifts left so nothing meets */
 @media (max-height:340px){
-  body.compact{--wh:min(40vh,140px);--thrW:80px;--brkW:80px;--gapP:8px}
-  body.compact #mini,body.compact.touching #mini{top:var(--st);right:calc(var(--sr) + 262px);width:84px;height:56px}
-  body.compact #touch > #tMode{top:calc(var(--st) + 60px);right:var(--sr);width:144px;height:26px}
-  body.compact #touch > #tThr{height:calc(100vh - var(--st) - var(--sb) - 96px)}
-  body.compact #touch > #tBrake{height:calc(100vh - var(--st) - var(--sb) - 112px)}
-  body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{width:44px;height:40px;border-radius:20px}
-  body.compact #touch > #tOT{right:calc(var(--sr) + var(--thrW) + var(--brkW) + 2 * var(--gapP));bottom:var(--sb)}
-  body.compact #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--brkW) + 2 * var(--gapP));bottom:calc(var(--sb) + 46px)}
-  body.compact #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--brkW) + 2 * var(--gapP) + 50px);bottom:var(--sb)}
-  body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--brkW) + 2 * var(--gapP) + 50px);bottom:calc(var(--sb) + 46px)}
-  body.compact.touching #cluster{left:42%;transform:translateX(-50%) scale(.55)}
-  body.compact #touch > #tClutch{left:calc(var(--sl) + var(--wh) + 8px);bottom:var(--sb);width:80px;height:44px}
-  body.compact #startl{top:calc(var(--st) + 58px);transform:translateX(-50%) scale(.42)}
+  body.compact #touch > #tClutch{left:calc(var(--sl) + var(--wh) + 8px);bottom:var(--sb);}
+  body.compact #startl{transform:translateX(-50%) scale(.42)}
   body.compact #radio,body.compact #launchTip{top:calc(var(--st) + 92px);left:42%}
 }
 /* ================= team select (v2.6) ================= */
@@ -1454,11 +1481,7 @@ body.compact #tut button{padding:4px 10px}
 .driverRow .dh{grid-column:2;font-size:11px;color:var(--dim)}
 /* team list: colour bar + glow on the selected entry */
 #menu .team{position:relative;border-radius:8px;padding:11px 14px 11px 16px;transition:border-color .15s,box-shadow .15s,background .15s}
-#menu .team::before{content:'';position:absolute;left:0;top:9px;bottom:9px;width:4px;border-radius:0 3px 3px 0;background:var(--tc,var(--signal));opacity:.35;transition:opacity .15s}
-#menu .team:hover{border-color:rgba(232,237,243,.22)}
-#menu .team[aria-pressed="true"]{border-color:rgba(242,179,61,.85);background:linear-gradient(90deg,rgba(242,179,61,.16),rgba(13,17,23,.88) 55%);box-shadow:0 0 0 1px rgba(242,179,61,.28),0 0 22px rgba(242,179,61,.14),0 10px 30px rgba(0,0,0,.38)}
-#menu .team[aria-pressed="true"]::before{opacity:1}
-#menu .team[aria-pressed="true"] .tn{color:#fff}
+#menu .team::before{content:'';position:absolute;left:0;top:9px;bottom:9px;width:4px;border-radius:0 3px 3px 0;background:var(--tc,var(--signal));transition:opacity .15s}
 /* right column */
 #menu .card{border-radius:10px;padding:16px 18px}
 .selHead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
@@ -1508,8 +1531,8 @@ body.compact .driverRow .dh{display:none}
 .tdExtra{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:12.5px;color:var(--dim)}
 /* ================= phone step flow (body.compact.mflow) ================= */
 #mNav{position:fixed;z-index:96;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:8px max(10px,var(--sar)) max(8px,var(--sab)) max(10px,var(--sal));background:linear-gradient(180deg,rgba(11,16,22,0),rgba(11,16,22,.92) 30%)}
-#mNav .btn{width:auto;flex:1;min-height:46px;padding:8px 12px;font-size:16px}
-#mNav .btn.ghost{flex:0 1 34%;font-size:14px}
+#mNav .btn{width:auto;flex:1;}
+#mNav .btn.ghost{flex:0 1 34%;}
 .mDots{display:flex;gap:6px;flex:none}
 .mDots i{width:7px;height:7px;border-radius:50%;background:#3a4757}
 .mDots i.on{background:var(--signal);width:18px;border-radius:4px}
@@ -1556,7 +1579,7 @@ body.mflow[data-mstep~="1"] #menu .team{flex:0 0 auto;display:flex;align-items:c
 body.mflow[data-mstep~="1"] #menu .team .sw{width:24px;height:17px}
 body.mflow[data-mstep~="1"] #menu .team .tn{font-size:14px;white-space:nowrap}
 body.mflow[data-mstep~="1"] #menu .team .tm,body.mflow[data-mstep~="1"] #menu .team .tp{display:none}
-@media (orientation:portrait){body.mflow[data-mstep~="1"] #carCtl{top:calc(var(--st) + 86px);left:var(--sl);right:auto;max-width:calc(100vw - var(--sl) - var(--sr))}}
+@media (orientation:portrait){body.mflow[data-mstep~="1"] #carCtl{left:var(--sl);right:auto;max-width:calc(100vw - var(--sl) - var(--sr))}}
 /* --- track page: list and details each scroll on their own, sized to the space above the bar --- */
 /* --- denser menus and settings on phones --- */
 body.compact .card{padding:11px 13px}
@@ -1572,33 +1595,24 @@ body.compact .srow{padding:7px 0}
 body.compact .srow .lbl{font-size:13px;margin-bottom:4px}
 body.compact .srow p{font-size:11px;margin-top:4px;line-height:1.45}
 body.compact .krow{font-size:12.5px;padding:3px 0;grid-template-columns:minmax(0,1fr) 92px 92px}
-body.compact .keyb{min-height:26px;padding:4px}
+body.compact .keyb{padding:4px}
 body.compact #tutAsk h2{font-size:24px;margin:4px 0 6px}
 body.compact #tutAsk ul{font-size:12.5px;line-height:1.6;margin-top:6px}
 body.compact #tutAsk .btn{padding:8px 12px}
 /* --- phone touch controls about 18% smaller and lighter by default (a saved custom layout still wins) --- */
-body.compact{--wh:min(31vh,140px);--thrW:72px;--brkW:78px;--gapP:9px}
+body.compact{--wh:min(31vh,140px);--thrW:72px;--brkW:78px;}
 body.compact #touch > .tc{background:rgba(232,237,243,.05);border-color:rgba(232,237,243,.15);font-size:12px}
 body.compact #touch > #tWheel{border-color:rgba(232,237,243,.28)}
 body.compact #touch > #tThr{height:42vh}
 body.compact #touch > #tBrake{height:33vh}
 body.compact #touch > #tX,body.compact #touch > #tOT{width:38px;height:36px;border-radius:18px;bottom:calc(var(--sb) + 33vh + 12px)}
-body.compact #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 42px)}
 body.compact #touch > #tUp,body.compact #touch > #tDn{width:44px;height:36px;border-radius:18px;bottom:calc(var(--sb) + 33vh + 12px)}
-body.compact #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 84px)}
-body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 132px)}
 body.compact #touch > #tMode{width:120px;height:28px}
 body.compact #touch > #tCam{width:42px;height:26px;font-size:11px}
 body.compact #touch > #tClutch{width:80px;height:40px}
 @media (max-height:340px){
-  body.compact{--wh:min(34vh,118px);--thrW:66px;--brkW:66px;--gapP:7px}
-  body.compact #touch > #tThr{height:calc(100vh - var(--st) - var(--sb) - 104px)}
-  body.compact #touch > #tBrake{height:calc(100vh - var(--st) - var(--sb) - 122px)}
+  body.compact{--wh:min(34vh,118px);--thrW:66px;--brkW:66px;}
   body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{width:38px;height:34px;border-radius:17px}
-  body.compact #touch > #tOT{right:calc(var(--sr) + var(--thrW) + var(--brkW) + 2 * var(--gapP));bottom:var(--sb)}
-  body.compact #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--brkW) + 2 * var(--gapP));bottom:calc(var(--sb) + 40px)}
-  body.compact #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--brkW) + 2 * var(--gapP) + 42px);bottom:var(--sb)}
-  body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--brkW) + 2 * var(--gapP) + 42px);bottom:calc(var(--sb) + 40px)}
   body.compact #touch > #tMode{width:120px;height:24px}
   body.compact #touch > #tClutch{width:70px;height:38px}
 }
@@ -1623,39 +1637,32 @@ body:not(.compact).touching #mini{top:calc(var(--lapB,170px) + 8px)}
 body:not(.compact).touching #cluster .gside{display:grid}
 body.touching #tyreHud{left:auto;top:auto;right:calc(100vw - var(--clL,35vw) + 8px);bottom:calc(14px + var(--sab))}
 /* messages (OT ACTIVE, mode changes …) sit under the radio line instead of over the road */
-#toast{top:calc(62px + var(--sat));font-size:13px;padding:5px 12px}
+#toast{top:calc(62px + var(--sat));font-size:13px;}
 /* tablet touch layout: ERS pill, X and OT in one row above the pedals; camera and clutch above the wheel */
 body:not(.compact) #touch > .pedal{height:min(240px,40vh)}
 body:not(.compact) #touch > #tBrake{height:min(170px,30vh)}
 body:not(.compact) #touch > #tMode{right:max(14px,var(--sar));bottom:calc(18px + min(240px,40vh) + 14px + var(--sab));width:196px;height:44px;flex-direction:row;border-radius:22px}
 body:not(.compact) #tMode b{border-top:0;border-left:1px solid rgba(232,237,243,.2)}
 body:not(.compact) #tMode b:first-child{border-left:0}
-body:not(.compact) #touch > #tX{right:calc(max(14px,var(--sar)) + 206px);bottom:calc(18px + min(240px,40vh) + 14px + var(--sab));border-radius:22px}
-body:not(.compact) #touch > #tOT{right:calc(max(14px,var(--sar)) + 272px);bottom:calc(18px + min(240px,40vh) + 14px + var(--sab));border-radius:22px}
+body:not(.compact) #touch > #tX{bottom:calc(18px + min(240px,40vh) + 14px + var(--sab));border-radius:22px}
+body:not(.compact) #touch > #tOT{bottom:calc(18px + min(240px,40vh) + 14px + var(--sab));border-radius:22px}
 body:not(.compact) #touch > #tCam{right:auto;left:max(18px,var(--sal));bottom:calc(18px + 176px + 12px + var(--sab))}
 body:not(.compact) #touch > #tClutch{left:calc(max(18px,var(--sal)) + 70px);bottom:calc(18px + 176px + 12px + var(--sab));width:96px;height:44px}
 /* phones: same ideas inside the compact layout */
 body.compact #mini,body.compact.touching #mini{top:calc(var(--lapB,64px) + 6px)}
-body.compact #touch > #tMode{top:calc(var(--lapB,64px) + 6px)}
 body.compact.touching #tyreHud{right:calc(100vw - var(--clL,30vw) + 6px);bottom:var(--sb);transform:scale(.82);transform-origin:bottom right}
-body.compact #touch > #tCam{left:calc(var(--sl) + 132px)}
 body.compact #toast{top:calc(var(--st) + 146px)}
 @media (max-height:340px){
-  body.compact #mini,body.compact.touching #mini{top:var(--st)}
-  body.compact #touch > #tMode{top:calc(var(--lapB,60px) + 2px)}
   body.compact.touching #tyreHud{top:var(--st);bottom:auto;right:auto;left:calc(var(--sl) + 132px);transform-origin:top left}
   body.compact #touch > #tCam{left:calc(var(--sl) + 226px)}
   body.compact #toast{top:calc(var(--st) + 126px)}
 }
 /* ================= touch controls readable on any background ================= */
 body #touch > .tc,body.compact #touch > .tc{background:rgba(11,16,22,.42);border:1.5px solid rgba(232,237,243,.5);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.85);box-shadow:0 2px 10px rgba(0,0,0,.28);transition:background .08s,border-color .08s,box-shadow .08s}
-body #touch > #tWheel,body.compact #touch > #tWheel{background:rgba(11,16,22,.3);border-color:rgba(232,237,243,.5)}
 body #touch > .tc.on,body.compact #touch > .tc.on{background:rgba(242,179,61,.6);border-color:var(--signal);color:#0b1016;text-shadow:none;box-shadow:0 0 0 2px rgba(242,179,61,.4),0 0 18px rgba(242,179,61,.5)}
 body #touch > #tWheel.on{background:rgba(242,179,61,.14);color:#fff}
 body #touch > #tBrake.on{background:rgba(70,10,10,.55);border-color:#ff5b5b;color:#fff;box-shadow:0 0 0 2px rgba(255,91,91,.4),0 0 18px rgba(255,91,91,.45)}
 body #touch > #tThr.on{background:rgba(6,50,25,.55);border-color:#35d873;color:#fff;box-shadow:0 0 0 2px rgba(53,216,115,.4),0 0 18px rgba(53,216,115,.45)}
-#tBrake .fill{background:rgba(255,65,65,.62)}
-#tThr .fill{background:rgba(53,216,115,.62)}
 #tMode b.hit{background:rgba(242,179,61,.75);color:#0b1016}
 #tMode b.cur{text-shadow:none}
 /* ================= menus: one look everywhere, 44 px targets on tablets ================= */
@@ -1708,11 +1715,9 @@ body #touch > #tOT.act,body.compact #touch > #tOT.act{background:var(--ot);borde
 #radio,#toast{top:calc(14px + var(--sat));bottom:auto;left:50%;transform:translateX(-50%);max-width:min(440px,calc(100vw - 520px));text-align:center}
 #toast{font:600 13px var(--f-body);letter-spacing:.02em;padding:7px 14px}
 body.compact{--sideW:262px}
-body.compact #radio,body.compact #toast{top:var(--st);bottom:auto;max-width:calc(100vw - 2 * var(--sideW));font-size:12px;padding:4px 10px;white-space:normal}
+body.compact #radio,body.compact #toast{top:var(--st);bottom:auto;font-size:12px;padding:4px 10px;white-space:normal}
 @media (max-width:760px){body.compact #lap{width:196px}body.compact{--sideW:222px}}
 @media (max-height:340px){
-  body.compact #radio,body.compact #toast{top:calc(var(--lapB,60px) + 4px);left:50%;max-width:calc(100vw - 280px)}
-  body.compact #launchTip{top:calc(var(--st) + 100px)}
 }
 /* tutorial card below the (one-line) tower, so tower, message slot, start lights and the card never meet */
 #tut{top:calc(68px + var(--sat))}
@@ -1763,63 +1768,47 @@ body.compact .pGrp{padding:6px 9px;gap:5px}
 body.compact .resSum b{font-size:15px}
 .res tr.me td{background:rgba(242,179,61,.1)}
 /* narrow phones: the X / OT / shift row sits 10 px higher so it clears the gauge */
-@media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{bottom:calc(var(--sb) + 33vh + 22px)}}
+@media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{}}
 /* the floating version tag is retired: every screen shows the version in its own header (team, track, pause) */
 #verTag{display:none!important}
 /* ================= v2.11 layout guard, per-view HUD ================= */
 #safeProbe{position:fixed;inset:0;padding:var(--sat) var(--sar) var(--sab) var(--sal);visibility:hidden;pointer-events:none;z-index:-1}
 /* pedal touch margins (the layout guard keeps every other control 8 px outside them) */
-#touch > .pedal::after{inset:-16px -10px}
-body.compact #touch > .pedal::after{inset:-10px -5px}
 /* ---- tablet, chase / roof: pedals 28 px apart, X · OT · ERS pill clear of the pedal margins, shifts clear of the brake margin ---- */
-body:not(.compact) #touch > #tBrake{right:calc(max(14px,var(--sar)) + 126px)}
-body:not(.compact) #touch > #tMode,body:not(.compact) #touch > #tX,body:not(.compact) #touch > #tOT{bottom:calc(18px + min(240px,40vh) + 24px + var(--sab))}
-body:not(.compact) #touch > #tUp{right:calc(max(14px,var(--sar)) + 242px);bottom:calc(72px + var(--sab))}
-body:not(.compact) #touch > #tDn{right:calc(max(14px,var(--sar)) + 242px);bottom:calc(18px + var(--sab))}
+body:not(.compact) #touch > #tDn{bottom:calc(18px + var(--sab))}
 /* ---- phones, chase / roof ---- */
 body.compact{--gapP:20px}
-body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{bottom:calc(var(--sb) + 33vh + 18px)}
-@media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{bottom:calc(var(--sb) + 33vh + 28px)}}
+@media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{}}
 @media (max-height:340px){
   body.compact{--gapP:20px}
   body.compact #mini,body.compact.touching #mini{top:calc(var(--lapB,60px) + 4px);right:var(--sr);width:84px;height:56px}
-  body.compact #touch > #tMode{top:calc(var(--lapB,60px) + 4px);right:calc(var(--sr) + 92px)}
+  body.compact #touch > #tMode{top:calc(var(--lapB,60px) + 4px);}
   body.compact #touch > #tThr{height:calc(100vh - var(--sb) - 140px)}
   body.compact #touch > #tBrake{height:calc(100vh - var(--sb) - 158px)}
-  body.compact #touch > #tOT{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 14px);bottom:var(--sb)}
-  body.compact #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 14px);bottom:calc(var(--sb) + 42px)}
-  body.compact #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 60px);bottom:var(--sb)}
-  body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 60px);bottom:calc(var(--sb) + 42px)}
-  body.compact #radio,body.compact #toast{top:calc(var(--lapB,60px) + 4px);left:50%;max-width:calc(100vw - 2 * (var(--sr) + 228px))}
+  body.compact #touch > #tOT{bottom:var(--sb)}
+  body.compact #touch > #tDn{bottom:var(--sb)}
+  body.compact #radio,body.compact #toast{top:calc(var(--lapB,60px) + 4px);left:50%;}
   body.compact #startl{top:calc(var(--st) + 96px)}
   body.compact #launchTip{top:calc(var(--st) + 130px)}
 }
 /* ---- cockpit view, tablet: everything above the halo bar or below the dashboard, the road ahead stays clear ---- */
 body:not(.compact).cam1 #mini,body:not(.compact).cam1.touching #mini{top:calc(12px + var(--sat));right:calc(282px + var(--sar));left:auto;bottom:auto;width:120px;height:90px}
 body:not(.compact).cam1 #radio,body:not(.compact).cam1 #toast{max-width:calc(100vw - 2 * (418px + var(--sar)))}
-body:not(.compact).cam1 #startl{top:calc(64px + var(--sat));transform:translateX(-50%) scale(.8);transform-origin:top center}
-body:not(.compact).cam1 #launchTip{top:calc(118px + var(--sat))}
+body:not(.compact).cam1 #startl{transform:translateX(-50%) scale(.8);transform-origin:top center}
 body:not(.compact).cam1 #cluster,body:not(.compact).cam1.touching #cluster{right:auto;left:50%;top:auto;bottom:calc(14px + var(--sab));transform:translateX(-50%) scale(.62);transform-origin:bottom center}
 body.cam1 #tyreHud{left:auto;top:auto;right:calc(100vw - var(--clL,35vw) + 8px);bottom:calc(14px + var(--sab))}
-body:not(.compact).cam1 #touch > #tOT{right:calc(max(14px,var(--sar)) + 242px);bottom:calc(18px + var(--sab))}
-body:not(.compact).cam1 #touch > #tX{right:calc(max(14px,var(--sar)) + 242px);bottom:calc(72px + var(--sab))}
-body:not(.compact).cam1 #touch > #tDn{right:calc(max(14px,var(--sar)) + 308px);bottom:calc(18px + var(--sab))}
-body:not(.compact).cam1 #touch > #tUp{right:calc(max(14px,var(--sar)) + 308px);bottom:calc(72px + var(--sab))}
 /* ---- cockpit view, phones ---- */
 body.compact.cam1 #lap .sectors,body.compact.cam1 #lap .kv{display:none}
 body.compact.cam1 #pauseBtn{grid-row:1}
 body.compact.cam1 #mini,body.compact.cam1.touching #mini{top:var(--st);right:calc(var(--sr) + 258px);bottom:auto;left:auto;width:84px;height:56px}
 body.compact.cam1 #tyreHud,body.compact.cam1.touching #tyreHud{top:var(--st);bottom:auto;right:auto;left:calc(var(--sl) + 132px);transform:scale(.82);transform-origin:top left}
-body.compact.cam1 #touch > #tCam{top:auto;right:auto;left:calc(var(--sl) + var(--wh) + 8px);bottom:var(--sb)}
-body.compact.cam1 #touch > #tMode{top:auto;right:var(--sr);bottom:calc(var(--sb) + 42vh + 18px)}
+body.compact.cam1 #touch > #tCam{top:auto;right:auto;bottom:var(--sb)}
+body.compact.cam1 #touch > #tMode{top:auto;right:var(--sr);}
 body.compact.cam1 #touch > #tOT{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 14px);bottom:var(--sb)}
-body.compact.cam1 #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 14px);bottom:calc(var(--sb) + 42px)}
-body.compact.cam1 #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 60px);bottom:var(--sb)}
-body.compact.cam1 #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 60px);bottom:calc(var(--sb) + 42px)}
 body.compact.cam1 #cluster,body.compact.cam1.touching #cluster{top:auto;right:auto;left:50%;bottom:var(--sb);transform:translateX(-50%) scale(.5);transform-origin:bottom center}
 body.compact.cam1 #radio,body.compact.cam1 #toast{top:var(--st);left:calc((var(--sl) + 236px + 100vw - var(--sr) - 350px) / 2);max-width:calc(100vw - var(--sl) - var(--sr) - 602px)}
-body.compact.cam1 #startl{top:calc(var(--st) + 38px);transform:translateX(-50%) scale(.45);transform-origin:top center}
-body.compact.cam1 #launchTip{top:calc(var(--st) + 70px);max-width:230px;font-size:11px;white-space:normal}
+body.compact.cam1 #startl{transform:translateX(-50%) scale(.45);transform-origin:top center}
+body.compact.cam1 #launchTip{font-size:11px;}
 @media (max-width:760px){
   body.compact.cam1 #mini,body.compact.cam1.touching #mini{right:calc(var(--sr) + 218px)}
   body.compact.cam1 #radio,body.compact.cam1 #toast{left:calc((var(--sl) + 236px + 100vw - var(--sr) - 310px) / 2);max-width:calc(100vw - var(--sl) - var(--sr) - 562px)}
@@ -1851,9 +1840,8 @@ body:not(.compact).cam1 #lap .big{grid-column:1 / 3}
 body:not(.compact).cam1 #pauseBtn{grid-column:3;grid-row:1;align-self:center;font-size:12px;padding:2px 4px}
 body.compact #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 50px)}
 body.compact #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 100px)}
-body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 155px)}
 @media (max-height:340px){
-  body.compact #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 14px);bottom:calc(var(--sb) + 48px)}
+  body.compact #touch > #tX{bottom:calc(var(--sb) + 48px)}
   body.compact #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 64px)}
   body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 64px);bottom:calc(var(--sb) + 48px)}
 }
@@ -1865,8 +1853,7 @@ body.compact.cam1 #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--gapP)
 body.compact #touch > .pedal::after{inset:-10px -5px 0 -5px}
 #touch > #tThr::after{right:0}
 /* phone defaults with the borders counted */
-body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{bottom:calc(var(--sb) + 33vh + 22px)}
-@media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{bottom:calc(var(--sb) + 33vh + 32px)}}
+@media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{}}
 body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 156px)}
 body.compact #touch > #tMode{right:calc(var(--sr) + 108px)}
 body.compact #touch > #tClutch{bottom:calc(var(--sb) + var(--wh) + 14px)}
@@ -1896,12 +1883,10 @@ body.compact #radio,body.compact #toast{max-width:calc(100vw - 2 * var(--sideW) 
 /* cockpit: start lights and launch hint sit a little lower, still above the halo bar, so a two-line message above them never touches */
 body:not(.compact).cam1 #startl{top:calc(78px + var(--sat))}
 body:not(.compact).cam1 #launchTip{top:calc(132px + var(--sat))}
-body.compact.cam1 #startl{top:calc(var(--st) + 50px)}
-body.compact.cam1 #launchTip{top:calc(var(--st) + 86px);max-width:200px}
 /* cockpit on phones: one-line message and launch hint (long text ends in …) so the top strip holds message, lights and hint */
 body.compact.cam1 #radio,body.compact.cam1 #toast{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px}
 body.compact.cam1 #radio #radioT{overflow:hidden;text-overflow:ellipsis}
-body.compact.cam1 #launchTip{top:calc(var(--st) + 84px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.compact.cam1 #launchTip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.compact.cam1 #startl{top:calc(var(--st) + 44px)}
 body.compact.cam1 #launchTip{top:calc(var(--st) + 78px);padding:3px 10px;max-width:190px}
 
@@ -1996,6 +1981,10 @@ body.mflow[data-mstep~="0"] .mDots i:not(.on),body.mflow[data-mstep~="1"] .mDots
    #veil: the loading veil (its spinner turns on the compositor, so it keeps turning while the loading work runs) */
 #veil{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--night);color:var(--dim);font:600 13px/1.2 var(--f-body);letter-spacing:.14em;touch-action:none}
 #veil .spin{width:30px;height:30px;border-radius:50%;border:3px solid rgba(232,237,243,.16);border-top-color:var(--signal);animation:veilSpin .8s linear infinite}
+/* progress: a thin bar and the step being loaded (v2.22) */
+#veil .vBar{width:min(220px,60vw);height:3px;border-radius:2px;background:rgba(232,237,243,.12);overflow:hidden}
+#veil .vBar i{display:block;height:100%;width:0;background:var(--signal)}
+#veilS{min-height:1.2em;font:500 11.5px/1.2 var(--f-mono);letter-spacing:.06em;color:#8b97a5}
 @keyframes veilSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#veil .spin{animation-duration:2.4s}}
 /* stat bars: full width, scaled from the left (a value change eases the scale: no layout while it moves) */
@@ -2129,7 +2118,8 @@ body.compact #trackScreen .tsGrid{grid-template-columns:minmax(0,46fr) minmax(0,
 body.mflow #trackScreen .tsGrid{padding-bottom:calc(var(--navH) + 4px)}
 body.compact #trackScreen .tsHead{grid-column:1 / -1;align-items:center}
 body.compact #trackScreen .tsTitle h2,body.compact #trackScreen .tsLede,body.compact #trackScreen .tsBar{display:none}
-body.mflow #trackScreen .tsHead .tools{display:none}
+body.mflow #trackScreen .tsHead .tools > :not(#guideBtn){display:none} /* the phone step bar replaces them; 「？引導」 stays */
+body.compact #trackScreen #guideBtn{min-height:30px;padding:3px 10px;font-size:12.5px}
 body.compact #trackScreen .tsList{grid-column:1}
 body.compact #trackScreen .tsSide{grid-column:2}
 body.compact #trackScreen .trks{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-content:start}
@@ -2194,7 +2184,7 @@ body.compact #lap.form #pauseBtn{margin-top:4px;padding:3px 4px}
 #bkT{display:block;font:600 9px var(--f-mono);text-align:center;margin-top:1px;color:var(--dim)}
 /* track screen on a phone: time of day and the formation lap as two rows, the label left of the buttons */
 body.compact #trackScreen .optPair{display:grid;gap:3px;margin-top:5px}
-body.compact #trackScreen .optPair>div{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:4px}
+body.compact #trackScreen .optPair>div{display:grid;align-items:center;gap:4px}
 body.compact #trackScreen .optPair>div[hidden]{display:none}
 body.compact #trackScreen .optPair .optl{margin:0;white-space:nowrap}
 body.compact #trackScreen #todLbl{display:none}
@@ -2206,6 +2196,65 @@ body.compact #trackScreen .optPair .seg button{white-space:nowrap;padding:2px 1p
   body.compact #trackScreen .optPair>div{display:block}
   body.compact #trackScreen .optPair .optl{margin:5px 0 2px}
 }
+
+/* ================= 選賽道引導 (js/guide.js) =================
+   #gdHole: the light (a box-shadow dims everything around it); .gdBlk: four transparent click blockers around it;
+   #gdCard: the card, placed beside the light by guidePlace() and never larger than the window */
+#guide{position:fixed;inset:0;z-index:98;pointer-events:none}
+#guide .gdBlk{position:fixed;pointer-events:auto;touch-action:none}
+#gdHole{position:fixed;border-radius:10px;box-shadow:0 0 0 2px var(--signal),0 0 0 200vmax rgba(4,7,11,.66);pointer-events:none;transition:left .18s,top .18s,width .18s,height .18s}
+#gdHole.none{box-shadow:0 0 0 200vmax rgba(4,7,11,.72)}
+#gdCard{position:fixed;pointer-events:auto;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;padding:12px 14px;border-radius:10px;
+  background:rgba(14,20,28,.97);border:1px solid var(--rule);box-shadow:0 12px 40px rgba(0,0,0,.55);color:var(--ink);font:400 14px/1.55 var(--f-body);overflow:hidden}
+#gdCard .gdTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#gdCard .gdTop .eyebrow{font-size:12px;letter-spacing:.16em}
+#gdCard h3{margin:0;font:800 22px/1.1 var(--f-display);letter-spacing:.04em;color:var(--ink)}
+#gdCard .gdBody{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#gdCard .gdBody b{color:#fff}
+#gdCard .gdFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--rule)}
+#gdCard .gdNever{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim);cursor:pointer}
+#gdCard .gdNever[hidden]{display:none}
+#gdCard .gdNever input{width:17px;height:17px;accent-color:var(--signal)}
+#gdCard .gdNav{display:flex;gap:8px;margin-left:auto}
+#gdCard .gdNav .btn{width:auto;min-height:38px;padding:6px 16px;font-size:15px}
+#gdCard .gdNav .btn:disabled{opacity:.35;cursor:default}
+#gdCard .gdList{margin:6px 0;padding-left:1.15em}
+#gdCard .gdList li{margin:2px 0}
+#gdCard .gdNote{margin:6px 0 0;font-size:12.5px;color:var(--dim)}
+#gdCard .gdSw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+#gdCard .gdBtns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+#gdCard .gdBtns .mini-btn{min-height:34px}
+#gdCard .gdBody > .btn{margin-top:6px;font-size:16px;min-height:42px}
+#gdCard .gdEnd{display:grid;gap:8px;margin-top:10px}
+#gdCard .gdEnd .btn{font-size:16px;min-height:42px}
+#gdCard .gdTys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0}
+#gdCard .gdTy{display:grid;gap:1px;justify-items:start;text-align:left;padding:7px 8px;border-radius:7px;background:var(--raise);border:1px solid var(--rule);color:var(--ink);font:500 12px/1.35 var(--f-body);cursor:pointer}
+#gdCard .gdTy.on{border-color:var(--signal);box-shadow:0 0 0 1px var(--signal) inset}
+#gdCard .gdTy b{font-size:14px}
+#gdCard .gdTy small{color:var(--dim);font-size:11px}
+#gdCard .gdDot{width:16px;height:16px;border-radius:50%;border:4px solid;box-sizing:border-box;margin-bottom:2px}
+#gdCard .gdTyN{margin:4px 0 0}
+#gdCard .gdTyPanel{display:flex;align-items:center;gap:12px;margin:4px 0 2px;font-size:12.5px;color:var(--dim)}
+#gdCard .gdTyGrid{display:grid;grid-template-columns:repeat(2,30px);gap:3px;flex:none}
+#gdCard .gdTyGrid b{display:flex;align-items:center;justify-content:center;height:24px;border-radius:4px;font:700 12px var(--f-mono);color:#0b1016}
+#gdCard .gdSeg{margin:2px 0 8px}
+#gdCard{--gdScrH:190px}
+#gdCard .gdScr{position:relative;margin:0 auto;border-radius:8px;border:1px solid #3a4757;background:linear-gradient(180deg,#1d2835,#121a24)}
+#gdCard .gdTc{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:6px;background:rgba(242,179,61,.18);border:1px solid rgba(242,179,61,.75);box-sizing:border-box;overflow:hidden}
+#gdCard .gdTc span{font:600 10.5px/1 var(--f-body);color:var(--ink);white-space:nowrap}
+#gdCard .gdKeys{width:100%;border-collapse:collapse;font-size:13px}
+#gdCard .gdKeys th{text-align:left;font-weight:500;color:var(--dim);padding:3px 8px 3px 0;white-space:nowrap}
+#gdCard .gdKeys td{padding:3px 0}
+#gdCard kbd{font:600 12px var(--f-mono);background:var(--raise);border:1px solid #3a4757;border-bottom-width:2px;border-radius:4px;padding:1px 6px;color:var(--ink);white-space:nowrap}
+body.compact #gdCard{padding:9px 11px;gap:4px;font-size:13px;line-height:1.45}
+body.compact #gdCard h3{font-size:18px}
+body.compact #gdCard .gdNav .btn{min-height:34px;padding:4px 14px;font-size:14px}
+body.compact #gdCard{--gdScrH:112px}
+@media (prefers-reduced-motion:reduce){#gdHole{transition:none}}
+
+/* results on short screens: the three actions stay in reach at the bottom while the table scrolls (v2.22) */
+body.compact #results .resAct{position:sticky;bottom:calc(-1 * var(--sb,6px));z-index:1;margin-top:8px;padding:8px 0 max(4px,var(--sab));background:linear-gradient(180deg,rgba(14,20,28,0),rgba(14,20,28,.96) 30%)}
+body.compact #results .resAct .btn{min-height:42px;font-size:16px;padding:8px 10px}
 
 </style>
 <meta name="theme-color" content="#0b1016">
@@ -2337,7 +2386,7 @@ body.compact #trackScreen .optPair .seg button{white-space:nowrap;padding:2px 1p
   <div class="tsGrid">
     <div class="topbar tsHead">
       <div class="tsTitle"><div class="eyebrow">步驟 2 / 2 · 選擇賽道</div><h2>賽道 · 依難度排列</h2></div>
-      <span class="tools"><span class="ver verChip"></span><button class="mini-btn fsBtn" type="button">全螢幕</button><button class="mini-btn" id="openSet2" type="button">設定</button></span>
+      <span class="tools"><span class="ver verChip"></span><button class="mini-btn" id="guideBtn" type="button" aria-label="選賽道引導">？引導</button><button class="mini-btn fsBtn" type="button">全螢幕</button><button class="mini-btn" id="openSet2" type="button">設定</button></span>
     </div>
     <div class="tsList">
       <p class="lede tsLede">賽道線形取自真實 F1 賽道的地理資料，起跑線在真實位置；高低差取自 2025 年正賽的賽車定位遙測（COTA、贊德沃特、巴庫、濱海灣、吉達改用地形資料）。</p>
@@ -2415,7 +2464,7 @@ body.compact #trackScreen .optPair .seg button{white-space:nowrap;padding:2px 1p
         <button class="btn pResume" id="resume" type="button">繼續比賽</button>
         <div class="row2"><button class="btn ghost" id="openSet3" type="button">設定</button><button class="btn ghost" id="restart" type="button">重新開始</button></div>
         <button class="btn ghost fsBtn" type="button">全螢幕</button>
-        <button class="btn ghost pQuit" id="quit" type="button">回到選單</button>
+        <button class="btn ghost pQuit" id="quit" type="button">回到車庫</button>
       </div>
       <div class="pSide">
         <div class="pGrp" id="ttGrp" hidden><div class="pgt">計時賽</div><div id="ttSwitch" hidden style="display:grid;gap:6px"><label for="ttSel" class="note" style="margin:0">切換賽道（計時賽）· 車隊與設定都保留</label><select id="ttSel" style="width:100%;padding:12px;border-radius:8px;background:var(--raise);color:var(--ink);border:1px solid #3a4757;font:600 15px var(--f-body)"></select></div><button class="btn ghost" id="lbOpen2" type="button" hidden>這條賽道的排行榜</button></div>
@@ -2443,7 +2492,7 @@ body.compact #trackScreen .optPair .seg button{white-space:nowrap;padding:2px 1p
     <h2 id="resTitle">P1</h2>
     <div class="resSum" id="resSum"></div>
     <div class="tblwrap"><table><thead><tr><th>名次</th><th>車手</th><th>車隊</th><th class="r">時間 / 差距</th><th class="r">最快圈</th></tr></thead><tbody id="resBody"></tbody></table></div>
-    <div class="row2"><button class="btn" id="again" type="button">再跑一場</button><button class="btn ghost" id="toTrackSel" type="button">換賽道</button></div>
+    <div class="row2 resAct"><button class="btn" id="again" type="button">再跑一次</button><button class="btn ghost" id="toTrackSel" type="button">換賽道</button><button class="btn ghost" id="toGarage" type="button">回到車庫</button></div>
   </div>
 </div>
 
@@ -2457,14 +2506,25 @@ body.compact #trackScreen .optPair .seg button{white-space:nowrap;padding:2px 1p
       <button class="btn" id="tutYes" type="button">開始教學</button>
       <button class="btn ghost" id="tutNo" type="button">不用，直接選車</button>
     </div>
-    <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13.5px;color:var(--dim);cursor:pointer"><input type="checkbox" id="tutNever" style="width:18px;height:18px;accent-color:var(--signal)">下次不再詢問</label>
-    <p class="note" style="margin-top:8px">之後想看，主選單右上角有「新手教學」。<span class="ver" style="float:right;font-family:var(--f-mono)"></span></p>
+    <p class="note" style="margin-top:12px">只會問這一次。之後想看，選車隊畫面右上角有「新手教學」。<span class="ver" style="float:right;font-family:var(--f-mono)"></span></p>
+  </div>
+</div>
+
+<!-- TRACK-SCREEN GUIDE (js/guide.js): four click blockers around the light, the light, the card -->
+<div id="guide" hidden>
+  <div class="gdBlk" id="gdB0"></div><div class="gdBlk" id="gdB1"></div><div class="gdBlk" id="gdB2"></div><div class="gdBlk" id="gdB3"></div>
+  <div id="gdHole" aria-hidden="true"></div>
+  <div id="gdCard" role="dialog" aria-modal="true" aria-labelledby="gdT">
+    <div class="gdTop"><span class="eyebrow" id="gdN"></span><button class="mini-btn" id="gdSkip" type="button">跳過</button></div>
+    <h3 id="gdT"></h3>
+    <div class="gdBody" id="gdB"></div>
+    <div class="gdFoot"><label class="gdNever" id="gdNeverRow"><input type="checkbox" id="gdNever">不再顯示</label><span class="gdNav"><button class="btn ghost" id="gdPrev" type="button">上一步</button><button class="btn" id="gdNext" type="button">下一步</button></span></div>
   </div>
 </div>
 
 <!-- SETTINGS -->
 <div id="garSkip" aria-hidden="true">點一下畫面跳過</div>
-<div id="veil" role="status" aria-live="polite"><div class="spin" aria-hidden="true"></div><div id="veilT">載入中…</div></div>
+<div id="veil" role="status" aria-live="polite"><div class="spin" aria-hidden="true"></div><div id="veilT">載入中…</div><div class="vBar" aria-hidden="true"><i id="veilP"></i></div><div id="veilS" aria-hidden="true"></div></div>
 <nav id="mNav" hidden aria-label="步驟導覽"><button class="btn ghost" id="mPrev" type="button">上一步</button><div class="mDots" id="mDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div><button class="btn" id="mNext" type="button">下一步</button></nav>
 <div class="ov dim" id="fsHelp" hidden style="z-index:95">
   <div class="res card">
@@ -2494,8 +2554,53 @@ body.compact #trackScreen .optPair .seg button{white-space:nowrap;padding:2px 1p
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- scripts: plain <script> tags sharing one global scope, in dependency order (each uses what the ones above define).
+     By function: tools/build_single.py SECTIONS and the 程式目錄 at the top of Grid2026.html. -->
 <script>
-/* ---- js/data/tracks.js ---- */
+/*
+程式目錄（依功能分區；括號內是載入順序）
+  【設定與存檔】
+    ( 3) js/settings.js           設定
+    ( 8) js/state.js              遊戲狀態、無線電／提示、計時
+  【輸入】
+    (17) js/input.js              鍵盤與觸控輸入
+    (21) js/fullscreen.js         全螢幕
+  【物理】
+    (10) js/physics.js            玩家車輛物理
+  【AI】
+    (11) js/ai.js                 電腦車
+    (12) js/formation.js          正賽暖胎圈（Formation Lap）
+  【賽道建構】
+    ( 1) js/data/tracks.js        賽道座標與高低差資料
+    ( 2) js/core.js               核心：車隊、賽道運算、動力單元
+    ( 6) js/track-scene.js        賽道場景
+    ( 5) js/crowd.js              看台與觀眾
+    ( 9) js/night.js              夜間賽：夜空、照明燈柱、路面光照、建築窗戶燈
+  【場景與畫質】
+    ( 4) js/renderer.js           Three.js 渲染器
+    ( 7) js/car-model.js          賽車模型
+    (18) js/graphics.js           畫質分級、起跑 UI、賽車線
+    (15) js/camera.js             攝影機
+    (24) js/track-preview.js      選賽道畫面：所選賽道的 3D 空拍預覽
+    (25) js/garage-set.js         選車隊畫面的車庫佈景（參考真實 F1 車庫的配置）
+    (26) js/garage.js             選車隊畫面的車庫展示
+    (27) js/crew.js               選車隊畫面車庫裡的維修人員
+  【HUD】
+    (13) js/hud.js                HUD
+  【選單與流程】
+    (16) js/screens.js            選單畫面：車隊、賽道、設定
+    (22) js/mobileflow.js         手機版分步流程（窄螢幕：每個選擇一個畫面）
+    (23) js/flow.js               過場：畫面切換、選單淡入滑入、載入遮罩
+    (28) js/main.js               主迴圈與啟動
+  【教學與引導】
+    (19) js/tutorial.js           新手教學
+    (20) js/guide.js              選賽道畫面的新手引導（聚光燈：其餘變暗、亮出真正的元件，旁邊一張說明卡）
+  【音效】
+    (14) js/audio.js              音效
+*/
+</script>
+<script>
+/* ======================== 【賽道建構】 js/data/tracks.js ======================== */
 'use strict';
 /* Grid 2026 — 賽道座標與高低差資料 */
 const TRACK_PTS={"at-1969":[0,0,-98,26,-184,49,-398,107,-413,108,-423,99,-439,67,-492,-3,-549,-84,-593,-154,-634,-224,-701,-369,-719,-407,-747,-452,-791,-505,-863,-577,-929,-643,-933,-652,-933,-661,-908,-669,-853,-675,-799,-678,-742,-677,-689,-672,-626,-662,-436,-625,-349,-614,-162,-606,-147,-601,-137,-591,-134,-579,-135,-567,-140,-556,-158,-529,-173,-511,-200,-487,-230,-471,-267,-459,-306,-453,-347,-456,-507,-481,-528,-479,-546,-472,-561,-462,-575,-448,-583,-431,-588,-413,-588,-396,-586,-378,-581,-364,-503,-230,-490,-216,-470,-203,-446,-198,-423,-200,-399,-210,-384,-222,-369,-240,-355,-259,-340,-274,-321,-287,-300,-299,-270,-310,-238,-317,9,-322,200,-327,220,-326,240,-320,256,-308,269,-291,279,-270,318,-140,320,-128,318,-119,298,-100,278,-88,252,-75,222,-63,188,-51],"it-1922":[0,0,20,-186,31,-278,68,-704,84,-883,91,-895,105,-895,120,-895,128,-903,129,-913,103,-1011,99,-1037,98,-1061,100,-1087,109,-1214,113,-1235,118,-1255,125,-1275,134,-1298,144,-1320,160,-1344,176,-1364,198,-1387,221,-1408,248,-1427,276,-1443,308,-1458,339,-1469,374,-1479,414,-1486,455,-1490,613,-1503,806,-1515,818,-1516,829,-1524,835,-1546,843,-1557,877,-1564,905,-1570,946,-1583,1127,-1644,1143,-1647,1157,-1647,1172,-1645,1182,-1641,1191,-1635,1201,-1629,1212,-1616,1219,-1606,1223,-1594,1226,-1581,1233,-1495,1248,-1349,1248,-1336,1242,-1321,1225,-1308,1106,-1245,1010,-1191,950,-1158,921,-1142,888,-1119,865,-1101,844,-1083,739,-994,665,-926,507,-789,412,-706,399,-693,394,-685,393,-666,397,-644,397,-633,397,-615,396,-606,392,-594,387,-580,378,-566,365,-551,351,-539,339,-530,333,-524,329,-514,325,-497,315,-418,305,-334,226,418,223,445,220,458,214,471,205,481,195,490,180,500,165,506,147,509,132,508,117,505,101,498,85,491,73,483,58,472,42,454,31,439,21,422,13,402,5,380,-1,358,-3,339,-7,310,-7,280,-8,253,-9,198,-10,150,-9,98,-3,30],"bh-2002":[0,0,10,-142,19,-477,28,-696,33,-706,51,-705,104,-654,116,-650,130,-651,209,-676,228,-678,245,-677,765,-577,783,-572,793,-562,795,-549,793,-538,787,-524,776,-510,763,-499,745,-486,683,-440,632,-388,620,-375,610,-358,587,-308,580,-297,568,-289,556,-283,537,-281,480,-290,465,-289,449,-286,436,-280,420,-265,304,-120,293,-110,277,-107,267,-115,263,-131,264,-154,292,-319,308,-422,310,-443,307,-461,303,-475,295,-490,247,-530,234,-531,212,-397,208,-312,199,-159,194,0,188,146,190,170,199,184,214,191,235,196,256,194,283,189,310,176,333,160,356,137,369,114,395,49,409,21,423,5,440,-10,462,-23,491,-30,524,-31,547,-25,578,-11,659,29,675,41,690,55,697,68,706,83,706,96,698,110,684,123,665,138,50,480,39,485,21,486,14,479,-14,421,-16,398,-16,355,-8,118],"ca-1978":[0,0,8,47,9,96,-6,228,-3,243,7,253,47,271,54,276,58,288,57,299,51,311,41,320,27,325,10,325,-10,321,-56,308,-87,297,-117,281,-146,262,-212,206,-251,169,-259,158,-260,149,-260,139,-253,118,-251,105,-252,95,-257,86,-332,-5,-345,-17,-371,-34,-386,-47,-403,-69,-412,-92,-418,-116,-421,-135,-420,-278,-420,-290,-425,-299,-435,-306,-451,-310,-472,-305,-485,-303,-500,-307,-513,-316,-522,-324,-531,-335,-536,-345,-543,-365,-549,-390,-556,-420,-556,-445,-565,-554,-564,-613,-563,-661,-559,-713,-553,-754,-548,-786,-509,-941,-502,-956,-493,-961,-483,-963,-469,-964,-458,-968,-447,-974,-436,-986,-427,-1000,-419,-1020,-381,-1174,-366,-1258,-361,-1317,-358,-1378,-359,-1397,-361,-1418,-389,-1556,-389,-1571,-383,-1579,-370,-1581,-357,-1572,-352,-1536,-347,-1489,-345,-1473,-339,-1456,-319,-1415,-301,-1379,-210,-1145,-200,-1115,-65,-474,-59,-448,-66,-432,-77,-428,-84,-421,-86,-403,-62,-292,-43,-201,-19,-92,-2,-12],"gb-1948":[0,0,182,-235,232,-300,242,-312,261,-324,283,-329,300,-329,325,-327,394,-317,417,-314,440,-313,467,-317,491,-323,513,-335,656,-448,665,-454,676,-459,688,-461,697,-457,705,-450,710,-442,734,-357,741,-345,752,-338,763,-338,776,-343,784,-354,790,-365,800,-392,808,-416,814,-439,817,-461,819,-485,818,-509,813,-520,800,-534,338,-953,326,-961,308,-970,287,-973,264,-970,242,-959,234,-949,228,-935,219,-859,213,-843,202,-830,185,-822,166,-820,146,-825,131,-835,122,-846,115,-860,114,-874,117,-890,128,-915,188,-1033,207,-1055,225,-1074,252,-1097,274,-1112,302,-1123,326,-1131,376,-1137,547,-1153,734,-1169,767,-1167,792,-1159,809,-1148,829,-1125,841,-1099,852,-1066,866,-1010,880,-956,889,-895,892,-857,897,-765,899,-686,903,-655,914,-627,937,-587,946,-564,946,-546,941,-526,910,-443,908,-410,913,-386,924,-366,955,-323,963,-303,963,-279,958,-258,939,-234,915,-217,882,-198,856,-183,837,-165,816,-130,775,-53,548,362,473,477,452,506,435,521,415,531,395,536,376,534,355,529,337,522,321,509,308,489,283,438,261,399,236,366,220,347,201,326,168,293,95,206,78,200,68,205,37,233,26,236,16,235,7,231,-6,219,-19,206,-36,184,-48,161,-56,137,-64,109,-65,99,-62,88,-56,77,-42,54],"br-1940":[0,0,10,41,69,267,75,290,81,304,95,325,102,331,113,335,123,335,134,333,159,313,177,293,193,285,202,284,215,288,244,306,267,315,283,319,299,321,313,322,334,320,349,316,369,309,387,299,405,285,420,270,431,253,440,238,447,221,475,129,487,83,507,5,532,-94,575,-258,590,-317,602,-358,607,-377,609,-389,607,-401,598,-418,587,-425,574,-431,555,-435,499,-446,477,-448,463,-447,446,-445,431,-440,417,-432,403,-424,390,-414,377,-400,360,-378,303,-301,269,-253,240,-213,209,-172,192,-149,180,-132,171,-122,161,-116,147,-111,131,-109,108,-110,93,-112,80,-116,69,-121,50,-131,41,-140,35,-148,29,-160,24,-176,19,-199,14,-221,8,-261,6,-277,7,-294,11,-307,17,-313,27,-317,43,-316,51,-313,74,-296,83,-290,98,-286,113,-286,123,-290,136,-300,143,-311,147,-322,147,-332,146,-343,142,-352,132,-366,123,-375,92,-405,76,-424,64,-440,56,-462,50,-489,47,-506,46,-521,47,-533,52,-541,62,-548,74,-548,120,-502,153,-466,171,-452,183,-447,192,-445,204,-443,214,-442,227,-442,246,-444,261,-449,276,-458,292,-471,301,-482,311,-495,336,-535,364,-582,396,-633,398,-646,393,-660,386,-667,369,-675,345,-684,296,-702,286,-705,274,-707,249,-704,228,-701,181,-691,165,-685,134,-672,118,-666,82,-646,67,-636,55,-625,42,-613,32,-601,22,-587,14,-569,7,-550,-3,-511,-15,-461,-22,-415,-36,-365,-44,-328,-51,-302,-54,-283,-54,-258,-53,-227,-50,-205,-44,-178,-34,-140,-5,-20],"be-1925":[0,0,-60,-105,-174,-302,-170,-319,-159,-322,-147,-319,-110,-300,-19,-257,24,-231,70,-197,110,-163,143,-128,316,77,328,88,349,101,386,125,403,141,417,163,425,183,431,206,436,247,439,261,444,275,454,293,540,429,594,515,609,547,619,571,630,610,699,847,804,1207,828,1294,829,1308,827,1323,818,1336,806,1346,791,1354,781,1363,775,1374,770,1389,771,1405,792,1498,791,1514,788,1529,777,1545,763,1556,524,1720,509,1727,494,1727,478,1722,465,1713,456,1699,452,1686,451,1671,456,1658,464,1644,476,1634,581,1570,592,1558,598,1547,601,1533,600,1517,556,1390,543,1339,512,1180,497,1089,494,1073,486,1056,476,1043,461,1028,444,1017,426,1010,406,1007,344,1003,320,1005,298,1012,276,1021,258,1033,237,1052,224,1071,209,1099,150,1246,97,1377,85,1397,72,1411,54,1422,35,1427,18,1427,1,1424,-14,1417,-38,1401,-54,1395,-74,1391,-93,1394,-111,1399,-126,1410,-135,1422,-147,1438,-244,1589,-254,1598,-265,1604,-280,1607,-296,1606,-309,1600,-375,1552,-414,1524,-423,1512,-433,1497,-439,1482,-443,1465,-444,1447,-441,1426,-435,1408,-426,1384,-413,1349,-390,1309,-365,1274,-328,1232,-265,1171,-228,1142,-196,1124,-34,1040,-11,1025,12,1008,32,989,50,968,66,946,88,906,106,867,146,778,153,759,157,738,158,712,154,689,130,628,104,560,72,476,64,445,57,408,52,374,49,345,40,210,42,201,56,192,70,195,85,195,95,192,101,185,99,166,47,82],"hu-1986":[0,0,-211,-166,-411,-325,-470,-371,-475,-379,-478,-388,-478,-398,-468,-411,-449,-416,-433,-416,-387,-415,-356,-410,-328,-402,-299,-390,-277,-378,-260,-366,-97,-238,-85,-232,-73,-229,-62,-229,-52,-233,-42,-236,-34,-242,-27,-250,-19,-266,-18,-279,-22,-296,-25,-306,-71,-385,-76,-399,-77,-411,-74,-421,-71,-433,-66,-445,-15,-547,77,-731,93,-760,112,-785,136,-813,141,-821,146,-837,143,-847,101,-1004,100,-1016,102,-1027,105,-1039,110,-1050,118,-1058,129,-1066,140,-1072,151,-1074,165,-1074,178,-1070,194,-1064,213,-1052,226,-1043,241,-1032,257,-1020,277,-999,362,-907,366,-898,367,-884,355,-871,347,-860,348,-851,350,-841,381,-724,388,-709,398,-697,412,-689,427,-686,492,-676,505,-671,514,-666,521,-660,527,-650,529,-641,532,-631,532,-619,530,-607,514,-495,513,-475,514,-462,518,-449,523,-437,586,-337,592,-322,594,-311,594,-301,593,-291,590,-280,586,-271,579,-262,470,-141,374,-30,341,7,333,11,318,11,306,2,240,-72,230,-82,179,-123,170,-128,162,-131,151,-133,142,-132,129,-126,122,-118,116,-109,112,-91,114,-80,118,-70,124,-63,223,17,241,33,246,42,250,55,252,69,251,83,246,94,241,105,233,115,219,123,205,129,189,131,173,129,158,123,144,114],"jp-1962":[0,0,139,169,260,314,402,486,415,504,422,524,426,541,426,557,423,570,407,621,399,634,388,644,378,650,361,654,345,653,328,648,312,635,295,611,212,483,196,470,182,465,162,462,119,462,97,455,81,445,70,431,64,417,45,344,37,325,24,309,9,298,-10,289,-30,285,-80,284,-103,280,-119,272,-136,260,-148,242,-155,224,-158,207,-158,191,-155,178,-130,111,-127,97,-126,79,-129,67,-135,50,-145,36,-163,23,-186,10,-213,-3,-236,-12,-254,-17,-279,-21,-306,-22,-328,-21,-347,-16,-362,-10,-385,0,-409,14,-437,36,-459,60,-552,171,-571,180,-706,192,-724,185,-727,175,-749,82,-777,-75,-782,-104,-783,-118,-782,-133,-779,-149,-773,-165,-766,-181,-744,-230,-743,-245,-754,-256,-770,-258,-779,-252,-787,-242,-818,-187,-844,-146,-861,-122,-875,-106,-887,-96,-907,-80,-929,-68,-952,-61,-991,-56,-1029,-54,-1057,-56,-1090,-63,-1127,-74,-1168,-89,-1194,-101,-1217,-115,-1238,-130,-1260,-150,-1283,-175,-1298,-197,-1312,-221,-1345,-310,-1363,-349,-1372,-365,-1385,-376,-1401,-383,-1421,-387,-1444,-386,-1465,-383,-1486,-379,-1507,-370,-1524,-358,-1534,-341,-1538,-326,-1537,-306,-1532,-291,-1526,-276,-1514,-264,-1492,-243,-1463,-219,-1436,-195,-1401,-169,-1361,-142,-1320,-116,-1274,-95,-1233,-74,-1191,-58,-1123,-35,-1048,-6,-957,26,-867,54,-804,76,-724,106,-705,111,-687,112,-667,108,-648,103,-614,90,-583,74,-557,58,-529,37,-479,-10,-409,-75,-389,-91,-376,-100,-363,-109,-354,-114,-343,-112,-327,-98,-316,-88,-307,-86,-288,-94,-271,-109,-252,-123,-231,-132,-205,-134,-181,-133,-156,-127,-130,-118,-109,-107,-82,-89,-57,-67,-32,-39],"mc-1929":[0,0,-4,-43,-4,-76,-2,-102,1,-128,6,-147,11,-164,14,-174,15,-183,15,-196,17,-210,41,-217,57,-218,77,-220,106,-224,132,-228,198,-248,234,-257,268,-263,291,-265,309,-271,361,-296,383,-305,417,-312,444,-316,471,-321,486,-326,504,-337,519,-353,528,-367,532,-381,532,-396,529,-411,523,-426,516,-441,504,-450,493,-461,482,-470,477,-482,475,-492,478,-501,483,-513,489,-522,506,-543,593,-660,599,-668,608,-671,618,-668,626,-662,631,-652,633,-641,633,-632,638,-616,653,-595,660,-583,666,-572,677,-572,683,-583,672,-595,650,-623,646,-637,650,-646,661,-652,677,-656,686,-659,696,-663,708,-667,722,-668,732,-653,730,-588,719,-520,709,-477,697,-446,677,-411,653,-381,620,-344,571,-315,542,-301,487,-275,450,-262,394,-250,359,-244,340,-240,337,-230,333,-219,314,-215,301,-222,195,-209,146,-202,101,-195,88,-193,74,-186,64,-167,56,-149,50,-131,47,-118,44,-96,44,-58,44,-48,53,-35,65,-26,73,-19,79,1,93,83,96,97,97,108,86,118,76,127,77,139,86,165,95,185,103,201,118,222,136,240,149,247,164,254,175,262,180,275,171,286,141,294,124,296,113,296,103,295,93,286,93,277,89,261,72,240,59,221,50,206,40,178,17,100,11,74,6,47,1,8],"park":[0,0,300,0,500,0,590,-40,620,-140,560,-240,440,-280,320,-250,220,-300,180,-420,250,-530,400,-560,560,-560,680,-600,700,-700,640,-770,540,-740,300,-700,50,-690,-140,-700,-280,-650,-350,-540,-330,-420,-420,-330,-460,-200,-420,-80,-360,-20,-300,0],"es-1991":[0,0,-124,197,-193,308,-264,421,-339,541,-365,582,-373,591,-380,597,-387,600,-398,602,-408,601,-416,599,-423,595,-449,578,-457,575,-472,572,-484,572,-501,575,-510,581,-582,635,-592,640,-602,643,-616,648,-629,650,-640,650,-653,649,-666,648,-680,643,-696,635,-704,629,-712,623,-719,616,-737,592,-746,574,-753,553,-754,539,-756,521,-756,503,-753,483,-745,452,-737,428,-727,408,-718,393,-593,195,-586,188,-575,182,-556,177,-544,178,-534,181,-522,188,-509,198,-501,208,-491,228,-487,243,-486,266,-487,280,-491,296,-497,312,-510,335,-600,477,-603,486,-603,494,-601,504,-596,511,-592,517,-585,522,-576,525,-569,527,-557,524,-552,522,-417,461,-398,449,-379,435,-360,417,-347,401,-293,316,-287,303,-285,295,-287,281,-294,268,-304,258,-329,244,-342,233,-350,225,-357,214,-361,207,-395,126,-434,35,-437,19,-437,3,-435,-9,-433,-21,-425,-35,-419,-44,-407,-58,-394,-68,37,-289,52,-298,60,-306,64,-314,65,-324,62,-335,57,-344,50,-351,39,-359,22,-367,11,-369,-3,-371,-16,-372,-29,-371,-43,-367,-62,-358,-75,-350,-94,-334,-112,-321,-125,-315,-144,-314,-156,-316,-170,-324,-181,-333,-188,-344,-193,-356,-195,-370,-196,-376,-192,-394,-185,-406,-174,-417,-71,-501,-61,-510,-49,-518,-37,-522,-21,-524,-5,-525,10,-522,22,-517,46,-501,73,-484,97,-467,112,-459,163,-426,175,-417,183,-409,190,-400,196,-389,201,-374,203,-360,204,-341,201,-323,187,-295],"es-2026":[0,0,-187,33,-198,40,-200,82,-205,89,-236,95,-271,100,-302,98,-340,82,-367,56,-510,-174,-588,-295,-611,-342,-626,-375,-632,-395,-649,-456,-656,-521,-653,-570,-647,-623,-628,-673,-610,-704,-602,-715,-602,-723,-613,-729,-621,-738,-620,-748,-613,-759,-608,-771,-611,-796,-624,-841,-635,-872,-651,-897,-665,-915,-672,-937,-691,-1015,-701,-1044,-714,-1058,-715,-1068,-704,-1076,-684,-1091,-674,-1109,-674,-1126,-681,-1147,-711,-1203,-714,-1219,-715,-1326,-712,-1368,-700,-1386,-673,-1407,-642,-1431,-631,-1455,-631,-1483,-635,-1500,-672,-1589,-676,-1619,-673,-1649,-660,-1676,-640,-1700,-611,-1715,-579,-1719,-544,-1718,-510,-1700,-478,-1671,-458,-1638,-453,-1599,-455,-1564,-469,-1527,-489,-1492,-499,-1475,-601,-1348,-652,-1270,-656,-1256,-652,-1237,-631,-1217,-558,-1166,-528,-1140,-515,-1119,-509,-1097,-509,-987,-506,-965,-494,-940,-477,-914,-458,-893,-433,-878,-403,-868,-267,-868,-244,-878,-220,-892,-208,-895,-197,-886,-160,-830,-114,-749,-105,-729,-93,-712,-72,-698,-51,-695,29,-705,68,-704,106,-691,132,-665,145,-642,189,-394,193,-363,199,-348,215,-347,238,-364,252,-368,347,-379,356,-370,374,-308,394,-226,413,-118,414,-89,399,-71,375,-66],"us-2012":[0,0,165,132,211,163,246,184,259,191,264,192,270,191,275,188,278,183,280,178,279,172,244,69,228,21,225,7,224,-6,225,-20,228,-34,233,-51,241,-66,249,-79,261,-93,274,-102,292,-113,388,-173,427,-198,436,-206,443,-216,450,-224,455,-236,459,-246,469,-275,476,-284,484,-295,496,-302,505,-307,528,-316,545,-325,555,-333,562,-341,567,-351,570,-364,573,-385,575,-399,578,-414,583,-425,589,-436,596,-446,604,-456,616,-466,630,-476,644,-484,660,-491,674,-494,685,-495,694,-494,709,-490,804,-447,813,-443,822,-443,830,-446,849,-458,871,-475,887,-492,903,-513,915,-527,926,-536,937,-541,947,-543,960,-543,974,-539,986,-533,995,-524,1000,-517,1005,-509,1010,-501,1017,-493,1025,-490,1032,-490,1203,-528,1214,-532,1220,-535,1225,-540,1325,-661,1413,-767,1446,-810,1460,-835,1461,-841,1459,-847,1455,-850,1450,-854,1445,-855,1438,-855,1430,-853,1248,-795,1121,-759,981,-725,813,-691,709,-674,612,-660,327,-628,295,-623,291,-620,289,-615,290,-611,294,-605,312,-584,377,-495,406,-449,408,-442,406,-432,402,-425,394,-420,388,-418,376,-417,323,-421,318,-424,314,-428,309,-433,305,-440,294,-470,290,-481,282,-492,248,-527,242,-532,236,-534,230,-535,196,-538,189,-538,185,-535,181,-531,179,-524,182,-517,248,-403,274,-353,277,-339,276,-326,274,-315,271,-304,264,-283,253,-261,246,-252,235,-243,222,-237,168,-212,157,-210,146,-209,126,-211,108,-213,89,-219,69,-227,52,-238,40,-246,32,-260,-30,-347,-79,-408,-85,-414,-92,-417,-102,-419,-110,-419,-122,-416,-137,-411,-149,-406,-348,-319,-360,-311,-364,-304,-367,-296,-364,-290,-360,-285,-354,-279,-249,-195],"nl-1948":[0,0,109,-263,150,-360,160,-371,172,-377,186,-378,199,-376,211,-367,220,-357,224,-344,224,-330,212,-302,178,-218,167,-179,162,-138,165,-100,161,-84,152,-74,136,-60,117,-53,67,-33,54,-23,50,-9,50,4,55,17,65,27,77,32,96,31,188,2,231,-6,268,-7,301,-5,332,0,354,7,390,15,423,18,447,13,475,5,509,-12,550,-38,577,-51,601,-58,633,-61,658,-61,763,-54,787,-49,810,-38,826,-24,836,-9,846,7,851,26,853,47,851,67,845,87,833,109,784,175,767,204,726,291,707,298,683,301,660,300,633,295,605,285,575,271,546,250,527,230,524,217,527,204,538,188,555,177,579,168,620,162,659,152,695,138,715,124,722,107,723,89,717,71,700,54,685,49,608,40,530,40,447,50,377,67,333,81,285,99,239,118,202,141,188,146,179,145,169,132,160,113,146,105,129,104,112,112,103,124,99,137,103,164,141,383,142,398,137,413,131,426,124,434,108,445,91,449,19,450,4,449,-17,446,-39,438,-57,430,-82,411,-98,390,-108,372,-116,347,-119,326,-116,291,-110,266,-6,13],"az-2016":[0,0,150,-64,158,-71,163,-80,165,-89,162,-102,122,-187,80,-282,37,-379,30,-383,21,-385,-123,-327,-299,-259,-539,-151,-746,-56,-764,-46,-767,-24,-691,164,-691,176,-744,200,-848,245,-918,287,-958,312,-976,334,-975.3,350.4,-975.1,355.8,-971.2,366.4,-967.4,377.1,-965.4,382.4,-968.6,394.2,-978.1,403.3,-982.8,407.8,-991.1,413.8,-999.4,419.8,-1007.7,425.9,-1016,431.9,-1024.3,437.9,-1032.6,444,-1040.9,450.1,-1049,456.4,-1057.2,462.6,-1065.3,468.9,-1073.4,475.1,-1081.5,481.4,-1089.7,487.7,-1097.8,493.9,-1105.9,500.2,-1114.1,506.4,-1118.2,509.5,-1126.3,515.9,-1134.5,522.2,-1142.6,528.6,-1150.8,535,-1159,541.3,-1167.2,547.7,-1175.3,554,-1183.5,560.3,-1191.7,566.6,-1200,572.9,-1208.3,579,-1212.4,582.2,-1220.3,588.4,-1228.2,594.5,-1236.1,600.6,-1244,606.7,-1251.9,612.8,-1260.5,619.6,-1264.8,623,-1277.7,624.1,-1284.3,615.6,-1287.6,611.3,-1290.8,601.9,-1294,592.6,-1339,464,-1347,441,-1356,437,-1370.5,434.5,-1385,432,-1399,426,-1424,427,-1439,425,-1447,419,-1451,404,-1460,375,-1470,360,-1485,362,-1544,383,-1598,405,-1717,461,-1804,514,-1826,530,-1839,555,-1862,634,-1890,730,-1891,748,-1879,947,-1880,966,-1875,976,-1675,1081,-1639,1098,-1600,1117,-1573,1128,-1559,1125,-1546,1105,-1520,1057,-1492,1004,-1466,954,-1458,944,-1313,812,-1292,792,-1280,763,-1268,688.8,-1266.1,679.2,-1264.4,669.5,-1263.5,664.6,-1260.4,653.8,-1257.3,642.9,-1251.7,634.5,-1246.1,626.1,-1237.7,620.2,-1229.3,614.3,-1220.9,608.5,-1212.9,602.4,-1204.9,596.4,-1196.9,590.3,-1189.1,583.9,-1181.3,577.7,-1173.4,571.5,-1165.4,565.3,-1157.5,559.2,-1149.6,553,-1141.7,546.8,-1133.8,540.7,-1125.8,534.5,-1117.9,528.4,-1110,522.3,-1102,516.1,-1094.1,510,-1086.1,503.9,-1078.2,497.8,-1070.2,491.7,-1062.2,485.7,-1054.2,479.6,-1046.2,473.5,-1038.3,467.4,-1030.3,461.3,-1022.4,455.1,-1014.3,449.2,-1006.2,443.2,-998.1,437.3,-990,431.4,-985.9,428.4,-977.3,423,-968.6,417.6,-964.3,414.9,-955.2,410.4,-946,405.9,-936.9,401.5,-927.7,397,-900,384,-759,324,-624,265,-490,208,-387,163,-153,64],"sg-2008":[0,0,-21,-152,-31,-272,-34,-286,-41,-295,-53,-300,-77,-297,-97,-303,-120,-314,-130,-322,-135,-330,-141,-338,-152,-350,-162,-353,-172,-352,-185,-339,-194,-318,-199,-264,-199,-239,-196,-220,-191,-205,-182,-186,-150,-99,-140,-44,-137,-5,-140,12,-149,30,-164,41,-183,49,-197,52,-561,30,-590,25,-632,9,-890,-140,-899,-146,-914,-152,-923,-149,-932,-136,-980,-54,-1016,17,-1023,29,-1030,31,-1038,26,-1130,-70,-1152,-86,-1170,-97,-1190,-93,-1196,-88,-1210,-74,-1226,-46,-1314,112,-1382,234,-1399,263,-1398,278,-1395,295,-1389,308,-1372,322,-1351,337,-1333,349,-1313,356,-1302,359,-1299,367,-1305,379,-1307,389,-1308,403,-1300,432,-1291,444,-1278,457,-1256,477,-1212,512,-1202,522,-1194,541,-1182,557,-1170,572,-1166,574,-1156,574,-1147,572,-1140,567,-1137,562,-1134,557,-1084,302,-1060,176,-1050,134,-1032,78,-1026,72,-1016,66,-1003,63,-993,65,-985,71,-942,108,-841,197,-816,209,-792,216,-757,220,-471,235,-370,241,-350,241,-330,243,-327,248,-327,260,-326,278,-319,297,-311,307,-300,313,-282,318,-145,332,-55,337,-36,338,-27,337,-21,334,-14,325,21,272,28,259,31,246,28,217],"sa-2021":[0,0,-141,-411,-149,-418,-156,-419,-188,-409,-196,-411,-204,-415,-210,-423,-214,-434,-208,-466,-184,-540,-182,-551,-181,-572,-191,-630,-222,-815,-225,-853,-231,-865,-264,-878,-279,-887,-291,-898,-308,-924,-317,-950,-318,-982,-314,-1007,-307,-1021,-284,-1055,-276,-1074,-272,-1093,-275,-1123,-286,-1173,-300,-1195,-309,-1203,-331,-1218,-342,-1226,-350,-1235,-356,-1258,-354,-1354,-351,-1375,-330,-1402,-314,-1414,-275,-1427,-264,-1433,-250,-1455,-243,-1498,-236,-1531,-222,-1580,-210,-1610,-202,-1660,-200,-1693,-201,-1731,-206,-1881,-217,-2074,-222,-2087,-233,-2102,-247,-2112,-269,-2120,-291,-2116,-306,-2109,-321,-2099,-333,-2075,-339,-2043,-338,-2015,-332,-1992,-299,-1934,-281,-1907,-267,-1867,-261,-1842,-257,-1807,-258,-1780,-261,-1748,-272,-1715,-285,-1687,-302,-1653,-317,-1621,-323,-1585,-322,-1561,-322,-1542,-329,-1528,-339,-1516,-355,-1507,-389,-1497,-414,-1477,-425,-1458,-429,-1443,-435,-1411,-436,-1376,-436,-1351,-434,-1324,-429,-1295,-417,-1259,-386,-1193,-365,-1142,-354,-1098,-350,-1059,-351,-1022,-353,-999,-353,-950,-350,-937,-347,-914,-334,-874,-322,-848,-306,-821,-279,-779,-262,-748,-248,-714,-235,-663,-230,-626,-228,-583,-229,-545,-233,-509,-242,-462,-247,-446,-251,-431,-250,-418,-247,-404,-236,-389,-225,-379,-199,-358,-186,-342,-174,-320,-157,-239,-157,-219,-164,-195,-181,-163,-237,-53,-251,-20,-262,19,-266,47,-267,72,-263,129,-248,185,-238,220,-229,253,-216,295,-197,338,-169,390,-149,419,-124,451,-89,492,-44,532,-1,561,88,623,113,633,129,629,143,619,153,604,152,587,128,483,84,268,60,185,39,117]};
@@ -2503,7 +2608,7 @@ const TRACK_ELEV={"at-1969":[0.1,0,0,0,0,0,0,0.1,0.3,0.7,1.1,1.7,2.4,3.3,4.3,5.5
 
 </script>
 <script>
-/* ---- js/core.js ---- */
+/* ======================== 【賽道建構】 js/core.js ======================== */
 'use strict';
 /* Grid 2026 — 核心：車隊、賽道運算、動力單元 */
 // Performance spread scaled from the 2026 Constructors' standings after round 20 (São Paulo).
@@ -2539,6 +2644,10 @@ const TRACKS=[
 ];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
+// one handler for several events (space-separated); returns a function that removes them all again
+const listen=(el,types,fn,opt)=>{const T=types.split(' ');T.forEach(t=>el.addEventListener(t,fn,opt));return ()=>T.forEach(t=>el.removeEventListener(t,fn,opt))};
+// an angle folded into [-π, π) (heading differences)
+const wrapPi=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
 const fmt=t=>{if(t==null||!isFinite(t))return '—';const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(3)};
 
 /* ---- track runtime ---- */
@@ -2555,7 +2664,6 @@ const cdist=(i,j)=>{const d=Math.abs(i-j);return Math.min(d,N-d)};
 function hashKey(x,z){return Math.floor(x/12)+','+Math.floor(z/12)}
 function forNear(x,z,r,cb){const c=Math.ceil(r/12),gx=Math.floor(x/12),gz=Math.floor(z/12);for(let a=-c;a<=c;a++)for(let b=-c;b<=c;b++){const l=HASH.get((gx+a)+','+(gz+b));if(l)for(const j of l)cb(j)}}
 function trackDist(x,z,maxR){let best=maxR*maxR;forNear(x,z,maxR,j=>{const d=(x-PX[j])**2+(z-PZ[j])**2;if(d<best)best=d});return Math.sqrt(best)}
-function nearestGlobal(x,z){let best=1e18,bi=0;for(let r=24;r<5000&&best===1e18;r*=2)forNear(x,z,r,j=>{const d=(x-PX[j])**2+(z-PZ[j])**2;if(d<best){best=d;bi=j}});return bi}
 const smooth=(src,w)=>{const o=new Float32Array(N);for(let i=0;i<N;i++){let s=0;for(let k=-w;k<=w;k++)s+=src[(i+k+N)%N];o[i]=s/(2*w+1)}return o};
 // BK: road cross-slope (tan of the banking angle, signed so the outside of the corner is higher)
 let BK=new Float32Array(0);
@@ -2663,7 +2771,6 @@ function loadTrackCore(def){
   dewiggle();
   // barrier offsets, pulled in wherever another part of the circuit runs close by
   const sep=Math.ceil(1.7*(def.wall+HW+6)/DS),minW=HW+(def.tight||4);
-  const hitAny=(i,side,d,r)=>{const px=PX[i]+NX[i]*d*side,pz=PZ[i]+NZ[i]*d*side;let hit=false;forNear(px,pz,r,j=>{if(!hit&&cdist(i,j)>sep&&!BR[j]&&(px-PX[j])**2+(pz-PZ[j])**2<r*r)hit=true});return hit};
   // a point at offset d belongs to this section only while it is closer to it than to any other section (plus a gap)
   // hg: extra gap per metre of height difference, so two sections at different heights leave room for a grass slope
   // between their run-off areas instead of meeting at a tall retaining wall
@@ -2679,7 +2786,6 @@ function loadTrackCore(def){
   // (the low, inner side shorter still: its edge sits below the road and the infield beside it)
   for(let i=0;i<N;i++)if(Math.abs(BK[i])>0.02&&BKSTEEP[i]){const f=clamp(Math.abs(BK[i])/0.2,0,1),hi=lerp(def.wall,HW+6,f),lo=lerp(def.wall,HW+3.5,f);
     wl[i]=Math.min(wl[i],Math.max(HW+3,BK[i]>0?hi:lo));wr[i]=Math.min(wr[i],Math.max(HW+3,BK[i]<0?hi:lo))}
-  const minf=a=>{const o=new Float32Array(N);for(let i=0;i<N;i++){let m=1e9;for(let k=-6;k<=6;k++)m=Math.min(m,a[(i+k+N)%N]);o[i]=m}return o};
   // width may only change gradually along the lap (0.3 m per metre), and never beyond the limits found
   const ero=a=>{const o=new Float32Array(N),sl=0.3*DS,K2=Math.ceil((def.wall-HW)/sl)+1;for(let i=0;i<N;i++){let m=1e9;for(let k=-K2;k<=K2;k++)m=Math.min(m,a[(i+k+N)%N]+Math.abs(k)*sl);o[i]=m}return o};
   // inside of a corner the barrier must stay short of the local centre of curvature, otherwise the run-off folds over itself
@@ -2810,7 +2916,6 @@ const RATIO={short:0.94,std:1,long:1.06};
 const gearTop=(g,ratio)=>352*ratio*Math.pow(g/8,0.7);            // km/h at the 12,000 rpm limiter
 const rpmFor=(vk,g,ratio)=>Math.max(4000,vk/gearTop(g,ratio)*PHY.rev);
 const powerFrac=rpm=>rpm>=PHY.rev+60?0:clamp(0.32+0.68*(rpm-4000)/6500,0.32,1);
-const ERS_CAP={save:220e3,balance:290e3,attack:350e3};
 function cornerSpeed(R,mu,ClA){const k=0.5*PHY.rho*ClA/PHY.m;const den=1-mu*k*R;return den<=0.02?200:Math.sqrt(mu*PHY.g*R/den)}
 function buildProfile(team){const prof=new Float32Array(N);const mu=PHY.mu*team.grip;
   for(let i=0;i<N;i++){const R=Math.abs(KS[i])>1e-6?1.3/Math.abs(KS[i]):1e6;prof[i]=Math.min(cornerSpeed(R,mu+Math.abs(BK[i]),PHY.ClA_Z),100)}
@@ -2819,12 +2924,12 @@ function buildProfile(team){const prof=new Float32Array(N);const mu=PHY.mu*team.
   return prof}
 
 const $=id=>document.getElementById(id);
-const VERSION='2.21.0';
+const VERSION='2.22.0';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 </script>
 <script>
-/* ---- js/settings.js ---- */
+/* ======================== 【設定與存檔】 js/settings.js ======================== */
 'use strict';
 /* Grid 2026 — 設定 */
 /* ================= SETTINGS ================= */
@@ -2847,7 +2952,7 @@ const keyName=c=>{if(!c)return '未設定';const m={Space:'空白鍵',ShiftLeft:
 
 </script>
 <script>
-/* ---- js/renderer.js ---- */
+/* ======================== 【場景與畫質】 js/renderer.js ======================== */
 'use strict';
 /* Grid 2026 — Three.js 渲染器 */
 /* ================= RENDERER ================= */
@@ -2905,7 +3010,7 @@ function mergeGeos(list){let nv=0;const parts=list.map(o=>{o.updateMatrix();let 
 
 </script>
 <script>
-/* ---- js/crowd.js ---- */
+/* ======================== 【賽道建構】 js/crowd.js ======================== */
 'use strict';
 /* Grid 2026 — 看台與觀眾 */
 /* ================= GRANDSTANDS AND CROWD ================= */
@@ -3454,7 +3559,7 @@ function crScreenDraw(idle){const C=CROWD;if(!C||!C.scrCtx)return;const c=C.scrC
 
 </script>
 <script>
-/* ---- js/track-scene.js ---- */
+/* ======================== 【賽道建構】 js/track-scene.js ======================== */
 'use strict';
 /* Grid 2026 — 賽道場景 */
 /* ================= TRACK SCENE ================= */
@@ -3745,7 +3850,7 @@ function* trackBuildSteps(def){
 
 </script>
 <script>
-/* ---- js/car-model.js ---- */
+/* ======================== 【場景與畫質】 js/car-model.js ======================== */
 'use strict';
 /* Grid 2026 — 賽車模型 */
 /* ================= CAR MODEL ================= */
@@ -3886,12 +3991,14 @@ function disposeCar(m){if(m.group.parent)m.group.parent.remove(m.group);m.own.fo
 
 </script>
 <script>
-/* ---- js/state.js ---- */
+/* ======================== 【設定與存檔】 js/state.js ======================== */
 'use strict';
 /* Grid 2026 — 遊戲狀態、無線電／提示、計時 */
 /* ================= GAME STATE ================= */
 const opts={team:0,track:0,laps:3,diff:0.975,mode:'race',ttStart:'pit',form:'auto'};
-{const dv=+ls.get('grid26.diff');if([0.88,0.92,0.95,0.975,0.99,1.005,1.02].includes(dv))opts.diff=dv;const t=ls.get('grid26.team');if(t!=null&&TEAMS[+t])opts.team=+t;const k=TRACKS.findIndex(x=>x.id===ls.get('grid26.track'));if(k>=0)opts.track=k;const f=ls.get('grid26.form');if(['self','auto','skip'].includes(f))opts.form=f}
+{const dv=+ls.get('grid26.diff');if([0.88,0.92,0.95,0.975,0.99,1.005,1.02].includes(dv))opts.diff=dv;const t=ls.get('grid26.team');if(t!=null&&TEAMS[+t])opts.team=+t;const k=TRACKS.findIndex(x=>x.id===ls.get('grid26.track'));if(k>=0)opts.track=k;const f=ls.get('grid26.form');if(['self','auto','skip'].includes(f))opts.form=f;
+ // the race options of the last visit (v2.22): mode, laps and the time-trial start
+ const md=ls.get('grid26.mode');if(md==='race'||md==='tt')opts.mode=md;const lp=+ls.get('grid26.laps');if([3,5,8].includes(lp))opts.laps=lp;const ts=ls.get('grid26.ttStart');if(ts==='pit'||ts==='fly')opts.ttStart=ts}
 let cars=[],player=null,PROFILES=[],state='menu',raceT=0,goT=0,lightsT=0,lightsOn=0,camMode=+ls.get('grid26.cam')||0,paused=false;
 let fastest={t:Infinity,car:null},bestSec=[Infinity,Infinity,Infinity];
 // physics clock: runs in every race step (formation lap and start lights included, where raceT stands still); for the
@@ -3976,7 +4083,7 @@ function advanceTiming(c,prevS){const s=c.s;
 
 </script>
 <script>
-/* ---- js/night.js ---- */
+/* ======================== 【賽道建構】 js/night.js ======================== */
 'use strict';
 /* Grid 2026 — 夜間賽：夜空、照明燈柱、路面光照、建築窗戶燈 */
 /* ================= NIGHT RACE ================= */
@@ -4050,7 +4157,7 @@ function nightBuild(){const G=new THREE.Group(),L=[],o=new THREE.Object3D();G.na
 
 </script>
 <script>
-/* ---- js/physics.js ---- */
+/* ======================== 【物理】 js/physics.js ======================== */
 'use strict';
 /* Grid 2026 — 玩家車輛物理 */
 /* ================= PLAYER PHYSICS ================= */
@@ -4062,10 +4169,15 @@ const clutchOn=()=>settings.assist.launch!=='auto'&&opts.mode==='race'&&!tut;
 const clutchPhase=()=>state==='race'&&clutchOn()&&!!player&&!FORM.on&&(raceT<0||player.launchPend); // not on the formation lap: the launch is for the lights
 const TYRES={S:{k:'S',n:'軟胎',grip:1.08,wear:2.8,heat:1.25,col:'#e8353b'},M:{k:'M',n:'中性胎',grip:1,wear:1,heat:1,col:'#f2c230'},H:{k:'H',n:'硬胎',grip:0.94,wear:0.45,heat:0.8,col:'#e8edf3'}};
 const TYK={h:6.5,c:0.022,w:0.0019};
+// tyre temperature (degC) and life bands, shared by the grip model, the HUD's tyre panel and the track-screen guide:
+// full grip between TY_BEST; the HUD shows blue below TY_HUD[0], green up to TY_HUD[1], orange up to TY_HUD[2], red above;
+// below TY_LIFE_LOW of the life left the grip falls off quickly and the pit wall calls the car in
+const TY_BEST=[85,105],TY_HUD=[75,110,118],TY_COL={cold:'#4aa3ff',ok:'#35d873',warm:'#f59a3c',hot:'#ef4444'},TY_LIFE_LOW=0.4;
+const tyHudCol=T=>T<TY_HUD[0]?TY_COL.cold:T<=TY_HUD[1]?TY_COL.ok:T<=TY_HUD[2]?TY_COL.warm:TY_COL.hot;
 const newTyres=k=>({comp:TYRES[k]?k:'M',w:[0,0,0,0],T:[80,80,80,80],warned:false});
 // grip falls gently down to 40% life, then quickly; best between 85 and 105 degC
-const tyWearF=w=>{const life=1-w;return life>0.4?1-0.06*(1-life)/0.6:0.94-0.22*(0.4-life)/0.4};
-const tyTempF=T=>T<70?0.98-0.08*Math.min(1,(70-T)/30):T<85?0.98+0.02*(T-70)/15:T<=105?1:T<=115?1-0.02*(T-105)/10:Math.max(0.86,0.98-0.10*(T-115)/20);
+const tyWearF=w=>{const life=1-w,L=TY_LIFE_LOW;return life>L?1-0.06*(1-life)/(1-L):0.94-0.22*(L-life)/L};
+const tyTempF=T=>T<70?0.98-0.08*Math.min(1,(70-T)/30):T<TY_BEST[0]?0.98+0.02*(T-70)/15:T<=TY_BEST[1]?1:T<=115?1-0.02*(T-TY_BEST[1])/10:Math.max(0.86,0.98-0.10*(T-115)/20);
 function tyreGrip(c){const ty=c.tyre;if(!ty)return 1;let a=0;for(let w=0;w<4;w++)a+=tyWearF(ty.w[w])*tyTempF(ty.T[w]);return TYRES[ty.comp].grip*a/4}
 // ---- auto pit: once the car is really in the pit lane, the team drives it to the box and back out ----
 // path in pit coordinates r = distance from the pit entry; dd = lateral offset towards the pit side
@@ -4100,7 +4212,7 @@ function autoPitDrive(c){const r=pitRel(c.s),v=c.v,rb=pitRel(PIT.boxes[opts.team
   const e=vt-v;let thr=e>0.3?clamp(e*0.35,0.15,1):0,brk=e<-0.3?clamp(-e*0.22,0.1,1):0;if(vt===0){thr=0;brk=v>0.7?Math.max(brk,0.6):0} // standing still: no brake (holding it would select reverse), hill hold keeps the car put
   // steering: pure pursuit towards a point on the path a little way ahead
   const Ld=clamp(Math.abs(v)*0.7,5,16),q=at(PIT.a+r+Ld,PIT.side*autoPitPath(c,r+Ld),{});
-  let a=Math.atan2(q.x-c.x,q.z-c.z)-c.h;a=((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
+  let a=Math.atan2(q.x-c.x,q.z-c.z)-c.h;a=wrapPi(a);
   const kap=2*Math.sin(a)/Ld,steerMax=0.34*(settings.assist.steer||1)/(1+Math.abs(v)/24);
   c.steer=clamp(Math.atan(kap*PHY.wb)/steerMax,-1,1);return {thr,brk}}
 // track position of a car, continuous between track samples (see trackPos): s along the lap, d across, the segment
@@ -4225,12 +4337,12 @@ function updatePlayer(c,dt){
       ty.T[w]+=dt*(cp.heat*heat-0.003*(ty.T[w]-40))}}
     else for(let w=0;w<4;w++){const fr=w<2,ld=1+(w%2?1:-1)*0.4*sg*latN,E=(fr?0.55:0.5)*latN*ld*(1+(fr?1:0.5)*sx)*wall+(fr?0.5*bu:0.45*sp);
       ty.T[w]+=dt*(TYK.h*cp.heat*E-TYK.c*(ty.T[w]-40)*(1+vabs/90));
-      ty.w[w]=Math.min(1,ty.w[w]+dt*E*TYK.w*cp.wear*(ty.T[w]>105?1+(ty.T[w]-105)/20:1));aw+=ty.w[w];worst=Math.max(worst,ty.w[w])}
-    if(!FORM.on)c.wear=aw/4;if(live&&!tut&&!ty.warned&&worst>0.6){ty.warned=true;radio('Box, box：輪胎壽命剩不到 40%，進站換新胎','box',99)}}
+      ty.w[w]=Math.min(1,ty.w[w]+dt*E*TYK.w*cp.wear*(ty.T[w]>TY_BEST[1]?1+(ty.T[w]-TY_BEST[1])/20:1));aw+=ty.w[w];worst=Math.max(worst,ty.w[w])}
+    if(!FORM.on)c.wear=aw/4;if(live&&!tut&&!ty.warned&&worst>1-TY_LIFE_LOW){ty.warned=true;radio('Box, box：輪胎壽命剩不到 '+Math.round(TY_LIFE_LOW*100)+'%，進站換新胎','box',99)}}
   // barrier
   // barrier and pit wall: width and normal interpolated between the two samples either side of the car
   const tq=trackLocate(c),nx=tq.tz,nz=-tq.tx,d2=tq.d,j2=(tq.i+1)%N;
-  const bump=()=>{const th=Math.atan2(tq.tx,tq.tz);let dh=((c.h-th+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;if(Math.abs(dh)>Math.PI/2)dh=dh>0?Math.PI-dh:-Math.PI-dh;const imp=Math.abs(Math.sin(dh));if(c.wallT==null||simT-c.wallT>0.4)v*=1-0.3*imp;else v-=Math.sign(v)*Math.min(Math.abs(v),2.5*dt);c.wallT=simT;c.h=th+dh*0.3;c.yaw=0};
+  const bump=()=>{const th=Math.atan2(tq.tx,tq.tz);let dh=wrapPi(c.h-th);if(Math.abs(dh)>Math.PI/2)dh=dh>0?Math.PI-dh:-Math.PI-dh;const imp=Math.abs(Math.sin(dh));if(c.wallT==null||simT-c.wallT>0.4)v*=1-0.3*imp;else v-=Math.sign(v)*Math.min(Math.abs(v),2.5*dt);c.wallT=simT;c.h=th+dh*0.3;c.yaw=0};
   const W=lerp(d2>0?WL[tq.i]:WR[tq.i],d2>0?WL[j2]:WR[j2],tq.t)-1.2;
   if(Math.abs(d2)>W){const sg=Math.sign(d2),ex=Math.abs(d2)-W;c.x-=nx*ex*sg;c.z-=nz*ex*sg;bump()}
   // pit wall between the track and the pit lane
@@ -4263,7 +4375,7 @@ function resetPlayer(){wAng=wTgt=0;const c=player;c.pside=0;c.ap=null;const p=at
 
 </script>
 <script>
-/* ---- js/ai.js ---- */
+/* ======================== 【AI】 js/ai.js ======================== */
 'use strict';
 /* Grid 2026 — 電腦車 */
 /* ================= AI ================= */
@@ -4327,7 +4439,7 @@ function updateAI(c,dt){
   dT=clamp(dT,-(hwd-1.1),hwd-1.1);c.dT=dT;c.d+=(dT-c.d)*(1-Math.exp(-dt*1.4*Math.min(1,c.v/14)));
   if(c.dv){c.d+=c.dv*dt;c.dv*=Math.exp(-dt*5);if(Math.abs(c.dv)<0.02)c.dv=0} // sideways drift from a contact, fading
   c.d=clamp(c.d,-(hwd-0.9),hwd-0.9);c.dvel=(c.d-prevD)/dt;
-  at(c.s,c.d,tmp);const ph=c.h;c.x=tmp.x;c.z=tmp.z;let dh=tmp.h-ph;dh=((dh+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;c.h=ph+dh*(1-Math.exp(-dt*12));c.yaw=dh/Math.max(dt,1e-4);
+  at(c.s,c.d,tmp);const ph=c.h;c.x=tmp.x;c.z=tmp.z;let dh=tmp.h-ph;dh=wrapPi(dh);c.h=ph+dh*(1-Math.exp(-dt*12));c.yaw=dh/Math.max(dt,1e-4);
   // body height, pitch and roll from the ground under the four contact patches (same as the player's car)
   c.idx=tmp.i;rideHeight(c,dt);
   c.aero+=((c.xmode?1:0)-c.aero)*Math.min(1,dt*5);c.idx=i;
@@ -4352,7 +4464,6 @@ function footSAT(a,ax,az,b,bx,bz){const dx=bx-ax,dz=bz-az,fa=Math.sin(a.h),ga=Ma
     const o=CAR_L/2*(Math.abs(fa*ux+ga*uz)+Math.abs(fb*ux+gb*uz))+CAR_W/2*(Math.abs(ga*ux-fa*uz)+Math.abs(gb*ux-fb*uz))-Math.abs(dx*ux+dz*uz);
     if(o<=0){_sat.pen=0;return _sat}if(o<m){m=o;const sg=dx*ux+dz*uz<0?-1:1;mx=ux*sg;mz=uz*sg}}
   _sat.pen=m;_sat.nx=mx;_sat.nz=mz;return _sat}
-function footOverlap(a,ax,az,b,bx,bz){return footSAT(a,ax,az,b,bx,bz).pen}
 // world velocity: speed along the heading, plus a computer car's sideways speed (its +d side is (cos h, -sin h))
 const _cvel=[0,0];function carVel(c){const f=Math.sin(c.h),g=Math.cos(c.h),l=c.me?0:(c.dvel||0);_cvel[0]=c.v*f+l*g;_cvel[1]=c.v*g-l*f;return _cvel}
 // a change of world velocity: along the car into its speed; across it, a computer car drifts sideways (fading) and
@@ -4390,7 +4501,7 @@ function contactResolve(h){for(const c of cars)c.pushT=0;
 
 </script>
 <script>
-/* ---- js/formation.js ---- */
+/* ======================== 【AI】 js/formation.js ======================== */
 'use strict';
 /* Grid 2026 — 正賽暖胎圈（Formation Lap） */
 /* ================= FORMATION LAP ================= */
@@ -4477,7 +4588,7 @@ function formAI(c,dt){const prevS=c.s,prevD=c.d;
   dT=clamp(dT,-(hwd-1.1),hwd-1.1);c.dT=dT;c.d+=(dT-c.d)*(1-Math.exp(-dt*1.6*Math.min(1,Math.max(c.v,3)/14)));
   if(c.dv){c.d+=c.dv*dt;c.dv*=Math.exp(-dt*5);if(Math.abs(c.dv)<0.02)c.dv=0}
   c.d=clamp(c.d,-(hwd-0.9),hwd-0.9);c.dvel=(c.d-prevD)/dt;
-  at(c.s,c.d,_ft);const ph=c.h;c.x=_ft.x;c.z=_ft.z;let dh=_ft.h-ph;dh=((dh+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;c.h=ph+dh*(1-Math.exp(-dt*12));c.yaw=dh/Math.max(dt,1e-4);
+  at(c.s,c.d,_ft);const ph=c.h;c.x=_ft.x;c.z=_ft.z;let dh=_ft.h-ph;dh=wrapPi(dh);c.h=ph+dh*(1-Math.exp(-dt*12));c.yaw=dh/Math.max(dt,1e-4);
   c.idx=_ft.i;rideHeight(c,dt);c.xmode=false;c.otActive=false;c.aero+=(0-c.aero)*Math.min(1,dt*5);
   advanceTiming(c,prevS);
   // on its slot: stops there, lined up with the grid
@@ -4491,7 +4602,7 @@ function formPlace(c,p,d,square){c.laps=Math.floor(p/TL);c.s=p-c.laps*TL;c.d=d;a
 // a parked car that was pushed off its slot rolls slowly back onto it
 function formHold(c,dt){c.v=0;c.dvel=0;const p=progress(c),dp=c.fTarget-p,dd=c.col-c.d;
   if(Math.abs(dp)>0.03||Math.abs(dd)>0.03){const k=Math.min(1,1.2*dt/Math.max(1e-6,Math.hypot(dp,dd)));formPlace(c,p+dp*k,c.d+dd*k,false);
-    let dh=at(c.s,c.d,_ft).h-c.h;dh=((dh+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;c.h+=dh*Math.min(1,dt*4)}
+    let dh=at(c.s,c.d,_ft).h-c.h;dh=wrapPi(dh);c.h+=dh*Math.min(1,dt*4)}
   else{c.h=at(c.s,c.d,_ft).h}}
 // the computer moves the car onto its slot by a fixed path (progress, across), e.g. after a stop outside it
 function formGlideTo(c,pts,sp){c.fGlide={pts,k:0,sp};c.fParked=false}
@@ -4499,7 +4610,7 @@ function formGlideHome(c){const p=progress(c),far=Math.abs(c.fTarget-p)>8;
   formGlideTo(c,far?[{p,d:0},{p:c.fTarget,d:0},{p:c.fTarget,d:c.col}]:[{p:c.fTarget,d:c.col}],far?5:2.5)}
 function formGlide(c,dt){const G=c.fGlide;let step=G.sp*dt,p=progress(c),d=c.d;
   while(step>1e-6&&G.k<G.pts.length){const T=G.pts[G.k],dp=T.p-p,dd=T.d-d,l=Math.hypot(dp,dd);if(l<=step){p=T.p;d=T.d;step-=l;G.k++}else{p+=dp*step/l;d+=dd*step/l;step=0}}
-  const ph=c.h;formPlace(c,p,d,false);let dh=_ft.h-ph;dh=((dh+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;c.h=ph+dh*Math.min(1,dt*6);
+  const ph=c.h;formPlace(c,p,d,false);let dh=_ft.h-ph;dh=wrapPi(dh);c.h=ph+dh*Math.min(1,dt*6);
   c.v=0;c.dvel=0;c.yaw=0;if(c.me){c.steer=0;c.gear=1;c.rpm=4000}
   if(G.k>=G.pts.length)formPark(c)}
 
@@ -4512,7 +4623,7 @@ function formCool(c,dt){const ty=c.tyre;if(ty)for(let w=0;w<4;w++)ty.T[w]-=dt*0.
 function formDrive(c,dt){const v=c.v,rem=formRem(c),vt=formTarget(c),e=vt-v;
   let thr=e>0.3?clamp(e*0.25,0.12,0.85):0,brk=e<-0.3?clamp(-e*0.2,0.08,1):0;if(vt<0.05&&v<0.6){thr=0;brk=0}
   const Ld=clamp(Math.abs(v)*0.55,4,24),sa=c.s+Ld,q=at(sa,formLineD(c,rem-Ld,sa,false),{});
-  let a=Math.atan2(q.x-c.x,q.z-c.z)-c.h;a=((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
+  let a=Math.atan2(q.x-c.x,q.z-c.z)-c.h;a=wrapPi(a);
   const kap=2*Math.sin(a)/Ld,steerMax=0.34*(settings.assist.steer||1)/(1+Math.abs(v)/24);c.steer=clamp(Math.atan(kap*PHY.wb)/steerMax,-1,1);
   c.faThr=thr;return {thr,brk}}
 // hand the car to the player (a tap on the screen, a driving key or 「接手」)
@@ -4565,7 +4676,7 @@ addEventListener('keydown',e=>{if(e.repeat||state!=='race'||paused||!FORM.on||!p
 
 </script>
 <script>
-/* ---- js/hud.js ---- */
+/* ======================== 【HUD】 js/hud.js ======================== */
 'use strict';
 /* Grid 2026 — HUD */
 /* ================= HUD ================= */
@@ -4612,7 +4723,7 @@ function updateHUD(dt){const p=player;const vk=Math.round(Math.abs(p.v)*3.6);bli
   $('thrB').style.height=Math.max(input.thr,input.thrT)*100+'%';$('brkB').style.height=Math.max(input.brkK,input.brkT)*100+'%';
   const zi=zoneAt(p.s);$('mX').textContent=p.inPit?'PIT 80':'X-MODE';$('mX').className='chip'+(p.inPit||p.aero>=0.5?' on':zi>=0&&!FORM.on?' ready':'');$('mOT').className='chip ot'+(otOn?' on':p.otAvail?' ready':'');
   {const S2=settings.setup,m=S2.mode;$('mERS').textContent=otOn?(p.otActive?'OT OVERRIDE 100% · 350 kW':'OT ACTIVE 90% · 315 kW')+' · 電量 '+Math.round(sf*100)+'%':'ERS '+Math.round(sf*100)+'% · '+deployKW()+' kW';$('mERS').classList.toggle('otc',p.otActive);const d=$('mDep'),tm=$('tMode');d.classList.toggle('otc',p.otActive);for(let k=0;k<4;k++){d.children[k].className=k===m?'on':'';tm.children[3-k].className=k===m?'cur':''}$('tOT').classList.toggle('act',otOn);$('tOT').classList.toggle('ovr',!!p.otAvail);$('mERS').classList.toggle('ota',otOn&&!p.otActive);}
-  {const ty=p.tyre;if(ty){const cp=TYRES[ty.comp];let at=0;for(let w=0;w<4;w++){const T=ty.T[w],e=$('ty'+w);at+=T;e.textContent=Math.round((1-ty.w[w])*100);e.style.background=T<75?'#4aa3ff':T<=110?'#35d873':T<=118?'#f59a3c':'#ef4444'}$('tyC').textContent=cp.k;$('tyC').style.borderColor=cp.col;$('tyT').textContent=Math.round(at/4)+'°C'}
+  {const ty=p.tyre;if(ty){const cp=TYRES[ty.comp];let at=0;for(let w=0;w<4;w++){const T=ty.T[w],e=$('ty'+w);at+=T;e.textContent=Math.round((1-ty.w[w])*100);e.style.background=tyHudCol(T)}$('tyC').textContent=cp.k;$('tyC').style.borderColor=cp.col;$('tyT').textContent=Math.round(at/4)+'°C'}
    // brakes: cold below about 250 degC (blue), working range green, very hot (over 950 degC) orange
    if(p.bT!=null){const b=$('bkT'),T=Math.round(p.bT);b.textContent='煞 '+T+'°';b.style.color=T<250?'#4aa3ff':T<=950?'#35d873':'#f59a3c'}}
   hudT-=dt;if(hudT>0)return;hudT=0.12;
@@ -4633,7 +4744,7 @@ function updateHUD(dt){const p=player;const vk=Math.round(Math.abs(p.v)*3.6);bli
 
 </script>
 <script>
-/* ---- js/audio.js ---- */
+/* ======================== 【音效】 js/audio.js ======================== */
 'use strict';
 /* Grid 2026 — 音效 */
 /* ================= AUDIO ================= */
@@ -4669,7 +4780,7 @@ function previewVoice(){audioWake();if(audio)previewT=performance.now()}
 function setMuted(m){muted=!!m;ls.set('grid26.mute',muted?'1':'0');if(!muted)audioWake();renderEngBtn()}
 function renderEngBtn(){const b=document.getElementById('engBtn');if(b){b.textContent=muted?'引擎聲：關':'引擎聲：開';b.setAttribute('aria-pressed',String(!muted))}}
 // browsers only start audio inside a user gesture: the first tap, click or key press anywhere unlocks it
-['pointerdown','keydown','touchend'].forEach(t=>addEventListener(t,()=>audioWake(),{capture:true,passive:true}));
+listen(window,'pointerdown keydown touchend',()=>audioWake(),{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(!audio)return;try{document.hidden?audio.ac.suspend():(audioIdle=0)}catch(e){}});
 function tickAudio(){if(!audio)return;const a=audio,t=a.ac.currentTime,nowP=performance.now(),dt=Math.min(0.1,audT?(nowP-audT)/1000:0.016);audT=nowP;
   if(a.team!==opts.team)setVoice(opts.team);const v=a.v,k=opts.team;
@@ -4698,7 +4809,7 @@ function tickAudio(){if(!audio)return;const a=audio,t=a.ac.currentTime,nowP=perf
 
 </script>
 <script>
-/* ---- js/camera.js ---- */
+/* ======================== 【場景與畫質】 js/camera.js ======================== */
 'use strict';
 /* Grid 2026 — 攝影機 */
 /* ================= CAMERA ================= */
@@ -4764,7 +4875,7 @@ function syncModels(dt){const a=typeof physAlpha==='number'?physAlpha:1;cars.for
 
 </script>
 <script>
-/* ---- js/screens.js ---- */
+/* ======================== 【選單與流程】 js/screens.js ======================== */
 'use strict';
 /* Grid 2026 — 選單畫面：車隊、賽道、設定 */
 /* ================= SCREENS ================= */
@@ -4808,7 +4919,8 @@ function showResults(){state='results';Object.assign(input,{thrK:0,brkK:0,left:0
   screen('results')}
 function clearRace(){tutEnd();FORM.on=false;formHud(true);HUDS.forEach(h=>show(h,false));show('startl',false);cars.forEach(c=>disposeCar(c.model));cars=[];player=null;paused=false;applyTouchVisibility()}
 // phone step flow: 0 name, 1 team + car, 2 track, 3 leaderboard (see mobileflow.js)
-let mstep=0;
+// phone steps: a returning player (a team, track or name already saved) starts on the team step, not the name page
+let mstep=['grid26.team','grid26.track','grid26.name'].some(k=>ls.get(k)!=null)?1:0;
 // back from the track screen (上一步) the garage shows at once (a short cross-fade); any other way in plays the intro;
 // both go through flow.js, which also keeps the garage alive while the track screen is open
 function toTeams(fromTracks){flowToTeams(fromTracks===true)}
@@ -4818,7 +4930,7 @@ function toTracks(){flowToTracks()}
 const teamsEl=$('teams');
 TEAMS.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='team';b.id='team-'+t.code;b.setAttribute('aria-pressed',String(i===opts.team));
   b.style.setProperty('--tc',t.base);const pw=Math.round(t.power*1000-900),gr=Math.round(t.grip*1000-900);b.innerHTML=`<span class="sw" style="background:${t.base}"><i style="background:${t.acc}"></i></span><span><div class="tn">${t.name}</div><div class="tm">${t.tilt}</div><div class="tbars"><span>動力<i><b style="width:${pw}%"></b></i></span><span>下壓力<i><b style="width:${gr}%"></b></i></span></div><div class="tv">♪ ${VOICE_NOTE[i]}</div></span><span class="tp">對應積分 P${t.rank}<b>${t.pts} 分</b></span>`;
-  b.onclick=()=>{if(opts.team===i){audioSilence();previewVoice();return}opts.team=i;[...teamsEl.children].forEach((e,k)=>e.setAttribute('aria-pressed',String(k===i)));renderStats();audioSilence();garageTeam(i);markTeam();previewVoice()};teamsEl.appendChild(b)});
+  b.onclick=()=>{if(opts.team===i){audioSilence();previewVoice();return}opts.team=i;ls.set('grid26.team',i);[...teamsEl.children].forEach((e,k)=>e.setAttribute('aria-pressed',String(k===i)));renderStats();audioSilence();garageTeam(i);markTeam();previewVoice()};teamsEl.appendChild(b)});
 // the selected team's panel: built once, then only its texts change; the bars ease from the old values to the new ones
 // (0.4 s, 0.2 s in the static garage) by a scaleX transform, so nothing in the layout moves while they do
 const STAT_DEF=[['動力',t=>Math.round(t.power*1000-900),100],['下壓力',t=>Math.round(t.grip*1000-900),100],['綜合',t=>Math.round(t.pace*1000-860),112]];
@@ -4864,7 +4976,9 @@ function renderTrackDetail(){const def=TRACKS[opts.track];if(typeof renderTod===
   tdStatsTo(def,TP.on);if(!TP.on||TD_OL.def!==def)tdOutlineFull();
   $('raceKm').textContent=raceKm(def);renderMode()}
 
-function seg(id,key,parse,after){const el=$(id);[...el.children].forEach(b=>{b.setAttribute('aria-pressed',String(parse(b.dataset.v)===opts[key]));b.onclick=()=>{opts[key]=parse(b.dataset.v);[...el.children].forEach(x=>x.setAttribute('aria-pressed',String(x===b)));after&&after()}})}
+// a row of option buttons bound to opts[key]; segSync redraws it after opts changed elsewhere (the guide's recommended settings)
+const segSync=(id,key,parse)=>[...$(id).children].forEach(b=>b.setAttribute('aria-pressed',String(parse(b.dataset.v)===opts[key])));
+function seg(id,key,parse,after){const el=$(id);segSync(id,key,parse);[...el.children].forEach(b=>{b.onclick=()=>{opts[key]=parse(b.dataset.v);[...el.children].forEach(x=>x.setAttribute('aria-pressed',String(x===b)));after&&after()}})}
 const DIFF_NOTE={0.88:'AI 約慢 12%，會早煞車、出彎保守。適合第一次上手。',0.92:'AI 約慢 8%。',0.95:'AI 約慢 5%，用自動變速也追得上。',0.975:'接近真實車隊差距，前段車隊略快於你。',0.99:'頂尖車隊幾乎跑到極限，需要穩定的煞車點。',1.005:'AI 跑在理論極限，需要善用直道模式與 Overtake。',1.02:'AI 超出一般極限，排位第 8 起跑幾乎要完美才拿得到領獎台。'};
 const renderDiff=()=>{$('diffNote').textContent=DIFF_NOTE[opts.diff]||'';ls.set('grid26.diff',opts.diff)};
 const ttKey=()=>'grid26.tt.'+TRACKS[opts.track].id;
@@ -4872,13 +4986,13 @@ const ttKey=()=>'grid26.tt.'+TRACKS[opts.track].id;
 function renderTod(){const def=TRACKS[opts.track];[...$('optTod').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===opts.tod)));$('todLbl').textContent=def.night?'· 這條賽道預設夜間賽':'· 這條賽道預設白天'}
 [...$('optTod').children].forEach(b=>b.onclick=()=>{opts.tod=b.dataset.v;ls.set('grid26.tod',opts.tod);renderTod();if(trackGroup)todApply()});
 const renderMode=()=>{const tt=opts.mode==='tt';show('ttOpts',tt);show('raceOpts',!tt);show('raceLaps',!tt);show('formOpts',!tt);show('formNote',!tt);$('tdPaneSet').classList.toggle('tt',tt);const rec=parseFloat(ls.get(ttKey())),recBy=normalizePlayerName(ls.get(ttKey()+'.name'));$('ttNote').textContent=(opts.ttStart==='pit'?'從你的維修站出發，跑一圈暖胎圈，過起跑線開始計時。維修道限速 80 km/h。':'直接在起跑線前以比賽速度進場，過線就開始計時。')+(rec?' 這條賽道的紀錄：'+fmt(rec)+'（'+recBy+'）':' 這條賽道還沒有紀錄。');$('go').textContent=tt?'開始計時':'上場'};
-seg('optMode','mode',String,renderMode);seg('optTT','ttStart',String,renderMode);
+seg('optMode','mode',String,()=>{ls.set('grid26.mode',opts.mode);renderMode()});seg('optTT','ttStart',String,()=>{ls.set('grid26.ttStart',opts.ttStart);renderMode()});
 // 暖胎圈 (races only, remembered): who drives the formation lap, or none
 const FORM_NOTE={self:'從發車格出發，自己開一圈暖胎圈（約一般圈速的 55%），跟著前車不可超車，左右擺動車身可以加快暖胎；回到起跑直道停進自己的發車格，全部停好才開始五盞紅燈。',auto:'電腦幫你開完整圈暖胎圈並停進發車格，你只要看；途中點一下畫面或按「接手」就可以自己開。',skip:'直接從發車格起跑（和以前一樣）。'};
 const renderForm=()=>{$('formNote').textContent=FORM_NOTE[opts.form]||'';ls.set('grid26.form',opts.form)};seg('optForm','form',String,renderForm);renderForm();
-seg('optLaps','laps',Number,()=>{$('raceKm').textContent=raceKm(TRACKS[opts.track])});seg('optDiff','diff',Number,renderDiff);renderDiff();
+seg('optLaps','laps',Number,()=>{ls.set('grid26.laps',opts.laps);$('raceKm').textContent=raceKm(TRACKS[opts.track])});seg('optDiff','diff',Number,renderDiff);renderDiff();
 $('toTracks').onclick=toTracks;$('backTeams').onclick=()=>toTeams(true);$('go').onclick=startRace;
-$('again').onclick=startRace;$('toTrackSel').onclick=toTracks;$('quit').onclick=()=>toTeams();$('restart').onclick=()=>tut?startTutorial():startRace();
+$('again').onclick=startRace;$('toTrackSel').onclick=toTracks;$('toGarage').onclick=()=>toTeams();$('quit').onclick=()=>toTeams();$('restart').onclick=()=>tut?startTutorial():startRace();
 $('resume').onclick=()=>{paused=false;screen(null)};
 const TY_NOTE={S:'抓地力最高（+8%）、升溫快，但大約 4 到 5 圈後明顯衰退。',M:'抓地力與壽命均衡。',H:'抓地力略低（−6%）、暖胎慢，但非常耐磨。'};
 function renderTyrePick(){const S=settings.setup;[...$('optTyre').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.tyre)));$('tyreNote').textContent=TY_NOTE[S.tyre]||'';
@@ -5030,7 +5144,7 @@ function renderSettings(){
 
 </script>
 <script>
-/* ---- js/input.js ---- */
+/* ======================== 【輸入】 js/input.js ======================== */
 'use strict';
 /* Grid 2026 — 鍵盤與觸控輸入 */
 /* ================= INPUT ================= */
@@ -5041,6 +5155,8 @@ addEventListener('keydown',e=>{
   if(e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return; // typing in a field
   if(!$('settings').hidden){if(e.code==='Escape')closeSettings();return}
   if(KEYMAP[e.code]==='fullscreen'){e.preventDefault();if(!e.repeat)toggleFullscreen();return} // works in menus too
+  if(state==='tracks'&&e.code==='Escape'&&!e.repeat&&!guideOpen()){ // Esc on the track screen = back (a dialog on top closes first)
+    e.preventDefault();if(!$('lb').hidden)$('lbClose').click();else if(!FL.nav)toTeams(true);return}
   if(state!=='race')return;if(tut&&tut.frz&&!paused&&e.code==='Enter'){e.preventDefault();if(!e.repeat)tutNext();return}
   const act=KEYMAP[e.code];if(!act)return;e.preventDefault();
   if((act==='aero'||act==='overtake')&&clutchPhase()){input.clutchK=1;return}
@@ -5188,7 +5304,7 @@ function pad(el,onMove,onEnd,leave,sib){let id=null;
   el.addEventListener('pointermove',e=>{if(touchEdit||e.pointerId!==id)return;
     const o=sib&&sib();if(o&&!o.busy()){const r=o.el.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){fin();o.take(e);return}} // finger slid onto the other pedal
     if(leave){const r=el.getBoundingClientRect();if(e.clientX<r.left-leave||e.clientX>r.right+leave||e.clientY<r.top-leave||e.clientY>r.bottom+leave){fin();return}}onMove(e)});
-  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,end));
+  listen(el,'pointerup pointercancel lostpointercapture',end);
   addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true);padEnders.push(fin);return self}
 const releasePads=()=>padEnders.forEach(f=>f());
 addEventListener('blur',()=>{input.clutchK=0;releasePads()});document.addEventListener('visibilitychange',()=>{if(document.hidden)releasePads()});
@@ -5241,13 +5357,13 @@ addEventListener('resize',applyTouchVisibility);
 applyHudLayout(); // the performance panel's saved spot applies from the first frame
 
 // no text selection, callout menu or pinch/scroll gestures while driving
-['contextmenu','selectstart','gesturestart','gesturechange','dragstart'].forEach(t=>document.addEventListener(t,e=>{if(e.target&&e.target.closest&&e.target.closest('textarea,input'))return;e.preventDefault()}));
+listen(document,'contextmenu selectstart gesturestart gesturechange dragstart',e=>{if(e.target&&e.target.closest&&e.target.closest('textarea,input'))return;e.preventDefault()});
 // the layout editor's own controls (size slider, buttons) must keep their native touch dragging
 document.addEventListener('touchmove',e=>{if(state==='race'&&!touchEdit&&!(e.target.closest&&e.target.closest('.ov,#touchBar,input')))e.preventDefault()},{passive:false});
 
 </script>
 <script>
-/* ---- js/graphics.js ---- */
+/* ======================== 【場景與畫質】 js/graphics.js ======================== */
 'use strict';
 /* Grid 2026 — 畫質分級、起跑 UI、賽車線 */
 /* ================= GRAPHICS QUALITY ================= */
@@ -5323,10 +5439,12 @@ function buildChevrons(G){const n=Math.max(1,Math.round(TL/CHEV_PITCH)),S=TL/n,m
 // low quality uses the plain chevron: swap the geometry in place when the quality setting changes
 function chevronQuality(){if(!chev)return;const simple=gfx().lv===0;if(simple===chev.simple)return;const old=chev.mesh.geometry;chev.mesh.geometry=chevronGeo(simple);old.dispose();chev.simple=simple}
 const lineStyle=()=>settings.assist.lineStyle==='flat'?'flat':'3d';
+// racing-line colours (linear RGB 0–1): green = full throttle, yellow = lift, red = brake hard (also shown by the guide)
+const RL_RGB={go:[0.16,1,0.42],lift:[1,0.84,0.1],brake:[1,0.16,0.14]};
 function updateLine(){if(!rlMesh)return;const mode=settings.assist.line||'full',p=player,prof=PROFILES[opts.team];
-  const show=mode!=='off'&&state==='race'&&!!p&&!!prof&&prof.length===N&&!p.ap, // shown in the pit lane too (time trial starts there); hidden only while the team drives the car
-    d3=show&&!!chev&&lineStyle()==='3d';
-  if(rlMesh.visible!==(show&&!d3))rlMesh.visible=show&&!d3;if(chev&&chev.mesh.visible!==d3)chev.mesh.visible=d3;if(!show)return;
+  const vis=mode!=='off'&&state==='race'&&!!p&&!!prof&&prof.length===N&&!p.ap, // shown in the pit lane too (time trial starts there); hidden only while the team drives the car
+    d3=vis&&!!chev&&lineStyle()==='3d';
+  if(rlMesh.visible!==(vis&&!d3))rlMesh.visible=vis&&!d3;if(chev&&chev.mesh.visible!==d3)chev.mesh.visible=d3;if(!vis)return;
   for(let c=0;c<rlN;c++)rlSet((rlI0+c)%N,0,0,0,0);
   const v=Math.max(p.v,0),k=0.5*PHY.rho*PHY.ClA_Z/PHY.m,aMax=PHY.mu*p.team.grip*(PHY.g+k*v*v)+0.5*PHY.rho*PHY.CdA_Z*v*v/PHY.m;
   const i0=(p.idx+2)%N;let run=0;
@@ -5334,7 +5452,7 @@ function updateLine(){if(!rlMesh)return;const mode=settings.assist.line||'full',
   const flash=p.aero>0.5&&((performance.now()/110|0)&1);
   if(d3){updateChevrons(p,i0,mode,flash);return}
   for(let c=0;c<RL_W;c++){const j=(i0+c)%N,sv=rlSev[c],y=sstep(0.26,0.38,sv),rd=sstep(0.58,0.72,sv);
-    const r=lerp(lerp(0.16,1,y),1,rd),g=lerp(lerp(1,0.84,y),0.16,rd),b=lerp(lerp(0.42,0.1,y),0.14,rd);
+    const G=RL_RGB.go,Y=RL_RGB.lift,R=RL_RGB.brake,r=lerp(lerp(G[0],Y[0],y),R[0],rd),g=lerp(lerp(G[1],Y[1],y),R[1],rd),b=lerp(lerp(G[2],Y[2],y),R[2],rd);
     let a=0.66*Math.min(1,c/4)*Math.min(1,(RL_W-c)/36);
     if(mode==='corner')a*=Math.max(sstep(0.14,0.28,sv),clamp(Math.abs(KS[j])*320-0.6,0,1));
     if(flash&&rd>0.5)a*=0.25;
@@ -5357,7 +5475,7 @@ function updateChevrons(p,i0,mode,flash){const m=chev.mesh,arr=m.instanceMatrix.
 
 </script>
 <script>
-/* ---- js/tutorial.js ---- */
+/* ======================== 【教學與引導】 js/tutorial.js ======================== */
 'use strict';
 /* Grid 2026 — 新手教學 */
 /* ================= TUTORIAL ================= */
@@ -5393,7 +5511,7 @@ const TUT=[
   run:(p,dt,st)=>[camMode!==st.c0,'目前：'+CAM_NAME[camMode]]},
  {t:'起跑與賽道界線',info:1,b:()=>`紅燈<b>全部熄滅</b>才能出發，偷跑罰 5 秒。出界會變滑、撞牆會掉速；卡住時${tutTouch()?'到暫停選單重新開始':`按 ${tK('reset')} 回到賽道`}。`},
  {t:'維修區與輪胎',info:1,b:()=>'輪胎會磨損、抓地變差。駛入維修道會自動限速 <b>80 km/h</b>，開著自動進站時車隊會幫你換胎。'},
- {t:'教學完成',final:1,b:()=>'完成！可以留下自由練習，或回主選單選車隊和賽道。'}
+ {t:'教學完成',final:1,b:()=>'完成！可以留下自由練習，或回到車庫選車隊和賽道。'}
 ];
 function tutHi(ids){document.querySelectorAll('.tutHi').forEach(e=>e.classList.remove('tutHi'));ids.forEach(id=>{const e=$(id);if(e)e.classList.add('tutHi')})}
 function tutExit(){const s=tut&&TUT[tut.i];if(s&&s.exit&&player)s.exit(player,tut.st)}
@@ -5403,7 +5521,7 @@ function tutGo(i){tutExit();tut.i=i;tut.st={};tut.okT=0;const s=TUT[i];
   $('tutN').textContent=`步驟 ${i+1} / ${TUT.length}`;$('tutBar').style.width=(i+1)/TUT.length*100+'%';$('tutT').textContent=s.t;$('tutB').innerHTML=s.b();
   $('tutP').textContent='';$('tutP').className='';show('tutP',!tut.frz);
   $('tutNext').textContent=s.final?'自由練習':tut.info?'下一步':'略過這一步';$('tutNext').className=tut.frz?'pri':'';
-  $('tutSkip').textContent=s.final?'回主選單':'跳過教學';
+  $('tutSkip').textContent=s.final?'回到車庫':'跳過教學';
   tutHi(s.hi?s.hi():[]);show('tut',true)}
 function tutTick(dt){const s=TUT[tut.i];if(!s||tut.frz||!s.run)return;
   if(tut.okT>0){tut.okT-=dt;if(tut.okT<=0)tutGo(tut.i+1);return}
@@ -5411,7 +5529,7 @@ function tutTick(dt){const s=TUT[tut.i];if(!s||tut.frz||!s.run)return;
   if(r[0]){el.textContent='✓ 完成';el.className='ok';tut.okT=1.1}else if(el.textContent!==r[1])el.textContent=r[1]}
 function tutNext(){if(!tut)return;if(TUT[tut.i].final)tutFree();else tutGo(tut.i+1)}
 // leave the guided part but stay on track; options are restored when the session is cleared
-function tutFree(){tutExit();tut=null;show('tut',false);tutHi([]);if(player)player.laps=-1;show('tower',true);radio('自由練習。按暫停可以回到主選單','free',1)}
+function tutFree(){tutExit();tut=null;show('tut',false);tutHi([]);if(player)player.laps=-1;show('tower',true);radio('自由練習。按暫停可以回到車庫','free',1)}
 function tutEnd(){tutExit();tut=null;show('tut',false);tutHi([]);if(tutSave){Object.assign(opts,tutSave);tutSave=null}}
 function startTutorial(){if(FL.nav)return;tutAskClose();tutExit();
   if(!tutSave)tutSave={track:opts.track,mode:opts.mode,ttStart:opts.ttStart};
@@ -5422,12 +5540,190 @@ function startTutorial(){if(FL.nav)return;tutAskClose();tutExit();
 $('tutNext').onclick=e=>{e.currentTarget.blur();tutNext()};
 $('tutSkip').onclick=e=>{e.currentTarget.blur();toTeams()};
 $('openTut').onclick=startTutorial;$('tutYes').onclick=startTutorial;
-function tutAskClose(){if($('tutNever').checked)ls.set('grid26.tutNoAsk','1');show('tutAsk',false)}
+// asked once: either answer is remembered (the tutorial stays on the team screen's 新手教學 button)
+function tutAskClose(){ls.set('grid26.tutNoAsk','1');show('tutAsk',false)}
 $('tutNo').onclick=tutAskClose;
 
 </script>
 <script>
-/* ---- js/fullscreen.js ---- */
+/* ======================== 【教學與引導】 js/guide.js ======================== */
+'use strict';
+/* Grid 2026 — 選賽道畫面的新手引導（聚光燈：其餘變暗、亮出真正的元件，旁邊一張說明卡） */
+/* ================= TRACK-SCREEN GUIDE ================= */
+// Teaches choosing and preparing a race (the tutorial, tutorial.js, teaches the driving). It opens by itself the first
+// time the track screen has settled, never while another dialog (tutorial prompt, settings, leaderboard, fullscreen help)
+// is open, and again from 「？引導」. 跳過 closes it for now; 「不再顯示」 or reaching the last step stops it opening by itself.
+// Every number on the cards is read from the game's own data (tyres, temperatures, ERS modes, key bindings, layout).
+// The highlighted element stays usable (picking a track or a tyre there is real); everything around it is blocked.
+const GUIDE_KEY='grid26.guide',GUIDE_WAIT=0.6,GUIDE_PAD=6,GUIDE_GAP=12,GUIDE_EDGE=8;
+const GD={on:false,i:0,tried:false,calm:0,sig:'',tyre:'M',ctl:null,applied:false};
+const guideOpen=()=>GD.on;
+// recommended first-race settings (applied only when the button is pressed)
+const GUIDE_REC={tyre:'M',laps:3,diff:0.88,gearbox:'auto',line:'full',form:'auto'};
+const GD_TOUCH=['tWheel','tLeft','tRight','tBrake','tThr','tUp','tDn','tX','tOT','tMode','tCam'];
+const GD_KEYS=['throttle','brake','left','right','shiftUp','shiftDown','aero','overtake','ersUp','ersDown','camera','line','reset','pause'];
+const gdHex=a=>'#'+a.map(v=>Math.round(clamp(v,0,1)*255).toString(16).padStart(2,'0')).join('');
+const gdSw=(c,t)=>`<i class="gdSw" style="background:${c}"></i>${t}`;
+const gdVis=el=>!!el&&el.getClientRects().length>0&&el.offsetWidth>0;
+const gdMflow=()=>document.body.classList.contains('mflow');
+const gdTT=()=>opts.mode==='tt';
+const gdPct=v=>(v>=0?'+':'−')+Math.abs(Math.round(v*100))+'%';
+
+// ---- where the touch controls sit in a race: the saved layout of this screen size, else the default spots ----
+function gdTouchMap(){const T=$('touch'),was=T.hidden,vis=T.style.visibility,man=settings.assist.gearbox==='manual',hid=[$('tUp').hidden,$('tDn').hidden];
+  T.style.visibility='hidden';T.hidden=false;show('tUp',man);show('tDn',man);
+  const L=JSON.parse(JSON.stringify(TLay()));if(steerMode()==='buttons')splitSteerKeys(L);const out=[];
+  GD_TOUCH.forEach(id=>{const el=$(id);if(el.hidden||!el.offsetWidth)return;const l=L[id];let x,y,w,h;
+    if(l){const s=l.s||1;w=el.offsetWidth*s;h=el.offsetHeight*s;x=l.cx*innerWidth-w/2;y=l.cy*innerHeight-h/2}
+    else{const b=el.getBoundingClientRect();x=b.left;y=b.top;w=b.width;h=b.height}
+    out.push({id,x,y,w,h})});
+  $('tUp').hidden=hid[0];$('tDn').hidden=hid[1];T.hidden=was;T.style.visibility=vis;return out}
+const GD_SHORT={tWheel:'方向盤',tLeft:'◀',tRight:'▶',tBrake:'煞車',tThr:'油門',tUp:'▲升',tDn:'▼降',tX:'X',tOT:'OT',tMode:'電能',tCam:'視角'};
+function gdTouchHTML(){const W=innerWidth,H=innerHeight,m=gdTouchMap();
+  const cells=m.map(c=>`<b class="gdTc" style="left:${(c.x/W*100).toFixed(1)}%;top:${(c.y/H*100).toFixed(1)}%;width:${(c.w/W*100).toFixed(1)}%;height:${(c.h/H*100).toFixed(1)}%"><span>${GD_SHORT[c.id]}</span></b>`).join('');
+  const sm={drag:'左下正方形轉向區：按住左右滑動',rotate:'左下方向盤：按住繞圈轉動',buttons:'左下 ◀ ▶ 兩個鍵'}[steerMode()]||'';
+  return `<div class="gdScr" style="aspect-ratio:${W}/${H};width:min(100%,calc(var(--gdScrH) * ${(W/H).toFixed(3)}))">${cells}</div>
+  <ul class="gdList"><li>轉向：${sm}</li><li>右下：<b>油門</b>與<b>煞車</b>踏板，手指越高踩越深</li>
+  <li>${settings.assist.gearbox==='manual'?'<b>▲升／▼降</b>：手動換檔':'換檔：目前自動（設定 → 輔助與起跑可改手動，會多出 ▲升／▼降）'}</li>
+  <li><b>X</b> 直道模式、<b>OT</b> 超車模式、<b>電能</b> 切換 ERS 模式、<b>視角</b> 切換鏡頭</li>
+  <li>位置是你目前這個尺寸的配置；可在「設定 → 駕駛與觸控 → 調整觸控配置」拖曳調整</li></ul>`}
+function gdKeysHTML(){const name=Object.fromEntries(ACTIONS);
+  return `<table class="gdKeys"><tbody>${GD_KEYS.map(a=>`<tr><th>${escHTML(name[a]||a)}</th><td>${tK(a)}</td></tr>`).join('')}</tbody></table>
+  <p class="gdNote">這是你目前的按鍵設定（含自訂），可在「設定 → 按鍵操作」修改。${settings.assist.gearbox==='manual'?'':'換檔目前是自動，不必按升降檔。'}</p>`}
+const gdTouchFirst=()=>{const t=settings.assist.touch;return t==='on'||(t==='auto'&&matchMedia('(pointer:coarse)').matches)};
+
+// ---- the tyre cards (S / M / H) and the tyre panel legend, all from TYRES, TY_* and newTyres ----
+function gdTyreHTML(){const k=GD.tyre,cur=settings.setup.tyre;
+  const cards=['S','M','H'].map(c=>{const t=TYRES[c];return `<button type="button" class="gdTy${c===k?' on':''}" data-gd="ty:${c}" aria-pressed="${c===k}"><i class="gdDot" style="border-color:${t.col}"></i><b>${t.n}</b><small>${c==='S'?'紅':c==='M'?'黃':'白'}${c===cur?' · 目前':''}</small>
+    <span>抓地 ${c==='M'?'基準':gdPct(t.grip-1)}</span><span>磨耗 ×${t.wear}</span><span>升溫 ×${t.heat}</span></button>`}).join('');
+  return `<div class="gdTys">${cards}</div><p class="gdTyN"><b>${TYRES[k].n}</b>：${escHTML(TY_NOTE[k]||'')}</p>
+  <p class="gdNote">點卡片比較；真正選用請點後面亮起的「起跑輪胎」按鈕，或下一步的推薦設定。</p>`}
+function gdTempHTML(){const T0=newTyres('M').T[0],b=TY_BEST,h=TY_HUD,low=Math.round(TY_LIFE_LOW*100);
+  const demo=[[h[0]-10,96],[T0,88],[b[0]+10,62],[h[1]+4,31]].map(([T,life])=>`<b style="background:${tyHudCol(T)}">${life}</b>`).join('');
+  return `<div class="gdTyPanel"><div class="gdTyGrid">${demo}</div><span>比賽畫面的輪胎面板：<br>四格＝四個輪胎，數字＝剩餘壽命 %</span></div>
+  <ul class="gdList"><li>${gdSw(TY_COL.cold,'')}<b>藍</b>＝太冷（${h[0]}°C 以下），抓地不足</li>
+  <li>${gdSw(TY_COL.ok,'')}<b>綠</b>＝正常；${b[0]}–${b[1]}°C 抓地最好</li>
+  <li>${gdSw(TY_COL.warm,'')}${gdSw(TY_COL.hot,'')}<b>橘／紅</b>＝過熱（${h[1]}°C 以上），磨耗加快、抓地下降</li>
+  <li>出發時胎溫約 ${T0}°C，低於最佳區間：<b>第一圈煞車早一點、油門溫柔一點</b></li>
+  <li>剩餘壽命低於 <b>${low}%</b> 抓地明顯下降，車隊會用無線電提醒進站；開進維修道就會換新胎</li>
+  <li>${gdTT()?'計時賽在暫停選單選輪胎會立刻換上新胎':'下一次進站要換的輪胎，在<b>暫停選單</b>選'}</li></ul>`}
+
+// ---- the steps: target() = the elements to light up (the first visible set), prep() = get them on screen ----
+const gdTab=t=>()=>{if(!document.body.classList.contains('compact'))tdTabSet(t)};
+const GUIDE=[
+ {t:'選賽道',target:()=>[$('trks')],prep:gdTab('info'),
+  b:()=>{const P=TRACKS.findIndex(t=>t.id==='park'),R=TRACKS.findIndex(t=>t.id==='at-1969');
+   return `賽道依難度排列，<b>★ 越多越難</b>（${DIFF_LBL.slice(1).join('、')}）。第一次建議從入門的兩條開始：
+   <div class="gdBtns">${[P,R].filter(i=>i>=0).map(i=>`<button type="button" class="mini-btn" data-gd="trk:${i}">${escHTML(TRACKS[i].zh)} ${escHTML(TRACKS[i].name)}</button>`).join('')}</div>
+   點左邊任何一條，背景就會飛到那條賽道上空。`}},
+ {t:'賽道資訊',target:()=>[$('tdSpec')],prep:gdTab('info'),
+  b:()=>{const d=TRACKS[opts.track];return `右邊面板是目前選的 <b>${escHTML(d.name)}</b>：長度 ${$('tsKm').textContent}、彎道 ${$('tsTurns').textContent}、直道模式區 ${$('tsZones').textContent}、高低差 ${$('tsHr').textContent}。
+   <b>最佳單圈</b>是你在這條賽道計時賽的紀錄${$('tsBest').textContent.trim()&&$('tsBest').textContent.trim()!=='—'?'（目前 '+escHTML($('tsBest').textContent)+'）':'，跑過就會出現'}。`}},
+ {t:'模式：正賽或計時賽',target:()=>[$('optMode')],prep:gdTab('set'),
+  b:()=>`<ul class="gdList"><li><b>正賽</b>：和 9 台電腦車一起從發車格起跑，比名次</li><li><b>計時賽</b>：賽道上只有你，專心跑單圈，成績進<b>排行榜</b></li></ul>第一次建議選<b>正賽</b>。`},
+ {t:'圈數與對手強度',target:()=>gdTT()?[$('optMode')]:[$('optLaps'),$('optDiff')],prep:gdTab('set'),
+  b:()=>gdTT()?'圈數與對手強度只在<b>正賽</b>出現；切到正賽就能設定。建議 <b>3 圈</b>、對手<b>新手</b>或<b>簡單</b>。'
+   :`建議 <b>3 圈</b>（這條約 ${raceKm(TRACKS[opts.track])}），對手選<b>新手</b>或<b>簡單</b>：<ul class="gdList"><li>新手：${escHTML(DIFF_NOTE[0.88])}</li><li>簡單：${escHTML(DIFF_NOTE[0.92])}</li></ul>`},
+ {t:'輪胎',wide:1,target:()=>[$('optTyre')],prep:gdTab('set'),b:gdTyreHTML},
+ {t:'胎溫與磨耗',wide:1,target:()=>[$('optTyre')],prep:gdTab('set'),b:gdTempHTML},
+ {t:'暖胎圈',target:()=>gdTT()?[$('optTT')]:[$('optForm')],prep:gdTab('set'),
+  b:()=>gdTT()?`計時賽沒有暖胎圈，改選出發方式：<b>從維修區出發</b>可以先自己暖胎，<b>跳過暖胎圈</b>直接以比賽速度開始計時。`
+   :`<ul class="gdList"><li><b>自己跑</b>：${escHTML(FORM_NOTE.self)}</li><li><b>電腦帶跑</b>：${escHTML(FORM_NOTE.auto)}</li><li><b>跳過</b>：${escHTML(FORM_NOTE.skip)}</li></ul>第一次建議<b>電腦帶跑</b>：輪胎會先暖好。`},
+ {t:'操作方式',wide:1,look:1,target:()=>gdMflow()?[]:[$('openSet2')],
+  b:()=>{if(GD.ctl==null)GD.ctl=gdTouchFirst()?'touch':'keys';const t=GD.ctl==='touch';
+   return `<div class="seg gdSeg"><button type="button" data-gd="ctl:touch" aria-pressed="${t}">觸控</button><button type="button" data-gd="ctl:keys" aria-pressed="${!t}">鍵盤</button></div>${t?gdTouchHTML():gdKeysHTML()}`}},
+ {t:'駕駛要點與 2026 規則',wide:1,target:()=>[],
+  b:()=>{const E=ERS_MODES.map(m=>`<b>${m.n}</b> ${m.kw}`).join('、');
+   return `<ul class="gdList"><li><b>先煞車、再轉彎</b>：直線上把速度降好，出彎方向回正再踩油門</li>
+   <li>賽車線顏色：${gdSw(gdHex(RL_RGB.go),'')}<b>綠</b>＝全油門、${gdSw(gdHex(RL_RGB.lift),'')}<b>黃</b>＝收油、${gdSw(gdHex(RL_RGB.brake),'')}<b>紅</b>＝重煞</li>
+   <li><b>X 直道模式</b>：只在直道區段可以放平前後翼提高極速，進彎踩煞車會自動收回</li>
+   <li><b>ERS 電能模式</b>：${E} kW；輸出越低回收越多，長直道前留電</li>
+   <li><b>OT 超車模式</b>：${OT_KW} kW；在偵測點與前車差 1 秒內，下一圈解鎖 350 kW，開著只放電不回充</li></ul>`}},
+ {t:'新手推薦設定',target:()=>[$('tdPaneSet')],prep:gdTab('set'),
+  b:()=>`按下才會套用（之後都能再改）：<ul class="gdList"><li>${TYRES[GUIDE_REC.tyre].n}、${GUIDE_REC.laps} 圈、對手新手</li><li>自動換檔、賽車線完整顯示</li><li>暖胎圈電腦帶跑</li></ul>
+   <button type="button" class="btn${GD.applied?' ghost':''}" data-gd="apply">${GD.applied?'✓ 已套用新手推薦設定':'套用新手推薦設定'}</button>`},
+ {t:'準備好了',last:1,target:()=>gdMflow()?[$('mNext')]:[$('go')],
+  b:()=>`想先在空的練習賽道摸熟操作，就跑新手教學；已經會開，就直接上場。之後可以按右上角「？引導」再看一次。
+   <div class="gdEnd"><button type="button" class="btn" data-gd="tut">開始新手教學（實際駕駛約 3 分鐘）</button><button type="button" class="btn ghost" data-gd="go">直接上場</button></div>`}
+];
+
+// ---- open / close / step ----
+function guideStart(auto){if(GD.on||state!=='tracks'||FL.nav)return;GD.on=true;GD.tried=true;GD.i=0;GD.applied=false;GD.tyre=settings.setup.tyre||'M';GD.ctl=null;
+  $('gdNever').checked=false;$('gdNeverRow').hidden=!auto&&ls.get(GUIDE_KEY)==='done';$('guide').hidden=false;guideGo(0)}
+function guideClose(done){if(!GD.on)return;GD.on=false;$('guide').hidden=true;GD.sig='';
+  if(done||$('gdNever').checked)ls.set(GUIDE_KEY,'done');const b=$('guideBtn');if(b&&gdVis(b))try{b.focus({preventScroll:true})}catch(e){}}
+function guideGo(i){if(i<0||i>=GUIDE.length)return;GD.i=i;const s=GUIDE[i];if(s.prep)s.prep();guideRender();GD.sig='';guidePlace();
+  const n=$('gdNext');try{n.focus({preventScroll:true})}catch(e){}}
+function guideRender(){const s=GUIDE[GD.i],n=GUIDE.length;$('gdN').textContent=`新手引導 ${GD.i+1} / ${n}`;$('gdT').textContent=s.t;$('gdB').innerHTML=s.b();$('gdB').scrollTop=0;
+  $('gdCard').classList.toggle('wide',!!s.wide);$('gdPrev').disabled=GD.i===0;$('gdNext').textContent=s.last?'完成':'下一步'}
+// a target inside a scrolling pane (the race settings tab on short screens) is scrolled into view first
+function gdReveal(el){const p=el.closest&&el.closest('.tdPane,.tsList');if(!p||p.scrollHeight<=p.clientHeight||!/auto|scroll/.test(getComputedStyle(p).overflowY))return;const a=p.getBoundingClientRect(),b=el.getBoundingClientRect();
+  if(b.top<a.top)p.scrollTop-=a.top-b.top+4;else if(b.bottom>a.bottom)p.scrollTop+=Math.min(b.top-a.top-4,b.bottom-a.bottom+4)}
+
+// ---- placing the light and the card (every frame while open: tabs fade, panels move, the window turns) ----
+function guidePlace(){if(!GD.on)return;const s=GUIDE[GD.i],W=innerWidth,H=innerHeight,E=GUIDE_EDGE;
+  const els=s.target().filter(gdVis);let r=null;
+  els.forEach(el=>{gdReveal(el);const b=el.getBoundingClientRect();r=r?{l:Math.min(r.l,b.left),t:Math.min(r.t,b.top),r:Math.max(r.r,b.right),b:Math.max(r.b,b.bottom)}:{l:b.left,t:b.top,r:b.right,b:b.bottom}});
+  if(r)r={l:Math.max(2,r.l-GUIDE_PAD),t:Math.max(2,r.t-GUIDE_PAD),r:Math.min(W-2,r.r+GUIDE_PAD),b:Math.min(H-2,r.b+GUIDE_PAD)};
+  const card=$('gdCard');let cw=Math.min(card.classList.contains('wide')?460:380,W-2*E);
+  if(r){const sp=Math.max(W-r.r-GUIDE_GAP-E,r.l-GUIDE_GAP-E);if(sp>=290&&sp<cw)cw=Math.floor(sp)} // narrower, to fit beside the light
+  card.style.width=cw+'px';card.style.maxHeight=(H-2*E)+'px';
+  const ch=Math.min(card.offsetHeight,H-2*E);
+  const sig=[GD.i,W,H,cw,ch,r?[r.l,r.t,r.r,r.b].map(Math.round).join():'-'].join('|');if(sig===GD.sig)return;GD.sig=sig;
+  const hole=$('gdHole'),B=['gdB0','gdB1','gdB2','gdB3'].map($);let x,y;
+  hole.className=r?'':'none';
+  if(r)Object.assign(hole.style,{left:r.l+'px',top:r.t+'px',width:(r.r-r.l)+'px',height:(r.b-r.t)+'px'});
+  else Object.assign(hole.style,{left:W/2+'px',top:H/2+'px',width:'0px',height:'0px'});
+  // the light lets clicks through to what it shows, except on look-only steps (a button that would open a dialog)
+  if(!r||s.look){gdBlk(B[0],0,0,W,H);[1,2,3].forEach(k=>gdBlk(B[k],0,0,0,0))}
+  else{gdBlk(B[0],0,0,W,r.t);gdBlk(B[1],0,r.b,W,H-r.b);gdBlk(B[2],0,r.t,r.l,r.b-r.t);gdBlk(B[3],r.r,r.t,W-r.r,r.b-r.t)}
+  if(!r){x=(W-cw)/2;y=(H-ch)/2}
+  else{
+    // beside the light: right, left, below, above; the first that fits whole, else the spot that covers it least
+    const cx=c=>clamp(c,E,W-E-cw),cy=c=>clamp(c,E,H-E-ch),mx=(r.l+r.r)/2,my=(r.t+r.b)/2;
+    const C=[[r.r+GUIDE_GAP,cy(my-ch/2)],[r.l-GUIDE_GAP-cw,cy(my-ch/2)],[cx(mx-cw/2),r.b+GUIDE_GAP],[cx(mx-cw/2),r.t-GUIDE_GAP-ch]];
+    const fits=([a,b])=>a>=E-0.5&&b>=E-0.5&&a+cw<=W-E+0.5&&b+ch<=H-E+0.5;let best=C.find(fits);
+    if(!best){let lo=Infinity;C.forEach(([a,b])=>{a=cx(a);b=cy(b);const ov=Math.max(0,Math.min(a+cw,r.r)-Math.max(a,r.l))*Math.max(0,Math.min(b+ch,r.b)-Math.max(b,r.t));if(ov<lo-1){lo=ov;best=[a,b]}})}
+    [x,y]=best}
+  card.style.left=Math.round(x)+'px';card.style.top=Math.round(y)+'px'}
+function gdBlk(el,x,y,w,h){const s=el.style;s.left=x+'px';s.top=y+'px';s.width=Math.max(0,w)+'px';s.height=Math.max(0,h)+'px'}
+
+// ---- the recommended settings ----
+function guideApplyRec(){const R=GUIDE_REC,S=settings.setup,A=settings.assist;
+  S.tyre=S.pitTyre=R.tyre;A.gearbox=R.gearbox;A.line=R.line;saveSettings();renderTyrePick();garageTyre();
+  opts.mode='race';opts.laps=R.laps;opts.diff=R.diff;opts.form=R.form;
+  ls.set('grid26.mode',opts.mode);ls.set('grid26.laps',opts.laps);
+  segSync('optMode','mode',String);segSync('optLaps','laps',Number);segSync('optDiff','diff',Number);segSync('optForm','form',String);
+  renderDiff();renderForm();renderMode();$('raceKm').textContent=raceKm(TRACKS[opts.track]);GD.applied=true;guideRender();toast('已套用新手推薦設定')}
+
+// ---- called every frame (main.js): the first visit opens it once the track screen has settled; while open it
+// follows its target and closes if the screen changes under it ----
+function guideTick(dt){
+  if(GD.on){ // the screen changed (上場 pressed in the light, back) or a dialog opened from the lit panel: the guide steps aside
+    if(state!=='tracks'||!$('veil').hidden||!$('settings').hidden||!$('lb').hidden||touchEdit){guideClose(!!GUIDE[GD.i].last);return}guidePlace();return}
+  if(GD.tried||state!=='tracks'||FL.nav||ls.get(GUIDE_KEY)==='done'||touchEdit||tut||!$('tutAsk').hidden||!$('settings').hidden||!$('lb').hidden||!$('fsHelp').hidden||!$('veil').hidden){GD.calm=0;return}
+  GD.calm+=dt;if(GD.calm>=GUIDE_WAIT)guideStart(true)}
+
+// ---- buttons and keys ----
+$('guideBtn').onclick=()=>{if(GD.on)return;if(state==='tracks'&&!FL.nav){show('lb',false);if(mstep===3)mstep=2;guideStart(false)}};
+$('gdNext').onclick=()=>{if(GUIDE[GD.i].last)guideClose(true);else guideGo(GD.i+1)};
+$('gdPrev').onclick=()=>guideGo(GD.i-1);
+$('gdSkip').onclick=()=>guideClose(false);
+$('gdB').addEventListener('click',e=>{const b=e.target.closest('[data-gd]');if(!b)return;const [k,v]=b.dataset.gd.split(':');
+  if(k==='ty'){GD.tyre=v;guideRender()}
+  else if(k==='ctl'){GD.ctl=v;guideRender()}
+  else if(k==='trk'){const el=$('trks').children[+v];if(el)el.click();guideRender()}
+  else if(k==='apply')guideApplyRec();
+  else if(k==='tut'){guideClose(true);startTutorial()}
+  else if(k==='go'){guideClose(true);startRace()}});
+addEventListener('keydown',e=>{if(!GD.on)return;if(e.target&&e.target.closest&&e.target.closest('input,textarea,select')&&e.code!=='Escape')return;
+  if(e.code==='Escape'){e.preventDefault();guideClose(false)}
+  else if(e.code==='ArrowRight'){e.preventDefault();$('gdNext').click()}
+  else if(e.code==='ArrowLeft'){e.preventDefault();if(GD.i>0)guideGo(GD.i-1)}},true);
+
+</script>
+<script>
+/* ======================== 【輸入】 js/fullscreen.js ======================== */
 'use strict';
 /* Grid 2026 — 全螢幕 */
 // Fullscreen API where the browser has it (desktop, Android, iPad). iPhone browsers do not allow a page to go
@@ -5444,7 +5740,7 @@ function toggleFullscreen(){
       const lock=()=>{try{const o=screen.orientation;if(o&&o.lock)o.lock('landscape').catch(()=>{})}catch(e){}};
       if(r&&r.then)r.then(lock).catch(()=>show('fsHelp',true));else lock()}}catch(e){show('fsHelp',true)}}
 function fsRender(){const on=!!fsEl();document.querySelectorAll('.fsBtn').forEach(b=>{b.textContent=on?'離開全螢幕':'全螢幕';b.hidden=fsStandalone();b.setAttribute('aria-pressed',String(on))})}
-['fullscreenchange','webkitfullscreenchange'].forEach(t=>document.addEventListener(t,()=>{fsRender();dispatchEvent(new Event('resize'))}));
+listen(document,'fullscreenchange webkitfullscreenchange',()=>{fsRender();dispatchEvent(new Event('resize'))});
 document.querySelectorAll('.fsBtn').forEach(b=>b.addEventListener('click',toggleFullscreen));
 $('fsHelpClose').onclick=()=>show('fsHelp',false);
 {const ios=/iPhone|iPod/.test(navigator.userAgent),crios=/CriOS/.test(navigator.userAgent);
@@ -5454,11 +5750,12 @@ fsRender();
 
 </script>
 <script>
-/* ---- js/mobileflow.js ---- */
+/* ======================== 【選單與流程】 js/mobileflow.js ======================== */
 'use strict';
 /* Grid 2026 — 手機版分步流程（窄螢幕：每個選擇一個畫面） */
 // body.compact (short or narrow window) turns the menus into four pages with one fixed bottom bar:
-// 0 driver name · 1 team + 3D car + engine sound · 2 track (setup shortcut, best lap) · 3 leaderboard → start.
+// 0 driver name · 1 team + 3D car + engine sound · 2 track (setup shortcut, best lap) · 3 leaderboard → start
+// (time trial only; a race starts from step 2). A returning player opens on step 1.
 // Desktop / tablet layout is untouched: none of this applies without body.compact.
 let menuYaw=0,menuDragT=-1e9,mflowSig='';
 const mflowOn=()=>document.body.classList.contains('compact')&&(state==='menu'||state==='tracks')&&!touchEdit;
@@ -5474,14 +5771,14 @@ const mflowLast={on:null,modal:null,step:null,go:null,attr:null};
 function mflowTick(){const on=mflowOn(),modal=on&&mflowModal(),step=on?mstep:-1,go=$('go').textContent,attr=on?(FL.mstepAttr||String(mstep)):'',L0=mflowLast;
   if(mflowSig!==''&&L0.on===on&&L0.modal===modal&&L0.step===step&&L0.go===go&&L0.attr===attr)return;mflowSig='x';L0.on=on;L0.modal=modal;L0.step=step;L0.go=go;L0.attr=attr;
   document.body.classList.toggle('mflow',on);document.body.classList.toggle('mmodal',modal);if(document.body.dataset.mstep!==attr)document.body.dataset.mstep=attr;show('mNav',on&&!modal);mflowEyebrows(on);garFrostReset();if(!on)return;
-  const L=[['',`下一步 · 選車隊`],['上一步','下一步 · 選賽道'],['上一步 · 車隊','下一步 · 排行榜'],['上一步 · 賽道',go]][mstep]||['',''];
+  const L=[['',`下一步 · 選車隊`],['上一步','下一步 · 選賽道'],['上一步 · 車隊',opts.mode==='tt'?'下一步 · 排行榜':go],['上一步 · 賽道',go]][mstep]||['',''];
   $('mPrev').textContent=L[0];$('mPrev').style.visibility=L[0]?'visible':'hidden';$('mNext').textContent=L[1];
   [...$('mDots').children].forEach((d,k)=>d.classList.toggle('on',k===mstep));
   // each page starts at its top
   const ov=mstep<2?$('menu'):mstep===2?$('trackScreen'):$('lb');if(ov)ov.scrollTop=0}
 $('mNext').onclick=()=>{if(FL.nav)return;if(mstep===0){$('pName').blur();flowStep(1)}
   else if(mstep===1)toTracks();
-  else if(mstep===2)showLB();
+  else if(mstep===2){if(opts.mode==='tt')showLB();else $('go').click()} // the leaderboard page is for time trials only
   else if(mstep===3){show('lb',false);mstep=2;$('go').click()}};
 $('mPrev').onclick=()=>{if(FL.nav)return;if(mstep===1)flowStep(0);else if(mstep===2)toTeams(true);else if(mstep===3){show('lb',false);mstep=2}};
 // rotate the preview car by dragging the free part of the screen (the menu passes touches through there)
@@ -5491,17 +5788,17 @@ $('mPrev').onclick=()=>{if(FL.nav)return;if(mstep===1)flowStep(0);else if(mstep=
  cv.addEventListener('pointerdown',e=>{if(state==='menu')start(cv,e)});
  // wide screens: the free middle strip between the two menu columns (the overlay itself, not a card) turns the car too
  mv.addEventListener('pointerdown',e=>{if(state==='menu'&&!document.body.classList.contains('compact')&&(e.target===mv||e.target.classList.contains('menuSheet')))start(mv,e)});
- [cv,mv].forEach(el=>{el.addEventListener('pointermove',move);['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,end))})}
+ [cv,mv].forEach(el=>{el.addEventListener('pointermove',move);listen(el,'pointerup pointercancel lostpointercapture',end)})}
 // engine sound switch and hold-to-rev on the team screen
 $('engBtn').onclick=()=>{setMuted(!muted);toast(muted?'引擎聲 關':'引擎聲 開 · '+VOICE_NOTE[opts.team])};
 {const b=$('revBtn'),down=e=>{e.preventDefault();if(muted)setMuted(false);audioWake();previewT=0;revHold=true;b.classList.add('on')},up=()=>{revHold=false;b.classList.remove('on')};
- b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave','pointerout','lostpointercapture'].forEach(t=>b.addEventListener(t,up));
- ['blur','pagehide'].forEach(t=>addEventListener(t,up));document.addEventListener('visibilitychange',()=>{if(document.hidden)up()});addEventListener('pointerup',up,true);b.addEventListener('contextmenu',e=>e.preventDefault())}
+ b.addEventListener('pointerdown',down);listen(b,'pointerup pointercancel pointerleave pointerout lostpointercapture',up);
+ listen(window,'blur pagehide',up);document.addEventListener('visibilitychange',()=>{if(document.hidden)up()});addEventListener('pointerup',up,true);b.addEventListener('contextmenu',e=>e.preventDefault())}
 renderEngBtn();
 
 </script>
 <script>
-/* ---- js/flow.js ---- */
+/* ======================== 【選單與流程】 js/flow.js ======================== */
 'use strict';
 /* Grid 2026 — 過場：畫面切換、選單淡入滑入、載入遮罩 */
 /* ================= TRANSITIONS ================= */
@@ -5604,13 +5901,16 @@ function flowAfterDraw(){flSnapDraw();const P=FL.pend;if(!P)return;FL.pend=null;
   S.shown=ok;flSet(c,ok?1:0);P.fn();if(ok)flAnim(c,0,0,0,P.fade,0,()=>{S.shown=false})}
 // the loading veil: fades in, then runs one step per frame (a step returning false runs again next frame), then fades out
 // (delay / dur: when the veil starts and how long it takes to cover, e.g. after the track screen's descent has begun)
-function flLoad(text,steps,done,delay,dur){const v=FL.ch.veil,m=flowMotion();$('veilT').textContent=text;FL.nav=true;
+// a step can carry a label (flLbl) shown under the bar while it runs
+const flLbl=(t,f)=>{f.lbl=t;return f};
+function flProg(i,n,lbl){const p=$('veilP'),w=(n?Math.round(i/n*100):0)+'%';if(p.style.width!==w)p.style.width=w;if(lbl!=null&&$('veilS').textContent!==lbl)$('veilS').textContent=lbl}
+function flLoad(text,steps,done,delay,dur){const v=FL.ch.veil,m=flowMotion();$('veilT').textContent=text;FL.nav=true;flProg(0,1,'');
   if($('veil').hidden){flSet(v,0);$('veil').hidden=false}
   FL.steps=null;flAnim(v,1,0,0,dur||(m?0.22:0.2),delay||0,()=>{FL.steps=steps;FL.stepI=0;FL.stepsDone=done})}
 function flVeilOut(after){const v=FL.ch.veil;flAnim(v,0,0,0,flowMotion()?0.35:0.2,0,()=>{$('veil').hidden=true;after&&after()})}
 function flStepTick(){if(!FL.steps)return;const v=FL.ch.veil;if(v.on||v.o<1)return;
-  const s=FL.steps[FL.stepI];let r=true;try{r=s()}catch(e){console.error(e)}
-  if(r!==false)FL.stepI++;if(FL.stepI>=FL.steps.length){FL.steps=null;const d=FL.stepsDone;FL.stepsDone=null;d&&d()}}
+  const s=FL.steps[FL.stepI];if(s.lbl)flProg(FL.stepI,FL.steps.length,s.lbl);let r=true;try{r=s()}catch(e){console.error(e)}
+  if(r!==false)FL.stepI++;flProg(FL.stepI,FL.steps.length);if(FL.stepI>=FL.steps.length){FL.steps=null;const d=FL.stepsDone;FL.stepsDone=null;d&&d()}}
 // the scene is not drawn while the veil covers it completely (the frame goes to the loading work instead)
 const flowCovered=()=>!$('veil').hidden&&FL.ch.veil.o>=1&&!FL.ch.veil.on;
 
@@ -5643,8 +5943,8 @@ function flowToTracks(){if(FL.nav)return;audioSilence();
   flVal(()=>G.dolly,v=>{G.dolly=v},1,0.3);flVal(()=>G.hold,v=>{G.hold=v},1,0.3);
   flAnim(C.tracks,1,0,0,0.48,0.12);
   flSeq([[0.3,()=>flowCrossfade(()=>{state='tracks';mstep=2;mflowSig='';tpEnter()},0.3)],[0.6,end]])}
-// back to the team screen: from the track screen the garage is still there (cross-fade, no intro); from anywhere else
-// (results, pause, the tutorial, or no garage) the garage is built behind the veil and the intro plays
+// back to the team screen: from the track screen the garage is still there (cross-fade); from anywhere else
+// (results, pause, the tutorial, or no garage) the garage is built behind the veil. The intro never replays.
 function flowToTeams(fromTracks){if(FL.nav)return;audioSilence();const C=FL.ch,m=flowMotion();
   const G=GRG,ready=state==='tracks'&&G&&G.ready&&G.lv===gfx().lv&&fromTracks;
   if(ready){FL.nav=true;FL.mstepAttr='1 2';mflowSig='';
@@ -5655,13 +5955,13 @@ function flowToTeams(fromTracks){if(FL.nav)return;audioSilence();const C=FL.ch,m
     flSeq([[m?0.5:0.22,()=>{flShowOnly(['menu']);flSet(C.tracks,1);FL.mstepAttr=null;mflowSig='';FL.nav=false}]]);return}
   flLoad('載入車庫…',[
     ()=>{tpLeave(false);clearRace();state='menu';mstep=1;mflowSig='';flShowOnly(['menu']);flMenuReset();flSet(C.tracks,1);flSet(C.results,1);flSet(C.pause,1)},
-    ()=>{if(GRG&&GRG.lv!==gfx().lv)garageLeave();if(!GRG)GRG=garBuild()},
+    flLbl('車庫',()=>{if(GRG&&GRG.lv!==gfx().lv)garageLeave();if(!GRG)GRG=garBuild()}),
     ()=>garBuildStep(GRG),
-    ()=>{ensureTrack()},
-    ()=>{garageEnter({intro:fromTracks!==true})}],()=>flVeilOut(()=>{FL.nav=false}))}
+    flLbl('賽道預覽',()=>{ensureTrack()}),
+    ()=>{garageEnter({intro:false})}],()=>flVeilOut(()=>{FL.nav=false}))} // the intro plays only when the game opens
 // a quality change on the team screen: the garage is rebuilt behind the veil (no intro)
 function flowGarageRebuild(){if(FL.nav||FL.steps)return;const G=GRG;
-  flLoad('套用畫質…',[()=>{garageLeave();GRG=garBuild()},()=>garBuildStep(GRG),()=>{garageEnter({intro:false})}],()=>flVeilOut(()=>{FL.nav=false}))}
+  flLoad('套用畫質…',[flLbl('車庫',()=>{garageLeave();GRG=garBuild()}),()=>garBuildStep(GRG),()=>{garageEnter({intro:false})}],()=>flVeilOut(()=>{FL.nav=false}))}
 // phone steps 0 ⇄ 1 (driver name ⇄ team): the menu fades out, the step changes, the menu fades back in (or, the first
 // time the team step opens, the garage intro takes over and brings the menu in itself)
 function flowStep(to){if(FL.nav||mstep===to)return;FL.nav=true;const C=FL.ch,d=flowMotion()?0.2:0.1;
@@ -5676,29 +5976,29 @@ function flowRace(after){if(FL.nav)return;audioSilence();const C=FL.ch,list=race
   FL.hold=true;let delay=0,dur=m?0.22:0.2;
   // from the track screen: the menu fades and the drone heads down to the start line; the veil covers the second half
   if(state==='tracks'&&TP.on){flAnim(C.tracks,0,0,0,m?0.3:0.2);if(m&&tpDescend(0.8)){delay=0.42;dur=0.38}}
-  const steps=[()=>{tpLeave(true);garageLeave();carPoolClear()},()=>{ensureTrack();PROFILES=TEAMS.map(buildProfile)}];
-  list.forEach(o=>steps.push(()=>carPoolAdd(o)));
-  steps.push(()=>{startRaceNow();flShowOnly([]);flSet(C.tracks,1);flSet(C.results,1);flSet(C.pause,1);flMenuReset();if(after)after()},
-    ()=>{try{renderer.compile(scene,camera)}catch(e){}},
-    ()=>{raceWarmFrame()});
+  const steps=[flLbl('清理場景',()=>{tpLeave(true);garageLeave();carPoolClear()}),flLbl('建立賽道',()=>{ensureTrack();PROFILES=TEAMS.map(buildProfile)})];
+  list.forEach((o,k)=>steps.push(flLbl('賽車 '+(k+1)+' / '+list.length,()=>carPoolAdd(o))));
+  steps.push(flLbl('排位與起跑',()=>{startRaceNow();flShowOnly([]);flSet(C.tracks,1);flSet(C.results,1);flSet(C.pause,1);flMenuReset();if(after)after()}),
+    flLbl('編譯材質',()=>{try{renderer.compile(scene,camera)}catch(e){}}),
+    flLbl('第一個畫面',()=>{raceWarmFrame()}));
   flLoad('載入賽道…',steps,()=>flVeilOut(()=>{FL.hold=false;FL.nav=false}),delay,dur)}
 const flowHoldRace=()=>FL.hold;
 // first start: the veil is up from the first paint; fonts (for the banners), track, compile and upload of the track
 // scene, the garage piece by piece, then the veil fades out on the closed garage door
-function flowBoot(){const C=FL.ch,t0=performance.now();flSet(C.veil,1);FL.nav=true;$('veilT').textContent='載入中…';
+function flowBoot(){const C=FL.ch,t0=performance.now();flSet(C.veil,1);FL.nav=true;$('veilT').textContent='載入中…';flProg(0,1,'');
   try{document.fonts&&document.fonts.load('italic 800 84px "Saira Condensed"')}catch(e){}
-  FL.steps=[()=>!document.fonts||document.fonts.check('italic 800 84px "Saira Condensed"')||performance.now()-t0>1200,
-    ()=>{ensureTrack()},
-    ()=>{tpPrepare();tracksCam();try{renderer.compile(scene,camera);if(TP.lo)renderer.compile(TP.lo.scene,camera)}catch(e){}}, // the track screen's car too
+  FL.steps=[flLbl('字型',()=>!document.fonts||document.fonts.check('italic 800 84px "Saira Condensed"')||performance.now()-t0>1200),
+    flLbl('賽道',()=>{ensureTrack()}),
+    flLbl('編譯材質',()=>{tpPrepare();tracksCam();try{renderer.compile(scene,camera);if(TP.lo)renderer.compile(TP.lo.scene,camera)}catch(e){}}), // the track screen's car too
     ()=>{tracksCam();warmRender(scene,camera);tpCarHide()},
-    ()=>{if(!GRG)GRG=garBuild()},
+    flLbl('車庫',()=>{if(!GRG)GRG=garBuild()}),
     ()=>garBuildStep(GRG),
     ()=>{garageEnter({intro:true})}];
   FL.stepI=0;FL.stepsDone=()=>flVeilOut(()=>{FL.nav=false})}
 
 </script>
 <script>
-/* ---- js/track-preview.js ---- */
+/* ======================== 【場景與畫質】 js/track-preview.js ======================== */
 'use strict';
 /* Grid 2026 — 選賽道畫面：所選賽道的 3D 空拍預覽 */
 /* ================= TRACK PREVIEW ================= */
@@ -5752,7 +6052,7 @@ function tpSettle(finish){if(!TP.gen)return;const g=TP.gen;TP.gen=null;
   else{try{g.return()}catch(e){}if(TP.genMode==='full'){trackBuildAbort();builtTrack=-1}TP.have=-1}}
 
 /* ---- picking a track ---- */
-function tpPick(i){if(i===opts.track&&TP.want===i)return;opts.track=i;TP.want=i;TP.calm=0;renderTrackDetail();tdOutlineStart(TRACKS[i]);if(TP.on)tpRequest(false)}
+function tpPick(i){if(i===opts.track&&TP.want===i)return;opts.track=i;if(!tutSave)ls.set('grid26.track',TRACKS[i].id);TP.want=i;TP.calm=0;renderTrackDetail();tdOutlineStart(TRACKS[i]);if(TP.on)tpRequest(false)}
 function tpRequest(force){const C=FL.ch.tpFade,m=flowMotion(),mode=tpModeWant();
   if(TP.phase==='build'||TP.phase==='warm'){if(!force&&TP.genFor===TP.want&&TP.genMode===mode)return;
     if(TP.gen){const g=TP.gen;TP.gen=null;try{g.return()}catch(e){}}
@@ -5998,7 +6298,7 @@ if(window.ResizeObserver){const ro=new ResizeObserver(lumReset);['#trackScreen .
 
 </script>
 <script>
-/* ---- js/garage-set.js ---- */
+/* ======================== 【場景與畫質】 js/garage-set.js ======================== */
 'use strict';
 /* Grid 2026 — 選車隊畫面的車庫佈景（參考真實 F1 車庫的配置） */
 /* ================= GARAGE SET ================= */
@@ -6125,7 +6425,7 @@ function gsBuild(G,room){const lv=G.lv,M=G.mat,HW=GAR_W/2,HD=GAR_D/2,V=(x,y,z)=>
   const tube=(mat,pts,seg,r,rad)=>reg(new THREE.Mesh(garOwn(G,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),seg,r,rad||5,false)),mat));
   // a screen: frame, picture and the team-coloured header strip over the picture's top 12 px; facing the way ry turns +z
   const scr=lv>=1?gsScreens(G):null;
-  const screen=(k,x,y,z,ry,w,h)=>{const c=Math.cos(ry),s=Math.sin(ry);const at=d=>[x+s*d,z+c*d];
+  const wallScreen=(k,x,y,z,ry,w,h)=>{const c=Math.cos(ry),s=Math.sin(ry);const at=d=>[x+s*d,z+c*d];
     let p=at(-0.03);box(M.dark,p[0],y,p[1],w+0.06,h+0.06,0.05,ry);p=at(0.0);quad(scr[k],w,h,p[0],y,p[1],ry);p=at(0.003);quad(M.teamB,w,h*12/160,p[0],y+h/2-h*6/160,p[1],ry);
     G.banQ.push([[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>V(x+u*w/2*c,y+v*h/2,z-u*w/2*s)))};
 
@@ -6151,7 +6451,7 @@ function gsBuild(G,room){const lv=G.lv,M=G.mat,HW=GAR_W/2,HD=GAR_D/2,V=(x,y,z)=>
       cy(M.char,x,1.15,z,0.055,0.22,Math.PI/2);cy(M.team,x+sd*0.05,1.15,z,0.057,0.04,Math.PI/2);cy(M.alu,x-sd*0.16,1.15,z,0.034,0.1,Math.PI/2);
       box(M.rub,x+sd*0.07,1.15,z+0.085,0.045,0.05,0.12);cy(M.hose,x+sd*0.18,1.15,z,0.012,0.16,Math.PI/2,S.cyl8)}));
     // screens over the worktops
-    [[-1,[5.4,7.2]],[1,[2.6,4.6,6.6]]].forEach(([sd,zs])=>zs.forEach((z,i)=>{it('wallscr'+sd+'_'+i);box(M.dark,sd*(HW-0.05),2.05,z,0.06,0.12,0.12);screen((i+(sd>0?1:0))%3,sd*(HW-0.13),2.05,z,-sd*Math.PI/2,0.94,0.54)}))}
+    [[-1,[5.4,7.2]],[1,[2.6,4.6,6.6]]].forEach(([sd,zs])=>zs.forEach((z,i)=>{it('wallscr'+sd+'_'+i);box(M.dark,sd*(HW-0.05),2.05,z,0.06,0.12,0.12);wallScreen((i+(sd>0?1:0))%3,sd*(HW-0.13),2.05,z,-sd*Math.PI/2,0.94,0.54)}))}
 
   // tyre stacks against the right wall: four of four tyres in team blankets, a compound stripe round each tyre
   {const cmp=[M.red,M.red,M.yellow,M.white],x=HW-0.6;
@@ -6196,7 +6496,7 @@ function gsBuild(G,room){const lv=G.lv,M=G.mat,HW=GAR_W/2,HD=GAR_D/2,V=(x,y,z)=>
     it('desk');{const x0=-HW+0.05,xd=x0+0.4,zd=-7.8,L=3.8;
      box(M.desk,xd,0.74,zd,0.8,0.04,L);box(M.dark,x0+0.03,0.45,zd,0.03,0.5,L-0.1);
      [[x0+0.06,zd-L/2+0.12],[x0+0.06,zd+L/2-0.12],[x0+0.74,zd-L/2+0.12],[x0+0.74,zd+L/2-0.12]].forEach(([x,z])=>box(M.alu,x,0.36,z,0.05,0.72,0.05));
-     [-6.45,-7.3,-8.15,-9.0].forEach((z,i)=>{box(M.dark,x0+0.18,0.765,z,0.16,0.01,0.2);box(M.dark,x0+0.18,0.86,z,0.03,0.18,0.03);screen((i+2)%3,x0+0.25,1.12,z,Math.PI/2,0.58,0.34)});
+     [-6.45,-7.3,-8.15,-9.0].forEach((z,i)=>{box(M.dark,x0+0.18,0.765,z,0.16,0.01,0.2);box(M.dark,x0+0.18,0.86,z,0.03,0.18,0.03);wallScreen((i+2)%3,x0+0.25,1.12,z,Math.PI/2,0.58,0.34)});
      [-7.0,-8.6].forEach(z=>{box(M.dark,-10.27,0.77,z,0.16,0.02,0.42);box(M.dark,-10.25,0.77,z-0.33,0.07,0.02,0.05)})}
     const chair=(x,z,yaw,nm)=>{it(nm);const f=[Math.sin(yaw),Math.cos(yaw)],at=(u,y)=>V(x+f[0]*u,y,z+f[1]*u);
       box(M.dark,x,0.45,z,0.46,0.04,0.46,yaw);box(M.team,x,0.48,z,0.44,0.02,0.44,yaw);
@@ -6270,7 +6570,7 @@ function gsTick(G,dt){const S=G.scr;
 
 </script>
 <script>
-/* ---- js/garage.js ---- */
+/* ======================== 【場景與畫質】 js/garage.js ======================== */
 'use strict';
 /* Grid 2026 — 選車隊畫面的車庫展示 */
 /* ================= GARAGE SHOWCASE ================= */
@@ -6659,9 +6959,13 @@ function garageDraw(){if(!GRG||!GRG.ready){draw();return}renderer.render(GRG.sce
 addEventListener('resize',garFrostReset);$('menu').addEventListener('scroll',garFrostReset,{passive:true});
 if(window.ResizeObserver){const ro=new ResizeObserver(garFrostReset);['#menu .menuMain','#menu .side','#menu .teams'].forEach(s=>{const e=document.querySelector(s);if(e)ro.observe(e)})}
 
-// tap anywhere (or any key) during the first part of the intro speeds the rest of it up; the tap does nothing else
+// tap anywhere (or any key) during the first part of the intro speeds the rest of it up; the tap does nothing else.
+// Once the menu is in (stage 2), a press on one of its controls ends the intro at once and goes through (v2.22: a
+// returning player's first tap on 「下一步」 counts)
 const garCanSkip=()=>GRG&&GRG.intro&&GRG.intro.ui>=1&&GRG.intro.ui<3&&!garModal()&&!garAway();
-addEventListener('pointerdown',e=>{if(garCanSkip()){garageSkip();e.stopPropagation()}},true);
+addEventListener('pointerdown',e=>{if(!garCanSkip())return;const t=e.target;
+  if(GRG.intro.ui>=2&&t&&t.closest&&t.closest('#menu button,#menu input,#mNav button')){const G=GRG;garIntroEnd(G);crewSnap(G);return}
+  garageSkip();e.stopPropagation()},true);
 addEventListener('keydown',e=>{if(garCanSkip()){garageSkip();e.preventDefault();e.stopPropagation()}},true);
 // the banners and liveries are drawn before the race fonts may have arrived: once they are in, their canvases are drawn
 // again (once)
@@ -6671,7 +6975,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{const G=G
 
 </script>
 <script>
-/* ---- js/crew.js ---- */
+/* ======================== 【場景與畫質】 js/crew.js ======================== */
 'use strict';
 /* Grid 2026 — 選車隊畫面車庫裡的維修人員 */
 /* ================= GARAGE CREW ================= */
@@ -6902,7 +7206,7 @@ function crewTick(G,dt,motion){const C=G.crew;if(!C)return;if(C.motion!==motion)
 
 </script>
 <script>
-/* ---- js/main.js ---- */
+/* ======================== 【選單與流程】 js/main.js ======================== */
 'use strict';
 /* Grid 2026 — 主迴圈與啟動 */
 /* ================= LOOP ================= */
@@ -6992,7 +7296,7 @@ function frameBody(now){
   const frameMs=Math.min(250,now-last);let dt=Math.min(0.05,Math.max(0.0005,frameMs/1000));last=now; /* two frames with the same timestamp must not divide by zero */
   const hold=flowHoldRace();
   perfTick(now,frameMs);renderScaleCheck();if(state==='race'&&!paused&&!hold||state==='tracks'&&tpSteady()&&!flowAnimating())dynResolution(frameMs,dt);
-  tickToast(dt);applyCamClass();{const cd=state==='race'&&raceT<0;if(document.body.classList.contains('countdown')!==cd)document.body.classList.toggle('countdown',cd)}if(now-menuDragT>2500)menuAng+=dt;if(state!=='menu'&&camera.view&&camera.view.enabled)camera.clearViewOffset();mflowTick();
+  tickToast(dt);applyCamClass();{const cd=state==='race'&&raceT<0;if(document.body.classList.contains('countdown')!==cd)document.body.classList.toggle('countdown',cd)}if(now-menuDragT>2500)menuAng+=dt;if(state!=='menu'&&camera.view&&camera.view.enabled)camera.clearViewOffset();mflowTick();guideTick(frameMs/1000);
   // transitions and the stat bars run on the real frame time (at most 0.25 s a frame)
   const uiDt=frameMs/1000;flowTick(uiDt);tickStats(uiDt);tdStatsTick(uiDt);tdOutlineTick(uiDt);
   if(flowCovered())return; // loading behind the veil: nothing is drawn, the frame goes to the loading work

@@ -73,10 +73,12 @@ function buildChevrons(G){const n=Math.max(1,Math.round(TL/CHEV_PITCH)),S=TL/n,m
 // low quality uses the plain chevron: swap the geometry in place when the quality setting changes
 function chevronQuality(){if(!chev)return;const simple=gfx().lv===0;if(simple===chev.simple)return;const old=chev.mesh.geometry;chev.mesh.geometry=chevronGeo(simple);old.dispose();chev.simple=simple}
 const lineStyle=()=>settings.assist.lineStyle==='flat'?'flat':'3d';
+// racing-line colours (linear RGB 0–1): green = full throttle, yellow = lift, red = brake hard (also shown by the guide)
+const RL_RGB={go:[0.16,1,0.42],lift:[1,0.84,0.1],brake:[1,0.16,0.14]};
 function updateLine(){if(!rlMesh)return;const mode=settings.assist.line||'full',p=player,prof=PROFILES[opts.team];
-  const show=mode!=='off'&&state==='race'&&!!p&&!!prof&&prof.length===N&&!p.ap, // shown in the pit lane too (time trial starts there); hidden only while the team drives the car
-    d3=show&&!!chev&&lineStyle()==='3d';
-  if(rlMesh.visible!==(show&&!d3))rlMesh.visible=show&&!d3;if(chev&&chev.mesh.visible!==d3)chev.mesh.visible=d3;if(!show)return;
+  const vis=mode!=='off'&&state==='race'&&!!p&&!!prof&&prof.length===N&&!p.ap, // shown in the pit lane too (time trial starts there); hidden only while the team drives the car
+    d3=vis&&!!chev&&lineStyle()==='3d';
+  if(rlMesh.visible!==(vis&&!d3))rlMesh.visible=vis&&!d3;if(chev&&chev.mesh.visible!==d3)chev.mesh.visible=d3;if(!vis)return;
   for(let c=0;c<rlN;c++)rlSet((rlI0+c)%N,0,0,0,0);
   const v=Math.max(p.v,0),k=0.5*PHY.rho*PHY.ClA_Z/PHY.m,aMax=PHY.mu*p.team.grip*(PHY.g+k*v*v)+0.5*PHY.rho*PHY.CdA_Z*v*v/PHY.m;
   const i0=(p.idx+2)%N;let run=0;
@@ -84,7 +86,7 @@ function updateLine(){if(!rlMesh)return;const mode=settings.assist.line||'full',
   const flash=p.aero>0.5&&((performance.now()/110|0)&1);
   if(d3){updateChevrons(p,i0,mode,flash);return}
   for(let c=0;c<RL_W;c++){const j=(i0+c)%N,sv=rlSev[c],y=sstep(0.26,0.38,sv),rd=sstep(0.58,0.72,sv);
-    const r=lerp(lerp(0.16,1,y),1,rd),g=lerp(lerp(1,0.84,y),0.16,rd),b=lerp(lerp(0.42,0.1,y),0.14,rd);
+    const G=RL_RGB.go,Y=RL_RGB.lift,R=RL_RGB.brake,r=lerp(lerp(G[0],Y[0],y),R[0],rd),g=lerp(lerp(G[1],Y[1],y),R[1],rd),b=lerp(lerp(G[2],Y[2],y),R[2],rd);
     let a=0.66*Math.min(1,c/4)*Math.min(1,(RL_W-c)/36);
     if(mode==='corner')a*=Math.max(sstep(0.14,0.28,sv),clamp(Math.abs(KS[j])*320-0.6,0,1));
     if(flash&&rd>0.5)a*=0.25;

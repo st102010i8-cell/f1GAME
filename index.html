@@ -6,7 +6,7 @@
 <title>Grid 2026 方程式賽車</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="css/style.css?v=2.21.0">
+<link rel="stylesheet" href="css/style.css?v=2.22.0">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b1016">
 <meta name="mobile-web-app-capable" content="yes">
@@ -137,7 +137,7 @@
   <div class="tsGrid">
     <div class="topbar tsHead">
       <div class="tsTitle"><div class="eyebrow">步驟 2 / 2 · 選擇賽道</div><h2>賽道 · 依難度排列</h2></div>
-      <span class="tools"><span class="ver verChip"></span><button class="mini-btn fsBtn" type="button">全螢幕</button><button class="mini-btn" id="openSet2" type="button">設定</button></span>
+      <span class="tools"><span class="ver verChip"></span><button class="mini-btn" id="guideBtn" type="button" aria-label="選賽道引導">？引導</button><button class="mini-btn fsBtn" type="button">全螢幕</button><button class="mini-btn" id="openSet2" type="button">設定</button></span>
     </div>
     <div class="tsList">
       <p class="lede tsLede">賽道線形取自真實 F1 賽道的地理資料，起跑線在真實位置；高低差取自 2025 年正賽的賽車定位遙測（COTA、贊德沃特、巴庫、濱海灣、吉達改用地形資料）。</p>
@@ -215,7 +215,7 @@
         <button class="btn pResume" id="resume" type="button">繼續比賽</button>
         <div class="row2"><button class="btn ghost" id="openSet3" type="button">設定</button><button class="btn ghost" id="restart" type="button">重新開始</button></div>
         <button class="btn ghost fsBtn" type="button">全螢幕</button>
-        <button class="btn ghost pQuit" id="quit" type="button">回到選單</button>
+        <button class="btn ghost pQuit" id="quit" type="button">回到車庫</button>
       </div>
       <div class="pSide">
         <div class="pGrp" id="ttGrp" hidden><div class="pgt">計時賽</div><div id="ttSwitch" hidden style="display:grid;gap:6px"><label for="ttSel" class="note" style="margin:0">切換賽道（計時賽）· 車隊與設定都保留</label><select id="ttSel" style="width:100%;padding:12px;border-radius:8px;background:var(--raise);color:var(--ink);border:1px solid #3a4757;font:600 15px var(--f-body)"></select></div><button class="btn ghost" id="lbOpen2" type="button" hidden>這條賽道的排行榜</button></div>
@@ -243,7 +243,7 @@
     <h2 id="resTitle">P1</h2>
     <div class="resSum" id="resSum"></div>
     <div class="tblwrap"><table><thead><tr><th>名次</th><th>車手</th><th>車隊</th><th class="r">時間 / 差距</th><th class="r">最快圈</th></tr></thead><tbody id="resBody"></tbody></table></div>
-    <div class="row2"><button class="btn" id="again" type="button">再跑一場</button><button class="btn ghost" id="toTrackSel" type="button">換賽道</button></div>
+    <div class="row2 resAct"><button class="btn" id="again" type="button">再跑一次</button><button class="btn ghost" id="toTrackSel" type="button">換賽道</button><button class="btn ghost" id="toGarage" type="button">回到車庫</button></div>
   </div>
 </div>
 
@@ -257,14 +257,25 @@
       <button class="btn" id="tutYes" type="button">開始教學</button>
       <button class="btn ghost" id="tutNo" type="button">不用，直接選車</button>
     </div>
-    <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13.5px;color:var(--dim);cursor:pointer"><input type="checkbox" id="tutNever" style="width:18px;height:18px;accent-color:var(--signal)">下次不再詢問</label>
-    <p class="note" style="margin-top:8px">之後想看，主選單右上角有「新手教學」。<span class="ver" style="float:right;font-family:var(--f-mono)"></span></p>
+    <p class="note" style="margin-top:12px">只會問這一次。之後想看，選車隊畫面右上角有「新手教學」。<span class="ver" style="float:right;font-family:var(--f-mono)"></span></p>
+  </div>
+</div>
+
+<!-- TRACK-SCREEN GUIDE (js/guide.js): four click blockers around the light, the light, the card -->
+<div id="guide" hidden>
+  <div class="gdBlk" id="gdB0"></div><div class="gdBlk" id="gdB1"></div><div class="gdBlk" id="gdB2"></div><div class="gdBlk" id="gdB3"></div>
+  <div id="gdHole" aria-hidden="true"></div>
+  <div id="gdCard" role="dialog" aria-modal="true" aria-labelledby="gdT">
+    <div class="gdTop"><span class="eyebrow" id="gdN"></span><button class="mini-btn" id="gdSkip" type="button">跳過</button></div>
+    <h3 id="gdT"></h3>
+    <div class="gdBody" id="gdB"></div>
+    <div class="gdFoot"><label class="gdNever" id="gdNeverRow"><input type="checkbox" id="gdNever">不再顯示</label><span class="gdNav"><button class="btn ghost" id="gdPrev" type="button">上一步</button><button class="btn" id="gdNext" type="button">下一步</button></span></div>
   </div>
 </div>
 
 <!-- SETTINGS -->
 <div id="garSkip" aria-hidden="true">點一下畫面跳過</div>
-<div id="veil" role="status" aria-live="polite"><div class="spin" aria-hidden="true"></div><div id="veilT">載入中…</div></div>
+<div id="veil" role="status" aria-live="polite"><div class="spin" aria-hidden="true"></div><div id="veilT">載入中…</div><div class="vBar" aria-hidden="true"><i id="veilP"></i></div><div id="veilS" aria-hidden="true"></div></div>
 <nav id="mNav" hidden aria-label="步驟導覽"><button class="btn ghost" id="mPrev" type="button">上一步</button><div class="mDots" id="mDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div><button class="btn" id="mNext" type="button">下一步</button></nav>
 <div class="ov dim" id="fsHelp" hidden style="z-index:95">
   <div class="res card">
@@ -294,32 +305,35 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/data/tracks.js?v=2.21.0"></script>
-<script src="js/core.js?v=2.21.0"></script>
-<script src="js/settings.js?v=2.21.0"></script>
-<script src="js/renderer.js?v=2.21.0"></script>
-<script src="js/crowd.js?v=2.21.0"></script>
-<script src="js/track-scene.js?v=2.21.0"></script>
-<script src="js/car-model.js?v=2.21.0"></script>
-<script src="js/state.js?v=2.21.0"></script>
-<script src="js/night.js?v=2.21.0"></script>
-<script src="js/physics.js?v=2.21.0"></script>
-<script src="js/ai.js?v=2.21.0"></script>
-<script src="js/formation.js?v=2.21.0"></script>
-<script src="js/hud.js?v=2.21.0"></script>
-<script src="js/audio.js?v=2.21.0"></script>
-<script src="js/camera.js?v=2.21.0"></script>
-<script src="js/screens.js?v=2.21.0"></script>
-<script src="js/input.js?v=2.21.0"></script>
-<script src="js/graphics.js?v=2.21.0"></script>
-<script src="js/tutorial.js?v=2.21.0"></script>
-<script src="js/fullscreen.js?v=2.21.0"></script>
-<script src="js/mobileflow.js?v=2.21.0"></script>
-<script src="js/flow.js?v=2.21.0"></script>
-<script src="js/track-preview.js?v=2.21.0"></script>
-<script src="js/garage-set.js?v=2.21.0"></script>
-<script src="js/garage.js?v=2.21.0"></script>
-<script src="js/crew.js?v=2.21.0"></script>
-<script src="js/main.js?v=2.21.0"></script>
+<!-- scripts: plain <script> tags sharing one global scope, in dependency order (each uses what the ones above define).
+     By function: tools/build_single.py SECTIONS and the 程式目錄 at the top of Grid2026.html. -->
+<script src="js/data/tracks.js?v=2.22.0"></script>
+<script src="js/core.js?v=2.22.0"></script>
+<script src="js/settings.js?v=2.22.0"></script>
+<script src="js/renderer.js?v=2.22.0"></script>
+<script src="js/crowd.js?v=2.22.0"></script>
+<script src="js/track-scene.js?v=2.22.0"></script>
+<script src="js/car-model.js?v=2.22.0"></script>
+<script src="js/state.js?v=2.22.0"></script>
+<script src="js/night.js?v=2.22.0"></script>
+<script src="js/physics.js?v=2.22.0"></script>
+<script src="js/ai.js?v=2.22.0"></script>
+<script src="js/formation.js?v=2.22.0"></script>
+<script src="js/hud.js?v=2.22.0"></script>
+<script src="js/audio.js?v=2.22.0"></script>
+<script src="js/camera.js?v=2.22.0"></script>
+<script src="js/screens.js?v=2.22.0"></script>
+<script src="js/input.js?v=2.22.0"></script>
+<script src="js/graphics.js?v=2.22.0"></script>
+<script src="js/tutorial.js?v=2.22.0"></script>
+<script src="js/guide.js?v=2.22.0"></script>
+<script src="js/fullscreen.js?v=2.22.0"></script>
+<script src="js/mobileflow.js?v=2.22.0"></script>
+<script src="js/flow.js?v=2.22.0"></script>
+<script src="js/track-preview.js?v=2.22.0"></script>
+<script src="js/garage-set.js?v=2.22.0"></script>
+<script src="js/garage.js?v=2.22.0"></script>
+<script src="js/crew.js?v=2.22.0"></script>
+<script src="js/main.js?v=2.22.0"></script>
 </body>
 </html>

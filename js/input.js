@@ -8,6 +8,8 @@ addEventListener('keydown',e=>{
   if(e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return; // typing in a field
   if(!$('settings').hidden){if(e.code==='Escape')closeSettings();return}
   if(KEYMAP[e.code]==='fullscreen'){e.preventDefault();if(!e.repeat)toggleFullscreen();return} // works in menus too
+  if(state==='tracks'&&e.code==='Escape'&&!e.repeat&&!guideOpen()){ // Esc on the track screen = back (a dialog on top closes first)
+    e.preventDefault();if(!$('lb').hidden)$('lbClose').click();else if(!FL.nav)toTeams(true);return}
   if(state!=='race')return;if(tut&&tut.frz&&!paused&&e.code==='Enter'){e.preventDefault();if(!e.repeat)tutNext();return}
   const act=KEYMAP[e.code];if(!act)return;e.preventDefault();
   if((act==='aero'||act==='overtake')&&clutchPhase()){input.clutchK=1;return}
@@ -155,7 +157,7 @@ function pad(el,onMove,onEnd,leave,sib){let id=null;
   el.addEventListener('pointermove',e=>{if(touchEdit||e.pointerId!==id)return;
     const o=sib&&sib();if(o&&!o.busy()){const r=o.el.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){fin();o.take(e);return}} // finger slid onto the other pedal
     if(leave){const r=el.getBoundingClientRect();if(e.clientX<r.left-leave||e.clientX>r.right+leave||e.clientY<r.top-leave||e.clientY>r.bottom+leave){fin();return}}onMove(e)});
-  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,end));
+  listen(el,'pointerup pointercancel lostpointercapture',end);
   addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true);padEnders.push(fin);return self}
 const releasePads=()=>padEnders.forEach(f=>f());
 addEventListener('blur',()=>{input.clutchK=0;releasePads()});document.addEventListener('visibilitychange',()=>{if(document.hidden)releasePads()});
@@ -208,6 +210,6 @@ addEventListener('resize',applyTouchVisibility);
 applyHudLayout(); // the performance panel's saved spot applies from the first frame
 
 // no text selection, callout menu or pinch/scroll gestures while driving
-['contextmenu','selectstart','gesturestart','gesturechange','dragstart'].forEach(t=>document.addEventListener(t,e=>{if(e.target&&e.target.closest&&e.target.closest('textarea,input'))return;e.preventDefault()}));
+listen(document,'contextmenu selectstart gesturestart gesturechange dragstart',e=>{if(e.target&&e.target.closest&&e.target.closest('textarea,input'))return;e.preventDefault()});
 // the layout editor's own controls (size slider, buttons) must keep their native touch dragging
 document.addEventListener('touchmove',e=>{if(state==='race'&&!touchEdit&&!(e.target.closest&&e.target.closest('.ov,#touchBar,input')))e.preventDefault()},{passive:false});

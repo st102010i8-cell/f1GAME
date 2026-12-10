@@ -2,7 +2,9 @@
 /* Grid 2026 — 遊戲狀態、無線電／提示、計時 */
 /* ================= GAME STATE ================= */
 const opts={team:0,track:0,laps:3,diff:0.975,mode:'race',ttStart:'pit',form:'auto'};
-{const dv=+ls.get('grid26.diff');if([0.88,0.92,0.95,0.975,0.99,1.005,1.02].includes(dv))opts.diff=dv;const t=ls.get('grid26.team');if(t!=null&&TEAMS[+t])opts.team=+t;const k=TRACKS.findIndex(x=>x.id===ls.get('grid26.track'));if(k>=0)opts.track=k;const f=ls.get('grid26.form');if(['self','auto','skip'].includes(f))opts.form=f}
+{const dv=+ls.get('grid26.diff');if([0.88,0.92,0.95,0.975,0.99,1.005,1.02].includes(dv))opts.diff=dv;const t=ls.get('grid26.team');if(t!=null&&TEAMS[+t])opts.team=+t;const k=TRACKS.findIndex(x=>x.id===ls.get('grid26.track'));if(k>=0)opts.track=k;const f=ls.get('grid26.form');if(['self','auto','skip'].includes(f))opts.form=f;
+ // the race options of the last visit (v2.22): mode, laps and the time-trial start
+ const md=ls.get('grid26.mode');if(md==='race'||md==='tt')opts.mode=md;const lp=+ls.get('grid26.laps');if([3,5,8].includes(lp))opts.laps=lp;const ts=ls.get('grid26.ttStart');if(ts==='pit'||ts==='fly')opts.ttStart=ts}
 let cars=[],player=null,PROFILES=[],state='menu',raceT=0,goT=0,lightsT=0,lightsOn=0,camMode=+ls.get('grid26.cam')||0,paused=false;
 let fastest={t:Infinity,car:null},bestSec=[Infinity,Infinity,Infinity];
 // physics clock: runs in every race step (formation lap and start lights included, where raceT stands still); for the

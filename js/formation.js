@@ -84,7 +84,7 @@ function formAI(c,dt){const prevS=c.s,prevD=c.d;
   dT=clamp(dT,-(hwd-1.1),hwd-1.1);c.dT=dT;c.d+=(dT-c.d)*(1-Math.exp(-dt*1.6*Math.min(1,Math.max(c.v,3)/14)));
   if(c.dv){c.d+=c.dv*dt;c.dv*=Math.exp(-dt*5);if(Math.abs(c.dv)<0.02)c.dv=0}
   c.d=clamp(c.d,-(hwd-0.9),hwd-0.9);c.dvel=(c.d-prevD)/dt;
-  at(c.s,c.d,_ft);const ph=c.h;c.x=_ft.x;c.z=_ft.z;let dh=_ft.h-ph;dh=((dh+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;c.h=ph+dh*(1-Math.exp(-dt*12));c.yaw=dh/Math.max(dt,1e-4);
+  at(c.s,c.d,_ft);const ph=c.h;c.x=_ft.x;c.z=_ft.z;let dh=_ft.h-ph;dh=wrapPi(dh);c.h=ph+dh*(1-Math.exp(-dt*12));c.yaw=dh/Math.max(dt,1e-4);
   c.idx=_ft.i;rideHeight(c,dt);c.xmode=false;c.otActive=false;c.aero+=(0-c.aero)*Math.min(1,dt*5);
   advanceTiming(c,prevS);
   // on its slot: stops there, lined up with the grid
@@ -98,7 +98,7 @@ function formPlace(c,p,d,square){c.laps=Math.floor(p/TL);c.s=p-c.laps*TL;c.d=d;a
 // a parked car that was pushed off its slot rolls slowly back onto it
 function formHold(c,dt){c.v=0;c.dvel=0;const p=progress(c),dp=c.fTarget-p,dd=c.col-c.d;
   if(Math.abs(dp)>0.03||Math.abs(dd)>0.03){const k=Math.min(1,1.2*dt/Math.max(1e-6,Math.hypot(dp,dd)));formPlace(c,p+dp*k,c.d+dd*k,false);
-    let dh=at(c.s,c.d,_ft).h-c.h;dh=((dh+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;c.h+=dh*Math.min(1,dt*4)}
+    let dh=at(c.s,c.d,_ft).h-c.h;dh=wrapPi(dh);c.h+=dh*Math.min(1,dt*4)}
   else{c.h=at(c.s,c.d,_ft).h}}
 // the computer moves the car onto its slot by a fixed path (progress, across), e.g. after a stop outside it
 function formGlideTo(c,pts,sp){c.fGlide={pts,k:0,sp};c.fParked=false}
@@ -106,7 +106,7 @@ function formGlideHome(c){const p=progress(c),far=Math.abs(c.fTarget-p)>8;
   formGlideTo(c,far?[{p,d:0},{p:c.fTarget,d:0},{p:c.fTarget,d:c.col}]:[{p:c.fTarget,d:c.col}],far?5:2.5)}
 function formGlide(c,dt){const G=c.fGlide;let step=G.sp*dt,p=progress(c),d=c.d;
   while(step>1e-6&&G.k<G.pts.length){const T=G.pts[G.k],dp=T.p-p,dd=T.d-d,l=Math.hypot(dp,dd);if(l<=step){p=T.p;d=T.d;step-=l;G.k++}else{p+=dp*step/l;d+=dd*step/l;step=0}}
-  const ph=c.h;formPlace(c,p,d,false);let dh=_ft.h-ph;dh=((dh+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;c.h=ph+dh*Math.min(1,dt*6);
+  const ph=c.h;formPlace(c,p,d,false);let dh=_ft.h-ph;dh=wrapPi(dh);c.h=ph+dh*Math.min(1,dt*6);
   c.v=0;c.dvel=0;c.yaw=0;if(c.me){c.steer=0;c.gear=1;c.rpm=4000}
   if(G.k>=G.pts.length)formPark(c)}
 
@@ -119,7 +119,7 @@ function formCool(c,dt){const ty=c.tyre;if(ty)for(let w=0;w<4;w++)ty.T[w]-=dt*0.
 function formDrive(c,dt){const v=c.v,rem=formRem(c),vt=formTarget(c),e=vt-v;
   let thr=e>0.3?clamp(e*0.25,0.12,0.85):0,brk=e<-0.3?clamp(-e*0.2,0.08,1):0;if(vt<0.05&&v<0.6){thr=0;brk=0}
   const Ld=clamp(Math.abs(v)*0.55,4,24),sa=c.s+Ld,q=at(sa,formLineD(c,rem-Ld,sa,false),{});
-  let a=Math.atan2(q.x-c.x,q.z-c.z)-c.h;a=((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
+  let a=Math.atan2(q.x-c.x,q.z-c.z)-c.h;a=wrapPi(a);
   const kap=2*Math.sin(a)/Ld,steerMax=0.34*(settings.assist.steer||1)/(1+Math.abs(v)/24);c.steer=clamp(Math.atan(kap*PHY.wb)/steerMax,-1,1);
   c.faThr=thr;return {thr,brk}}
 // hand the car to the player (a tap on the screen, a driving key or 「接手」)

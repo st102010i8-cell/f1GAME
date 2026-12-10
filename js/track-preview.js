@@ -51,7 +51,7 @@ function tpSettle(finish){if(!TP.gen)return;const g=TP.gen;TP.gen=null;
   else{try{g.return()}catch(e){}if(TP.genMode==='full'){trackBuildAbort();builtTrack=-1}TP.have=-1}}
 
 /* ---- picking a track ---- */
-function tpPick(i){if(i===opts.track&&TP.want===i)return;opts.track=i;TP.want=i;TP.calm=0;renderTrackDetail();tdOutlineStart(TRACKS[i]);if(TP.on)tpRequest(false)}
+function tpPick(i){if(i===opts.track&&TP.want===i)return;opts.track=i;if(!tutSave)ls.set('grid26.track',TRACKS[i].id);TP.want=i;TP.calm=0;renderTrackDetail();tdOutlineStart(TRACKS[i]);if(TP.on)tpRequest(false)}
 function tpRequest(force){const C=FL.ch.tpFade,m=flowMotion(),mode=tpModeWant();
   if(TP.phase==='build'||TP.phase==='warm'){if(!force&&TP.genFor===TP.want&&TP.genMode===mode)return;
     if(TP.gen){const g=TP.gen;TP.gen=null;try{g.return()}catch(e){}}

@@ -14,7 +14,7 @@ function toggleFullscreen(){
       const lock=()=>{try{const o=screen.orientation;if(o&&o.lock)o.lock('landscape').catch(()=>{})}catch(e){}};
       if(r&&r.then)r.then(lock).catch(()=>show('fsHelp',true));else lock()}}catch(e){show('fsHelp',true)}}
 function fsRender(){const on=!!fsEl();document.querySelectorAll('.fsBtn').forEach(b=>{b.textContent=on?'離開全螢幕':'全螢幕';b.hidden=fsStandalone();b.setAttribute('aria-pressed',String(on))})}
-['fullscreenchange','webkitfullscreenchange'].forEach(t=>document.addEventListener(t,()=>{fsRender();dispatchEvent(new Event('resize'))}));
+listen(document,'fullscreenchange webkitfullscreenchange',()=>{fsRender();dispatchEvent(new Event('resize'))});
 document.querySelectorAll('.fsBtn').forEach(b=>b.addEventListener('click',toggleFullscreen));
 $('fsHelpClose').onclick=()=>show('fsHelp',false);
 {const ios=/iPhone|iPod/.test(navigator.userAgent),crios=/CriOS/.test(navigator.userAgent);

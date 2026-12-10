@@ -33,6 +33,10 @@ const TRACKS=[
 ];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
+// one handler for several events (space-separated); returns a function that removes them all again
+const listen=(el,types,fn,opt)=>{const T=types.split(' ');T.forEach(t=>el.addEventListener(t,fn,opt));return ()=>T.forEach(t=>el.removeEventListener(t,fn,opt))};
+// an angle folded into [-π, π) (heading differences)
+const wrapPi=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
 const fmt=t=>{if(t==null||!isFinite(t))return '—';const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(3)};
 
 /* ---- track runtime ---- */
@@ -49,7 +53,6 @@ const cdist=(i,j)=>{const d=Math.abs(i-j);return Math.min(d,N-d)};
 function hashKey(x,z){return Math.floor(x/12)+','+Math.floor(z/12)}
 function forNear(x,z,r,cb){const c=Math.ceil(r/12),gx=Math.floor(x/12),gz=Math.floor(z/12);for(let a=-c;a<=c;a++)for(let b=-c;b<=c;b++){const l=HASH.get((gx+a)+','+(gz+b));if(l)for(const j of l)cb(j)}}
 function trackDist(x,z,maxR){let best=maxR*maxR;forNear(x,z,maxR,j=>{const d=(x-PX[j])**2+(z-PZ[j])**2;if(d<best)best=d});return Math.sqrt(best)}
-function nearestGlobal(x,z){let best=1e18,bi=0;for(let r=24;r<5000&&best===1e18;r*=2)forNear(x,z,r,j=>{const d=(x-PX[j])**2+(z-PZ[j])**2;if(d<best){best=d;bi=j}});return bi}
 const smooth=(src,w)=>{const o=new Float32Array(N);for(let i=0;i<N;i++){let s=0;for(let k=-w;k<=w;k++)s+=src[(i+k+N)%N];o[i]=s/(2*w+1)}return o};
 // BK: road cross-slope (tan of the banking angle, signed so the outside of the corner is higher)
 let BK=new Float32Array(0);
@@ -157,7 +160,6 @@ function loadTrackCore(def){
   dewiggle();
   // barrier offsets, pulled in wherever another part of the circuit runs close by
   const sep=Math.ceil(1.7*(def.wall+HW+6)/DS),minW=HW+(def.tight||4);
-  const hitAny=(i,side,d,r)=>{const px=PX[i]+NX[i]*d*side,pz=PZ[i]+NZ[i]*d*side;let hit=false;forNear(px,pz,r,j=>{if(!hit&&cdist(i,j)>sep&&!BR[j]&&(px-PX[j])**2+(pz-PZ[j])**2<r*r)hit=true});return hit};
   // a point at offset d belongs to this section only while it is closer to it than to any other section (plus a gap)
   // hg: extra gap per metre of height difference, so two sections at different heights leave room for a grass slope
   // between their run-off areas instead of meeting at a tall retaining wall
@@ -173,7 +175,6 @@ function loadTrackCore(def){
   // (the low, inner side shorter still: its edge sits below the road and the infield beside it)
   for(let i=0;i<N;i++)if(Math.abs(BK[i])>0.02&&BKSTEEP[i]){const f=clamp(Math.abs(BK[i])/0.2,0,1),hi=lerp(def.wall,HW+6,f),lo=lerp(def.wall,HW+3.5,f);
     wl[i]=Math.min(wl[i],Math.max(HW+3,BK[i]>0?hi:lo));wr[i]=Math.min(wr[i],Math.max(HW+3,BK[i]<0?hi:lo))}
-  const minf=a=>{const o=new Float32Array(N);for(let i=0;i<N;i++){let m=1e9;for(let k=-6;k<=6;k++)m=Math.min(m,a[(i+k+N)%N]);o[i]=m}return o};
   // width may only change gradually along the lap (0.3 m per metre), and never beyond the limits found
   const ero=a=>{const o=new Float32Array(N),sl=0.3*DS,K2=Math.ceil((def.wall-HW)/sl)+1;for(let i=0;i<N;i++){let m=1e9;for(let k=-K2;k<=K2;k++)m=Math.min(m,a[(i+k+N)%N]+Math.abs(k)*sl);o[i]=m}return o};
   // inside of a corner the barrier must stay short of the local centre of curvature, otherwise the run-off folds over itself
@@ -304,7 +305,6 @@ const RATIO={short:0.94,std:1,long:1.06};
 const gearTop=(g,ratio)=>352*ratio*Math.pow(g/8,0.7);            // km/h at the 12,000 rpm limiter
 const rpmFor=(vk,g,ratio)=>Math.max(4000,vk/gearTop(g,ratio)*PHY.rev);
 const powerFrac=rpm=>rpm>=PHY.rev+60?0:clamp(0.32+0.68*(rpm-4000)/6500,0.32,1);
-const ERS_CAP={save:220e3,balance:290e3,attack:350e3};
 function cornerSpeed(R,mu,ClA){const k=0.5*PHY.rho*ClA/PHY.m;const den=1-mu*k*R;return den<=0.02?200:Math.sqrt(mu*PHY.g*R/den)}
 function buildProfile(team){const prof=new Float32Array(N);const mu=PHY.mu*team.grip;
   for(let i=0;i<N;i++){const R=Math.abs(KS[i])>1e-6?1.3/Math.abs(KS[i]):1e6;prof[i]=Math.min(cornerSpeed(R,mu+Math.abs(BK[i]),PHY.ClA_Z),100)}
@@ -313,5 +313,5 @@ function buildProfile(team){const prof=new Float32Array(N);const mu=PHY.mu*team.
   return prof}
 
 const $=id=>document.getElementById(id);
-const VERSION='2.21.0';
+const VERSION='2.22.0';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};

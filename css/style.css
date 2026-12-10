@@ -20,7 +20,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--night);color:var
 canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:inherit}
 .hud{position:fixed;pointer-events:none;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
-.box{background:var(--panel);border:1px solid var(--rule);border-radius:6px;backdrop-filter:blur(4px)}
+.box{background:var(--panel);border:1px solid var(--rule);backdrop-filter:blur(4px)}
 #tower{top:calc(12px + var(--sat));left:calc(12px + var(--sal));width:178px;padding:6px 0;font-size:12px}
 #tower .hdr{font-family:var(--f-display);font-weight:700;letter-spacing:.12em;font-size:12px;color:var(--signal);padding:2px 10px 6px;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;align-items:baseline}
 #pos{font-size:22px;font-weight:800;color:var(--ink);letter-spacing:0;line-height:1}
@@ -60,12 +60,9 @@ button{font:inherit}
 .gside .chip{font-family:var(--f-display);font-weight:700;letter-spacing:.1em;font-size:13px;padding:4px 8px;border-radius:3px;border:1px solid var(--rule);color:var(--dim);background:var(--panel);text-align:center;white-space:nowrap}
 .gside .chip.on{background:var(--green);border-color:var(--green);color:#0b1016}
 .gside .chip.ready{border-color:var(--green);color:var(--green)}
-.gside .chip.ot.on{background:var(--signal);border-color:var(--signal);color:#0b1016}
-.gside .chip.ot.ready{border-color:var(--signal);color:var(--signal)}
 .gside .chip.info{font-family:var(--f-mono);font-weight:600;font-size:11px;letter-spacing:0;color:var(--ink)}
 .gside #mDep{display:flex;gap:3px;justify-content:center;padding:4px 5px}
 #mDep i{flex:1;font:700 11px var(--f-body);font-style:normal;line-height:1;padding:3px 0;border-radius:2px;background:#26313d;color:var(--dim);text-align:center;border:1px solid transparent}
-#mDep i.rdy{border-color:var(--signal);color:var(--signal)}
 #mDep i.on{background:var(--yellow);color:#0b1016}
 #mDep.otc i.on{background:#ff5ad1}
 .gside #mERS.otc{background:#ff5ad1;border-color:#ff5ad1;color:#0b1016}
@@ -97,7 +94,7 @@ body textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:de
 #touch > #tClutch{left:calc(50% - 215px);bottom:calc(84px + var(--sab));width:96px;height:66px;background:rgba(242,179,61,.22);border-color:var(--signal);font-size:15px}
 #touch > #tClutch.on{background:var(--signal);color:#0b1016}
 #startl i.on{background:var(--red);box-shadow:0 0 18px var(--red)}
-#toast{top:42%;left:50%;transform:translateX(-50%);padding:6px 12px;font-family:var(--f-display);font-weight:700;letter-spacing:.1em;color:var(--signal);opacity:0;transition:opacity .2s}
+#toast{left:50%;transform:translateX(-50%);font-family:var(--f-display);font-weight:700;color:var(--signal);opacity:0;transition:opacity .2s}
 #toast.on{opacity:1}
 /* overlays */
 .ov{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:max(16px,var(--sat)) max(16px,var(--sar)) max(16px,var(--sab)) max(16px,var(--sal));background:linear-gradient(90deg,rgba(11,16,22,.95) 0%,rgba(11,16,22,.8) 55%,rgba(11,16,22,.2) 100%);overflow-y:auto}
@@ -121,7 +118,7 @@ h2{font-family:var(--f-display);font-weight:800;font-size:clamp(34px,5vw,52px);l
 .tp{font-family:var(--f-mono);font-size:12px;color:var(--dim);text-align:right;white-space:nowrap}
 .tp b{display:block;font-size:15px;color:var(--ink)}
 .side{display:grid;gap:14px}
-.card{background:var(--panel-solid);border:1px solid var(--rule);border-radius:6px;padding:14px 16px}
+.card{padding:14px 16px}
 .card h3{font-family:var(--f-display);font-weight:700;letter-spacing:.14em;font-size:13px;color:var(--dim);margin:0 0 10px;text-transform:uppercase}
 .stat{display:grid;grid-template-columns:64px 1fr 40px;gap:8px;align-items:center;font-size:13px;margin:6px 0;color:var(--dim)}
 .stat .t{height:6px;background:#1c2530;border-radius:3px}
@@ -130,21 +127,21 @@ h2{font-family:var(--f-display);font-weight:800;font-size:clamp(34px,5vw,52px);l
 .spec{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:12px;color:var(--dim)}
 .spec b{display:block;font-family:var(--f-mono);color:var(--ink);font-size:13px;font-weight:600}
 .seg{display:flex;gap:4px;flex-wrap:wrap}
-.seg button{flex:1;min-width:58px;font:600 13px var(--f-body);color:var(--dim);background:var(--raise);border:1px solid var(--rule);border-radius:4px;padding:7px 6px;cursor:pointer}
+.seg button{flex:1;min-width:58px;font:600 13px var(--f-body);color:var(--dim);background:var(--raise);border:1px solid var(--rule);padding:7px 6px;cursor:pointer}
 .seg button[aria-pressed="true"]{color:#0b1016;background:var(--signal);border-color:var(--signal)}
 .optl{font-size:12px;color:var(--dim);margin:12px 0 6px;display:flex;justify-content:space-between;gap:8px}
 .optl b{color:var(--ink);font-family:var(--f-mono);font-weight:600}
-.btn{font-family:var(--f-display);font-weight:800;letter-spacing:.12em;font-size:20px;background:var(--signal);color:#0b1016;border:0;border-radius:5px;padding:12px 18px;cursor:pointer;width:100%}
+.btn{font-family:var(--f-display);font-weight:800;letter-spacing:.12em;font-size:20px;background:var(--signal);color:#0b1016;border:0;padding:12px 18px;cursor:pointer;width:100%}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--rule);font-size:16px}
 .row2{display:flex;gap:10px}
 .row2 > *{flex:1}
 .note{font-size:11.5px;color:var(--dim);line-height:1.6;margin:0}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
-.mini-btn{background:var(--raise);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:6px 12px;font:600 13px var(--f-body);cursor:pointer;white-space:nowrap}
+.mini-btn{background:var(--raise);color:var(--ink);border:1px solid var(--rule);font:600 13px var(--f-body);cursor:pointer;white-space:nowrap}
 /* track select */
 .trks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;max-height:min(66vh,640px);overflow-y:auto;padding-right:4px}
 @media (max-width:860px){.trks{max-height:none}}
-.trk{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;align-items:center;text-align:left;background:var(--panel-solid);border:1px solid var(--rule);border-radius:6px;padding:8px 10px;color:var(--ink);cursor:pointer}
+.trk{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;align-items:center;text-align:left;padding:8px 10px;color:var(--ink);cursor:pointer}
 .trk canvas{width:72px;height:54px;display:block}
 .trk .n{font-family:var(--f-display);font-weight:700;font-size:17px;line-height:1.05}
 .trk .c{font-size:11.5px;color:var(--dim);margin-top:2px}
@@ -152,14 +149,14 @@ h2{font-family:var(--f-display);font-weight:800;font-size:clamp(34px,5vw,52px);l
 .stars{color:var(--signal);letter-spacing:1px;font-size:11px}
 .stars i{color:#344150;font-style:normal}
 .rank{font-family:var(--f-mono);font-size:10px;color:var(--dim)}
-#trkBig{width:100%;height:auto;aspect-ratio:16/10;max-width:100%;display:block;background:#0e151d;border-radius:4px;margin-bottom:10px}
+#trkBig{max-width:100%;display:block;margin-bottom:10px}
 /* settings */
 .set{width:min(760px,100%);margin:auto 0}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--rule);margin:12px 0 14px;overflow-x:auto}
 .tab{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);padding:8px 12px;font:600 14px var(--f-body);cursor:pointer;white-space:nowrap}
 .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--signal)}
 .krow{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--rule);font-size:14px}
-.keyb{background:var(--raise);border:1px solid var(--rule);border-radius:4px;color:var(--ink);font:600 12px var(--f-mono);padding:6px 4px;cursor:pointer;min-height:30px}
+.keyb{background:var(--raise);border:1px solid var(--rule);border-radius:4px;color:var(--ink);font:600 12px var(--f-mono);padding:6px 4px;cursor:pointer;}
 .keyb.wait{border-color:var(--signal);color:var(--signal)}
 .keyb.empty{color:#4c5968}
 .srow{padding:10px 0;border-bottom:1px solid var(--rule)}
@@ -193,14 +190,12 @@ canvas,.hud{touch-action:none}
 .pedal span{position:relative}
 #tThr{right:max(14px,var(--sar))}
 #touch > #tBrake{right:calc(max(14px,var(--sar)) + 110px);height:min(170px,33vh)}
-#tBrake .fill{background:rgba(255,65,65,.45)}
 #tUp,#tDn,#tX,#tOT,#tERSp,#tERSm,#tCam{width:58px;height:44px}
 #touch > #tMode{right:calc(max(14px,var(--sar)) + 286px);bottom:calc(72px + var(--sab));width:58px;height:152px;flex-direction:column;align-items:stretch}
 #tMode b{flex:1;display:flex;align-items:center;justify-content:center;font-size:15px;letter-spacing:0;border-top:1px solid rgba(232,237,243,.16)}
 #tMode b:first-child{border-top:0}
 #tMode b.cur{background:var(--yellow);color:#0b1016}
 #tMode b.lock{opacity:.35}
-#tMode b.cur.otm{background:#ff5ad1}
 #touch > #tOT.act{background:var(--yellow);color:#0b1016;border-color:var(--yellow)}
 #touch > #tOT.ovr{border-color:#ff5ad1;color:#ff5ad1}
 #touch > #tOT.act.ovr{background:#ff5ad1;color:#0b1016}
@@ -215,8 +210,7 @@ canvas,.hud{touch-action:none}
 #touch > .tc.on{background:rgba(242,179,61,.3)}
 #touch.edit{z-index:50;background:rgba(8,12,17,.9);pointer-events:auto}
 #touch.edit > .tc{outline:1px dashed var(--dim);outline-offset:3px;cursor:grab}
-#touch.edit > .tc.sel{outline:2px solid var(--signal)}
-#touchBar{position:fixed;top:calc(12px + var(--sat));left:50%;transform:translateX(-50%);z-index:51;width:min(480px,calc(100vw - 32px));padding:12px 14px;display:grid;gap:8px;font-size:13px;line-height:1.5;pointer-events:auto;font-family:var(--f-body)}
+#touchBar{position:fixed;top:calc(12px + var(--sat));left:50%;transform:translateX(-50%);width:min(480px,calc(100vw - 32px));padding:12px 14px;display:grid;gap:8px;font-size:13px;line-height:1.5;pointer-events:auto;font-family:var(--f-body)}
 #touchBar .szrow{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;color:var(--dim)}
 #touchBar{z-index:53}
 /* the editor toolbar moves to the bottom when it would cover more of the items at the top; it fades while an item is
@@ -260,7 +254,7 @@ body.touching #mini{bottom:auto;left:auto;top:calc(204px + var(--sat));right:cal
   body.touching #cluster{bottom:auto;top:calc(128px + var(--sat));transform:translateX(-50%) scale(.62);transform-origin:top center}
 }
 /* tutorial */
-#tut{pointer-events:auto;top:calc(12px + var(--sat));left:calc(12px + var(--sal));width:min(430px,calc(100vw - 250px));padding:10px 14px 12px;font-family:var(--f-body);font-size:13.5px;line-height:1.65}
+#tut{pointer-events:auto;left:calc(12px + var(--sal));width:min(430px,calc(100vw - 250px));padding:10px 14px 12px;font-family:var(--f-body);font-size:13.5px;line-height:1.65}
 #tut .th{display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:var(--f-display);font-weight:700;letter-spacing:.14em;font-size:12px;color:var(--signal)}
 #tut .tbar{height:3px;background:#1c2530;border-radius:2px;margin:7px 0 9px;overflow:hidden}
 #tut .tbar i{display:block;height:100%;width:0;background:var(--signal);transition:width .3s}
@@ -286,7 +280,7 @@ body.touching #mini{bottom:auto;left:auto;top:calc(204px + var(--sat));right:cal
    body.compact is set when the window is shorter than 520px or narrower than 932px.
    Tablets and desktops never get this class, so their layout is untouched. Every edge offset
    includes the safe-area insets, so the notch / Dynamic Island side and the home bar are avoided. */
-body.compact{--sl:max(8px,var(--sal));--sr:max(8px,var(--sar));--st:max(6px,var(--sat));--sb:max(6px,var(--sab));--wh:min(38vh,170px);--thrW:88px;--brkW:96px;--gapP:10px}
+body.compact{--sl:max(8px,var(--sal));--sr:max(8px,var(--sar));--st:max(6px,var(--sat));--sb:max(6px,var(--sab));}
 /* top left: timing tower, top 3 + you, tap to show all 10 */
 body.compact #tower{top:var(--st);left:var(--sl);width:124px;padding:3px 0;font-size:9.5px;pointer-events:auto;cursor:pointer}
 body.compact #tower .hdr{font-size:9.5px;padding:0 7px 3px}
@@ -296,7 +290,7 @@ body.compact .trow .chip{height:9px}
 body.compact #tower.cut::after{content:'▾ 點擊展開全部';display:block;font:600 8px var(--f-body);color:var(--dim);text-align:center;padding-top:2px}
 /* tyre status and camera button next to the tower, clear of both thumbs */
 body.compact #tyreHud{top:var(--st);bottom:auto;left:calc(var(--sl) + 132px);transform:scale(.82);transform-origin:top left;padding:4px 5px}
-body.compact #touch > #tCam{top:var(--st);bottom:auto;right:auto;left:calc(var(--sl) + 226px);width:50px;height:30px;font-size:12px;border-radius:15px}
+body.compact #touch > #tCam{top:var(--st);bottom:auto;right:auto;border-radius:15px}
 /* top right: one compact timing row, then the map, then the ERS mode pill beside the map */
 body.compact #lap{top:var(--st);right:var(--sr);width:236px;padding:5px 8px;font-size:9.5px;display:grid;grid-template-columns:auto 1fr;column-gap:8px;row-gap:4px;align-items:center}
 body.compact #lap .big{font-size:19px;grid-column:1;grid-row:1}
@@ -305,32 +299,27 @@ body.compact #lap .sec{height:17px;font-size:9px}
 body.compact #lap .kv{display:none;margin:0}
 body.compact #lap .kv:nth-child(3){display:flex;gap:6px;grid-column:1;grid-row:2}
 body.compact #pauseBtn{grid-column:2;grid-row:2;margin:0;padding:2px 4px;font-size:11px}
-body.compact #mini,body.compact.touching #mini{display:block;top:calc(var(--st) + 64px);bottom:auto;left:auto;right:var(--sr);width:96px;height:84px;pointer-events:auto;cursor:pointer}
+body.compact #mini,body.compact.touching #mini{display:block;bottom:auto;left:auto;right:var(--sr);width:96px;height:84px;pointer-events:auto;cursor:pointer}
 body.compact.miniOff #mini{width:46px;height:22px}
 body.compact.miniOff #mini canvas{display:none}
 body.compact.miniOff #mini::before{content:'MAP';display:flex;height:100%;align-items:center;justify-content:center;font:700 10px var(--f-display);letter-spacing:.12em;color:var(--dim)}
-body.compact #touch > #tMode{top:calc(var(--st) + 64px);bottom:auto;right:calc(var(--sr) + 104px);width:144px;height:32px;flex-direction:row;border-radius:16px}
+body.compact #touch > #tMode{bottom:auto;flex-direction:row;border-radius:16px}
 body.compact #tMode b{border-top:0;border-left:1px solid rgba(232,237,243,.16);font-size:13px}
 body.compact #tMode b:first-child{border-left:0}
 /* bottom centre: gauge scaled to 0.78 and pinned to the bottom edge */
 body.compact #cluster{transform:scale(.78)}
-body.compact.touching #cluster{top:auto;bottom:var(--sb);right:auto;left:50%;transform:translateX(-50%) scale(.78);transform-origin:bottom center}
+body.compact.touching #cluster{top:auto;bottom:var(--sb);right:auto;left:50%;transform-origin:bottom center}
 body.compact.touching #cluster .pedbars{margin-bottom:12px}
 @media (max-height:400px){body.compact.touching #cluster{transform:translateX(-50%) scale(.68)}}
 /* bottom left: steering square sized from the screen height; clutch sits above it */
 body.compact #touch > #tWheel{left:var(--sl);bottom:var(--sb);width:var(--wh);height:var(--wh)}
-body.compact #touch > #tClutch{left:var(--sl);bottom:calc(var(--sb) + var(--wh) + 10px);width:96px;height:48px}
+body.compact #touch > #tClutch{left:var(--sl);}
 /* bottom right: throttle, brake, and X / OT above the brake with a 12px gap */
 body.compact #touch > .pedal{bottom:var(--sb)}
-body.compact #touch > #tThr{right:var(--sr);width:var(--thrW);height:50vh}
-body.compact #touch > #tBrake{right:calc(var(--sr) + var(--thrW) + var(--gapP));width:var(--brkW);height:40vh}
-body.compact #touch > #tX,body.compact #touch > #tOT{width:46px;height:44px;border-radius:22px;bottom:calc(var(--sb) + 40vh + 12px)}
+body.compact #touch > #tThr{right:var(--sr);width:var(--thrW);}
+body.compact #touch > #tBrake{right:calc(var(--sr) + var(--thrW) + var(--gapP));width:var(--brkW);}
 body.compact #touch > #tOT{right:calc(var(--sr) + var(--thrW) + var(--gapP))}
-body.compact #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 50px)}
 /* manual shifting: up / down continue the X / OT row, so the bottom centre stays free for the gauge */
-body.compact #touch > #tUp,body.compact #touch > #tDn{width:52px;height:44px;border-radius:22px;bottom:calc(var(--sb) + 40vh + 12px)}
-body.compact #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 106px)}
-body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 162px)}
 body.compact .pedal::after{inset:-12px -6px}
 /* messages move out of the top bar */
 body.compact #startl{top:calc(var(--st) + 66px);transform:translateX(-50%) scale(.5);transform-origin:top center}
@@ -341,13 +330,12 @@ body.compact .ov{padding:var(--st) var(--sr) var(--sb) var(--sl);overscroll-beha
 body.compact .sheet{gap:14px;margin:0}
 body.compact .set,body.compact .res{margin:0}
 body.compact h1{font-size:40px;margin:4px 0 6px}
-body.compact h2{font-size:30px}
 body.compact .lede{font-size:12.5px;margin-bottom:10px}
 body.compact .trks{max-height:none}
 body.compact .tabs{margin:6px 0 8px;position:sticky;top:calc(-1 * var(--st));background:var(--night);z-index:1}
 body.compact input[type=range]{height:32px;touch-action:pan-x}
 /* tutorial card: top left, never taller than the space above the steering square; scrolls inside if needed */
-body.compact #tut{top:var(--st);bottom:auto;left:var(--sl);width:min(420px,58vw);max-height:calc(100vh - var(--st) - var(--sb) - var(--wh) - 14px);overflow-y:auto;font-size:12px;line-height:1.5;padding:7px 10px;z-index:45}
+body.compact #tut{bottom:auto;left:var(--sl);width:min(420px,58vw);overflow-y:auto;font-size:12px;line-height:1.5;padding:7px 10px;z-index:45}
 body.compact #tut h4{font-size:16px;margin-bottom:3px}
 body.compact #tut .tbar{margin:4px 0 6px}
 body.compact #tut .tact{margin-top:6px}
@@ -356,19 +344,8 @@ body.compact #tut button{padding:4px 10px}
    the map moves into the top row, the ERS pill sits under the timer, X / OT and the shift buttons
    become columns to the left of the brake, and the gauge shifts left so nothing meets */
 @media (max-height:340px){
-  body.compact{--wh:min(40vh,140px);--thrW:80px;--brkW:80px;--gapP:8px}
-  body.compact #mini,body.compact.touching #mini{top:var(--st);right:calc(var(--sr) + 262px);width:84px;height:56px}
-  body.compact #touch > #tMode{top:calc(var(--st) + 60px);right:var(--sr);width:144px;height:26px}
-  body.compact #touch > #tThr{height:calc(100vh - var(--st) - var(--sb) - 96px)}
-  body.compact #touch > #tBrake{height:calc(100vh - var(--st) - var(--sb) - 112px)}
-  body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{width:44px;height:40px;border-radius:20px}
-  body.compact #touch > #tOT{right:calc(var(--sr) + var(--thrW) + var(--brkW) + 2 * var(--gapP));bottom:var(--sb)}
-  body.compact #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--brkW) + 2 * var(--gapP));bottom:calc(var(--sb) + 46px)}
-  body.compact #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--brkW) + 2 * var(--gapP) + 50px);bottom:var(--sb)}
-  body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--brkW) + 2 * var(--gapP) + 50px);bottom:calc(var(--sb) + 46px)}
-  body.compact.touching #cluster{left:42%;transform:translateX(-50%) scale(.55)}
-  body.compact #touch > #tClutch{left:calc(var(--sl) + var(--wh) + 8px);bottom:var(--sb);width:80px;height:44px}
-  body.compact #startl{top:calc(var(--st) + 58px);transform:translateX(-50%) scale(.42)}
+  body.compact #touch > #tClutch{left:calc(var(--sl) + var(--wh) + 8px);bottom:var(--sb);}
+  body.compact #startl{transform:translateX(-50%) scale(.42)}
   body.compact #radio,body.compact #launchTip{top:calc(var(--st) + 92px);left:42%}
 }
 /* ================= team select (v2.6) ================= */
@@ -387,11 +364,7 @@ body.compact #tut button{padding:4px 10px}
 .driverRow .dh{grid-column:2;font-size:11px;color:var(--dim)}
 /* team list: colour bar + glow on the selected entry */
 #menu .team{position:relative;border-radius:8px;padding:11px 14px 11px 16px;transition:border-color .15s,box-shadow .15s,background .15s}
-#menu .team::before{content:'';position:absolute;left:0;top:9px;bottom:9px;width:4px;border-radius:0 3px 3px 0;background:var(--tc,var(--signal));opacity:.35;transition:opacity .15s}
-#menu .team:hover{border-color:rgba(232,237,243,.22)}
-#menu .team[aria-pressed="true"]{border-color:rgba(242,179,61,.85);background:linear-gradient(90deg,rgba(242,179,61,.16),rgba(13,17,23,.88) 55%);box-shadow:0 0 0 1px rgba(242,179,61,.28),0 0 22px rgba(242,179,61,.14),0 10px 30px rgba(0,0,0,.38)}
-#menu .team[aria-pressed="true"]::before{opacity:1}
-#menu .team[aria-pressed="true"] .tn{color:#fff}
+#menu .team::before{content:'';position:absolute;left:0;top:9px;bottom:9px;width:4px;border-radius:0 3px 3px 0;background:var(--tc,var(--signal));transition:opacity .15s}
 /* right column */
 #menu .card{border-radius:10px;padding:16px 18px}
 .selHead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
@@ -441,8 +414,8 @@ body.compact .driverRow .dh{display:none}
 .tdExtra{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:12.5px;color:var(--dim)}
 /* ================= phone step flow (body.compact.mflow) ================= */
 #mNav{position:fixed;z-index:96;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:8px max(10px,var(--sar)) max(8px,var(--sab)) max(10px,var(--sal));background:linear-gradient(180deg,rgba(11,16,22,0),rgba(11,16,22,.92) 30%)}
-#mNav .btn{width:auto;flex:1;min-height:46px;padding:8px 12px;font-size:16px}
-#mNav .btn.ghost{flex:0 1 34%;font-size:14px}
+#mNav .btn{width:auto;flex:1;}
+#mNav .btn.ghost{flex:0 1 34%;}
 .mDots{display:flex;gap:6px;flex:none}
 .mDots i{width:7px;height:7px;border-radius:50%;background:#3a4757}
 .mDots i.on{background:var(--signal);width:18px;border-radius:4px}
@@ -489,7 +462,7 @@ body.mflow[data-mstep~="1"] #menu .team{flex:0 0 auto;display:flex;align-items:c
 body.mflow[data-mstep~="1"] #menu .team .sw{width:24px;height:17px}
 body.mflow[data-mstep~="1"] #menu .team .tn{font-size:14px;white-space:nowrap}
 body.mflow[data-mstep~="1"] #menu .team .tm,body.mflow[data-mstep~="1"] #menu .team .tp{display:none}
-@media (orientation:portrait){body.mflow[data-mstep~="1"] #carCtl{top:calc(var(--st) + 86px);left:var(--sl);right:auto;max-width:calc(100vw - var(--sl) - var(--sr))}}
+@media (orientation:portrait){body.mflow[data-mstep~="1"] #carCtl{left:var(--sl);right:auto;max-width:calc(100vw - var(--sl) - var(--sr))}}
 /* --- track page: list and details each scroll on their own, sized to the space above the bar --- */
 /* --- denser menus and settings on phones --- */
 body.compact .card{padding:11px 13px}
@@ -505,33 +478,24 @@ body.compact .srow{padding:7px 0}
 body.compact .srow .lbl{font-size:13px;margin-bottom:4px}
 body.compact .srow p{font-size:11px;margin-top:4px;line-height:1.45}
 body.compact .krow{font-size:12.5px;padding:3px 0;grid-template-columns:minmax(0,1fr) 92px 92px}
-body.compact .keyb{min-height:26px;padding:4px}
+body.compact .keyb{padding:4px}
 body.compact #tutAsk h2{font-size:24px;margin:4px 0 6px}
 body.compact #tutAsk ul{font-size:12.5px;line-height:1.6;margin-top:6px}
 body.compact #tutAsk .btn{padding:8px 12px}
 /* --- phone touch controls about 18% smaller and lighter by default (a saved custom layout still wins) --- */
-body.compact{--wh:min(31vh,140px);--thrW:72px;--brkW:78px;--gapP:9px}
+body.compact{--wh:min(31vh,140px);--thrW:72px;--brkW:78px;}
 body.compact #touch > .tc{background:rgba(232,237,243,.05);border-color:rgba(232,237,243,.15);font-size:12px}
 body.compact #touch > #tWheel{border-color:rgba(232,237,243,.28)}
 body.compact #touch > #tThr{height:42vh}
 body.compact #touch > #tBrake{height:33vh}
 body.compact #touch > #tX,body.compact #touch > #tOT{width:38px;height:36px;border-radius:18px;bottom:calc(var(--sb) + 33vh + 12px)}
-body.compact #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 42px)}
 body.compact #touch > #tUp,body.compact #touch > #tDn{width:44px;height:36px;border-radius:18px;bottom:calc(var(--sb) + 33vh + 12px)}
-body.compact #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 84px)}
-body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 132px)}
 body.compact #touch > #tMode{width:120px;height:28px}
 body.compact #touch > #tCam{width:42px;height:26px;font-size:11px}
 body.compact #touch > #tClutch{width:80px;height:40px}
 @media (max-height:340px){
-  body.compact{--wh:min(34vh,118px);--thrW:66px;--brkW:66px;--gapP:7px}
-  body.compact #touch > #tThr{height:calc(100vh - var(--st) - var(--sb) - 104px)}
-  body.compact #touch > #tBrake{height:calc(100vh - var(--st) - var(--sb) - 122px)}
+  body.compact{--wh:min(34vh,118px);--thrW:66px;--brkW:66px;}
   body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{width:38px;height:34px;border-radius:17px}
-  body.compact #touch > #tOT{right:calc(var(--sr) + var(--thrW) + var(--brkW) + 2 * var(--gapP));bottom:var(--sb)}
-  body.compact #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--brkW) + 2 * var(--gapP));bottom:calc(var(--sb) + 40px)}
-  body.compact #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--brkW) + 2 * var(--gapP) + 42px);bottom:var(--sb)}
-  body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--brkW) + 2 * var(--gapP) + 42px);bottom:calc(var(--sb) + 40px)}
   body.compact #touch > #tMode{width:120px;height:24px}
   body.compact #touch > #tClutch{width:70px;height:38px}
 }
@@ -556,39 +520,32 @@ body:not(.compact).touching #mini{top:calc(var(--lapB,170px) + 8px)}
 body:not(.compact).touching #cluster .gside{display:grid}
 body.touching #tyreHud{left:auto;top:auto;right:calc(100vw - var(--clL,35vw) + 8px);bottom:calc(14px + var(--sab))}
 /* messages (OT ACTIVE, mode changes …) sit under the radio line instead of over the road */
-#toast{top:calc(62px + var(--sat));font-size:13px;padding:5px 12px}
+#toast{top:calc(62px + var(--sat));font-size:13px;}
 /* tablet touch layout: ERS pill, X and OT in one row above the pedals; camera and clutch above the wheel */
 body:not(.compact) #touch > .pedal{height:min(240px,40vh)}
 body:not(.compact) #touch > #tBrake{height:min(170px,30vh)}
 body:not(.compact) #touch > #tMode{right:max(14px,var(--sar));bottom:calc(18px + min(240px,40vh) + 14px + var(--sab));width:196px;height:44px;flex-direction:row;border-radius:22px}
 body:not(.compact) #tMode b{border-top:0;border-left:1px solid rgba(232,237,243,.2)}
 body:not(.compact) #tMode b:first-child{border-left:0}
-body:not(.compact) #touch > #tX{right:calc(max(14px,var(--sar)) + 206px);bottom:calc(18px + min(240px,40vh) + 14px + var(--sab));border-radius:22px}
-body:not(.compact) #touch > #tOT{right:calc(max(14px,var(--sar)) + 272px);bottom:calc(18px + min(240px,40vh) + 14px + var(--sab));border-radius:22px}
+body:not(.compact) #touch > #tX{bottom:calc(18px + min(240px,40vh) + 14px + var(--sab));border-radius:22px}
+body:not(.compact) #touch > #tOT{bottom:calc(18px + min(240px,40vh) + 14px + var(--sab));border-radius:22px}
 body:not(.compact) #touch > #tCam{right:auto;left:max(18px,var(--sal));bottom:calc(18px + 176px + 12px + var(--sab))}
 body:not(.compact) #touch > #tClutch{left:calc(max(18px,var(--sal)) + 70px);bottom:calc(18px + 176px + 12px + var(--sab));width:96px;height:44px}
 /* phones: same ideas inside the compact layout */
 body.compact #mini,body.compact.touching #mini{top:calc(var(--lapB,64px) + 6px)}
-body.compact #touch > #tMode{top:calc(var(--lapB,64px) + 6px)}
 body.compact.touching #tyreHud{right:calc(100vw - var(--clL,30vw) + 6px);bottom:var(--sb);transform:scale(.82);transform-origin:bottom right}
-body.compact #touch > #tCam{left:calc(var(--sl) + 132px)}
 body.compact #toast{top:calc(var(--st) + 146px)}
 @media (max-height:340px){
-  body.compact #mini,body.compact.touching #mini{top:var(--st)}
-  body.compact #touch > #tMode{top:calc(var(--lapB,60px) + 2px)}
   body.compact.touching #tyreHud{top:var(--st);bottom:auto;right:auto;left:calc(var(--sl) + 132px);transform-origin:top left}
   body.compact #touch > #tCam{left:calc(var(--sl) + 226px)}
   body.compact #toast{top:calc(var(--st) + 126px)}
 }
 /* ================= touch controls readable on any background ================= */
 body #touch > .tc,body.compact #touch > .tc{background:rgba(11,16,22,.42);border:1.5px solid rgba(232,237,243,.5);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.85);box-shadow:0 2px 10px rgba(0,0,0,.28);transition:background .08s,border-color .08s,box-shadow .08s}
-body #touch > #tWheel,body.compact #touch > #tWheel{background:rgba(11,16,22,.3);border-color:rgba(232,237,243,.5)}
 body #touch > .tc.on,body.compact #touch > .tc.on{background:rgba(242,179,61,.6);border-color:var(--signal);color:#0b1016;text-shadow:none;box-shadow:0 0 0 2px rgba(242,179,61,.4),0 0 18px rgba(242,179,61,.5)}
 body #touch > #tWheel.on{background:rgba(242,179,61,.14);color:#fff}
 body #touch > #tBrake.on{background:rgba(70,10,10,.55);border-color:#ff5b5b;color:#fff;box-shadow:0 0 0 2px rgba(255,91,91,.4),0 0 18px rgba(255,91,91,.45)}
 body #touch > #tThr.on{background:rgba(6,50,25,.55);border-color:#35d873;color:#fff;box-shadow:0 0 0 2px rgba(53,216,115,.4),0 0 18px rgba(53,216,115,.45)}
-#tBrake .fill{background:rgba(255,65,65,.62)}
-#tThr .fill{background:rgba(53,216,115,.62)}
 #tMode b.hit{background:rgba(242,179,61,.75);color:#0b1016}
 #tMode b.cur{text-shadow:none}
 /* ================= menus: one look everywhere, 44 px targets on tablets ================= */
@@ -641,11 +598,9 @@ body #touch > #tOT.act,body.compact #touch > #tOT.act{background:var(--ot);borde
 #radio,#toast{top:calc(14px + var(--sat));bottom:auto;left:50%;transform:translateX(-50%);max-width:min(440px,calc(100vw - 520px));text-align:center}
 #toast{font:600 13px var(--f-body);letter-spacing:.02em;padding:7px 14px}
 body.compact{--sideW:262px}
-body.compact #radio,body.compact #toast{top:var(--st);bottom:auto;max-width:calc(100vw - 2 * var(--sideW));font-size:12px;padding:4px 10px;white-space:normal}
+body.compact #radio,body.compact #toast{top:var(--st);bottom:auto;font-size:12px;padding:4px 10px;white-space:normal}
 @media (max-width:760px){body.compact #lap{width:196px}body.compact{--sideW:222px}}
 @media (max-height:340px){
-  body.compact #radio,body.compact #toast{top:calc(var(--lapB,60px) + 4px);left:50%;max-width:calc(100vw - 280px)}
-  body.compact #launchTip{top:calc(var(--st) + 100px)}
 }
 /* tutorial card below the (one-line) tower, so tower, message slot, start lights and the card never meet */
 #tut{top:calc(68px + var(--sat))}
@@ -696,63 +651,47 @@ body.compact .pGrp{padding:6px 9px;gap:5px}
 body.compact .resSum b{font-size:15px}
 .res tr.me td{background:rgba(242,179,61,.1)}
 /* narrow phones: the X / OT / shift row sits 10 px higher so it clears the gauge */
-@media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{bottom:calc(var(--sb) + 33vh + 22px)}}
+@media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{}}
 /* the floating version tag is retired: every screen shows the version in its own header (team, track, pause) */
 #verTag{display:none!important}
 /* ================= v2.11 layout guard, per-view HUD ================= */
 #safeProbe{position:fixed;inset:0;padding:var(--sat) var(--sar) var(--sab) var(--sal);visibility:hidden;pointer-events:none;z-index:-1}
 /* pedal touch margins (the layout guard keeps every other control 8 px outside them) */
-#touch > .pedal::after{inset:-16px -10px}
-body.compact #touch > .pedal::after{inset:-10px -5px}
 /* ---- tablet, chase / roof: pedals 28 px apart, X · OT · ERS pill clear of the pedal margins, shifts clear of the brake margin ---- */
-body:not(.compact) #touch > #tBrake{right:calc(max(14px,var(--sar)) + 126px)}
-body:not(.compact) #touch > #tMode,body:not(.compact) #touch > #tX,body:not(.compact) #touch > #tOT{bottom:calc(18px + min(240px,40vh) + 24px + var(--sab))}
-body:not(.compact) #touch > #tUp{right:calc(max(14px,var(--sar)) + 242px);bottom:calc(72px + var(--sab))}
-body:not(.compact) #touch > #tDn{right:calc(max(14px,var(--sar)) + 242px);bottom:calc(18px + var(--sab))}
+body:not(.compact) #touch > #tDn{bottom:calc(18px + var(--sab))}
 /* ---- phones, chase / roof ---- */
 body.compact{--gapP:20px}
-body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{bottom:calc(var(--sb) + 33vh + 18px)}
-@media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{bottom:calc(var(--sb) + 33vh + 28px)}}
+@media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{}}
 @media (max-height:340px){
   body.compact{--gapP:20px}
   body.compact #mini,body.compact.touching #mini{top:calc(var(--lapB,60px) + 4px);right:var(--sr);width:84px;height:56px}
-  body.compact #touch > #tMode{top:calc(var(--lapB,60px) + 4px);right:calc(var(--sr) + 92px)}
+  body.compact #touch > #tMode{top:calc(var(--lapB,60px) + 4px);}
   body.compact #touch > #tThr{height:calc(100vh - var(--sb) - 140px)}
   body.compact #touch > #tBrake{height:calc(100vh - var(--sb) - 158px)}
-  body.compact #touch > #tOT{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 14px);bottom:var(--sb)}
-  body.compact #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 14px);bottom:calc(var(--sb) + 42px)}
-  body.compact #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 60px);bottom:var(--sb)}
-  body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 60px);bottom:calc(var(--sb) + 42px)}
-  body.compact #radio,body.compact #toast{top:calc(var(--lapB,60px) + 4px);left:50%;max-width:calc(100vw - 2 * (var(--sr) + 228px))}
+  body.compact #touch > #tOT{bottom:var(--sb)}
+  body.compact #touch > #tDn{bottom:var(--sb)}
+  body.compact #radio,body.compact #toast{top:calc(var(--lapB,60px) + 4px);left:50%;}
   body.compact #startl{top:calc(var(--st) + 96px)}
   body.compact #launchTip{top:calc(var(--st) + 130px)}
 }
 /* ---- cockpit view, tablet: everything above the halo bar or below the dashboard, the road ahead stays clear ---- */
 body:not(.compact).cam1 #mini,body:not(.compact).cam1.touching #mini{top:calc(12px + var(--sat));right:calc(282px + var(--sar));left:auto;bottom:auto;width:120px;height:90px}
 body:not(.compact).cam1 #radio,body:not(.compact).cam1 #toast{max-width:calc(100vw - 2 * (418px + var(--sar)))}
-body:not(.compact).cam1 #startl{top:calc(64px + var(--sat));transform:translateX(-50%) scale(.8);transform-origin:top center}
-body:not(.compact).cam1 #launchTip{top:calc(118px + var(--sat))}
+body:not(.compact).cam1 #startl{transform:translateX(-50%) scale(.8);transform-origin:top center}
 body:not(.compact).cam1 #cluster,body:not(.compact).cam1.touching #cluster{right:auto;left:50%;top:auto;bottom:calc(14px + var(--sab));transform:translateX(-50%) scale(.62);transform-origin:bottom center}
 body.cam1 #tyreHud{left:auto;top:auto;right:calc(100vw - var(--clL,35vw) + 8px);bottom:calc(14px + var(--sab))}
-body:not(.compact).cam1 #touch > #tOT{right:calc(max(14px,var(--sar)) + 242px);bottom:calc(18px + var(--sab))}
-body:not(.compact).cam1 #touch > #tX{right:calc(max(14px,var(--sar)) + 242px);bottom:calc(72px + var(--sab))}
-body:not(.compact).cam1 #touch > #tDn{right:calc(max(14px,var(--sar)) + 308px);bottom:calc(18px + var(--sab))}
-body:not(.compact).cam1 #touch > #tUp{right:calc(max(14px,var(--sar)) + 308px);bottom:calc(72px + var(--sab))}
 /* ---- cockpit view, phones ---- */
 body.compact.cam1 #lap .sectors,body.compact.cam1 #lap .kv{display:none}
 body.compact.cam1 #pauseBtn{grid-row:1}
 body.compact.cam1 #mini,body.compact.cam1.touching #mini{top:var(--st);right:calc(var(--sr) + 258px);bottom:auto;left:auto;width:84px;height:56px}
 body.compact.cam1 #tyreHud,body.compact.cam1.touching #tyreHud{top:var(--st);bottom:auto;right:auto;left:calc(var(--sl) + 132px);transform:scale(.82);transform-origin:top left}
-body.compact.cam1 #touch > #tCam{top:auto;right:auto;left:calc(var(--sl) + var(--wh) + 8px);bottom:var(--sb)}
-body.compact.cam1 #touch > #tMode{top:auto;right:var(--sr);bottom:calc(var(--sb) + 42vh + 18px)}
+body.compact.cam1 #touch > #tCam{top:auto;right:auto;bottom:var(--sb)}
+body.compact.cam1 #touch > #tMode{top:auto;right:var(--sr);}
 body.compact.cam1 #touch > #tOT{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 14px);bottom:var(--sb)}
-body.compact.cam1 #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 14px);bottom:calc(var(--sb) + 42px)}
-body.compact.cam1 #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 60px);bottom:var(--sb)}
-body.compact.cam1 #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 60px);bottom:calc(var(--sb) + 42px)}
 body.compact.cam1 #cluster,body.compact.cam1.touching #cluster{top:auto;right:auto;left:50%;bottom:var(--sb);transform:translateX(-50%) scale(.5);transform-origin:bottom center}
 body.compact.cam1 #radio,body.compact.cam1 #toast{top:var(--st);left:calc((var(--sl) + 236px + 100vw - var(--sr) - 350px) / 2);max-width:calc(100vw - var(--sl) - var(--sr) - 602px)}
-body.compact.cam1 #startl{top:calc(var(--st) + 38px);transform:translateX(-50%) scale(.45);transform-origin:top center}
-body.compact.cam1 #launchTip{top:calc(var(--st) + 70px);max-width:230px;font-size:11px;white-space:normal}
+body.compact.cam1 #startl{transform:translateX(-50%) scale(.45);transform-origin:top center}
+body.compact.cam1 #launchTip{font-size:11px;}
 @media (max-width:760px){
   body.compact.cam1 #mini,body.compact.cam1.touching #mini{right:calc(var(--sr) + 218px)}
   body.compact.cam1 #radio,body.compact.cam1 #toast{left:calc((var(--sl) + 236px + 100vw - var(--sr) - 310px) / 2);max-width:calc(100vw - var(--sl) - var(--sr) - 562px)}
@@ -784,9 +723,8 @@ body:not(.compact).cam1 #lap .big{grid-column:1 / 3}
 body:not(.compact).cam1 #pauseBtn{grid-column:3;grid-row:1;align-self:center;font-size:12px;padding:2px 4px}
 body.compact #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 50px)}
 body.compact #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 100px)}
-body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 155px)}
 @media (max-height:340px){
-  body.compact #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 14px);bottom:calc(var(--sb) + 48px)}
+  body.compact #touch > #tX{bottom:calc(var(--sb) + 48px)}
   body.compact #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 64px)}
   body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 64px);bottom:calc(var(--sb) + 48px)}
 }
@@ -798,8 +736,7 @@ body.compact.cam1 #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--gapP)
 body.compact #touch > .pedal::after{inset:-10px -5px 0 -5px}
 #touch > #tThr::after{right:0}
 /* phone defaults with the borders counted */
-body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{bottom:calc(var(--sb) + 33vh + 22px)}
-@media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{bottom:calc(var(--sb) + 33vh + 32px)}}
+@media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{}}
 body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 156px)}
 body.compact #touch > #tMode{right:calc(var(--sr) + 108px)}
 body.compact #touch > #tClutch{bottom:calc(var(--sb) + var(--wh) + 14px)}
@@ -829,12 +766,10 @@ body.compact #radio,body.compact #toast{max-width:calc(100vw - 2 * var(--sideW) 
 /* cockpit: start lights and launch hint sit a little lower, still above the halo bar, so a two-line message above them never touches */
 body:not(.compact).cam1 #startl{top:calc(78px + var(--sat))}
 body:not(.compact).cam1 #launchTip{top:calc(132px + var(--sat))}
-body.compact.cam1 #startl{top:calc(var(--st) + 50px)}
-body.compact.cam1 #launchTip{top:calc(var(--st) + 86px);max-width:200px}
 /* cockpit on phones: one-line message and launch hint (long text ends in …) so the top strip holds message, lights and hint */
 body.compact.cam1 #radio,body.compact.cam1 #toast{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px}
 body.compact.cam1 #radio #radioT{overflow:hidden;text-overflow:ellipsis}
-body.compact.cam1 #launchTip{top:calc(var(--st) + 84px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.compact.cam1 #launchTip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.compact.cam1 #startl{top:calc(var(--st) + 44px)}
 body.compact.cam1 #launchTip{top:calc(var(--st) + 78px);padding:3px 10px;max-width:190px}
 
@@ -929,6 +864,10 @@ body.mflow[data-mstep~="0"] .mDots i:not(.on),body.mflow[data-mstep~="1"] .mDots
    #veil: the loading veil (its spinner turns on the compositor, so it keeps turning while the loading work runs) */
 #veil{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--night);color:var(--dim);font:600 13px/1.2 var(--f-body);letter-spacing:.14em;touch-action:none}
 #veil .spin{width:30px;height:30px;border-radius:50%;border:3px solid rgba(232,237,243,.16);border-top-color:var(--signal);animation:veilSpin .8s linear infinite}
+/* progress: a thin bar and the step being loaded (v2.22) */
+#veil .vBar{width:min(220px,60vw);height:3px;border-radius:2px;background:rgba(232,237,243,.12);overflow:hidden}
+#veil .vBar i{display:block;height:100%;width:0;background:var(--signal)}
+#veilS{min-height:1.2em;font:500 11.5px/1.2 var(--f-mono);letter-spacing:.06em;color:#8b97a5}
 @keyframes veilSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#veil .spin{animation-duration:2.4s}}
 /* stat bars: full width, scaled from the left (a value change eases the scale: no layout while it moves) */
@@ -1062,7 +1001,8 @@ body.compact #trackScreen .tsGrid{grid-template-columns:minmax(0,46fr) minmax(0,
 body.mflow #trackScreen .tsGrid{padding-bottom:calc(var(--navH) + 4px)}
 body.compact #trackScreen .tsHead{grid-column:1 / -1;align-items:center}
 body.compact #trackScreen .tsTitle h2,body.compact #trackScreen .tsLede,body.compact #trackScreen .tsBar{display:none}
-body.mflow #trackScreen .tsHead .tools{display:none}
+body.mflow #trackScreen .tsHead .tools > :not(#guideBtn){display:none} /* the phone step bar replaces them; 「？引導」 stays */
+body.compact #trackScreen #guideBtn{min-height:30px;padding:3px 10px;font-size:12.5px}
 body.compact #trackScreen .tsList{grid-column:1}
 body.compact #trackScreen .tsSide{grid-column:2}
 body.compact #trackScreen .trks{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-content:start}
@@ -1127,7 +1067,7 @@ body.compact #lap.form #pauseBtn{margin-top:4px;padding:3px 4px}
 #bkT{display:block;font:600 9px var(--f-mono);text-align:center;margin-top:1px;color:var(--dim)}
 /* track screen on a phone: time of day and the formation lap as two rows, the label left of the buttons */
 body.compact #trackScreen .optPair{display:grid;gap:3px;margin-top:5px}
-body.compact #trackScreen .optPair>div{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:4px}
+body.compact #trackScreen .optPair>div{display:grid;align-items:center;gap:4px}
 body.compact #trackScreen .optPair>div[hidden]{display:none}
 body.compact #trackScreen .optPair .optl{margin:0;white-space:nowrap}
 body.compact #trackScreen #todLbl{display:none}
@@ -1139,3 +1079,62 @@ body.compact #trackScreen .optPair .seg button{white-space:nowrap;padding:2px 1p
   body.compact #trackScreen .optPair>div{display:block}
   body.compact #trackScreen .optPair .optl{margin:5px 0 2px}
 }
+
+/* ================= 選賽道引導 (js/guide.js) =================
+   #gdHole: the light (a box-shadow dims everything around it); .gdBlk: four transparent click blockers around it;
+   #gdCard: the card, placed beside the light by guidePlace() and never larger than the window */
+#guide{position:fixed;inset:0;z-index:98;pointer-events:none}
+#guide .gdBlk{position:fixed;pointer-events:auto;touch-action:none}
+#gdHole{position:fixed;border-radius:10px;box-shadow:0 0 0 2px var(--signal),0 0 0 200vmax rgba(4,7,11,.66);pointer-events:none;transition:left .18s,top .18s,width .18s,height .18s}
+#gdHole.none{box-shadow:0 0 0 200vmax rgba(4,7,11,.72)}
+#gdCard{position:fixed;pointer-events:auto;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;padding:12px 14px;border-radius:10px;
+  background:rgba(14,20,28,.97);border:1px solid var(--rule);box-shadow:0 12px 40px rgba(0,0,0,.55);color:var(--ink);font:400 14px/1.55 var(--f-body);overflow:hidden}
+#gdCard .gdTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#gdCard .gdTop .eyebrow{font-size:12px;letter-spacing:.16em}
+#gdCard h3{margin:0;font:800 22px/1.1 var(--f-display);letter-spacing:.04em;color:var(--ink)}
+#gdCard .gdBody{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#gdCard .gdBody b{color:#fff}
+#gdCard .gdFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--rule)}
+#gdCard .gdNever{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim);cursor:pointer}
+#gdCard .gdNever[hidden]{display:none}
+#gdCard .gdNever input{width:17px;height:17px;accent-color:var(--signal)}
+#gdCard .gdNav{display:flex;gap:8px;margin-left:auto}
+#gdCard .gdNav .btn{width:auto;min-height:38px;padding:6px 16px;font-size:15px}
+#gdCard .gdNav .btn:disabled{opacity:.35;cursor:default}
+#gdCard .gdList{margin:6px 0;padding-left:1.15em}
+#gdCard .gdList li{margin:2px 0}
+#gdCard .gdNote{margin:6px 0 0;font-size:12.5px;color:var(--dim)}
+#gdCard .gdSw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+#gdCard .gdBtns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+#gdCard .gdBtns .mini-btn{min-height:34px}
+#gdCard .gdBody > .btn{margin-top:6px;font-size:16px;min-height:42px}
+#gdCard .gdEnd{display:grid;gap:8px;margin-top:10px}
+#gdCard .gdEnd .btn{font-size:16px;min-height:42px}
+#gdCard .gdTys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0}
+#gdCard .gdTy{display:grid;gap:1px;justify-items:start;text-align:left;padding:7px 8px;border-radius:7px;background:var(--raise);border:1px solid var(--rule);color:var(--ink);font:500 12px/1.35 var(--f-body);cursor:pointer}
+#gdCard .gdTy.on{border-color:var(--signal);box-shadow:0 0 0 1px var(--signal) inset}
+#gdCard .gdTy b{font-size:14px}
+#gdCard .gdTy small{color:var(--dim);font-size:11px}
+#gdCard .gdDot{width:16px;height:16px;border-radius:50%;border:4px solid;box-sizing:border-box;margin-bottom:2px}
+#gdCard .gdTyN{margin:4px 0 0}
+#gdCard .gdTyPanel{display:flex;align-items:center;gap:12px;margin:4px 0 2px;font-size:12.5px;color:var(--dim)}
+#gdCard .gdTyGrid{display:grid;grid-template-columns:repeat(2,30px);gap:3px;flex:none}
+#gdCard .gdTyGrid b{display:flex;align-items:center;justify-content:center;height:24px;border-radius:4px;font:700 12px var(--f-mono);color:#0b1016}
+#gdCard .gdSeg{margin:2px 0 8px}
+#gdCard{--gdScrH:190px}
+#gdCard .gdScr{position:relative;margin:0 auto;border-radius:8px;border:1px solid #3a4757;background:linear-gradient(180deg,#1d2835,#121a24)}
+#gdCard .gdTc{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:6px;background:rgba(242,179,61,.18);border:1px solid rgba(242,179,61,.75);box-sizing:border-box;overflow:hidden}
+#gdCard .gdTc span{font:600 10.5px/1 var(--f-body);color:var(--ink);white-space:nowrap}
+#gdCard .gdKeys{width:100%;border-collapse:collapse;font-size:13px}
+#gdCard .gdKeys th{text-align:left;font-weight:500;color:var(--dim);padding:3px 8px 3px 0;white-space:nowrap}
+#gdCard .gdKeys td{padding:3px 0}
+#gdCard kbd{font:600 12px var(--f-mono);background:var(--raise);border:1px solid #3a4757;border-bottom-width:2px;border-radius:4px;padding:1px 6px;color:var(--ink);white-space:nowrap}
+body.compact #gdCard{padding:9px 11px;gap:4px;font-size:13px;line-height:1.45}
+body.compact #gdCard h3{font-size:18px}
+body.compact #gdCard .gdNav .btn{min-height:34px;padding:4px 14px;font-size:14px}
+body.compact #gdCard{--gdScrH:112px}
+@media (prefers-reduced-motion:reduce){#gdHole{transition:none}}
+
+/* results on short screens: the three actions stay in reach at the bottom while the table scrolls (v2.22) */
+body.compact #results .resAct{position:sticky;bottom:calc(-1 * var(--sb,6px));z-index:1;margin-top:8px;padding:8px 0 max(4px,var(--sab));background:linear-gradient(180deg,rgba(14,20,28,0),rgba(14,20,28,.96) 30%)}
+body.compact #results .resAct .btn{min-height:42px;font-size:16px;padding:8px 10px}
