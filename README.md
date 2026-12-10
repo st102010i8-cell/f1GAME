@@ -14,12 +14,18 @@
 - 會記住上次的車隊、賽道、模式、圈數、對手強度、輪胎與暖胎圈：再次開啟只要「下一步 → 上場」
 - 鍵盤與觸控操作、新手教學、畫質分級、全螢幕（iPhone 可加入主畫面）
 
-目前版本：**v2.22.1**（更新紀錄見 [CHANGELOG.md](CHANGELOG.md)）
+目前版本：**v3.0.0-alpha.3**（更新紀錄見 [CHANGELOG.md](CHANGELOG.md)）
 
-### Java 改寫版（開發中）
+### Java 遊戲核心（開發中，網址加 `?core=java`）
 
-`java/` 資料夾是正在進行的 Java 改寫版（libGDX + TeaVM，可輸出網頁版與桌面版），目前 **v3.0.0-alpha.1**（第 1 階段／共 6 階段：紅牛賽道、一台車、追車鏡頭、鍵盤與觸控）。
-建置與執行方式、GitHub Pages 自動部署的設定、與原版的差異，見 [java/README.md](java/README.md)。部署後網址是 `https://st102010i8-cell.github.io/f1GAME/java/`。
+遊戲邏輯正在改寫成 Java（TeaVM 編譯成 `js/core-java.js`），畫面、介面、音效、存檔維持 JavaScript，存檔格式不變。
+目前 **v3.0.0-alpha.3**（第 3 階段／共 4 階段）：車輛物理、電腦車（循線、速度、煞車、超車與防守、OT）、車與車碰撞、暖胎圈帶跑與停格、賽車線與速度曲線都在 Java。
+
+- `?core=js`（預設）：原本的 JavaScript；`?core=java`：Java 遊戲核心（例：`https://st102010i8-cell.github.io/f1GAME/?core=java`）
+- `?seed=N`：指定亂數種子，同一個種子跑出完全相同的比賽（兩個核心也相同），方便除錯；沒指定時主控台會印出這場的種子
+- `?aiphys=1`：實驗，電腦車改走車輛物理
+
+建置方式、架構與對照測試見 [java/README.md](java/README.md)。第 1 階段的 libGDX 預覽版在 `https://st102010i8-cell.github.io/f1GAME/java/`。
 
 ## 怎麼玩
 
@@ -56,8 +62,11 @@ js/crowd.js           看台與觀眾（每條賽道的看台位置、階梯看�
 js/car-model.js       賽車模型
 js/state.js           遊戲狀態、無線電／提示、計時
 js/night.js           夜間賽：時段設定、夜空與燈光、照明燈柱與路面光池、建築窗戶燈
-js/physics.js         玩家車輛物理（輪胎、電能、碰撞）
-js/ai.js              電腦車
+js/carphys.js         車輛操作與物理一步（輪胎、電能、空力、護牆；?core=js 時使用，Java 版在 java/physics）
+js/physics.js         玩家車：讀輸入、呼叫物理（JS 或 Java 核心）、賽道位置與車身高度
+js/ai.js              電腦車、車與車碰撞（?core=java 時由 Java 的 ai/World.java 執行，行為相同）
+js/core-java.js       Java 遊戲核心（java/physics 用 TeaVM 編譯產生，不要手改；?core=java 時使用）
+js/corebridge.js      核心切換與 Java 橋接：共用陣列讀寫、每一步的呼叫順序、對照測試 coreCompare／coreBench
 js/formation.js       正賽暖胎圈：跟車與排序、電腦帶跑（玩家車）、停進發車格、接手、結束後接五盞紅燈；發車格格框與格號、自己格子的標示箭頭、上方提示列
 js/hud.js             HUD
 js/audio.js           引擎聲與音效
@@ -78,8 +87,8 @@ js/main.js            主迴圈與啟動
 manifest.webmanifest  主畫面安裝資訊
 CREDITS.md            素材與授權（車庫全部程式產生，沒有外部素材）
 icons/                主畫面圖示
-java/                 Java 改寫版（libGDX + TeaVM；結構見 java/README.md）
-.github/workflows/pages.yml  推上 main 後自動建置 Java 網頁版並部署 GitHub Pages
+java/                 Java 改寫版：physics（遊戲核心）、physweb（編譯成 js/core-java.js）、第 1 階段的 libGDX 預覽版（結構見 java/README.md）
+.github/workflows/pages.yml  推上 main 後自動建置 Java 遊戲核心與 libGDX 預覽版並部署 GitHub Pages
 ```
 
 ### 修改時要注意
@@ -87,7 +96,7 @@ java/                 Java 改寫版（libGDX + TeaVM；結構見 java/README.md
 - 這些 JS 是一般的 `<script>`（不是 ES module），共用同一個全域範圍，
   **載入順序就是 `index.html` 裡的順序**，不要隨意調換；`main.js` 必須在最後。
 - 新增檔案時，記得在 `index.html` 加上對應的 `<script src="js/檔名.js"></script>`。
-- 單一檔案版開頭有「程式目錄」，依功能分成 設定與存檔／輸入／物理／AI／賽道建構／場景與畫質／HUD／選單與流程／教學與引導／音效，每個檔案前有分區標題；新增檔案時也要在 `tools/build_single.py` 的 `SECTIONS` 加上它屬於哪一區（漏了建置會停下來提醒）。
+- 單一檔案版開頭有「程式目錄」，依功能分成 設定與存檔／輸入／物理／AI／Java 核心／賽道建構／場景與畫質／HUD／選單與流程／教學與引導／音效，每個檔案前有分區標題；新增檔案時也要在 `tools/build_single.py` 的 `SECTIONS` 加上它屬於哪一區（漏了建置會停下來提醒）。
 - 共用小工具在 `core.js`：`clamp`、`lerp`、`wrapPi`（角度折回 ±π）、`listen`（一次掛多個事件，回傳移除函式）。
 - 最上層不要宣告名為 `top`、`location`、`document`、`window` 的變數（會跟瀏覽器內建衝突）。
 - 改版時同步更新 `js/core.js` 的 `VERSION` 與 `CHANGELOG.md`。

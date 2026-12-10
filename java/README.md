@@ -1,12 +1,100 @@
-# Grid 2026 — Java 改寫版（libGDX + TeaVM）
+# Grid 2026 — Java 改寫版
 
-把原本的 JavaScript 版（Three.js r128，見專案根目錄）改寫成 Java。同一份遊戲程式碼可以：
+把《Grid 2026》的遊戲邏輯改寫成 Java，用 TeaVM 編譯成 JavaScript 在瀏覽器執行。
 
-- **網頁版**：TeaVM 把 Java 編譯成 JavaScript + WebGL，輸出純靜態網頁，放在 GitHub Pages；
-- **桌面版**：LWJGL3，在電腦上直接開視窗，改程式後測試最快。
+目前版本：**3.0.0-alpha.3**（第 3 階段，共 4 階段；全部完成才是 3.0.0）。
 
-目前版本：**3.0.0-alpha.1**（第 1 階段，共 6 階段；全部完成才是 3.0.0）。
-原 JavaScript 版維持 **v2.22.1**，網址不變。
+架構（第 2 階段起）：**遊戲邏輯用 Java，畫面、介面、音效、存檔維持 JavaScript**。
+原本的遊戲（專案根目錄的 `index.html`、`Grid2026.html`）照常執行，網址加 `?core=java` 就改用 Java 遊戲核心：
+
+| 在 Java（`physics` 模組 → `js/core-java.js`） | 仍在 JavaScript |
+| --- | --- |
+| 車輛物理（操作、引擎與電能、輪胎、空力、護牆）—— 第 2 階段 | 3D 畫面（Three.js）、HUD、選單、設定 |
+| 電腦車：循線、速度控制、煞車、跟車、超車與防守、閃避前車、OT 與直道模式 —— 第 3 階段 | 鍵盤與觸控輸入（讀按鍵後交給 Java 的操作） |
+| 車與車碰撞（預測＋分離，發車時不穿模、不重疊）—— 第 3 階段 | 音效、無線電與提示 |
+| 暖胎圈：電腦帶跑、AI 跟車、停進發車格 —— 第 3 階段 | 計時（圈速、分段、OT 偵測點；Java 在車子越線時回呼 JS） |
+| 賽車線（out-in-out）、速度曲線、煞車點、賽車線綠黃紅的煞車程度 —— 第 3 階段 | 畫賽車線（3D 箭頭／平面光帶）、存檔（localStorage，格式不變） |
+
+第 1 階段做的 libGDX 預覽版（`core`、`desktop`、`teavm` 模組：紅牛賽道、一台車、追車鏡頭）保留在下面，第 2 階段起沒有再改。
+
+| 項目 | 版本 |
+| --- | --- |
+| Java | 17（原始碼與位元碼都設為 17；用 JDK 17 或更新版本建置都可以） |
+| TeaVM（遊戲核心 physweb） | 0.13.0（JavaScript 函式庫輸出） |
+| libGDX（第 1 階段預覽版） | 1.14.0 |
+| gdx-teavm（第 1 階段預覽版網頁後端） | 1.4.0（內含 TeaVM 0.13.0） |
+| Gradle | 8.14.3（附 `gradlew`，不必另外安裝） |
+
+---
+
+## 遊戲核心（第 2、3 階段）
+
+### 網址參數
+
+| 參數 | 說明 |
+| --- | --- |
+| `?core=js`（預設） | 原本的 JavaScript 遊戲邏輯 |
+| `?core=java` | Java 遊戲核心（`js/core-java.js`）；載入失敗會自動改用 JS 並在主控台說明 |
+| `?seed=N` | 指定亂數種子：同一個種子、同一組設定，兩個核心都跑出位元相同的比賽（沒有指定時每場隨機，主控台印出 `[race] seed …`，可拿來重現） |
+| `?aiphys=1` | 實驗：電腦車改走車輛物理（油門、煞車、轉向交給物理），兩個核心都有、結果相同；預設關閉 |
+
+### 檔案
+
+```
+java/physics/                         ← 遊戲核心（純 Java，不依賴任何函式庫）
+├── gen_carstate.py                   ← 產生 CarState.java（共用陣列的 139 個欄位）
+└── src/main/java/com/grid2026/phys/
+    ├── car/CarState.java             一台車的狀態（欄位順序 = JS 與 Java 共用陣列的順序）
+    ├── car/CarCore.java              車輛操作與物理一步（移植 js/carphys.js）
+    ├── car/Phy.java                  物理常數、檔位、引擎曲線、輪胎表
+    ├── track/TrackData.java          賽道查詢：位置、法線、高度、傾斜、護牆、路寬（資料由 JS 傳入）
+    ├── ai/RacingLine.java            賽車線（out-in-out 放鬆法）、速度曲線（煞車點）、賽車線顏色的煞車程度
+    ├── ai/World.java                 整場：電腦車決策與移動、車與車碰撞、暖胎圈帶跑與停格、計時回呼
+    ├── util/Rng.java                 mulberry32 亂數（與 js/state.js rngNext 相同的數列）
+    └── util/JsMath.java              與 JS 位元相同的數學（clamp、hypot、f32 …；TeaVM 的注意事項見下）
+java/physweb/                         ← 把 physics 編譯成 ../js/core-java.js
+└── src/main/java/com/grid2026/phys/web/
+    ├── CoreExports.java              匯出給 JS 的函式（window.GridJ）：共用陣列、物理、整場一步、賽車線…
+    └── CoreJsBuilder.java            TeaVM 建置程式
+../js/core-java.js                    ← 建置結果（已提交，直接開網頁不必建置）
+../js/corebridge.js                   ← JS 端：選核心、共用陣列讀寫、每一步的呼叫順序、對照測試 coreCompare／coreBench
+```
+
+### 建置
+
+```bash
+cd java
+./gradlew physweb:buildCoreJs
+```
+
+輸出 `js/core-java.js`（約 56 KB）。改了 `physics` 或 `physweb` 的程式就要重新建置並一起提交；GitHub Actions 部署時也會重新建置一次。
+單一檔案版：`python3 tools/build_single.py`（會把 `js/core-java.js` 一起包進 `Grid2026.html`）。
+
+### 每一步怎麼跑（?core=java）
+
+固定時間步長 1/120 秒，每一步：
+1. JS 把全部車的狀態寫進共用陣列（`GridJ.buf`，Java 的 `double[]` 與 JS 的 `Float64Array` 是同一塊記憶體）；
+2. Java 碰撞預測（快撞上的兩台車先去掉接近速度）；
+3. 玩家車：JS 讀鍵盤／觸控 → Java 操作與物理；
+4. Java 全部電腦車（決策＋移動；暖胎圈時是跟車、帶跑與停格）；
+5. Java 碰撞處理（還重疊的兩台車沿最短方向推開，最多 6 輪）；
+6. JS 讀回全部車，畫面與 HUD 照舊。車子越過起跑線、分段點、OT 偵測點時 Java 呼叫 JS 的計時。
+
+### 對照測試（在瀏覽器主控台，網址加 ?core=java）
+
+- `coreCompare(1000)`：1000 組隨機車輛狀態，JS 與 Java 各算一步物理，比對全部欄位（目前 1000／1000 位元相同）。
+- `coreBench(20, 3000)`：20 台車的物理計時。
+- 整場比賽對照：同一個 `?seed=` 分別用 `?core=js` 與 `?core=java` 跑，比較每一步每台車的位置與速度（結果見 CHANGELOG 3.0.0-alpha.3）。
+
+### TeaVM 0.13 的注意事項（不照做的話結果最後一位會與 JS 不同，比賽會慢慢跑出不同結果）
+
+1. `Math.hypot` 被編成 `sqrt(a*a+b*b)`；`(double)(float)x` 被編成什麼都不做（不是 `Math.fround`）。
+   一律用 `JsMath.hypot`、`JsMath.f32`，網頁版啟動時會換成 JS 的 `Math.hypot`、`Math.fround`。
+2. 運算式的括號會被拿掉：`a*(b*c)`、`a*(b/c)`、`a+(b+c)`、`x *= b*c`、`x += b+c` 會被印成由左往右算。
+   浮點數乘法、加法不能結合但可以交換，所以把括號那一項放左邊：`(b*c)*a`、`(b+c)+x`，結果與 JS 位元相同。
+3. `x > 0` 會被編成 `!(x <= 0)`：x 是 NaN（JS 的 undefined、null）時結果相反。可能是 NaN 的欄位先用 `Double.isNaN` 排除。
+4. `Math.min`／`Math.max` 遇到 NaN 或 -0 的結果與 JS 不同；目前沒有用在可能是 NaN 的值上，新增時要注意。
+
 
 | 項目 | 版本 |
 | --- | --- |
@@ -17,7 +105,7 @@
 
 ---
 
-## 第 1 階段內容
+## 第 1 階段內容（libGDX 預覽版）
 
 1. 專案骨架：`core`／`desktop`／`teavm` 三個模組，桌面版與網頁版都能啟動；左下角顯示 `v3.0.0-alpha.1`。
 2. 紅牛賽道：中心線 79 點、高低差 215 點、路寬 15 公尺、護牆距離與緩衝區都從原版 `js/data/tracks.js` 搬過來；
@@ -31,7 +119,7 @@
 
 ---
 
-## 資料夾結構
+## 資料夾結構（第 1 階段 libGDX 預覽版；遊戲核心的檔案見上面）
 
 ```
 java/
@@ -173,7 +261,7 @@ cd java
 
 ---
 
-## 驗證紀錄（第 1 階段）
+## 驗證紀錄（第 1 階段 libGDX 預覽版）
 
 - **賽道資料**：用 Node.js 執行原版 `loadTrackCore`，與 Java 版逐點比對 1721 個取樣點：
   中心線座標最大差 0.00003 m、高度 0.000015 m、曲率 6e-9、左側護牆 0；
@@ -212,7 +300,7 @@ TeaVM 只支援 Java 標準函式庫的一部分，而且網頁是單執行緒�
 
 ---
 
-## 後續階段要注意的事
+## 後續階段要注意的事（第 1 階段寫的，libGDX 預覽版）
 
 - **賽道**：第 2 階段加更多賽道時，把原版 `js/data/tracks.js` 的其他賽道用同樣方式轉成 `XxxData.java`；
   原版的維修區（pit）、內側看台區（hubs）、橋、傾斜彎、窄街道、夜間模式都還沒移植，`Track` 已預留結構，移植時要用同一支比對程式驗證。
@@ -226,7 +314,7 @@ TeaVM 只支援 Java 標準函式庫的一部分，而且網頁是單執行緒�
 
 ---
 
-## 與原版不同、需要實際試玩確認的地方
+## libGDX 預覽版與原版不同的地方（第 1 階段）
 
 1. **賽道上還沒有的東西**：起跑門架、維修區建築與維修道、看台與觀眾、樹、廣告牌、發車格、彎道箭頭、輪胎牆、陰影。
    第 1 彎與第 3 彎外側原版有看台區，現在那裡是一般護牆；維修區那段右側護牆的位置也與原版不同（原版有維修道入口）。

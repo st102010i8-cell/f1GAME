@@ -123,7 +123,8 @@ function loadTrackCore(def){
   // barrier inside the section (0.9 m unless the section says otherwise: the kerb takes all of it but 0.2 m)
   HWA=new Float32Array(N).fill(HW);NRW=new Uint8Array(N);NRE=new Float32Array(N);NRG=new Float32Array(N);
   (def.narrow||[]).forEach(nr=>{const a=nr.a*TL,b=nr.b*TL,ramp=nr.ramp||30;for(let i=0;i<N;i++){const x=i*DS,w=clamp(Math.min(x-a,b-x)/ramp+0.5,0,1);if(w>0){const e=w*w*(3-2*w);HWA[i]=Math.min(HWA[i],lerp(HW,nr.hw,e));if(e>NRE[i]){NRE[i]=nr.ramp?e:e>0.5?1:0;NRG[i]=nr.gap||0.9}if(e>0.5)NRW[i]=1}}});
-  LINE=new Float32Array(N);for(let i=0;i<N;i++)LINE[i]=clamp(-kl[i]*420,-(HWA[i]-1.8),HWA[i]-1.8);
+  if(coreJ())LINE=coreLine(K); // ?core=java: the same line from java/physics ai/RacingLine.java
+  else{LINE=new Float32Array(N);for(let i=0;i<N;i++)LINE[i]=clamp(-kl[i]*420,-(HWA[i]-1.8),HWA[i]-1.8);
   // relax a coarse copy of the line toward minimum bending (each point moves along its normal to the spot that
   // straightens its four neighbours), clamped to the track: this is what produces out-in-out
   {const M=Math.max(24,Math.round(N/Math.max(2,Math.round(12/DS)))),ix=new Int32Array(M),d=new Float64Array(M);
@@ -134,7 +135,7 @@ function loadTrackCore(def){
      const nd=(tx-PX[i])*NX[i]+(tz-PZ[i])*NZ[i],lim=HWA[i]-1.5;d[m]=clamp(d[m]+0.8*(nd-d[m]),-lim,lim)}
    const cr=(p0,p1,p2,p3,t)=>0.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t);
    const fine=new Float32Array(N);for(let i=0;i<N;i++){const f=i*M/N,m=Math.floor(f)%M,t=f-Math.floor(f),lim=HWA[i]-1.5;fine[i]=clamp(cr(d[(m-1+M)%M],d[m],d[(m+1)%M],d[(m+2)%M],t),-lim,lim)}
-   LINE=smooth(fine,3);for(let i=0;i<N;i++)LINE[i]=clamp(LINE[i],-(HWA[i]-1.5),HWA[i]-1.5)}
+   LINE=smooth(fine,3);for(let i=0;i<N;i++)LINE[i]=clamp(LINE[i],-(HWA[i]-1.5),HWA[i]-1.5)}}
   HASH=new Map();for(let i=0;i<N;i++){const key=hashKey(PX[i],PZ[i]);let l=HASH.get(key);if(!l)HASH.set(key,l=[]);l.push(i)}
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<N;i++){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);z0=Math.min(z0,PZ[i]);z1=Math.max(z1,PZ[i])}CX=(x0+x1)/2;CZ=(z0+z1)/2;RAD=Math.hypot(x1-x0,z1-z0)/2;BB=[x0,x1,z0,z1];
   // elevation profile. Aligned by distance along the lap: value k of the array sits k/K of a lap after the start line
@@ -313,12 +314,14 @@ const gearTop=(g,ratio)=>352*ratio*Math.pow(g/8,0.7);            // km/h at the 
 const rpmFor=(vk,g,ratio)=>Math.max(4000,vk/gearTop(g,ratio)*PHY.rev);
 const powerFrac=rpm=>rpm>=PHY.rev+60?0:clamp(0.32+0.68*(rpm-4000)/6500,0.32,1);
 function cornerSpeed(R,mu,ClA){const k=0.5*PHY.rho*ClA/PHY.m;const den=1-mu*k*R;return den<=0.02?200:Math.sqrt(mu*PHY.g*R/den)}
-function buildProfile(team){const prof=new Float32Array(N);const mu=PHY.mu*team.grip;
+// ?core=java: the speed profile comes from java/physics ai/RacingLine.java (the same numbers)
+const coreJ=()=>typeof CORE!=='undefined'&&CORE.java;
+function buildProfile(team){if(coreJ())return coreProfile(team);const prof=new Float32Array(N);const mu=PHY.mu*team.grip;
   for(let i=0;i<N;i++){const R=Math.abs(KS[i])>1e-6?1.3/Math.abs(KS[i]):1e6;prof[i]=Math.min(cornerSpeed(R,mu+Math.abs(BK[i]),PHY.ClA_Z),100)}
   for(let pass=0;pass<2;pass++)for(let c=0;c<N;c++){const i=c,j=(c+1)%N;const v=prof[i];const z=zoneAt(i*DS)>=0;const CdA=z?PHY.CdA_X:PHY.CdA_Z;const P=(PHY.ice+PHY.ers*ersTaper(v*3.6,false)*0.85)*team.power;const k=0.5*PHY.rho*PHY.ClA_Z/PHY.m;const trac=mu*(PHY.g+k*v*v)*0.62;const a=Math.min(P/Math.max(v,4)/PHY.m,trac)-0.5*PHY.rho*CdA*v*v/PHY.m-PHY.Crr*PHY.g-PHY.g*GR[i];const vn=Math.sqrt(Math.max(1,v*v+2*a*DS));if(prof[j]>vn)prof[j]=vn}
   for(let pass=0;pass<2;pass++)for(let c=N-1;c>=0;c--){const i=c,j=(c+1)%N;const v=prof[j];const k=0.5*PHY.rho*PHY.ClA_Z/PHY.m;const a=Math.max(3,mu*(PHY.g+k*v*v)+0.5*PHY.rho*PHY.CdA_Z*v*v/PHY.m+PHY.g*GR[i]);const vp=Math.sqrt(v*v+2*a*DS);if(prof[i]>vp)prof[i]=vp}
   return prof}
 
 const $=id=>document.getElementById(id);
-const VERSION='2.22.1';
+const VERSION='3.0.0-alpha.3';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};

@@ -1,6 +1,7 @@
 # 推上 main 分支後自動建置並部署到 GitHub Pages。
-#   原本的 JavaScript 版（index.html、Grid2026.html …）照舊放在網站根目錄，網址不變；
-#   Java 改寫版（libGDX + TeaVM）建置後放在 /java/ 子資料夾。
+#   遊戲（index.html、Grid2026.html …）放在網站根目錄，網址不變；網址加 ?core=java 改用 Java 遊戲核心
+#   （js/core-java.js，由 java/physics + java/physweb 用 TeaVM 編譯，這裡會重新建置一次）。
+#   第 1 階段的 libGDX 預覽版建置後放在 /java/ 子資料夾。
 # 第一次使用前：GitHub 專案 → Settings → Pages → Build and deployment → Source 選「GitHub Actions」。
 name: Deploy GitHub Pages
 
@@ -39,6 +40,12 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon teavm:buildJavaScript
+
+      - name: 建置 Java 遊戲核心 js/core-java.js（TeaVM，物理、電腦車、碰撞、暖胎圈、賽車線）
+        working-directory: java
+        run: |
+          ./gradlew --no-daemon physweb:buildCoreJs
+          ls -la ../js/core-java.js
 
       - name: 組合網站（JS 版在根目錄，Java 版在 /java/）
         run: |

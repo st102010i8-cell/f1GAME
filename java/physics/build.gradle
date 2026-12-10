@@ -1,0 +1,5 @@
+// physics：遊戲邏輯核心（純 Java，不依賴 libGDX 或任何函式庫）：車輛物理、賽道查詢（car、track）、
+//   電腦車、車與車碰撞、暖胎圈帶跑與停格、賽車線與速度曲線（ai）、可指定種子的亂數（util/Rng）。
+//   網頁版遊戲用 TeaVM 把它編譯成 js/core-java.js（見 physweb 模組），由 JavaScript 版遊戲在 ?core=java 時呼叫。
+//   與 JavaScript 版的對照測試在瀏覽器裡跑（js/corebridge.js 的 coreCompare／coreBench，比賽對照見 java/README.md）。
+apply plugin: 'java-library'
