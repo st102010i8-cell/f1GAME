@@ -35,7 +35,7 @@ function drawMini(){const c=mctx;c.clearRect(0,0,mini.width,mini.height);c.lineC
     if(!ok){c.strokeStyle='rgba(255,204,26,'+(0.9-0.8*(t%1.2)/1.2).toFixed(2)+')';c.lineWidth=2;c.beginPath();c.arc(x,y,6+9*(t%1.2)/1.2,0,7);c.stroke()}
     c.save();c.translate(x,y);c.rotate(-q.h+Math.PI);c.fillStyle=ok?'#2fe06a':'#ffcc1a';c.strokeStyle='#0b1016';c.lineWidth=1.5;c.fillRect(-3.5,-5.5,7,11);c.strokeRect(-3.5,-5.5,7,11);c.restore()}
   {const [x,y]=mp(player.x,player.z);c.fillStyle='#f2b33d';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(x,y,6,0,7);c.fill();c.stroke()}}
-let hudT=0,blink=0,camLayoutDue=false; // camLayoutDue: set on a view switch, so the touch layout is redone in that same frame
+let hudT=0,blink=0,camLayoutDue=false;const hudOrd=[]; // camLayoutDue: set on a view switch, so the touch layout is redone in that same frame
 const REV_C=2*Math.PI*94*0.75,SOC_C=2*Math.PI*82*0.75;
 {let h='';for(let k=0;k<=13;k++){const a=(135+270*k/13)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);h+=`<line x1="${(110+c*100.5).toFixed(1)}" y1="${(110+s*100.5).toFixed(1)}" x2="${(110+c*105).toFixed(1)}" y2="${(110+s*105).toFixed(1)}" stroke="${k>=12?'#ff4141':'#8794a3'}" stroke-width="${k%2?1:2}"/>`}$('ticks').innerHTML=h}
 function updateHUD(dt){const p=player;const vk=Math.round(Math.abs(p.v)*3.6);blink+=dt;
@@ -54,13 +54,14 @@ function updateHUD(dt){const p=player;const vk=Math.round(Math.abs(p.v)*3.6);bli
   hudT-=dt;if(hudT>0)return;hudT=0.12;
 
   formHud(false);
-  const order=FORM.on?[...cars].sort((a,b)=>a.gp-b.gp):[...cars].sort((a,b)=>(b.finished-a.finished)||(a.finished&&b.finished?a.finishT-b.finishT:progress(b)-progress(a)));
+  // the running order and the gaps come from Java (Timing.order: grid order on the formation lap, finishers first)
+  const ord=raceOrder(),order=hudOrd;order.length=ord.length;for(let k=0;k<ord.length;k++)order[k]=ord[k].c;
   const myPos=order.indexOf(p)+1;$('pos').textContent='P'+myPos;
   if(p.lastPos&&myPos<p.lastPos&&raceT>3)radio(`超車成功，現在 P${myPos}`,'pos',4);p.lastPos=myPos;
   {const me=order.indexOf(p),tt=opts.mode==='tt';$('tower').classList.toggle('tt',tt);let hid=0,prevH=false;rowEls.forEach((r,k)=>{const cp=camMode===1,cmp=document.body.classList.contains('compact'),far=cp?(cmp?k!==me:Math.abs(k-me)>1):(k>=3&&Math.abs(k-me)>1),h=tt||k>=order.length||(!towerFull&&far); /* cockpit: fewer rows so the tower stays above the halo */r.hidden=h;if(h&&k<order.length&&!tt)hid++;r.dataset.gap=!h&&prevH&&k<order.length?'1':'';prevH=h});const tw=$('tower');tw.classList.toggle('cut',hid>0);tw.classList.toggle('full',towerFull&&order.length>4)}
   hudLayoutVars();wheelScreen(p);if(camLayoutDue){camLayoutDue=false;resolveTouchOverlaps()}
   order.forEach((c,k)=>{const r=rowEls[k];r.className='trow'+(c.me?' me':'');r.children[0].textContent=k+1;r.children[1].style.background=c.team.base;r.children[2].textContent=c.code;
-    let g='';if(FORM.on)g=k===0?'暖胎圈':'—';else if(k===0)g=c.finished?'FINISH':'LEADER';else{const gg=gapBehind(order[k-1],c);g=gg==null?'—':'+'+gg.toFixed(1)}r.children[3].textContent=g});
+    let g='';if(FORM.on)g=k===0?'暖胎圈':'—';else if(k===0)g=c.finished?'FINISH':'LEADER';else{const gg=ord[k].gap;g=gg==null?'—':'+'+gg.toFixed(1)}r.children[3].textContent=g});
   if(opts.mode==='tt'){$('tLap').textContent=p.laps<0?'暖胎':p.laps+1;$('tTot').textContent='計時'}else if(FORM.on){$('tLap').textContent='暖胎';$('tTot').textContent=opts.laps}else{$('tLap').textContent=clamp(p.laps+1,1,opts.laps);$('tTot').textContent=opts.laps}
   $('lapNow').textContent=FORM.on?'暖胎圈':raceT>0?fmt(raceT-p.lapStart):'0:00.000';
   $('lastLap').textContent=fmt(p.lapTimes[p.lapTimes.length-1]);$('bestLap').textContent=fmt(p.best);$('fastLap').textContent=fastest.car?fmt(fastest.t)+' '+fastest.car.code:'—';

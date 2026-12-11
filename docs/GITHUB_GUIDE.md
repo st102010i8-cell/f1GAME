@@ -50,8 +50,10 @@
 | 車隊名稱、車手、性能、顏色 | `js/core.js`（`TEAMS`） |
 | 賽道形狀與高低差 | `js/data/tracks.js` |
 | 賽道場景（護欄、砂石區、看板、維修區） | `js/track-scene.js` |
-| 操控手感、輪胎、電能 | `js/physics.js` |
-| 電腦車難度與行為 | `js/ai.js` |
+| 操控手感、輪胎、電能（遊戲核心，Java） | `java/physics/.../car/CarCore.java`、`car/Phy.java`（改完要重新建置 `js/core-java.js`，見 java/README.md） |
+| 電腦車難度與行為（Java） | `java/physics/.../ai/World.java` |
+| 比賽流程、計時、判罰（Java） | `java/physics/.../race/` |
+| 輪胎顏色、電能模式名稱等介面文字 | `js/physics.js` |
 | 畫面上的儀表與計時 | `js/hud.js`、`index.html` |
 | 選單、設定頁 | `js/screens.js`、`index.html` |
 | 鍵盤與觸控 | `js/input.js` |

@@ -34,19 +34,7 @@ function applyRenderScale(){renderer.setPixelRatio(Math.min(devicePixelRatio,gfx
 // the scale belongs to the screen: checked at the start of a frame (before anything is drawn, so a resize never shows
 // an empty canvas), e.g. right after the cross-fade into or out of the track screen
 function renderScaleCheck(){const want=Math.min(devicePixelRatio,gfx().pr)*renderScaleNow();if(Math.abs(renderer.getPixelRatio()-want)>1e-3)applyRenderScale()}
-// one fixed physics step of the race (countdown lights, race clock, player, computer cars, contacts, lap history)
-function simStep(h){simT+=h;cars.forEach(c=>{c.px=c.x;c.py=c.y;c.pz=c.z;c.ph=c.h;c.ppitch=c.pitch||0;c.proll=c.roll||0});
-  if(state==='results'){if(CORE.java)coreRaceStep(h,false,true);else{updatePlayer(player,h);cars.forEach(c=>{if(!c.me)updateAI(c,h)});aiFlush(h)}raceT+=h;return}
-  if(FORM.on){formStep(h);return} // the formation lap (formation.js); the lights start once every car stands in its slot
-  if(raceT<0){lightsT+=h;const n=Math.min(5,Math.floor(lightsT));if(n!==lightsOn){lightsOn=n;[...$('startl').children].forEach((e,k)=>e.classList.toggle('on',k<n));gantryLamps.forEach((m,k)=>m.color.setHex(k<n?0xff2a2a:0x2a0608))}
-    if(player.v>2&&!player.penalty){player.penalty=5;radio('偷跑！5 秒罰時','jump',99)}
-    if(lightsT>5+goT){raceT=0;lightsOn=0;[...$('startl').children].forEach(e=>e.classList.remove('on'));gantryLamps.forEach(m=>m.color.setHex(0x2a0608));show('startl',false);radio('燈號熄滅，衝！','go',99);crowdEvent('go')}}
-  else raceT+=h;
-  // contacts run on the grid too (only the player's car can move there: a jumped start cannot push into the car ahead)
-  const aiGo=raceT>=0||opts.mode!=='race';
-  if(CORE.java)coreRaceStep(h,true,aiGo); // contacts, the player's car, the computer cars: Java core (corebridge.js)
-  else{contactPredict(h);updatePlayer(player,h);if(aiGo){for(const c of cars)if(!c.me)updateAI(c,h);aiFlush(h)}contactResolve(h)}
-  if(raceT>0)cars.forEach(record)}
+// one fixed physics step of the race: simStep in corebridge.js (Java runs the race)
 function runPhysics(dt,frozen){physAcc+=Math.min(dt,0.25);let steps=0;
   while(physAcc>=PHYS_DT&&steps<PHYS_MAX){if(!frozen)simStep(PHYS_DT);physAcc-=PHYS_DT;steps++}
   if(physAcc>PHYS_DT*3)physAcc=PHYS_DT*3; // a single slow frame is caught up over the next frames; a longer stall is dropped, never chased
@@ -99,7 +87,6 @@ function frameBody(now){
   else{
     if(state==='race'&&!paused){
       runPhysics(frameMs/1000,!!(tut&&tut.frz));
-      if(endTimer>0){endTimer-=dt;if(endTimer<=0)showResults()}
       syncModels(dt);updateCamera(dt);gridMarkTick(dt);crowdTick(dt);updateHUD(dt);tickRadio(dt);tickWheel(dt);tickTouchGuard(dt);tickAudio();tickSmoke(dt);tickFlame(dt);tickLaunchUI();if(tut)tutTick(dt);
     }else if(state==='results'&&player){runPhysics(frameMs/1000,false);syncModels(dt);updateCamera(dt);crowdTick(dt);tickAudio()}
     else tickAudio();

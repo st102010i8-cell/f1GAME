@@ -3,7 +3,7 @@ package com.grid2026.phys.car;
 import static com.grid2026.phys.util.JsMath.clamp;
 
 /**
- * 物理常數、動力單元與輪胎模型（數值完全照 js/core.js 的 PHY 與 js/physics.js 的 TYRES／TYK）。
+ * 物理常數、動力單元與輪胎模型（數值完全照 原 js/core.js 的 PHY 與 原 js/physics.js 的 TYRES／TYK）。
  *
  * <ul>
  *   <li>車重 800 kg、空氣密度 1.225、基本摩擦係數 1.62、Z 模式（高下壓）ClA 3.4 / CdA 1.25、X 模式 ClA 2.1 / CdA 0.86、

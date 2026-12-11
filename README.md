@@ -14,18 +14,26 @@
 - 會記住上次的車隊、賽道、模式、圈數、對手強度、輪胎與暖胎圈：再次開啟只要「下一步 → 上場」
 - 鍵盤與觸控操作、新手教學、畫質分級、全螢幕（iPhone 可加入主畫面）
 
-目前版本：**v3.0.0-alpha.3**（更新紀錄見 [CHANGELOG.md](CHANGELOG.md)）
+目前版本：**v3.0.0**（更新紀錄見 [CHANGELOG.md](CHANGELOG.md)）
 
-### Java 遊戲核心（開發中，網址加 `?core=java`）
+### 遊戲核心是 Java
 
-遊戲邏輯正在改寫成 Java（TeaVM 編譯成 `js/core-java.js`），畫面、介面、音效、存檔維持 JavaScript，存檔格式不變。
-目前 **v3.0.0-alpha.3**（第 3 階段／共 4 階段）：車輛物理、電腦車（循線、速度、煞車、超車與防守、OT）、車與車碰撞、暖胎圈帶跑與停格、賽車線與速度曲線都在 Java。
+3.0.0 起遊戲邏輯全部用 Java 寫（`java/physics`，TeaVM 編譯成 `js/core-java.js`）；畫面、介面、音效、存檔維持 JavaScript，存檔格式與 2.x 相同（設定、自訂按鈕位置、排行榜、賽道紀錄照常讀取）。
 
-- `?core=js`（預設）：原本的 JavaScript；`?core=java`：Java 遊戲核心（例：`https://st102010i8-cell.github.io/f1GAME/?core=java`）
-- `?seed=N`：指定亂數種子，同一個種子跑出完全相同的比賽（兩個核心也相同），方便除錯；沒指定時主控台會印出這場的種子
+| Java（`js/core-java.js`） | JavaScript |
+| --- | --- |
+| 比賽流程狀態機：選單 → 發車格 → 暖胎圈 → 回到發車格 → 五盞紅燈 → 正賽 → 衝線 → 結算，暫停／重新開始／退出 | 3D 畫面（Three.js）、HUD、選單、設定畫面 |
+| 車輛物理（操作、引擎與電能、輪胎、空力、護牆）、進站換胎、自動進站 | 鍵盤與觸控輸入（每一步交給 Java） |
+| 電腦車（循線、速度、煞車、跟車、超車與防守、OT）、車與車碰撞 | 音效、無線電、提示、震動（依 Java 送出的事件） |
+| 暖胎圈（跟車、不可超車、停格、電腦帶跑、接手） | 存檔：localStorage（`grid26.*`，格式不變） |
+| 計時與排名：圈速、分段、名次、差距、OT 偵測點 1 秒判定、最快圈 | 計時賽排行榜與賽道紀錄的儲存與顯示（`grid26.lb.*`、`grid26.tt.*`） |
+| 判罰：賽道界線、維修道超速、搶跑；計時賽的圈速與成績判定 | 連接層 `js/corebridge.js`（共用陣列、事件轉成畫面與聲音） |
+| 賽車線、速度曲線、賽車線顏色的煞車程度、亂數（種子） | |
+
+- `?seed=N`：指定亂數種子，同一個種子跑出完全相同的比賽，方便除錯；沒指定時主控台會印出這場的種子
 - `?aiphys=1`：實驗，電腦車改走車輛物理
 
-建置方式、架構與對照測試見 [java/README.md](java/README.md)。第 1 階段的 libGDX 預覽版在 `https://st102010i8-cell.github.io/f1GAME/java/`。
+建置方式與架構見 [java/README.md](java/README.md)。第 1 階段的 libGDX 預覽版在 `https://st102010i8-cell.github.io/f1GAME/java/`。
 
 ## 怎麼玩
 
@@ -60,14 +68,12 @@ js/renderer.js        Three.js 渲染器、燈光
 js/track-scene.js     賽道場景（路面、護欄、維修區、場景物件）
 js/crowd.js           看台與觀眾（每條賽道的看台位置、階梯看台／草坡／街道陽台、主看台頂棚與大螢幕、InstancedMesh 觀眾與旗子動態、遠處人群貼圖、觀眾歡呼聲音量、畫質分級）
 js/car-model.js       賽車模型
-js/state.js           遊戲狀態、無線電／提示、計時
+js/state.js           遊戲狀態的鏡像、建立車（發車格順序由 Java 決定）、無線電／提示
 js/night.js           夜間賽：時段設定、夜空與燈光、照明燈柱與路面光池、建築窗戶燈
-js/carphys.js         車輛操作與物理一步（輪胎、電能、空力、護牆；?core=js 時使用，Java 版在 java/physics）
-js/physics.js         玩家車：讀輸入、呼叫物理（JS 或 Java 核心）、賽道位置與車身高度
-js/ai.js              電腦車、車與車碰撞（?core=java 時由 Java 的 ai/World.java 執行，行為相同）
-js/core-java.js       Java 遊戲核心（java/physics 用 TeaVM 編譯產生，不要手改；?core=java 時使用）
-js/corebridge.js      核心切換與 Java 橋接：共用陣列讀寫、每一步的呼叫順序、對照測試 coreCompare／coreBench
-js/formation.js       正賽暖胎圈：跟車與排序、電腦帶跑（玩家車）、停進發車格、接手、結束後接五盞紅燈；發車格格框與格號、自己格子的標示箭頭、上方提示列
+js/physics.js         玩家車的介面常數與按鈕：輪胎表（HUD 顏色）、電能模式、OT、直道模式／換檔按鈕、卡住重置
+js/core-java.js       Java 遊戲核心（java/physics 用 TeaVM 編譯產生，不要手改）：比賽流程、物理、電腦車、計時、判罰
+js/corebridge.js      連接層：載入 Java 核心、共用陣列讀寫、每一步的呼叫、事件 → 無線電／提示／音效／存檔、指令（暫停、退出、接手）
+js/formation.js       正賽暖胎圈的畫面：提示列與上方倒數、接手按鈕、發車格格框與格號、自己格子的標示箭頭（邏輯在 Java）
 js/hud.js             HUD
 js/audio.js           引擎聲與音效
 js/camera.js          攝影機
@@ -96,9 +102,10 @@ java/                 Java 改寫版：physics（遊戲核心）、physweb（編
 - 這些 JS 是一般的 `<script>`（不是 ES module），共用同一個全域範圍，
   **載入順序就是 `index.html` 裡的順序**，不要隨意調換；`main.js` 必須在最後。
 - 新增檔案時，記得在 `index.html` 加上對應的 `<script src="js/檔名.js"></script>`。
-- 單一檔案版開頭有「程式目錄」，依功能分成 設定與存檔／輸入／物理／AI／Java 核心／賽道建構／場景與畫質／HUD／選單與流程／教學與引導／音效，每個檔案前有分區標題；新增檔案時也要在 `tools/build_single.py` 的 `SECTIONS` 加上它屬於哪一區（漏了建置會停下來提醒）。
-- 共用小工具在 `core.js`：`clamp`、`lerp`、`wrapPi`（角度折回 ±π）、`listen`（一次掛多個事件，回傳移除函式）。
+- 單一檔案版開頭有「程式目錄」，依功能分成 設定與存檔／輸入／車與暖胎圈（介面）／Java 遊戲核心與連接層／賽道建構／場景與畫質／HUD／選單與流程／教學與引導／音效，每個檔案前有分區標題；新增檔案時也要在 `tools/build_single.py` 的 `SECTIONS` 加上它屬於哪一區（漏了建置會停下來提醒）。
+- 共用小工具在 `core.js`：`clamp`、`lerp`、`listen`（一次掛多個事件，回傳移除函式）。
 - 最上層不要宣告名為 `top`、`location`、`document`、`window` 的變數（會跟瀏覽器內建衝突）。
+- 遊戲規則與數值改在 Java（`java/physics`），改完執行 `cd java && ./gradlew physweb:buildCoreJs` 重新產生 `js/core-java.js` 並一起提交。
 - 改版時同步更新 `js/core.js` 的 `VERSION` 與 `CHANGELOG.md`。
 - `index.html` 的 CSS／JS 網址後面帶 `?v=版本號`（避免手機沿用舊檔），執行 `python3 tools/build_single.py` 會自動改成目前的 `VERSION`。
 

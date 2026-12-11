@@ -1,6 +1,6 @@
 # 推上 main 分支後自動建置並部署到 GitHub Pages。
-#   遊戲（index.html、Grid2026.html …）放在網站根目錄，網址不變；網址加 ?core=java 改用 Java 遊戲核心
-#   （js/core-java.js，由 java/physics + java/physweb 用 TeaVM 編譯，這裡會重新建置一次）。
+#   遊戲（index.html、Grid2026.html …）放在網站根目錄，網址不變；
+#   遊戲核心 js/core-java.js 由 java/physics + java/physweb 用 TeaVM 編譯，這裡會重新建置一次。
 #   第 1 階段的 libGDX 預覽版建置後放在 /java/ 子資料夾。
 # 第一次使用前：GitHub 專案 → Settings → Pages → Build and deployment → Source 選「GitHub Actions」。
 name: Deploy GitHub Pages
