@@ -7,8 +7,6 @@ const SCREENS=['menu','trackScreen','pause','results'];
 function screen(id){SCREENS.forEach(s=>show(s,s===id));if(id==='pause'&&typeof renderPauseLine==='function')renderPauseLine()}
 // race distance: laps x lap length, less the stretch between the timing line and a start line further on (def.grid)
 const raceKm=def=>(def.km*opts.laps-(def.grid||0)/1000).toFixed(1)+' km';
-// flying start: as far back as the start straight stays straight (80–420 m)
-function flyDist(){let d=0;while(d<420&&Math.abs(KS[Math.floor(wrapS(-d-30)/DS)%N])<1/350)d+=DS;return Math.max(80,d)}
 // every way into a race goes through the loading veil (flow.js); `after` runs once the race is set up, before its first frame
 function startRace(after){flowRace(typeof after==='function'?after:null)}
 // the race set-up itself (run by the loader behind the veil, one frame after the cars were built)
@@ -17,29 +15,24 @@ function startRaceNow(){audioSilence();
   garageLeave();
   ensureTrack();PROFILES=TEAMS.map(buildProfile);
   const tt=opts.mode==='tt';
-  spawnCars();player.tyre=newTyres(tut?'M':settings.setup.tyre);raceT=tt?0:-1;state='race';
-  if(tt){const c=player,fly=opts.ttStart==='fly',s0=fly?-flyDist():PIT.boxes[opts.team],i0=Math.floor(wrapS(s0)/DS)%N,d0=fly?LINE[i0]:PIT.side*PIT.mid,q=at(s0,d0,{});
-    c.x=q.x;c.y=q.y;c.z=q.z;c.h=q.h;c.s=wrapS(s0);c.d=d0;c.idx=q.i;c.pitDone=true;c.pside=fly?0:1;
-    if(fly){c.v=PROFILES[opts.team][i0]*0.92;const r=RATIO[settings.setup.gearing]||1;c.gear=8;for(let g=1;g<=8;g++)if(rpmFor(c.v*3.6,g,r)<11200){c.gear=g;break}}}lightsT=0;lightsOn=0;goT=1+raceRnd()*1.5;paused=false;endTimer=-1;
-  fastest={t:Infinity,car:null};bestSec=[Infinity,Infinity,Infinity];radioQ=[];radioCool={};
+  // the grid, the time-trial start, the formation lap and the lights are set up by Java (raceStart → Race.start); the
+  // first events (the formation-lap or time-trial radio call) come back at once
+  spawnCars();player.tyre=newTyres(tut?'M':settings.setup.tyre);radioQ=[];radioCool={};
+  raceStart();
   const p=player;camPos.set(p.x-Math.sin(p.h)*8,p.y+2.4,p.z-Math.cos(p.h)*8);camera.fov=60;
-  screen(null);HUDS.forEach(h=>show(h,true));show('startl',!tt);applyTouchVisibility();
-  if(tt)radio(opts.ttStart==='fly'?'飛行圈，過線開始計時':'出維修道後自由暖胎，過線開始計時','tt',1);
-  [...$('startl').children].forEach(e=>e.classList.remove('on'));gantryLamps.forEach(m=>m.color.setHex(0x2a0608));
-  formStart(); // the formation lap (or straight to the lights: 跳過, time trial, tutorial)
+  screen(null);HUDS.forEach(h=>show(h,true));show('startl',!tt&&!FORM.on);applyTouchVisibility();
+  lampsSet(0);gridMarkRace();formHud(true);
   startAudio();
 }
-let endTimer=-1;
-function endRaceSoon(){endTimer=3.5;radio('方格旗！比賽結束','fin',1)}
-function showResults(){state='results';Object.assign(input,{thrK:0,brkK:0,left:0,right:0,ot:0,thrT:0,brkT:0});HUDS.forEach(h=>show(h,false));applyTouchVisibility();
-  cars.forEach(c=>{if(!c.finished){const rem=(opts.laps*TL)-progress(c);c.estT=raceT+rem/Math.max(5,progress(c)/Math.max(raceT,1));c.lapsDown=Math.max(0,Math.floor(rem/TL))}else c.estT=c.finishT});
-  const order=[...cars].sort((a,b)=>a.estT-b.estT);const win=order[0].estT;const tr=TRACKS[opts.track];
+// the classification (Java: Timing.results, every car's finishing or estimated time, penalties included)
+function showResults(){Object.assign(input,{thrK:0,brkK:0,left:0,right:0,ot:0,thrT:0,brkT:0});HUDS.forEach(h=>show(h,false));applyTouchVisibility();
+  const order=raceResults(),win=order[0].estT,tr=TRACKS[opts.track],me=order.indexOf(player);
   $('resTrack').textContent=`正式成績 · ${tr.name} · ${opts.laps} 圈`;
-  $('resTitle').textContent='P'+(order.indexOf(player)+1)+(player.penalty?' · +5s 偷跑罰時':'');
-  {const me=order.indexOf(player),gap=player.estT-win,tm=player.best;$('resSum').innerHTML=`<div><span>名次</span><b>P${me+1}</b></div><div><span>我的最快圈</span><b class="${fastest.car===player?'purple':''}">${fmt(tm)}</b></div><div><span>與冠軍差距</span><b>${me===0?'冠軍':player.lapsDown?'+'+player.lapsDown+' 圈':'+'+gap.toFixed(3)+'s'}</b></div>`}
-  $('resBody').innerHTML=order.map((c,k)=>`<tr class="${c.me?'me':''}"><td>${k+1}</td><td>#${c.num} ${c.name}</td><td>${c.team.name}</td><td class="r">${k===0?fmt(c.estT):(c.lapsDown?'+'+c.lapsDown+' 圈':'+'+(c.estT-win).toFixed(3)+'s')}${c.finished?'':'*'}</td><td class="r">${fmt(c.best)}${fastest.car===c?' ◆':''}</td></tr>`).join('');
+  $('resTitle').textContent='P'+(me+1)+(player.penalty?` · +${player.penalty}s 罰時`:'');
+  {const gap=player.estT-win,tm=player.best;$('resSum').innerHTML=`<div><span>名次</span><b>P${me+1}</b></div><div><span>我的最快圈</span><b class="${fastest.car===player?'purple':''}">${fmt(tm)}</b></div><div><span>與冠軍差距</span><b>${me===0?'冠軍':player.lapsDown?'+'+player.lapsDown+' 圈':'+'+gap.toFixed(3)+'s'}</b></div>`}
+  $('resBody').innerHTML=order.map((c,k)=>`<tr class="${c.me?'me':''}"><td>${k+1}</td><td>#${c.num} ${c.name}</td><td>${c.team.name}</td><td class="r">${k===0?fmt(c.estT):(c.lapsDown?'+'+c.lapsDown+' 圈':'+'+(c.estT-win).toFixed(3)+'s')}${c.finished?'':'*'}${c.penalty?` <small>(+${c.penalty}s)</small>`:''}</td><td class="r">${fmt(c.best)}${fastest.car===c?' ◆':''}</td></tr>`).join('');
   screen('results')}
-function clearRace(){tutEnd();FORM.on=false;formHud(true);HUDS.forEach(h=>show(h,false));show('startl',false);cars.forEach(c=>disposeCar(c.model));cars=[];player=null;paused=false;applyTouchVisibility()}
+function clearRace(){tutEnd();raceQuit();formHud(true);HUDS.forEach(h=>show(h,false));show('startl',false);cars.forEach(c=>disposeCar(c.model));cars=[];player=null;applyTouchVisibility()}
 // phone step flow: 0 name, 1 team + car, 2 track, 3 leaderboard (see mobileflow.js)
 // phone steps: a returning player (a team, track or name already saved) starts on the team step, not the name page
 let mstep=['grid26.team','grid26.track','grid26.name'].some(k=>ls.get(k)!=null)?1:0;
@@ -115,13 +108,13 @@ const renderForm=()=>{$('formNote').textContent=FORM_NOTE[opts.form]||'';ls.set(
 seg('optLaps','laps',Number,()=>{ls.set('grid26.laps',opts.laps);$('raceKm').textContent=raceKm(TRACKS[opts.track])});seg('optDiff','diff',Number,renderDiff);renderDiff();
 $('toTracks').onclick=toTracks;$('backTeams').onclick=()=>toTeams(true);$('go').onclick=startRace;
 $('again').onclick=startRace;$('toTrackSel').onclick=toTracks;$('toGarage').onclick=()=>toTeams();$('quit').onclick=()=>toTeams();$('restart').onclick=()=>tut?startTutorial():startRace();
-$('resume').onclick=()=>{paused=false;screen(null)};
+$('resume').onclick=()=>{racePause(false);screen(null)};
 const TY_NOTE={S:'抓地力最高（+8%）、升溫快，但大約 4 到 5 圈後明顯衰退。',M:'抓地力與壽命均衡。',H:'抓地力略低（−6%）、暖胎慢，但非常耐磨。'};
 function renderTyrePick(){const S=settings.setup;[...$('optTyre').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.tyre)));$('tyreNote').textContent=TY_NOTE[S.tyre]||'';
   [...$('pauseTyre').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===(opts.mode==='tt'&&player&&player.tyre?player.tyre.comp:S.pitTyre))));
   $('tyreSwL').textContent=opts.mode==='tt'?'輪胎（計時賽：立刻換上一組新胎）':'下次進站要換上的輪胎';show('tyreSw',!tut);$('tyreSw').style.display=tut?'none':'grid';show('lbOpen2',opts.mode==='tt'&&!tut)}
 [...$('optTyre').children].forEach(b=>b.onclick=()=>{settings.setup.tyre=settings.setup.pitTyre=b.dataset.v;saveSettings();renderTyrePick();garageTyre()});
-[...$('pauseTyre').children].forEach(b=>b.onclick=()=>{const S=settings.setup;S.pitTyre=b.dataset.v;if(opts.mode==='tt'&&player){S.tyre=b.dataset.v;player.tyre=newTyres(b.dataset.v);player.wear=0;toast('換上新的'+TYRES[b.dataset.v].n)}saveSettings();renderTyrePick()});
+[...$('pauseTyre').children].forEach(b=>b.onclick=()=>{const S=settings.setup;S.pitTyre=b.dataset.v;if(opts.mode==='tt'&&player){S.tyre=b.dataset.v;player.wear=0;coreSetTyre(player,b.dataset.v);toast('換上新的'+TYRES[b.dataset.v].n)}saveSettings();renderTyrePick()});
 // time-trial leaderboard: the ten fastest laps per track (each keeps the driver name it was set with),
 // plus four reference laps derived from the track's own speed profile
 let lbNew=0,lbFilter=null,lbLastD=0;
@@ -167,8 +160,8 @@ const cfgCode=()=>'G26.'+btoa(unescape(encodeURIComponent(JSON.stringify({v:1,as
 function cfgApply(txt){try{const o=JSON.parse(decodeURIComponent(escape(atob(String(txt).trim().replace(/^G26\./,'')))));if(!o||typeof o!=='object'||!o.assist)throw 0;ls.set('grid26.settings',JSON.stringify({assist:o.assist,setup:o.setup||{},keys:o.keys||{},touchLayout:o.touchLayout||undefined,touchLayoutM:o.touchLayoutM||undefined}));if(typeof o.name==='string')ls.set('grid26.name',o.name.slice(0,16));return true}catch(e){return false}}
 function ttSwitchRender(){renderTyrePick();const on=opts.mode==='tt'&&!tut;$('ttGrp').hidden=!on;$('lbOpen2').hidden=!on;$('ttSwitch').hidden=!on;$('ttSwitch').style.display=on?'grid':'none';if(!on)return;
   $('ttSel').innerHTML=TRACKS.map((t,i)=>`<option value="${i}"${i===opts.track?' selected':''}>${i===opts.track?'▶ ':''}${t.zh} ${t.name} · 難度 ${t.diff}/5</option>`).join('')}
-$('ttSel').onchange=e=>{const i=+e.target.value;if(i===opts.track||!(i>=0))return;opts.track=i;paused=false;screen(null);toast('載入 '+TRACKS[i].zh+'…');setTimeout(startRace,30)};
-function openPause(){if(state!=='race'||paused)return;if(typeof releasePads==='function')releasePads();paused=true;screen('pause');ttSwitchRender()}
+$('ttSel').onchange=e=>{const i=+e.target.value;if(i===opts.track||!(i>=0))return;opts.track=i;racePause(false);screen(null);toast('載入 '+TRACKS[i].zh+'…');setTimeout(startRace,30)};
+function openPause(){if(state!=='race'||paused)return;if(typeof releasePads==='function')releasePads();racePause(true);screen('pause');ttSwitchRender()}
 // pointerdown, not click: iOS does not deliver a click for a tap made while another finger is still on the screen
 // (e.g. holding the throttle down the pit lane), which is why the pause button seemed dead in the pit
 $('pauseBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();openPause()});$('pauseBtn').onclick=openPause;

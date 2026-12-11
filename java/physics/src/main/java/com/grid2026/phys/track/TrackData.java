@@ -9,7 +9,7 @@ import static com.grid2026.phys.util.JsMath.lerp;
  * 賽道取樣資料與位置查詢（物理核心用）。
  *
  * <p>選定賽道時，JavaScript 版把已經算好的取樣資料用一個 Float64Array 一次傳進來（格式見 {@link #load}），
- * Java 不重算賽道，只負責查詢；查詢函式逐行移植自 js/core.js，取樣點之間一律內插：
+ * Java 不重算賽道，只負責查詢；查詢函式逐行移植自 原 js/core.js，取樣點之間一律內插：
  * <ul>
  *   <li>{@link #at}：賽道座標 (s, d) → 世界座標、路面高度（Catmull-Rom 高度＋傾斜）、方向。</li>
  *   <li>{@link #trackPos}：世界座標 → 賽道座標（s 沿賽道、d 離中心線，左為正），在兩個取樣點之間連續。</li>
@@ -34,7 +34,7 @@ public final class TrackData {
     public boolean hasPit;
     public double pitSide, pitA, pitLen, pitT, pitPW;
 
-    /** 急彎內側看台區的扇形地面（js/core.js HUBS 的一筆）。 */
+    /** 急彎內側看台區的扇形地面（原 js/core.js HUBS 的一筆）。 */
     public static final class Hub {
         public boolean hasRows;
         public double x, z, a0, dir, ym;
@@ -131,7 +131,7 @@ public final class TrackData {
         return ((s % tl) + tl) % tl;
     }
 
-    /** 任何逐點資料在 s 的值，取前後兩點線性內插（js/core.js lerpS）。 */
+    /** 任何逐點資料在 s 的值，取前後兩點線性內插（原 js/core.js lerpS）。 */
     public double lerpS(double[] arr, double s) {
         s = wrapS(s);
         double f = s / ds;
@@ -144,7 +144,7 @@ public final class TrackData {
         return lerpS(hwa, s);
     }
 
-    /** 路面高度：Catmull-Rom 內插（js/core.js surfY）。 */
+    /** 路面高度：Catmull-Rom 內插（原 js/core.js surfY）。 */
     public double surfY(int i, double t) {
         if (t == 0 || Double.isNaN(t)) return py[i];
         double a = py[(i - 1 + n) % n], b = py[i], c = py[(i + 1) % n], d = py[(i + 2) % n];
@@ -155,7 +155,7 @@ public final class TrackData {
         return bk != 0 && !Double.isNaN(bk) ? bk * d : 0;
     }
 
-    /** 賽道座標 → 世界座標（js/core.js at）。 */
+    /** 賽道座標 → 世界座標（原 js/core.js at）。 */
     public At at(double s, double d, At out) {
         s = wrapS(s);
         double f = s / ds;
@@ -178,7 +178,7 @@ public final class TrackData {
     static final int HUB_K = 6;
     static final double HUB_F0 = 0.5;
 
-    /** 看台區扇形第 q 條射線、第 k 圈的高度（js/core.js hubRing）。 */
+    /** 看台區扇形第 q 條射線、第 k 圈的高度（原 js/core.js hubRing）。 */
     double hubRing(Hub h, int q, double k) {
         if (k >= HUB_K) return h.ym;
         double f = 1 - k / HUB_K;
@@ -191,7 +191,7 @@ public final class TrackData {
         return h.ym + (ys - h.ym) * g;
     }
 
-    /** 賽道座標 (s, d) 下的地面高度：路面／路緣石／緩衝區平面，或急彎內側的扇形地面（js/core.js groundY）。 */
+    /** 賽道座標 (s, d) 下的地面高度：路面／路緣石／緩衝區平面，或急彎內側的扇形地面（原 js/core.js groundY）。 */
     public double groundY(double s, double d) {
         at(s, d, gy);
         int i = gy.i;
@@ -227,7 +227,7 @@ public final class TrackData {
         return lerp(y0, y1, t);
     }
 
-    /** guess 前後 win 個取樣點中最近的一點（js/core.js nearest）。 */
+    /** guess 前後 win 個取樣點中最近的一點（原 js/core.js nearest）。 */
     public int nearest(double x, double z, int guess, int win) {
         double best = 1e18;
         int bi = guess;
@@ -244,7 +244,7 @@ public final class TrackData {
     }
 
     /**
-     * 世界座標 → 賽道座標，在取樣點之間連續（js/core.js trackPos）：基準點與切線都在前後兩點間內插，
+     * 世界座標 → 賽道座標，在取樣點之間連續（原 js/core.js trackPos）：基準點與切線都在前後兩點間內插，
      * 用牛頓法解 (點 − 基準點(t))·切線(t) = 0，t 超出 0..1 時換到相鄰線段。
      */
     public Pos trackPos(double x, double z, int guess, Pos out) {
@@ -287,7 +287,7 @@ public final class TrackData {
         return out;
     }
 
-    /** 世界座標下的地面高度：先求它自己的賽道座標，再 groundY（車輪用，js/core.js groundAt）。 */
+    /** 世界座標下的地面高度：先求它自己的賽道座標，再 groundY（車輪用，原 js/core.js groundAt）。 */
     public double groundAt(double x, double z, int guess) {
         trackPos(x, z, guess, ga);
         return groundY(ga.s, ga.d);

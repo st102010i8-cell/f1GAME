@@ -32,7 +32,7 @@ function tickLaunchUI(){const on=clutchPhase(),held=on&&(input.clutchK||input.cl
   if(on)$('launchTip').innerHTML=held?'踩油門，把轉速停在<b>綠色區</b>，燈滅就放開':(tutTouch()?'彈射起步：按住<b>離合器</b>再踩油門':`彈射起步：按住 ${tK('aero')} 再踩油門`)}
 /* ================= RACING LINE ================= */
 // colour = how hard the car would have to brake, from its speed right now, to make the slowest point still ahead
-const RL_W=150,RL_LA=230,rlSev=new Float32Array(RL_W);
+const RL_W=150,rlSev=new Float32Array(RL_W);
 const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 // the line ribbon has the shared track rows (2 or 3 per sample, 2 vertices = 8 floats per row); colour every row of sample i
 function rlSet(i,r,g,b,a){const put=o=>{rlCol[o]=r;rlCol[o+1]=g;rlCol[o+2]=b;rlCol[o+3]=a;rlCol[o+4]=r;rlCol[o+5]=g;rlCol[o+6]=b;rlCol[o+7]=a};for(let k=ROW0[i];k<ROW0[i+1];k++)put(k*8);if(i===0)put((NROW-1)*8)}
@@ -84,10 +84,8 @@ function updateLine(){if(!rlMesh)return;const mode=settings.assist.line||'full',
     d3=vis&&!!chev&&(lineStyle()==='3d'||guide);
   if(rlMesh.visible!==(vis&&!d3))rlMesh.visible=vis&&!d3;if(chev&&chev.mesh.visible!==d3)chev.mesh.visible=d3;if(!vis)return;
   for(let c=0;c<rlN;c++)rlSet((rlI0+c)%N,0,0,0,0);
-  const v=Math.max(p.v,0),k=0.5*PHY.rho*PHY.ClA_Z/PHY.m,aMax=PHY.mu*p.team.grip*(PHY.g+k*v*v)+0.5*PHY.rho*PHY.CdA_Z*v*v/PHY.m;
-  const i0=(p.idx+2)%N;let run=0;
-  if(CORE.java)coreSev(p,rlSev); // Java core: RacingLine.severity (same numbers)
-  else for(let c=RL_LA;c>=0;c--){const j=(i0+c)%N,vp=prof[j],r=(v*v-vp*vp)/(2*(c+2)*DS)/aMax;if(r>run)run=r;if(c<RL_W)rlSev[c]=run}
+  const i0=(p.idx+2)%N;
+  coreSev(p,rlSev); // how hard the car would have to brake for each point ahead: Java (RacingLine.severity)
   const flash=p.aero>0.5&&((performance.now()/110|0)&1);
   if(d3){updateChevrons(p,i0,mode,flash,guide);return}
   for(let c=0;c<RL_W;c++){const j=(i0+c)%N,sv=rlSev[c],y=sstep(0.26,0.38,sv),rd=sstep(0.58,0.72,sv);
@@ -113,6 +111,6 @@ function updateChevrons(p,i0,mode,flash,guide){const m=chev.mesh,arr=m.instanceM
     let a=(cp?0.95:0.82)*sstep(cp?5:2.6,cp?14:6.6,along)*Math.min(1,(CHEV_AHEAD-along)/30); // seen almost edge-on from the cockpit: full strength there
     if(mode==='corner'&&!gd)a*=Math.max(sstep(0.14,0.28,sv),clamp(Math.abs(KS[j])*320-0.6,0,1));
     if(flash&&rd>0.5)a*=0.25;if(a<0.01)continue;
-    if(gd)chevMat(k*S,s=>formLineD(p,rs-(s-k*S),s,false),arr,cnt*16);else for(let e=0;e<16;e++)arr[cnt*16+e]=chev.mats[k*16+e];
+    if(gd)chevMat(k*S,s=>formLineD(p,rs-(s-k*S),s),arr,cnt*16);else for(let e=0;e<16;e++)arr[cnt*16+e]=chev.mats[k*16+e];
     _cc.setRGB(r,g,bl);m.setColorAt(cnt,_cc);al[cnt]=a;cnt++}
   m.count=cnt;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.geometry.attributes.instAlpha.needsUpdate=true}

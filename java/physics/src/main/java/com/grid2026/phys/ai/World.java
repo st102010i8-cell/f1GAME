@@ -15,7 +15,7 @@ import com.grid2026.phys.track.TrackData;
 import com.grid2026.phys.util.Rng;
 
 /**
- * 全部車輛的「世界」：電腦車駕駛、車與車碰撞、暖胎圈。js/ai.js 與 js/formation.js 的逐行移植（數值、公式與執行順序都相同）。
+ * 全部車輛的「世界」：電腦車駕駛、車與車碰撞、暖胎圈。原 js/ai.js 與 原 js/formation.js 的逐行移植（數值、公式與執行順序都相同）。
  *
  * <ul>
  *   <li>電腦車有兩種開法：沿賽道移動（{@link #updateAI}，原版的模型：目標速度、跟車、超車線、發車縱列、不撞旁邊的車），
@@ -25,18 +25,18 @@ import com.grid2026.phys.util.Rng;
  *   <li>暖胎圈：電腦車跟車（{@link #formAI}）、停進發車格（{@link #formPark}，位置與原版完全相同）、卡住時由電腦移進格內（{@link #formGlide}）、
  *       玩家車的電腦帶跑（{@link #formDrive}）。</li>
  * </ul>
- * 圈數、分段、OT 偵測點由 JS 處理（會牽動計時、無線電、名次）：車子越過起跑線、分段點或偵測點時，透過 {@link Timing} 呼叫 JS 的 advanceTiming。
+ * 車子越過起跑線、分段點或 OT 偵測點時，透過 {@link Timing} 交給計時（race/Timing）；比賽流程與玩家的車在 race/Race。
  */
 public final class World {
     public static final double CAR_L = 5.5, CAR_W = 2.0, CON_E = 0.1, CON_MAXP = 1.5;
     public static final double T1_HOLD = 80, FOL_LOOK = 30, FOL_G0 = 1.5, FOL_T = 0.22;
-    /** 走物理的電腦車：速度曲線打折（速度曲線假設完美的線與抓地極限），見 js/ai.js AI_PHYS_PACE。 */
+    /** 走物理的電腦車：速度曲線打折（速度曲線假設完美的線與抓地極限），見 原 js/ai.js AI_PHYS_PACE。 */
     public static final double AI_PHYS_PACE = 0.95;
     public static final double FORM_K = 0.55, FORM_KCATCH = 0.6, FORM_BRK = 5, FORM_DEC = 3.2, FORM_APP = 220, FORM_COL = 70, FORM_ACC = 5;
     /** {@link #ev} 的旗標：玩家的車被撞（JS 震動手機）。 */
     public static final int WEV_BUZZ = 1;
 
-    /** 車子越過計時點時呼叫 JS（js/state.js advanceTiming）。 */
+    /** 車子越過計時點時呼叫計時（race/Timing.advance）。 */
     public interface Timing {
         void cross(int k, double prevS);
     }
@@ -61,7 +61,7 @@ public final class World {
     /** 世界事件（{@link #WEV_BUZZ}）。 */
     public int ev;
 
-    // ---- 走物理的電腦車用的設定（js/ai.js AI_PHYS_SET） ----
+    // ---- 走物理的電腦車用的設定（原 js/ai.js AI_PHYS_SET） ----
     public static final double AI_STEER_A = 1, AI_WEIGHT = 1, AI_DEAD = 10, AI_DF = 0, AI_RATIO = 1, AI_BIAS = 56, AI_CHARGE = 2, AI_MODE_KW = 220;
 
     private int[] byGp = new int[0];
@@ -119,7 +119,7 @@ public final class World {
         return Math.floor(x + 0.5);
     }
 
-    /** 越過起跑線、分段點或 OT 偵測點：交給 JS 的 advanceTiming（只有可能越過時才呼叫，其餘情況 advanceTiming 什麼也不做）。 */
+    /** 越過起跑線、分段點或 OT 偵測點：交給計時（只有可能越過時才呼叫，其餘情況計時什麼也不做）。 */
     void adv(int k, double p) {
         CarState c = cars[k];
         double s = c.s, TL = tr.tl;
@@ -132,9 +132,7 @@ public final class World {
             if (otdet >= 0 && p < otdet && s >= otdet && s - p < 200) hit = true;
         }
         if (!hit || timing == null) return;
-        storeAll();
         timing.cross(k, p);
-        c.load(buf, k * CarState.SLOT);
     }
 
     // ================= 電腦車：開賽階段 =================
@@ -153,7 +151,7 @@ public final class World {
         return holdColumn(c) ? c.col : tr.lerpS(line, c.s);
     }
 
-    // ================= 電腦車：沿賽道移動（原版模型，js/ai.js updateAI） =================
+    // ================= 電腦車：沿賽道移動（原版模型，原 js/ai.js updateAI） =================
     public void updateAI(int k, double dt) {
         CarState c = cars[k];
         double[] P = prof[c.ti];
@@ -237,7 +235,7 @@ public final class World {
         adv(k, prevSv);
     }
 
-    /** 被前車擋住：移到旁邊沒有車的車道（離賽道中央近的一側先），與前車並排而不是排在後面（js/ai.js）。 */
+    /** 被前車擋住：移到旁邊沒有車的車道（離賽道中央近的一側先），與前車並排而不是排在後面（原 js/ai.js）。 */
     private void pullOut(CarState c, int foI, double fg, double want, boolean racing, boolean hold, double base, double pc) {
         if (foI < 0) return;
         CarState fo = cars[foI];
@@ -298,7 +296,7 @@ public final class World {
         return dT;
     }
 
-    // ================= 電腦車：走車輛物理（js/ai.js updateAIPhys／aiFlush） =================
+    // ================= 電腦車：走車輛物理（原 js/ai.js updateAIPhys／aiFlush） =================
     /** 純追蹤轉向：朝前方 clamp(v·0.5, 5, 30) 公尺、離中心線 dAt 的點。 */
     double steerTo(CarState c, double s0, double dAt) {
         double v = Math.abs(c.v), Ld = clamp(v * 0.5, 5, 30), sa = s0 + Ld;
@@ -312,7 +310,7 @@ public final class World {
     private double[] lockV = new double[0], lockRef;
 
     /**
-     * 每一點方向盤打到底能過的最高速度（js/ai.js aiLockSpeeds）：賽車線前後 15 公尺三點畫圓求曲率，需要的前輪角度
+     * 每一點方向盤打到底能過的最高速度（原 js/ai.js aiLockSpeeds）：賽車線前後 15 公尺三點畫圓求曲率，需要的前輪角度
      * atan(κ·軸距) 對上最大轉角 0.34/(1+v/24)·0.9，再往回推出 8 m/s² 的煞車距離。結果是 Float32Array，所以每次寫入都取 f32。
      */
     double[] lockSpeeds() {
@@ -399,7 +397,7 @@ public final class World {
         double hwa = tr.hwAt(sAhead);
         double dAhead = clamp((hold ? c.col : tr.lerpS(line, sAhead)) + off, -(hwa - 1.1), hwa - 1.1);
         double st0 = v > 0.3 ? steerTo(c, c.s, dAhead) : 0;
-        // 和玩家類比轉向一樣的反應（js/carphys.js carControls：死區、指數、延遲與速率限制）
+        // 和玩家類比轉向一樣的反應（原 js/carphys.js carControls：死區、指數、延遲與速率限制）
         double hs = clamp((Math.abs(v) * 3.6 - 80) / 220, 0, 1), dz = 0.1 + 0.03 * hs, aa = Math.abs(st0);
         double st = aa < dz ? 0 : sign(st0) * Math.pow((aa - dz) / (1 - dz), 1 + 0.45 * hs);
         double kk = lerp(16, 9, hs), maxR = lerp(5.5, 2.6, hs);
@@ -409,7 +407,7 @@ public final class World {
         c.uOtOn = otWant;
     }
 
-    /** 這一步決定好的電腦車一起走一步物理，然後計時（js/ai.js aiFlush）。 */
+    /** 這一步決定好的電腦車一起走一步物理，然後計時（原 js/ai.js aiFlush）。 */
     public void flushPhys(double dt) {
         for (int k = 0; k < n; k++) {
             if (!queued[k]) continue;
@@ -452,7 +450,7 @@ public final class World {
         }
     }
 
-    /** 一步的全部電腦車（js/main.js simStep 與 formation.js formStep 中的電腦車部分）。 */
+    /** 一步的全部電腦車（原 js/main.js simStep 與 formation.js formStep 中的電腦車部分）。 */
     public void aiStep(double dt) {
         for (int k = 0; k < n; k++) queued[k] = false;
         boolean any = false;
@@ -469,7 +467,7 @@ public final class World {
         if (any) flushPhys(dt);
     }
 
-    // ================= 車與車碰撞（js/ai.js contactPredict／contactResolve） =================
+    // ================= 車與車碰撞（原 js/ai.js contactPredict／contactResolve） =================
     private double satPen, satNx, satNz;
     private double cvx, cvz;
 
@@ -644,7 +642,7 @@ public final class World {
         C.dT = C.d;
     }
 
-    // ================= 暖胎圈（js/formation.js） =================
+    // ================= 暖胎圈（原 js/formation.js） =================
     /** 暖胎圈的速度曲線：桿位車隊速度曲線的 55%，每個彎前以 5 m/s² 平緩減速（formStart）。 */
     public void formInit(int poleTi) {
         double[] P = prof[poleTi];
@@ -795,7 +793,7 @@ public final class World {
         formPlace(c, c.fTarget, c.col, true);
     }
 
-    void formPlace(CarState c, double p, double d, boolean square) {
+    public void formPlace(CarState c, double p, double d, boolean square) {
         c.laps = Math.floor(p / tr.tl);
         c.s = p - c.laps * tr.tl;
         c.d = d;
@@ -821,7 +819,7 @@ public final class World {
         } else c.h = tr.at(c.s, c.d, tmp).h;
     }
 
-    void formGlideTo(CarState c, double sp, double... pd) {
+    public void formGlideTo(CarState c, double sp, double... pd) {
         c.gOn = true;
         c.gK = 0;
         c.gN = pd.length / 2;
@@ -839,7 +837,7 @@ public final class World {
         c.fParked = false;
     }
 
-    void formGlideHome(CarState c) {
+    public void formGlideHome(CarState c) {
         double p = progress(c);
         boolean far = Math.abs(c.fTarget - p) > 8;
         if (far) formGlideTo(c, 5, p, 0, c.fTarget, 0, c.fTarget, c.col);
@@ -877,7 +875,7 @@ public final class World {
         if (c.gK >= c.gN) formPark(c);
     }
 
-    void formCool(CarState c, double dt) {
+    public void formCool(CarState c, double dt) {
         if (c.tyComp >= 0) {
             c.tyT0 -= dt * 0.003 * (c.tyT0 - 40);
             c.tyT1 -= dt * 0.003 * (c.tyT1 - 40);
@@ -887,7 +885,7 @@ public final class World {
         if (!Double.isNaN(c.bT)) c.bT -= dt * 0.012 * (c.bT - 35) * 0.4;
     }
 
-    /** 玩家的車在格內（停好、或正由電腦移進格內）：處理了就回傳 true（js/formation.js formPlayerHold 的前兩段）。 */
+    /** 玩家的車在格內（停好、或正由電腦移進格內）：處理了就回傳 true（原 js/formation.js formPlayerHold 的前兩段）。 */
     public boolean formPlayerHold(int k, double dt) {
         CarState c = cars[k];
         if (c.gOn) {

@@ -2,18 +2,18 @@
 
 把《Grid 2026》的遊戲邏輯改寫成 Java，用 TeaVM 編譯成 JavaScript 在瀏覽器執行。
 
-目前版本：**3.0.0-alpha.3**（第 3 階段，共 4 階段；全部完成才是 3.0.0）。
+目前版本：**3.0.0**（4 個階段全部完成）。
 
-架構（第 2 階段起）：**遊戲邏輯用 Java，畫面、介面、音效、存檔維持 JavaScript**。
-原本的遊戲（專案根目錄的 `index.html`、`Grid2026.html`）照常執行，網址加 `?core=java` 就改用 Java 遊戲核心：
+架構：**遊戲邏輯用 Java，畫面、介面、音效、存檔維持 JavaScript**。原本的 JS 遊戲邏輯與 `?core` 切換已經刪除，只剩 Java 核心。
 
-| 在 Java（`physics` 模組 → `js/core-java.js`） | 仍在 JavaScript |
+| 在 Java（`physics` 模組 → `js/core-java.js`） | 在 JavaScript |
 | --- | --- |
-| 車輛物理（操作、引擎與電能、輪胎、空力、護牆）—— 第 2 階段 | 3D 畫面（Three.js）、HUD、選單、設定 |
-| 電腦車：循線、速度控制、煞車、跟車、超車與防守、閃避前車、OT 與直道模式 —— 第 3 階段 | 鍵盤與觸控輸入（讀按鍵後交給 Java 的操作） |
-| 車與車碰撞（預測＋分離，發車時不穿模、不重疊）—— 第 3 階段 | 音效、無線電與提示 |
-| 暖胎圈：電腦帶跑、AI 跟車、停進發車格 —— 第 3 階段 | 計時（圈速、分段、OT 偵測點；Java 在車子越線時回呼 JS） |
-| 賽車線（out-in-out）、速度曲線、煞車點、賽車線綠黃紅的煞車程度 —— 第 3 階段 | 畫賽車線（3D 箭頭／平面光帶）、存檔（localStorage，格式不變） |
+| 比賽流程狀態機（`race/Race`）：選單 → 發車格 → 暖胎圈 → 回到發車格 → 五盞紅燈 → 正賽 → 衝線 → 結算；暫停是疊在任何階段上的旗標；重新開始＝新的一場，退出＝回到選單 | 3D 畫面（Three.js）、HUD、選單、設定畫面、過場 |
+| 計時與排名（`race/Timing`）：圈速、三個分段、名次、與前車差距、Overtake 偵測點 1 秒判定、最快圈、結算的推估完賽時間 | 鍵盤與觸控輸入：每一步寫進玩家車的欄位，交給 Java |
+| 判罰（`race/Rules`）：賽道界線、維修道超速、搶跑；進站換胎流程與自動進站 | 音效、無線電、提示、震動：Java 送出事件（`race/Events`），JS 決定文字與聲音 |
+| 暖胎圈規則（`race/Formation`）：不可超車、停格判定、30 秒自動停入、電腦帶跑與接手 | 存檔（localStorage，鍵名與格式都與 2.x 相同） |
+| 計時賽：計時圈是否有效、個人最快、賽道紀錄的判定 | 計時賽排行榜與賽道紀錄的儲存與顯示（`grid26.lb.*`、`grid26.tt.*`） |
+| 車輛物理（`car/CarCore`）、電腦車與碰撞（`ai/World`）、賽車線與速度曲線（`ai/RacingLine`）、亂數（`util/Rng`） | 連接層 `js/corebridge.js` |
 
 第 1 階段做的 libGDX 預覽版（`core`、`desktop`、`teavm` 模組：紅牛賽道、一台車、追車鏡頭）保留在下面，第 2 階段起沒有再改。
 
@@ -27,38 +27,43 @@
 
 ---
 
-## 遊戲核心（第 2、3 階段）
+## 遊戲核心
 
 ### 網址參數
 
 | 參數 | 說明 |
 | --- | --- |
-| `?core=js`（預設） | 原本的 JavaScript 遊戲邏輯 |
-| `?core=java` | Java 遊戲核心（`js/core-java.js`）；載入失敗會自動改用 JS 並在主控台說明 |
-| `?seed=N` | 指定亂數種子：同一個種子、同一組設定，兩個核心都跑出位元相同的比賽（沒有指定時每場隨機，主控台印出 `[race] seed …`，可拿來重現） |
-| `?aiphys=1` | 實驗：電腦車改走車輛物理（油門、煞車、轉向交給物理），兩個核心都有、結果相同；預設關閉 |
+| `?seed=N` | 指定亂數種子：同一個種子、同一組設定跑出位元相同的比賽（沒有指定時每場隨機，主控台印出 `[race] seed …`，可拿來重現） |
+| `?aiphys=1` | 實驗：電腦車改走車輛物理（油門、煞車、轉向交給物理）；預設關閉 |
 
 ### 檔案
 
 ```
 java/physics/                         ← 遊戲核心（純 Java，不依賴任何函式庫）
-├── gen_carstate.py                   ← 產生 CarState.java（共用陣列的 139 個欄位）
+├── gen_carstate.py                   ← 產生 CarState.java（共用陣列的 173 個欄位）
 └── src/main/java/com/grid2026/phys/
+    ├── race/Race.java                比賽流程狀態機、發車格、計時賽起點、每一步的順序、指令（暫停、退出、接手、重置）
+    ├── race/Timing.java              圈速、分段、名次與差距、OT 偵測點、最快圈、結算
+    ├── race/Rules.java               搶跑、賽道界線、維修道超速、自動進站
+    ├── race/Formation.java           暖胎圈：開始、玩家規則（不可超車、停格、提示）、結束後交給紅燈
+    ├── race/Events.java              事件佇列（Java → JS：無線電、提示、音效、存檔）
     ├── car/CarState.java             一台車的狀態（欄位順序 = JS 與 Java 共用陣列的順序）
-    ├── car/CarCore.java              車輛操作與物理一步（移植 js/carphys.js）
+    ├── car/CarCore.java              車輛操作與物理一步
     ├── car/Phy.java                  物理常數、檔位、引擎曲線、輪胎表
     ├── track/TrackData.java          賽道查詢：位置、法線、高度、傾斜、護牆、路寬（資料由 JS 傳入）
     ├── ai/RacingLine.java            賽車線（out-in-out 放鬆法）、速度曲線（煞車點）、賽車線顏色的煞車程度
-    ├── ai/World.java                 整場：電腦車決策與移動、車與車碰撞、暖胎圈帶跑與停格、計時回呼
-    ├── util/Rng.java                 mulberry32 亂數（與 js/state.js rngNext 相同的數列）
+    ├── ai/World.java                 電腦車決策與移動、車與車碰撞、暖胎圈跟車與停格
+    ├── util/Rng.java                 mulberry32 亂數（每台車與整場比賽各一條亂數流）
     └── util/JsMath.java              與 JS 位元相同的數學（clamp、hypot、f32 …；TeaVM 的注意事項見下）
 java/physweb/                         ← 把 physics 編譯成 ../js/core-java.js
 └── src/main/java/com/grid2026/phys/web/
-    ├── CoreExports.java              匯出給 JS 的函式（window.GridJ）：共用陣列、物理、整場一步、賽車線…
+    ├── CoreExports.java              匯出給 JS 的函式（window.GridJ）：共用陣列、比賽指令 r、賽車線 w、狀態列 rh、事件 evq
     └── CoreJsBuilder.java            TeaVM 建置程式
 ../js/core-java.js                    ← 建置結果（已提交，直接開網頁不必建置）
-../js/corebridge.js                   ← JS 端：選核心、共用陣列讀寫、每一步的呼叫順序、對照測試 coreCompare／coreBench
+../js/corebridge.js                   ← JS 連接層：共用陣列讀寫、每一步、事件轉成無線電／提示／音效／存檔、指令
 ```
+
+Java 程式註解裡的「原 js/xxx.js」是指移植來源（2.x／alpha 版的 JS 檔，多數已刪除），方便對照歷史版本。
 
 ### 建置
 
@@ -67,24 +72,30 @@ cd java
 ./gradlew physweb:buildCoreJs
 ```
 
-輸出 `js/core-java.js`（約 56 KB）。改了 `physics` 或 `physweb` 的程式就要重新建置並一起提交；GitHub Actions 部署時也會重新建置一次。
+輸出 `js/core-java.js`（約 74 KB）。改了 `physics` 或 `physweb` 的程式就要重新建置並一起提交；GitHub Actions 部署時也會重新建置一次。
 單一檔案版：`python3 tools/build_single.py`（會把 `js/core-java.js` 一起包進 `Grid2026.html`）。
 
-### 每一步怎麼跑（?core=java）
+### JS 與 Java 怎麼交換資料
 
-固定時間步長 1/120 秒，每一步：
-1. JS 把全部車的狀態寫進共用陣列（`GridJ.buf`，Java 的 `double[]` 與 JS 的 `Float64Array` 是同一塊記憶體）；
-2. Java 碰撞預測（快撞上的兩台車先去掉接近速度）；
-3. 玩家車：JS 讀鍵盤／觸控 → Java 操作與物理；
-4. Java 全部電腦車（決策＋移動；暖胎圈時是跟車、帶跑與停格）；
-5. Java 碰撞處理（還重疊的兩台車沿最短方向推開，最多 6 輪）；
-6. JS 讀回全部車，畫面與 HUD 照舊。車子越過起跑線、分段點、OT 偵測點時 Java 呼叫 JS 的計時。
+| 名稱 | 方向 | 內容 |
+| --- | --- | --- |
+| `GridJ.buf` | 雙向 | 全部車的狀態（Java 的 `double[]` = JS 的 `Float64Array`，同一塊記憶體）。比賽中這就是車子本身：JS 每一步只寫玩家的輸入與設定，讀回其他欄位畫畫面 |
+| `GridJ.rh` | 雙向 | 0–33：比賽狀態（階段、暫停、比賽時間、紅燈、暖胎圈、最快圈、玩家這一步的前一個位置……），40–54：設定（正賽／計時賽、圈數、暖胎圈模式、教學、自動進站、賽道紀錄、維修道位置……） |
+| `GridJ.evq` | Java → JS | 事件：`[數量, (代碼, 車, a, b)…]`；代碼見 `race/Events.java` 與 `js/corebridge.js` 的 `EV` |
+| `GridJ.io` | 雙向 | 一次性的輸入輸出（發車格、排名、結算、賽車線、速度曲線） |
+| `GridJ.r(op, a, b)` | 指令 | 0 發車格、1 開始、2 一步、3 暫停、4 退出、5 接手、6 排名、7 結算、8 教學擺放、9 卡住重置 |
+| `GridJ.w(op, a, b, c)` | 指令 | 6 賽車線與速度曲線傳入、7 算賽車線、8 算速度曲線、9 賽車線顏色 |
 
-### 對照測試（在瀏覽器主控台，網址加 ?core=java）
+### 每一步怎麼跑
 
-- `coreCompare(1000)`：1000 組隨機車輛狀態，JS 與 Java 各算一步物理，比對全部欄位（目前 1000／1000 位元相同）。
-- `coreBench(20, 3000)`：20 台車的物理計時。
-- 整場比賽對照：同一個 `?seed=` 分別用 `?core=js` 與 `?core=java` 跑，比較每一步每台車的位置與速度（結果見 CHANGELOG 3.0.0-alpha.3）。
+固定時間步長 1/120 秒（`js/main.js` 的 runPhysics 呼叫 `simStep`）：
+1. JS 記下每台車的上一個位置（畫面在兩步之間內插），把玩家的油門、煞車、轉向、按鈕與設定寫進共用陣列；
+2. `GridJ.r(2, h)`：Java `Race.step`——紅燈與比賽時間、暖胎圈、碰撞預測、玩家車（操作、自動進站、電腦帶跑、物理、計時）、電腦車、碰撞處理、判罰、衝線後 3.5 秒進結算；
+3. JS 讀回全部車與 `rh`，依事件播放無線電、提示、音效，寫入存檔（計時賽排行榜、賽道紀錄）。
+
+### 對照測試
+
+整場比賽：同一個 `?seed=`，用 3.0.0-alpha.3 的 `?core=java` 與 3.0.0 各跑一次，比較每一步每台車的位置與速度（結果見 CHANGELOG 3.0.0）。
 
 ### TeaVM 0.13 的注意事項（不照做的話結果最後一位會與 JS 不同，比賽會慢慢跑出不同結果）
 
@@ -92,18 +103,8 @@ cd java
    一律用 `JsMath.hypot`、`JsMath.f32`，網頁版啟動時會換成 JS 的 `Math.hypot`、`Math.fround`。
 2. 運算式的括號會被拿掉：`a*(b*c)`、`a*(b/c)`、`a+(b+c)`、`x *= b*c`、`x += b+c` 會被印成由左往右算。
    浮點數乘法、加法不能結合但可以交換，所以把括號那一項放左邊：`(b*c)*a`、`(b+c)+x`，結果與 JS 位元相同。
-3. `x > 0` 會被編成 `!(x <= 0)`：x 是 NaN（JS 的 undefined、null）時結果相反。可能是 NaN 的欄位先用 `Double.isNaN` 排除。
+3. `x > 0` 會被編成 `!(x <= 0)`：x 是 NaN（沒有紀錄、還沒算）時結果相反。可能是 NaN 的值先用 `Double.isNaN` 排除（例：`Timing` 的賽道紀錄 `ttRec`）。
 4. `Math.min`／`Math.max` 遇到 NaN 或 -0 的結果與 JS 不同；目前沒有用在可能是 NaN 的值上，新增時要注意。
-
-
-| 項目 | 版本 |
-| --- | --- |
-| Java | 17（原始碼與位元碼都設為 17；用 JDK 17 或更新版本建置都可以） |
-| libGDX | 1.14.0 |
-| gdx-teavm（網頁後端） | 1.4.0（內含 TeaVM 0.13.0） |
-| Gradle | 8.14.3（附 `gradlew`，不必另外安裝） |
-
----
 
 ## 第 1 階段內容（libGDX 預覽版）
 

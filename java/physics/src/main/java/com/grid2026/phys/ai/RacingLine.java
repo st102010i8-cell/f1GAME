@@ -7,7 +7,7 @@ import com.grid2026.phys.car.Phy;
 import com.grid2026.phys.track.TrackData;
 
 /**
- * 賽車線、速度曲線與賽車線顏色（綠／黃／紅）的計算，js/core.js 與 js/graphics.js 的逐行移植。
+ * 賽車線、速度曲線與賽車線顏色（綠／黃／紅）的計算，原 js/core.js 與 原 js/graphics.js 的逐行移植。
  *
  * <ul>
  *   <li>{@link #line}：賽車線（out-in-out）。先用曲率 K 平滑 22 點的反向值當起點，再把粗取樣的線往「讓前後四點最直」的位置
@@ -35,7 +35,7 @@ public final class RacingLine {
         return Math.floor(x + 0.5);
     }
 
-    /** js/core.js smooth(src, w)：前後各 w 點的平均，結果是 Float32Array。 */
+    /** 原 js/core.js smooth(src, w)：前後各 w 點的平均，結果是 Float32Array。 */
     public static double[] smooth(double[] src, int w, int n) {
         double[] o = new double[n];
         for (int i = 0; i < n; i++) {
@@ -49,7 +49,7 @@ public final class RacingLine {
     /**
      * 賽車線（每個取樣點離中心線的距離，左正）。
      *
-     * @param k   每點曲率 K（js/core.js loadTrackCore）
+     * @param k   每點曲率 K（原 js/core.js loadTrackCore）
      * @param hwa 每點路寬的一半
      */
     public static double[] line(int n, double ds, double[] px, double[] pz, double[] nx, double[] nz, double[] hwa, double[] k) {
@@ -92,7 +92,7 @@ public final class RacingLine {
         return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
     }
 
-    /** js/core.js cornerSpeed：半徑 R 的彎能跑多快（含下壓力）。 */
+    /** 原 js/core.js cornerSpeed：半徑 R 的彎能跑多快（含下壓力）。 */
     public static double cornerSpeed(double R, double mu, double ClA) {
         double k = 0.5 * Phy.RHO * ClA / Phy.M;
         double den = 1 - mu * k * R;
@@ -100,7 +100,7 @@ public final class RacingLine {
     }
 
     /**
-     * 一支車隊的速度曲線（js/core.js buildProfile）。
+     * 一支車隊的速度曲線（原 js/core.js buildProfile）。
      *
      * @param ks 平滑 8 點的曲率 KS
      * @param gr 坡度 GR
@@ -141,11 +141,11 @@ public final class RacingLine {
         return prof;
     }
 
-    /** 賽車線顏色的範圍：前方 RL_W 個取樣點上色，往前看 RL_LA 個取樣點（js/graphics.js）。 */
+    /** 賽車線顏色的範圍：前方 RL_W 個取樣點上色，往前看 RL_LA 個取樣點（原 js/graphics.js）。 */
     public static final int RL_W = 150, RL_LA = 230;
 
     /**
-     * 玩家車前方每一點要煞多重（js/graphics.js updateLine 的 rlSev），結果寫進 out[0..RL_W)。
+     * 玩家車前方每一點要煞多重（原 js/graphics.js updateLine 的 rlSev），結果寫進 out[0..RL_W)。
      *
      * @param prof 玩家車隊的速度曲線
      * @param v    玩家車速

@@ -11,9 +11,9 @@ package com.grid2026.phys.car;
  */
 public final class CarState {
     /** 欄位名稱（以逗號分隔，順序即共用陣列中的位置）。 */
-    public static final String NAMES = "x,z,y,h,v,yaw,steer,gear,shiftCut,rpm,lrpm,launchPend,lTr,lDist,lT,lPw,lSpin,idx,s,d,slope,offT,xmode,aero,otActive,otAvail,soc,ersP,otBonus,bT,wallT,pside,inPit,pitT,pitDone,slide,pitch,roll,lift,wear,tyComp,tyW0,tyW1,tyW2,tyW3,tyT0,tyT1,tyT2,tyT3,tyWarned,teamGrip,teamPower,tqI,tqT,tqTx,tqTz,thrK,thrRamp,thrT,brkK,brkT,steerD,steerT,steerTOn,cThr,cBrk,apUserThr,apUserSteer,uThr,uBrk,uCin,uXPress,uShift,uRnd,uOtOn,uAp,uFa,steerA,weight,dead,ramp,guard,aeroAuto,gearAuto,clutchOn,df,ratio,bias,charge,modeKW,pitTyre,boxS,live,racing,raceT,simT,formOn,tut,dt,ev,me,ti,gp,skill,react,launchK,col,colDone,lane,laneT,dT,phT,phD,phS,dv,dvel,pushT,laps,finished,finishT,fParked,gOn,gK,gN,gSp,gP0,gD0,gP1,gD1,gP2,gD2,fTarget,fGo,wvPh,wvA,fStuck,fa,faThr,rs";
+    public static final String NAMES = "x,z,y,h,v,yaw,steer,gear,shiftCut,rpm,lrpm,launchPend,lTr,lDist,lT,lPw,lSpin,idx,s,d,slope,offT,xmode,aero,otActive,otAvail,soc,ersP,otBonus,bT,wallT,pside,inPit,pitT,pitDone,slide,pitch,roll,lift,wear,tyComp,tyW0,tyW1,tyW2,tyW3,tyT0,tyT1,tyT2,tyT3,tyWarned,teamGrip,teamPower,tqI,tqT,tqTx,tqTz,thrK,thrRamp,thrT,brkK,brkT,steerD,steerT,steerTOn,cThr,cBrk,apUserThr,apUserSteer,uThr,uBrk,uCin,uXPress,uShift,uRnd,uOtOn,uAp,uFa,steerA,weight,dead,ramp,guard,aeroAuto,gearAuto,clutchOn,df,ratio,bias,charge,modeKW,pitTyre,boxS,live,racing,raceT,simT,formOn,tut,dt,ev,me,ti,gp,skill,react,launchK,col,colDone,lane,laneT,dT,phT,phD,phS,dv,dvel,pushT,laps,finished,finishT,fParked,gOn,gK,gN,gSp,gP0,gD0,gP1,gD1,gP2,gD2,fTarget,fGo,wvPh,wvA,fStuck,fa,faThr,rs,ap,apBlock,apIn,apR0,apT0,apArm,apHold,pitWas,penalty,penJump,penPit,tlN,tlPen,tlOff,tlOnT,lapValid,lapStart,best,lastLap,nLaps,secT0,secT1,secT2,pbS0,pbS1,pbS2,secStart,secCol0,secCol1,secCol2,fS,fLaps0,estT,lapsDown";
     /** 每台車佔用的 double 數。 */
-    public static final int SLOT = 139;
+    public static final int SLOT = 173;
 
     /** 世界座標 x */
     public double x;
@@ -293,6 +293,74 @@ public final class CarState {
     public double faThr;
     /** 這台車的亂數狀態（mulberry32，0..2^32-1） */
     public double rs;
+    /** 自動進站：0 = 否、1 = 進站中、2 = 出站中 */
+    public int ap;
+    /** 自動進站：已取消，離開維修區前不再接手 */
+    public boolean apBlock;
+    /** 自動進站：接手時的橫向位置 */
+    public double apIn;
+    /** 自動進站：接手時離維修道入口的距離 */
+    public double apR0;
+    /** 自動進站：接手時的比賽時間 */
+    public double apT0;
+    /** 自動進站：玩家已放開輸入（之後的輸入才算取消） */
+    public boolean apArm;
+    /** 自動進站：取消輸入已持續的時間 */
+    public double apHold;
+    /** 上一步在維修道內（判斷進入維修道的瞬間） */
+    public boolean pitWas;
+    /** 罰時合計（秒） */
+    public double penalty;
+    /** 搶跑罰時 */
+    public boolean penJump;
+    /** 維修道超速罰時次數 */
+    public int penPit;
+    /** 賽道界線違規次數 */
+    public int tlN;
+    /** 賽道界線罰時次數 */
+    public int tlPen;
+    /** 目前四輪都在白線外 */
+    public boolean tlOff;
+    /** 回到線內的時間 */
+    public double tlOnT;
+    /** 這一圈有效（計時賽：沒有超出賽道界線） */
+    public boolean lapValid;
+    /** 這一圈的開始時間 */
+    public double lapStart;
+    /** 個人最快圈（Infinity = 沒有） */
+    public double best;
+    /** 上一圈（NaN = 沒有） */
+    public double lastLap;
+    /** 完成的計時圈數 */
+    public int nLaps;
+    /** 第 1 段時間 */
+    public double secT0;
+    /** 第 2 段時間 */
+    public double secT1;
+    /** 第 3 段時間 */
+    public double secT2;
+    /** 第 1 段個人最佳 */
+    public double pbS0;
+    /** 第 2 段個人最佳 */
+    public double pbS1;
+    /** 第 3 段個人最佳 */
+    public double pbS2;
+    /** 這一段的開始時間 */
+    public double secStart;
+    /** 第 1 段顏色：0 = 未完成、1 = 紫（全場最快）、2 = 綠（個人最佳）、3 = 黃 */
+    public int secCol0;
+    /** 第 2 段顏色 */
+    public int secCol1;
+    /** 第 3 段顏色 */
+    public int secCol2;
+    /** 暖胎圈：出發時的 s（結束後回到這裡） */
+    public double fS;
+    /** 暖胎圈：出發時的圈數 */
+    public double fLaps0;
+    /** 結算：完賽時間或推估時間 */
+    public double estT;
+    /** 結算：落後圈數 */
+    public double lapsDown;
 
     /** 從共用陣列 b 的位置 o 讀入。 */
     public void load(double[] b, int o) {
@@ -435,6 +503,40 @@ public final class CarState {
         fa = (int) b[o + 136];
         faThr = b[o + 137];
         rs = b[o + 138];
+        ap = (int) b[o + 139];
+        apBlock = b[o + 140] != 0;
+        apIn = b[o + 141];
+        apR0 = b[o + 142];
+        apT0 = b[o + 143];
+        apArm = b[o + 144] != 0;
+        apHold = b[o + 145];
+        pitWas = b[o + 146] != 0;
+        penalty = b[o + 147];
+        penJump = b[o + 148] != 0;
+        penPit = (int) b[o + 149];
+        tlN = (int) b[o + 150];
+        tlPen = (int) b[o + 151];
+        tlOff = b[o + 152] != 0;
+        tlOnT = b[o + 153];
+        lapValid = b[o + 154] != 0;
+        lapStart = b[o + 155];
+        best = b[o + 156];
+        lastLap = b[o + 157];
+        nLaps = (int) b[o + 158];
+        secT0 = b[o + 159];
+        secT1 = b[o + 160];
+        secT2 = b[o + 161];
+        pbS0 = b[o + 162];
+        pbS1 = b[o + 163];
+        pbS2 = b[o + 164];
+        secStart = b[o + 165];
+        secCol0 = (int) b[o + 166];
+        secCol1 = (int) b[o + 167];
+        secCol2 = (int) b[o + 168];
+        fS = b[o + 169];
+        fLaps0 = b[o + 170];
+        estT = b[o + 171];
+        lapsDown = b[o + 172];
     }
 
     /** 寫回共用陣列 b 的位置 o。 */
@@ -578,5 +680,39 @@ public final class CarState {
         b[o + 136] = fa;
         b[o + 137] = faThr;
         b[o + 138] = rs;
+        b[o + 139] = ap;
+        b[o + 140] = apBlock ? 1 : 0;
+        b[o + 141] = apIn;
+        b[o + 142] = apR0;
+        b[o + 143] = apT0;
+        b[o + 144] = apArm ? 1 : 0;
+        b[o + 145] = apHold;
+        b[o + 146] = pitWas ? 1 : 0;
+        b[o + 147] = penalty;
+        b[o + 148] = penJump ? 1 : 0;
+        b[o + 149] = penPit;
+        b[o + 150] = tlN;
+        b[o + 151] = tlPen;
+        b[o + 152] = tlOff ? 1 : 0;
+        b[o + 153] = tlOnT;
+        b[o + 154] = lapValid ? 1 : 0;
+        b[o + 155] = lapStart;
+        b[o + 156] = best;
+        b[o + 157] = lastLap;
+        b[o + 158] = nLaps;
+        b[o + 159] = secT0;
+        b[o + 160] = secT1;
+        b[o + 161] = secT2;
+        b[o + 162] = pbS0;
+        b[o + 163] = pbS1;
+        b[o + 164] = pbS2;
+        b[o + 165] = secStart;
+        b[o + 166] = secCol0;
+        b[o + 167] = secCol1;
+        b[o + 168] = secCol2;
+        b[o + 169] = fS;
+        b[o + 170] = fLaps0;
+        b[o + 171] = estT;
+        b[o + 172] = lapsDown;
     }
 }

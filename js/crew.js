@@ -91,7 +91,7 @@ function crewWalkInto(o,ph,amp){const S=CREW_STAND,s=Math.sin(ph)*amp,c=Math.cos
 function crewLocalInto(d,x,y,z,o){const c=Math.cos(d.yaw),s=Math.sin(d.yaw),dx=x-d.x,dz=z-d.z;o[0]=dx*c-dz*s;o[1]=y;o[2]=dx*s+dz*c;return o}
 
 // ---- two-bone arm IK in the torso's frame ----
-const _kwq=new THREE.Quaternion(),_kwq2=new THREE.Quaternion(),_kwm=new THREE.Matrix4(),_kwm2=new THREE.Matrix4(),_kwT=new THREE.Vector3(),_kwP=new THREE.Vector3(),
+const _kwq=new THREE.Quaternion(),_kwq2=new THREE.Quaternion(),_kwm2=new THREE.Matrix4(),_kwT=new THREE.Vector3(),_kwP=new THREE.Vector3(),
   _kwS=new THREE.Vector3(),_kwU=new THREE.Vector3(),_kwW=new THREE.Vector3(),_kwE=new THREE.Vector3(),_kwDown=new THREE.Vector3(0,-1,0);
 function crewArm(R,n,t,p){const sh=R['sh'+n],el=R['el'+n];
   _kwT.set(t[0],t[1],t[2]).applyMatrix4(_kwm2);_kwP.set(p[0],p[1],p[2]).transformDirection(_kwm2);_kwS.copy(sh.position);

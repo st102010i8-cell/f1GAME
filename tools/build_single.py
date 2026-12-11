@@ -21,9 +21,8 @@ if html != src:
 SECTIONS = [
     ('設定與存檔', ['js/settings.js', 'js/state.js']),
     ('輸入', ['js/input.js', 'js/fullscreen.js']),
-    ('物理', ['js/carphys.js', 'js/physics.js']),
-    ('AI', ['js/ai.js', 'js/formation.js']),
-    ('Java 核心', ['js/core-java.js', 'js/corebridge.js']),
+    ('車與暖胎圈（介面）', ['js/physics.js', 'js/formation.js']),
+    ('Java 遊戲核心與連接層', ['js/core-java.js', 'js/corebridge.js']),
     ('賽道建構', ['js/data/tracks.js', 'js/core.js', 'js/track-scene.js', 'js/crowd.js', 'js/night.js']),
     ('場景與畫質', ['js/renderer.js', 'js/car-model.js', 'js/graphics.js', 'js/camera.js', 'js/track-preview.js',
                'js/garage-set.js', 'js/garage.js', 'js/crew.js']),

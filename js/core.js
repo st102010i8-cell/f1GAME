@@ -35,8 +35,6 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
 // one handler for several events (space-separated); returns a function that removes them all again
 const listen=(el,types,fn,opt)=>{const T=types.split(' ');T.forEach(t=>el.addEventListener(t,fn,opt));return ()=>T.forEach(t=>el.removeEventListener(t,fn,opt))};
-// an angle folded into [-π, π) (heading differences)
-const wrapPi=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
 const fmt=t=>{if(t==null||!isFinite(t))return '—';const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(3)};
 
 /* ---- track runtime ---- */
@@ -59,7 +57,6 @@ let BK=new Float32Array(0);
 // HWA: road half-width per sample (def.hw, narrowed by def.narrow sections); NRW: 1 inside a narrow street section
 // (past half-way along its ramp in); NRE: 0..1 into the section along the ramp; NRG: road edge to barrier inside it
 let HWA=new Float32Array(0),NRW=new Uint8Array(0),NRE=new Float32Array(0),NRG=new Float32Array(0),BKSTEEP=new Uint8Array(0);
-const hwAt=s=>lerpS(HWA,s);
 // the whole cross-section (road, kerbs, run-off, walls) shares one plane, so there is no crease at the kerb
 const bankY=(bk,d)=>bk?bk*d:0;
 // the gradient may change by at most SLOPE_DG per metre: relax every sample whose bend is sharper than that
@@ -115,7 +112,7 @@ function loadTrackCore(def){
      TL=c2[N];DS=TL/N;let m=0;for(let i=0;i<N;i++){const s0=i*DS;while(c2[m+1]<s0)m++;const t=(s0-c2[m])/Math.max(1e-9,c2[m+1]-c2[m]),j=(m+1)%N;PX[i]=lerp(qx[m],qx[j],t);PZ[i]=lerp(qz[m],qz[j],t)}}}
   for(let i=0;i<N;i++){const j=(i+1)%N,h=(i-1+N)%N;let tx=PX[j]-PX[h],tz=PZ[j]-PZ[h];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;TX[i]=tx;TZ[i]=tz;NX[i]=tz;NZ[i]=-tx}
   const K=new Float32Array(N);for(let i=0;i<N;i++){const j=(i+1)%N;K[i]=Math.atan2(TX[i]*TZ[j]-TZ[i]*TX[j],TX[i]*TX[j]+TZ[i]*TZ[j])/DS}
-  KS=smooth(K,8);const kl=smooth(K,22);
+  KS=smooth(K,8);
   // narrow street sections (def.narrow: lap fractions a..b, half-width hw): smooth ramps in and out, nr.ramp metres long
   // (30 unless the section says otherwise), centred on a and b. NRE: how far into the section a sample is (0..1, the
   // same smoothstep as the width), so the barriers can follow the road in over the same stretch (only where the section
@@ -123,19 +120,7 @@ function loadTrackCore(def){
   // barrier inside the section (0.9 m unless the section says otherwise: the kerb takes all of it but 0.2 m)
   HWA=new Float32Array(N).fill(HW);NRW=new Uint8Array(N);NRE=new Float32Array(N);NRG=new Float32Array(N);
   (def.narrow||[]).forEach(nr=>{const a=nr.a*TL,b=nr.b*TL,ramp=nr.ramp||30;for(let i=0;i<N;i++){const x=i*DS,w=clamp(Math.min(x-a,b-x)/ramp+0.5,0,1);if(w>0){const e=w*w*(3-2*w);HWA[i]=Math.min(HWA[i],lerp(HW,nr.hw,e));if(e>NRE[i]){NRE[i]=nr.ramp?e:e>0.5?1:0;NRG[i]=nr.gap||0.9}if(e>0.5)NRW[i]=1}}});
-  if(coreJ())LINE=coreLine(K); // ?core=java: the same line from java/physics ai/RacingLine.java
-  else{LINE=new Float32Array(N);for(let i=0;i<N;i++)LINE[i]=clamp(-kl[i]*420,-(HWA[i]-1.8),HWA[i]-1.8);
-  // relax a coarse copy of the line toward minimum bending (each point moves along its normal to the spot that
-  // straightens its four neighbours), clamped to the track: this is what produces out-in-out
-  {const M=Math.max(24,Math.round(N/Math.max(2,Math.round(12/DS)))),ix=new Int32Array(M),d=new Float64Array(M);
-   for(let m=0;m<M;m++){ix[m]=Math.round(m*N/M)%N;d[m]=LINE[ix[m]]}
-   const qx=m=>PX[ix[m]]+NX[ix[m]]*d[m],qz=m=>PZ[ix[m]]+NZ[ix[m]]*d[m];
-   for(let it=0;it<900;it++)for(let m=0;m<M;m++){const a=(m-2+M)%M,b=(m-1+M)%M,c=(m+1)%M,e=(m+2)%M,i=ix[m];
-     const tx=(4*(qx(b)+qx(c))-qx(a)-qx(e))/6,tz=(4*(qz(b)+qz(c))-qz(a)-qz(e))/6;
-     const nd=(tx-PX[i])*NX[i]+(tz-PZ[i])*NZ[i],lim=HWA[i]-1.5;d[m]=clamp(d[m]+0.8*(nd-d[m]),-lim,lim)}
-   const cr=(p0,p1,p2,p3,t)=>0.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t);
-   const fine=new Float32Array(N);for(let i=0;i<N;i++){const f=i*M/N,m=Math.floor(f)%M,t=f-Math.floor(f),lim=HWA[i]-1.5;fine[i]=clamp(cr(d[(m-1+M)%M],d[m],d[(m+1)%M],d[(m+2)%M],t),-lim,lim)}
-   LINE=smooth(fine,3);for(let i=0;i<N;i++)LINE[i]=clamp(LINE[i],-(HWA[i]-1.5),HWA[i]-1.5)}}
+  LINE=coreLine(K); // the racing line (minimum-bending out-in-out, clamped to the road): Java core, java/physics ai/RacingLine.java
   HASH=new Map();for(let i=0;i<N;i++){const key=hashKey(PX[i],PZ[i]);let l=HASH.get(key);if(!l)HASH.set(key,l=[]);l.push(i)}
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<N;i++){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);z0=Math.min(z0,PZ[i]);z1=Math.max(z1,PZ[i])}CX=(x0+x1)/2;CZ=(z0+z1)/2;RAD=Math.hypot(x1-x0,z1-z0)/2;BB=[x0,x1,z0,z1];
   // elevation profile. Aligned by distance along the lap: value k of the array sits k/K of a lap after the start line
@@ -273,7 +258,6 @@ function terrainH(x,z){let best=1e18,sw=0,sy=0;const n=TSX.length;
   return Math.min(Math.max(h,flo),cap)}
 const wrapS=s=>((s%TL)+TL)%TL;
 const pitRel=s=>wrapS(s-PIT.a);
-const inPit=c=>{const r=pitRel(c.s);return r>PIT.T&&r<PIT.len-PIT.T&&c.d*PIT.side>PIT.PW};
 function at(s,d,out){s=wrapS(s);const f=s/DS,i=Math.floor(f)%N,j=(i+1)%N,t=f-Math.floor(f);const x=lerp(PX[i],PX[j],t),z=lerp(PZ[i],PZ[j],t);let tx=lerp(TX[i],TX[j],t),tz=lerp(TZ[i],TZ[j],t);const l=Math.hypot(tx,tz);tx/=l;tz/=l;out.x=x+tz*d;out.z=z-tx*d;out.y=surfY(i,t)+bankY(lerp(BK[i],BK[j],t),d);out.h=Math.atan2(tx,tz);out.i=i;return out}
 // height of whatever surface is under track position (s,d): road / kerb / run-off plane, or a tight corner's infield fan
 const _gy={};
@@ -308,20 +292,12 @@ const inZone=(s,z)=>z.a<z.b?(s>=z.a&&s<=z.b):(s>=z.a||s<=z.b);
 const zoneAt=s=>{for(let k=0;k<ZONES.length;k++)if(inZone(s,ZONES[k]))return k;return -1};
 
 /* ---- powertrain ---- */
-const ersTaper=(vk,ot)=>ot?(vk<337?1:Math.max(0,1-(vk-337)/18)):(vk<290?1:Math.max(0,1-(vk-290)/50));
 const RATIO={short:0.94,std:1,long:1.06};
 const gearTop=(g,ratio)=>352*ratio*Math.pow(g/8,0.7);            // km/h at the 12,000 rpm limiter
-const rpmFor=(vk,g,ratio)=>Math.max(4000,vk/gearTop(g,ratio)*PHY.rev);
-const powerFrac=rpm=>rpm>=PHY.rev+60?0:clamp(0.32+0.68*(rpm-4000)/6500,0.32,1);
-function cornerSpeed(R,mu,ClA){const k=0.5*PHY.rho*ClA/PHY.m;const den=1-mu*k*R;return den<=0.02?200:Math.sqrt(mu*PHY.g*R/den)}
-// ?core=java: the speed profile comes from java/physics ai/RacingLine.java (the same numbers)
-const coreJ=()=>typeof CORE!=='undefined'&&CORE.java;
-function buildProfile(team){if(coreJ())return coreProfile(team);const prof=new Float32Array(N);const mu=PHY.mu*team.grip;
-  for(let i=0;i<N;i++){const R=Math.abs(KS[i])>1e-6?1.3/Math.abs(KS[i]):1e6;prof[i]=Math.min(cornerSpeed(R,mu+Math.abs(BK[i]),PHY.ClA_Z),100)}
-  for(let pass=0;pass<2;pass++)for(let c=0;c<N;c++){const i=c,j=(c+1)%N;const v=prof[i];const z=zoneAt(i*DS)>=0;const CdA=z?PHY.CdA_X:PHY.CdA_Z;const P=(PHY.ice+PHY.ers*ersTaper(v*3.6,false)*0.85)*team.power;const k=0.5*PHY.rho*PHY.ClA_Z/PHY.m;const trac=mu*(PHY.g+k*v*v)*0.62;const a=Math.min(P/Math.max(v,4)/PHY.m,trac)-0.5*PHY.rho*CdA*v*v/PHY.m-PHY.Crr*PHY.g-PHY.g*GR[i];const vn=Math.sqrt(Math.max(1,v*v+2*a*DS));if(prof[j]>vn)prof[j]=vn}
-  for(let pass=0;pass<2;pass++)for(let c=N-1;c>=0;c--){const i=c,j=(c+1)%N;const v=prof[j];const k=0.5*PHY.rho*PHY.ClA_Z/PHY.m;const a=Math.max(3,mu*(PHY.g+k*v*v)+0.5*PHY.rho*PHY.CdA_Z*v*v/PHY.m+PHY.g*GR[i]);const vp=Math.sqrt(v*v+2*a*DS);if(prof[i]>vp)prof[i]=vp}
-  return prof}
+// each team's speed profile along the racing line (corner speeds, acceleration and braking limits): Java core, java/physics
+// ai/RacingLine.java (corebridge.js coreProfile)
+function buildProfile(team){return coreProfile(team)}
 
 const $=id=>document.getElementById(id);
-const VERSION='3.0.0-alpha.3';
+const VERSION='3.0.0';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};

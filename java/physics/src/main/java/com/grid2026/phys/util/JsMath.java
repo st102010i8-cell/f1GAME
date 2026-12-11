@@ -3,7 +3,7 @@ package com.grid2026.phys.util;
 /**
  * 與 JavaScript 版完全相同的數學小工具。
  *
- * <p>物理核心要和 JS 版逐步比對（誤差要小於 0.1%，實際目標是完全一樣），所以每個函式都照 js/core.js 的寫法：
+ * <p>物理核心要和 JS 版逐步比對（誤差要小於 0.1%，實際目標是完全一樣），所以每個函式都照 原 js/core.js 的寫法：
  * <ul>
  *   <li>{@link #clamp}：{@code v<a?a:v>b?b:v}，NaN 會原樣傳回（和 JS 一樣）。</li>
  *   <li>{@link #wrapPi}：角度包到 -π..π，用與 JS 相同的兩次取餘數。</li>

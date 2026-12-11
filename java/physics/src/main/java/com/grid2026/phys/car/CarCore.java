@@ -9,7 +9,7 @@ import static com.grid2026.phys.util.JsMath.wrapPi;
 import com.grid2026.phys.track.TrackData;
 
 /**
- * 車輛物理核心：js/carphys.js 的逐行移植（數值與公式完全相同），玩家與電腦車共用。
+ * 車輛物理核心：原 js/carphys.js 的逐行移植（數值與公式完全相同），玩家與電腦車共用。
  *
  * <ul>
  *   <li>{@link #controls}：操作 → 油門、煞車、轉向。鍵盤油門漸進、防誤踩、依車速變化的轉向重量與阻尼（延遲＋最大轉速）、
@@ -19,7 +19,7 @@ import com.grid2026.phys.track.TrackData;
  *       路緣石／緩衝區／砂石的抓地與阻力、坡度、傾斜彎、四個輪胎的溫度與磨耗、護牆與維修區牆（不會穿牆）、
  *       維修道限速 80 km/h 與停在維修位換胎、四輪貼地的車身高度、俯仰與側傾。</li>
  * </ul>
- * 提示、聲音、畫面效果不在這裡：需要提示的事情寫進 {@link CarState#ev}（旗標值與 js/carphys.js 的 PEV 相同）。
+ * 提示、聲音、畫面效果不在這裡：需要提示的事情寫進 {@link CarState#ev}（旗標值與 原 js/carphys.js 的 PEV 相同）。
  */
 public final class CarCore {
     public static final int EV_LAUNCH_OK = 1, EV_LAUNCH_HI = 2, EV_LAUNCH_LO = 4, EV_OFF = 8, EV_X_FORM = 16, EV_X_NOZONE = 32,
@@ -82,7 +82,7 @@ public final class CarCore {
         return c.uOtOn ? (c.otAvail ? 350 : Phy.OT_KW) : c.modeKW;
     }
 
-    /** 從目前位置求賽道座標（js/physics.js trackLocate）。 */
+    /** 從目前位置求賽道座標（原 js/physics.js trackLocate）。 */
     public TrackData.Pos locate(CarState c) {
         TrackData.Pos q = tr.trackPos(c.x, c.z, c.idx, tq);
         c.idx = q.i;
@@ -376,7 +376,7 @@ public final class CarCore {
         rideHeight(c, dt);
     }
 
-    /** 撞牆：速度依撞擊角度減少（連續貼牆時改成慢慢減速），車頭轉向牆的方向（js/carphys.js bump）。 */
+    /** 撞牆：速度依撞擊角度減少（連續貼牆時改成慢慢減速），車頭轉向牆的方向（原 js/carphys.js bump）。 */
     private static double bump(CarState c, double v, double qtx, double qtz) {
         double th = Math.atan2(qtx, qtz);
         double dh = wrapPi(c.h - th);
@@ -392,7 +392,7 @@ public final class CarCore {
     }
 
     /**
-     * 車身高度、俯仰與側傾：四個輪胎接地點下方的地面高度（js/physics.js rideHeight）。
+     * 車身高度、俯仰與側傾：四個輪胎接地點下方的地面高度（原 js/physics.js rideHeight）。
      * 俯仰、側傾、越過凹處的抬升用時間平滑（1 − e^(−30dt)），基準高度不平滑，爬坡時車不會陷進路面。
      */
     public void rideHeight(CarState c, double dt) {

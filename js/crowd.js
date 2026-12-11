@@ -527,7 +527,7 @@ function crowdTick(dt){const C=CROWD;if(!C||!C.group||!C.group.visible)return;co
   // how close the player is to a big stand (crowd noise)
   if((C.sndT-=dt)<=0){C.sndT=0.2;let best=0;const p=player&&(player.r||player);if(p)C.bays.forEach(b=>{if(!b.np||(lv===0&&!b.core))return;const d=Math.max(0,Math.hypot(p.x-b.fx,p.z-b.fz)-b.al);const l=clamp(1-(d-15)/110,0,1)*b.big;if(l>best)best=l});C.near=best}
   // overtakes: a new leader, or the player gains or loses a place
-  if(state==='race'&&opts.mode!=='tt'&&raceT>3&&(C.ordT-=dt)<=0){C.ordT=0.25;if(!cars.some(c=>c.finished)&&cars.length>1){const ord=[...cars].sort((a,b)=>progress(b)-progress(a)),lead=ord[0],pp=player?ord.indexOf(player):-1;
+  if(state==='race'&&opts.mode!=='tt'&&raceT>3&&(C.ordT-=dt)<=0){C.ordT=0.25;if(!cars.some(c=>c.finished)&&cars.length>1){const ord=raceOrder(),lead=ord[0].c;let pp=-1;for(let k=0;k<ord.length;k++)if(ord[k].c===player)pp=k;
       if(C.lead&&(lead!==C.lead||(C.pp>=0&&pp!==C.pp)))crowdEvent('pass');C.lead=lead;C.pp=pp}}
   // the screen: live on high quality (every 2 s), drawn once per race otherwise
   if(C.scrCtx&&cars.length){if(lv>=2){if((C.scrT-=dt)<=0){C.scrT=2;crScreenDraw(false)}}else if(!C.scrRace){crScreenDraw(false)}}}
@@ -535,11 +535,11 @@ function crScreenDraw(idle){const C=CROWD;if(!C||!C.scrCtx)return;const c=C.scrC
   c.fillStyle='#04070b';c.fillRect(0,0,w,h);c.fillStyle='#f2b33d';c.fillRect(0,0,w,42);c.fillStyle='#0b0f14';c.font='800 26px "Saira Condensed",Arial Narrow,sans-serif';c.textBaseline='middle';c.textAlign='left';
   c.fillText('GRID 2026 · '+(def.zh||def.name),14,22);
   if(idle||!cars.length){c.fillStyle='#e8edf3';c.textAlign='center';c.font='800 54px "Saira Condensed",Arial Narrow,sans-serif';c.fillText(def.name.toUpperCase(),w/2,140);c.font='700 30px "Saira Condensed",Arial Narrow,sans-serif';c.fillStyle='#f2b33d';c.fillText('● LIVE',w/2,200);C.scrTex.needsUpdate=true;return}
-  const tt=opts.mode==='tt',ord=[...cars].sort((a,b)=>(b.finished-a.finished)||(a.finished&&b.finished?a.finishT-b.finishT:progress(b)-progress(a))),lead=ord[0];
+  const tt=opts.mode==='tt',ro=raceOrder(),ord=ro.map(e=>e.c),lead=ord[0];
   c.textAlign='right';c.fillText(tt?'TIME TRIAL':lead.finished?'FINISH':'LAP '+clamp(lead.laps+1,1,opts.laps)+' / '+opts.laps,w-14,22);
   c.font='700 28px "Saira Condensed",Arial Narrow,sans-serif';
   if(tt){c.textAlign='left';c.fillStyle='#e8edf3';c.fillText('BEST  '+(player?fmt(player.best):'—'),24,110);c.fillText('LAST  '+(player?fmt(player.lapTimes[player.lapTimes.length-1]):'—'),24,160)}
   else ord.slice(0,6).forEach((car,k)=>{const y=66+k*36;c.fillStyle=car===player?'rgba(242,179,61,.22)':'rgba(255,255,255,.05)';c.fillRect(10,y-15,w-20,31);
     c.textAlign='left';c.fillStyle='#e8edf3';c.fillText(String(k+1),20,y+1);c.fillStyle=car.team.base;c.fillRect(54,y-11,8,23);c.fillStyle='#e8edf3';c.fillText(car.code,72,y+1);
-    let gtxt='';if(k===0)gtxt=car.finished?'WINNER':'LEADER';else{const gg=typeof gapBehind==='function'?gapBehind(ord[k-1],car):null;gtxt=gg==null?'':'+'+gg.toFixed(1)}c.textAlign='right';c.fillStyle='#aeb8c4';c.fillText(gtxt,w-22,y+1)});
+    let gtxt='';if(k===0)gtxt=car.finished?'WINNER':'LEADER';else{const gg=ro[k].gap;gtxt=gg==null?'':'+'+gg.toFixed(1)}c.textAlign='right';c.fillStyle='#aeb8c4';c.fillText(gtxt,w-22,y+1)});
   C.scrTex.needsUpdate=true}

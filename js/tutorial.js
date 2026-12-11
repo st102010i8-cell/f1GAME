@@ -5,7 +5,8 @@
 let tut=null,tutSave=null;
 const tutTouch=()=>!$('touch').hidden;
 const tK=a=>{const k=settings.keys[a].filter(Boolean);return k.length?k.map(c=>'<kbd>'+keyName(c)+'</kbd>').join(' 或 '):'<kbd>未設定</kbd>'};
-function tutPlace(s0){const c=player,q=at(s0,0,{});Object.assign(c,{x:q.x,y:q.y,z:q.z,h:q.h,s:wrapS(s0),d:0,idx:q.i,v:0,yaw:0,steer:0,gear:1,pside:0,xmode:false,aero:0})}
+// the car placed on the road (standing, in the middle): Java (Race.place)
+function tutPlace(s0){racePlace(s0)}
 const tutZoneS=()=>ZONES.length?wrapS(ZONES[0].a+8):-30;
 const TUT=[
  {t:'歡迎來到 Grid 2026',info:1,b:()=>'約 3 分鐘：開車、看儀表，再認識 2026 規則的<b>直道模式</b>、<b>電能部署</b>、<b>Overtake</b>。場上只有你一台車。'},
@@ -25,9 +26,9 @@ const TUT=[
  {t:'電能模式 ERS',hi:()=>tutTouch()?['mERS','mDep','tMode']:['mERS','mDep'],enter:(p,st)=>{const S=settings.setup;st.m0=S.mode;st.t0=S.trim.slice()},exit:(p,st)=>{if(st.t0){const S=settings.setup;S.mode=st.m0;S.trim=st.t0;saveSettings()}},
   b:()=>`電能四種模式：<b>無</b> 0、<b>中</b> 140、<b>快</b> 220、<b>超</b> 280 kW；輸出越低回收越多。${tutTouch()?'點「超／快／中／無」':`按 ${tK('ersUp')}／${tK('ersDown')}`}換一個模式試試。`,
   run:(p,dt,st)=>{const S=settings.setup;return [S.mode!==st.m0||S.trim.join()!==st.t0.join(),`目前：${ERS_MODES[S.mode].full} · ${deployKW()} kW`]}},
- {t:'Overtake 超車模式',hi:()=>tutTouch()?['mOT','tOT']:['mOT'],exit:p=>{p.otAvail=false;p.otActive=false;otOn=false},
+ {t:'Overtake 超車模式',hi:()=>tutTouch()?['mOT','tOT']:['mOT'],exit:p=>{corePoke(p,{otAvail:false,otActive:false});otOn=false},
   b:()=>`OT 平常 315 kW；在<b>偵測點</b>與前車差 <b>1 秒內</b>，下一圈解鎖 <b>350 kW</b>。開著只放電不回充。按 ${tutTouch()?'<b>OT</b> 鈕':tK('overtake')} 試試看。`,
-  run:(p,dt,st)=>{if(!p.otActive)p.otAvail=true;else st.h=(st.h||0)+dt;return [st.h>2,p.otActive?'Overtake 啟動中，看儀表的電量環':'OVERTAKE 燈已亮，等你啟動']}},
+  run:(p,dt,st)=>{if(!p.otActive){if(!p.otAvail)corePoke(p,{otAvail:true})}else st.h=(st.h||0)+dt;return [st.h>2,p.otActive?'Overtake 啟動中，看儀表的電量環':'OVERTAKE 燈已亮，等你啟動']}},
  {t:'切換視角',hi:()=>tutTouch()?['tCam']:[],enter:(p,st)=>{st.c0=camMode},
   b:()=>`按 ${tutTouch()?'<b>視角</b>鈕':tK('camera')} 切換<b>追尾</b>、<b>駕駛艙</b>、<b>車頂</b>視角。`,
   run:(p,dt,st)=>[camMode!==st.c0,'目前：'+CAM_NAME[camMode]]},
@@ -51,14 +52,14 @@ function tutTick(dt){const s=TUT[tut.i];if(!s||tut.frz||!s.run)return;
   if(r[0]){el.textContent='✓ 完成';el.className='ok';tut.okT=1.1}else if(el.textContent!==r[1])el.textContent=r[1]}
 function tutNext(){if(!tut)return;if(TUT[tut.i].final)tutFree();else tutGo(tut.i+1)}
 // leave the guided part but stay on track; options are restored when the session is cleared
-function tutFree(){tutExit();tut=null;show('tut',false);tutHi([]);if(player)player.laps=-1;show('tower',true);radio('自由練習。按暫停可以回到車庫','free',1)}
+function tutFree(){tutExit();tut=null;show('tut',false);tutHi([]);if(player)corePoke(player,{laps:-1});show('tower',true);radio('自由練習。按暫停可以回到車庫','free',1)}
 function tutEnd(){tutExit();tut=null;show('tut',false);tutHi([]);if(tutSave){Object.assign(opts,tutSave);tutSave=null}}
 function startTutorial(){if(FL.nav)return;tutAskClose();tutExit();
   if(!tutSave)tutSave={track:opts.track,mode:opts.mode,ttStart:opts.ttStart};
   opts.track=0;opts.mode='tt';opts.ttStart='pit';
   tut={i:-1,st:{},frz:true,okT:0};
   // the race loads behind the veil (flow.js); the lesson is set up before its first frame
-  startRace(()=>{show('tower',false);$('radio').classList.remove('on');tutPlace(-30);player.laps=-1;tutGo(0)})}
+  startRace(()=>{show('tower',false);$('radio').classList.remove('on');tutPlace(-30);corePoke(player,{laps:-1});tutGo(0)})}
 $('tutNext').onclick=e=>{e.currentTarget.blur();tutNext()};
 $('tutSkip').onclick=e=>{e.currentTarget.blur();toTeams()};
 $('openTut').onclick=startTutorial;$('tutYes').onclick=startTutorial;

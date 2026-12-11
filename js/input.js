@@ -19,9 +19,9 @@ addEventListener('keydown',e=>{
   else if(act==='ersUp')cycleMode(1);else if(act==='ersDown')cycleMode(-1);else if(act==='overtake')toggleOT();
   else if(act==='camera')cycleCam();else if(act==='line')cycleLine();else if(act==='reset'&&raceT>0)resetPlayer();
   else if(act==='mute'){setMuted(!muted);toast(muted?'引擎聲 關':'引擎聲 開')}
-  else if(act==='pause'){releasePads();paused=!paused;screen(paused?'pause':null);if(paused)ttSwitchRender()}},true);
+  else if(act==='pause'){releasePads();racePause(!paused);screen(paused?'pause':null);if(paused)ttSwitchRender()}},true);
 addEventListener('keyup',e=>{const act=KEYMAP[e.code];if(act==='aero'||act==='overtake')input.clutchK=0;if(act==='throttle')input.thrK=0;else if(act==='brake')input.brkK=0;else if(act==='left')input.left=0;else if(act==='right')input.right=0;else if(act==='overtake')input.ot=0});
-addEventListener('blur',()=>{Object.assign(input,{thrK:0,brkK:0,left:0,right:0,ot:0});if(state==='race'&&raceT>0&&!paused){paused=true;screen('pause')}});
+addEventListener('blur',()=>{Object.assign(input,{thrK:0,brkK:0,left:0,right:0,ot:0});if(state==='race'&&raceT>0&&!paused){racePause(true);screen('pause')}});
 // touch: steering wheel, analog pedals, buttons — all repositionable
 const TC=['tWheel','tLeft','tRight','tBrake','tThr','tUp','tDn','tX','tOT','tMode','tClutch','tCam'],TC_NAME={tLeft:'左轉鍵 ◀',tRight:'右轉鍵 ▶',tClutch:'離合器（起跑）',tMode:'電能模式',tERSp:'電能微調 +',tERSm:'電能微調 −',tCam:'切換視角',tWheel:'方向盤',tBrake:'煞車踏板',tThr:'油門踏板',tUp:'升檔',tDn:'降檔',tX:'直道模式',tOT:'Overtake',cluster:'儀表板',mini:'賽道地圖',tyreHud:'輪胎狀態',perfHud:'效能面板'};
 // HUD panels that can be moved too; the gauge's and the tyre panel's saved spots only apply while the touch controls
