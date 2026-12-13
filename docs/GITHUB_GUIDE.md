@@ -27,6 +27,9 @@
 
    `https://st102010i8-cell.github.io/f1GAME/`
 
+   經典版（純 JavaScript 的 2.x）在 `https://st102010i8-cell.github.io/f1GAME/classic/`，來源是專案的 `classic/` 資料夾。
+   Source 選「Deploy from a branch」時整個專案原樣發布，`classic/` 自然在 /classic/；選「GitHub Actions」時由 `.github/workflows/pages.yml` 把 `classic/` 複製進網站，並檢查兩個版本都在。
+
 之後每次 `main` 有新的提交，網站會自動更新（通常 1 分鐘內）。
 看不到更新時，在瀏覽器強制重新整理（Windows：Ctrl+F5；Mac：Cmd+Shift+R；手機：清除該網站的快取）。
 
@@ -60,6 +63,7 @@
 | 顏色、字體、版面 | `css/style.css` |
 | 新手教學的步驟與文字 | `js/tutorial.js` |
 | 版本號 | `js/core.js`（`VERSION`） |
+| 經典版（純 JavaScript 2.x，網址 /classic/） | `classic/` 資料夾（只放與新版共用存檔有關的修正） |
 
 ## 4. 上傳新檔案或整批取代
 
@@ -159,3 +163,4 @@ Pages 還沒部署完（等 1–2 分鐘），或 Pages 的 Branch 沒選到 `ma
 
 **玩家的設定與成績會不會因為更新不見？**
 不會。設定與排行榜存在玩家瀏覽器的 localStorage，只要網址不變就會保留。
+首頁的新版和 /classic/ 的經典版在同一個網域，兩邊讀寫同一組 `grid26.*` 存檔：設定、自訂觸控按鍵、排行榜互通，排行榜上用「Java」／「JS」標出成績是哪一版跑的。

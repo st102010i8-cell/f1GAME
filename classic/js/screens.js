@@ -126,6 +126,10 @@ function renderTyrePick(){const S=settings.setup;[...$('optTyre').children].forE
 // plus four reference laps derived from the track's own speed profile
 let lbNew=0,lbFilter=null,lbLastD=0;
 const LB_KEEP=10;
+// each lap records the edition that set it (core: 'java' = 新版, 'js' = 經典版); laps stored without it are from a JavaScript
+// edition (2.x, or 3.0.0 and earlier). Both editions share the one leaderboard and show the mark next to the driver
+const lbCore=r=>r&&r.core==='java'?'java':'js';
+const lbCoreTag=r=>lbCore(r)==='java'?'<span class="coreTag java" title="新版（Java 核心）跑出的成績">Java</span>':'<span class="coreTag js" title="經典版（JavaScript）跑出的成績">JS</span>';
 const lbLoad=id=>{try{const a=JSON.parse(ls.get('grid26.lb.'+id)||'[]');return Array.isArray(a)?a.filter(e=>e&&isFinite(e.t)).map(e=>Object.assign({},e,{trk:id,name:normalizePlayerName(e.name)})):[]}catch(e){return []}};
 // the reference laps follow the track's geometry: GEO_REV counts the reshapes of a track since reference laps were first
 // stored (2.20.1: heights of the five 2.19 tracks, banking at Zandvoort and Madring; 2.20.2: road widths, short height
@@ -141,7 +145,7 @@ function lbBench(id){const def=TRACKS.find(t=>t.id===id),sig=def?geoSig(def):'';
   const rows=[[1.03,0,'S'],[1.07,1,'S'],[1.12,2,'M'],[1.18,4,'H']].map(([f,tm,ty])=>({t:+(acc*f).toFixed(3),s:[s1*f,(s2-s1)*f,(acc-s2)*f].map(x=>+x.toFixed(2)),team:tm,ty,ai:1}));
   ls.set('grid26.bench.'+id,JSON.stringify({v:1,g:sig,rows}));return rows.map(r=>Object.assign({},r,{trk:id}))}
 function lbAdd(lt,c){const id=TRACKS[opts.track].id;let a;try{a=JSON.parse(ls.get('grid26.lb.'+id)||'[]');if(!Array.isArray(a))a=[]}catch(e){a=[]}
-  const t=TEAMS[opts.team],e={t:+lt.toFixed(3),s:c.secT.map(x=>+x.toFixed(2)),team:opts.team,num:t.nums[0],name:playerName(),ty:c.tyre?c.tyre.comp:'M',d:(lbLastD=Math.max(Date.now(),lbLastD+1))};
+  const t=TEAMS[opts.team],e={t:+lt.toFixed(3),s:c.secT.map(x=>+x.toFixed(2)),team:opts.team,num:t.nums[0],name:playerName(),ty:c.tyre?c.tyre.comp:'M',core:'js',d:(lbLastD=Math.max(Date.now(),lbLastD+1))};
   a.push(e);a.sort((x,y)=>x.t-y.t);const top=a.slice(0,LB_KEEP);ls.set('grid26.lb.'+id,JSON.stringify(top));
   const k=top.indexOf(e);if(k>=0)lbNew=e.d;return k}
 function lbRender(){const cur=playerName(),all=lbFilter==='all',ids=all?TRACKS.map(t=>t.id):[lbFilter];
@@ -153,18 +157,18 @@ function lbRender(){const cur=playerName(),all=lbFilter==='all',ids=all?TRACKS.m
   const cols=all?6:6;
   $('lbBody').innerHTML=rows.length?rows.map((r,k)=>{const mine=!r.ai&&r.name===cur,tm=TEAMS[r.team]||TEAMS[0],ty=TYRES[r.ty]||TYRES.M,isNew=r.d&&r.d===lbNew,isPB=mine&&r.t===bestOf[r.trk];
     const tag=isNew&&isPB?'<span class="tag">NEW PB</span>':isNew?'<span class="tag">NEW</span>':isPB?'<span class="tag">PB</span>':'';
-    const who=r.ai?`<span class="lbName">基準 · ${escHTML(tm.drivers[0])}</span>`:`<span class="lbName">${escHTML(r.name)}</span>${mine?'<span class="meTag">目前玩家</span>':''}`;
+    const who=r.ai?`<span class="lbName">基準 · ${escHTML(tm.drivers[0])}</span>`:`<span class="lbName">${escHTML(r.name)}</span>${lbCoreTag(r)}${mine?'<span class="meTag">目前玩家</span>':''}`;
     return `<tr class="${r.ai?'ai':'me'}${mine?' mine':''}${isNew?' new':''}"><td>${k+1}</td><td>${who}</td>${all?`<td>${escHTML(trkName(r.trk))}</td>`:''}<td>${fmt(r.t)}${tag}</td>${all?'':`<td>${(r.s||[]).map(x=>(+x).toFixed(2)).join(' / ')}</td>`}<td><i class="tdot" style="background:${tm.base}"></i>${tm.code}${r.num?' #'+r.num:''}</td><td><i class="tdot" style="background:${ty.col}"></i>${ty.n}</td></tr>`}).join('')
    :`<tr class="empty"><td colspan="${cols}">${all?'還沒有任何單圈紀錄。選一條賽道跑一圈計時賽，成績就會出現在這裡。':'這條賽道還沒有紀錄。'}</td></tr>`;
   const mineN=own.filter(r=>r.name===cur).length;
-  $('lbNote').textContent=all?(own.length?`共 ${own.length} 筆成績，依單圈時間排序（不同賽道的時間僅供參考）。亮框是「${cur}」的成績。`:'')
-    :(own.length?`每條賽道保留最快 ${LB_KEEP} 筆成績，亮框是「${cur}」的成績${mineN?'':'（目前車手在這條賽道還沒有成績）'}${bench.length?'；灰色是基準成績':''}。`:bench.length?'還沒有成績。灰色是依這條賽道算出來的基準成績，跑一圈計時賽就會上榜。':'跑一圈計時賽就會上榜；選過這條賽道後也會列出基準成績。')}
+  $('lbNote').textContent=all?(own.length?`共 ${own.length} 筆成績，依單圈時間排序（不同賽道的時間僅供參考）。亮框是「${cur}」的成績；Java／JS 標出成績是新版或經典版跑出來的。`:'')
+    :(own.length?`每條賽道保留最快 ${LB_KEEP} 筆成績，亮框是「${cur}」的成績${mineN?'':'（目前車手在這條賽道還沒有成績）'}${bench.length?'；灰色是基準成績':''}；Java／JS 標出成績是新版或經典版跑出來的。`:bench.length?'還沒有成績。灰色是依這條賽道算出來的基準成績，跑一圈計時賽就會上榜。':'跑一圈計時賽就會上榜；選過這條賽道後也會列出基準成績。')}
 function showLB(){const sel=$('lbTrack');if(!sel.options.length){sel.innerHTML='<option value="all">全部賽道（總榜）</option>'+TRACKS.map(t=>`<option value="${t.id}">${escHTML(t.zh)} ${escHTML(t.name)}</option>`).join('');sel.onchange=()=>{lbFilter=sel.value;lbRender()}}
   lbFilter=TRACKS[opts.track].id;sel.value=lbFilter;lbRender();show('lb',true);if(state==='tracks')mstep=3}
 $('lbOpen1').onclick=showLB;$('lbOpen2').onclick=showLB;$('lbClose').onclick=()=>{show('lb',false);if(mstep===3)mstep=2};
 // settings code: everything in grid26.settings (assists, car setup, keys, touch layout) as one string
 const cfgCode=()=>'G26.'+btoa(unescape(encodeURIComponent(JSON.stringify({v:1,assist:settings.assist,setup:settings.setup,keys:settings.keys,touchLayout:settings.touchLayout||null,touchLayoutM:settings.touchLayoutM||null,name:ls.get('grid26.name')||''}))));
-function cfgApply(txt){try{const o=JSON.parse(decodeURIComponent(escape(atob(String(txt).trim().replace(/^G26\./,'')))));if(!o||typeof o!=='object'||!o.assist)throw 0;ls.set('grid26.settings',JSON.stringify({assist:o.assist,setup:o.setup||{},keys:o.keys||{},touchLayout:o.touchLayout||undefined,touchLayoutM:o.touchLayoutM||undefined}));if(typeof o.name==='string')ls.set('grid26.name',o.name.slice(0,16));return true}catch(e){return false}}
+function cfgApply(txt){try{const o=JSON.parse(decodeURIComponent(escape(atob(String(txt).trim().replace(/^G26\./,'')))));if(!o||typeof o!=='object'||!o.assist)throw 0;{const st=settingsStored(),keep=st&&typeof st==='object'&&!Array.isArray(st)?st:{};ls.set('grid26.settings',JSON.stringify(Object.assign({},keep,{assist:o.assist,setup:o.setup||{},keys:Object.assign({},keep.keys&&typeof keep.keys==='object'?keep.keys:{},o.keys||{}),touchLayout:o.touchLayout||undefined,touchLayoutM:o.touchLayoutM||undefined})))}if(typeof o.name==='string')ls.set('grid26.name',o.name.slice(0,16));return true}catch(e){return false}}
 function ttSwitchRender(){renderTyrePick();const on=opts.mode==='tt'&&!tut;$('ttGrp').hidden=!on;$('lbOpen2').hidden=!on;$('ttSwitch').hidden=!on;$('ttSwitch').style.display=on?'grid':'none';if(!on)return;
   $('ttSel').innerHTML=TRACKS.map((t,i)=>`<option value="${i}"${i===opts.track?' selected':''}>${i===opts.track?'▶ ':''}${t.zh} ${t.name} · 難度 ${t.diff}/5</option>`).join('')}
 $('ttSel').onchange=e=>{const i=+e.target.value;if(i===opts.track||!(i>=0))return;opts.track=i;paused=false;screen(null);toast('載入 '+TRACKS[i].zh+'…');setTimeout(startRace,30)};

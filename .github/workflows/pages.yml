@@ -1,5 +1,7 @@
 # 推上 main 分支後自動建置並部署到 GitHub Pages。
-#   遊戲（index.html、Grid2026.html …）放在網站根目錄，網址不變；
+#   新版（3.x，遊戲核心 Java）放在網站根目錄，網址不變；
+#   經典版（2.x，純 JavaScript）放在 /classic/，來源是 repo 的 classic/ 資料夾，原樣複製、不重新建置；
+#   兩版同一個網域，localStorage 的 grid26.* 存檔、設定、自訂觸控按鍵與排行榜兩邊共用；
 #   遊戲核心 js/core-java.js 由 java/physics + java/physweb 用 TeaVM 編譯，這裡會重新建置一次。
 #   第 1 階段的 libGDX 預覽版建置後放在 /java/ 子資料夾。
 # 第一次使用前：GitHub 專案 → Settings → Pages → Build and deployment → Source 選「GitHub Actions」。
@@ -47,15 +49,27 @@ jobs:
           ./gradlew --no-daemon physweb:buildCoreJs
           ls -la ../js/core-java.js
 
-      - name: 組合網站（JS 版在根目錄，Java 版在 /java/）
+      - name: 組合網站（新版在根目錄，經典版在 /classic/，libGDX 預覽版在 /java/）
         run: |
-          mkdir -p _site/java
+          mkdir -p _site/java _site/classic
           cp index.html Grid2026.html manifest.webmanifest _site/
           cp -r css js icons _site/
+          cp classic/index.html classic/Grid2026.html classic/manifest.webmanifest _site/classic/
+          cp -r classic/css classic/js classic/icons _site/classic/
           cp -r java/teavm/build/dist/webapp/. _site/java/
           rm -rf _site/java/WEB-INF
           touch _site/.nojekyll
-          ls -la _site _site/java
+          ls -la _site _site/classic _site/java
+
+      - name: 檢查兩個版本都在
+        run: |
+          for f in index.html Grid2026.html js/core-java.js js/corebridge.js classic/index.html classic/Grid2026.html classic/js/ai.js classic/js/physics.js; do
+            test -s "_site/$f" || { echo "缺少 _site/$f"; exit 1; }
+          done
+          grep -q "VERSION='3\." _site/js/core.js
+          grep -q "VERSION='2\." _site/classic/js/core.js
+          grep -q 'href="classic/"' _site/index.html
+          grep -q 'href="../"' _site/classic/index.html
 
       - name: 上傳網站
         uses: actions/upload-pages-artifact@v3

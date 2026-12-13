@@ -6,7 +6,7 @@
 <title>Grid 2026 方程式賽車</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="css/style.css?v=2.22.1">
+<link rel="stylesheet" href="css/style.css?v=2.22.2">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b1016">
 <meta name="mobile-web-app-capable" content="yes">
@@ -104,7 +104,7 @@
 <div class="ov" id="menu">
   <div class="sheet menuSheet">
     <div class="menuMain">
-      <div class="topbar"><div class="eyebrow">步驟 1 / 2 · 選擇車隊</div><span class="tools"><span class="ver verChip"></span><button class="mini-btn fsBtn" type="button">全螢幕</button><button class="mini-btn" id="openTut" type="button">新手教學</button><button class="mini-btn" id="openSet1" type="button">設定</button></span></div>
+      <div class="topbar"><div class="eyebrow">步驟 1 / 2 · 選擇車隊</div><span class="tools"><span class="ver verChip"></span><button class="mini-btn fsBtn" type="button">全螢幕</button><button class="mini-btn" id="openTut" type="button">新手教學</button><button class="mini-btn" id="openSet1" type="button">設定</button><a class="mini-btn edBtn" id="edSwitch" href="../" title="回到新版（遊戲核心改用 Java 的 3.x 版）；設定、存檔與排行榜兩版共用">新版</a></span></div>
       <h1>GRID <span>2026</span></h1>
       <p class="lede">車體依 2026 年技術規則建模：軸距 3.4 公尺、車寬 1.9 公尺、最低重量 768 公斤，前後翼可在彎道與直道模式間切換。五支車隊的性能分布，依今年車隊積分榜前五名換算。</p>
       <label class="driverRow glass"><span class="dl">車手名稱</span><input id="pName" type="text" maxlength="16" placeholder="玩家1" autocomplete="off" spellcheck="false" enterkeyhint="done"><span class="dh">空白時顯示為「玩家1」，最多 16 字</span></label>
@@ -308,33 +308,33 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <!-- scripts: plain <script> tags sharing one global scope, in dependency order (each uses what the ones above define).
      By function: tools/build_single.py SECTIONS and the 程式目錄 at the top of Grid2026.html. -->
-<script src="js/data/tracks.js?v=2.22.1"></script>
-<script src="js/core.js?v=2.22.1"></script>
-<script src="js/settings.js?v=2.22.1"></script>
-<script src="js/renderer.js?v=2.22.1"></script>
-<script src="js/crowd.js?v=2.22.1"></script>
-<script src="js/track-scene.js?v=2.22.1"></script>
-<script src="js/car-model.js?v=2.22.1"></script>
-<script src="js/state.js?v=2.22.1"></script>
-<script src="js/night.js?v=2.22.1"></script>
-<script src="js/physics.js?v=2.22.1"></script>
-<script src="js/ai.js?v=2.22.1"></script>
-<script src="js/formation.js?v=2.22.1"></script>
-<script src="js/hud.js?v=2.22.1"></script>
-<script src="js/audio.js?v=2.22.1"></script>
-<script src="js/camera.js?v=2.22.1"></script>
-<script src="js/screens.js?v=2.22.1"></script>
-<script src="js/input.js?v=2.22.1"></script>
-<script src="js/graphics.js?v=2.22.1"></script>
-<script src="js/tutorial.js?v=2.22.1"></script>
-<script src="js/guide.js?v=2.22.1"></script>
-<script src="js/fullscreen.js?v=2.22.1"></script>
-<script src="js/mobileflow.js?v=2.22.1"></script>
-<script src="js/flow.js?v=2.22.1"></script>
-<script src="js/track-preview.js?v=2.22.1"></script>
-<script src="js/garage-set.js?v=2.22.1"></script>
-<script src="js/garage.js?v=2.22.1"></script>
-<script src="js/crew.js?v=2.22.1"></script>
-<script src="js/main.js?v=2.22.1"></script>
+<script src="js/data/tracks.js?v=2.22.2"></script>
+<script src="js/core.js?v=2.22.2"></script>
+<script src="js/settings.js?v=2.22.2"></script>
+<script src="js/renderer.js?v=2.22.2"></script>
+<script src="js/crowd.js?v=2.22.2"></script>
+<script src="js/track-scene.js?v=2.22.2"></script>
+<script src="js/car-model.js?v=2.22.2"></script>
+<script src="js/state.js?v=2.22.2"></script>
+<script src="js/night.js?v=2.22.2"></script>
+<script src="js/physics.js?v=2.22.2"></script>
+<script src="js/ai.js?v=2.22.2"></script>
+<script src="js/formation.js?v=2.22.2"></script>
+<script src="js/hud.js?v=2.22.2"></script>
+<script src="js/audio.js?v=2.22.2"></script>
+<script src="js/camera.js?v=2.22.2"></script>
+<script src="js/screens.js?v=2.22.2"></script>
+<script src="js/input.js?v=2.22.2"></script>
+<script src="js/graphics.js?v=2.22.2"></script>
+<script src="js/tutorial.js?v=2.22.2"></script>
+<script src="js/guide.js?v=2.22.2"></script>
+<script src="js/fullscreen.js?v=2.22.2"></script>
+<script src="js/mobileflow.js?v=2.22.2"></script>
+<script src="js/flow.js?v=2.22.2"></script>
+<script src="js/track-preview.js?v=2.22.2"></script>
+<script src="js/garage-set.js?v=2.22.2"></script>
+<script src="js/garage.js?v=2.22.2"></script>
+<script src="js/crew.js?v=2.22.2"></script>
+<script src="js/main.js?v=2.22.2"></script>
 </body>
 </html>

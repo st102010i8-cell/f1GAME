@@ -14,7 +14,46 @@
 - 會記住上次的車隊、賽道、模式、圈數、對手強度、輪胎與暖胎圈：再次開啟只要「下一步 → 上場」
 - 鍵盤與觸控操作、新手教學、畫質分級、全螢幕（iPhone 可加入主畫面）
 
-目前版本：**v3.0.0**（更新紀錄見 [CHANGELOG.md](CHANGELOG.md)）
+目前版本：**v3.1.0**（更新紀錄見 [CHANGELOG.md](CHANGELOG.md)）
+
+### 新版與經典版
+
+網站同時公開兩個版本，存檔共用：
+
+| 版本 | 網址 | 遊戲核心 | 原始檔 |
+| --- | --- | --- | --- |
+| 新版 3.x | `https://st102010i8-cell.github.io/f1GAME/` | Java（TeaVM 編譯成 JavaScript） | 專案根目錄 |
+| 經典版 2.x | `https://st102010i8-cell.github.io/f1GAME/classic/` | 純 JavaScript（2.22.x） | `classic/` 資料夾 |
+
+- 兩版在同一個網域，localStorage 的 `grid26.*` 鍵名與格式相同：設定、自訂觸控按鍵配置、車手名字、上次的選擇、排行榜與賽道紀錄都共用
+- 設定存檔時，兩版都會把自己不認得的欄位照原樣寫回，不會刪掉另一版存的欄位
+- 排行榜只有一個：每筆成績有 `core` 欄位（`java`＝新版、`js`＝經典版；之前的成績沒有這個欄位，視為 `js`），榜上車手名字旁顯示「Java」或「JS」
+- 主選單右上角：新版有「經典版」按鈕，經典版有「新版」按鈕
+- 經典版只改了共用存檔需要的部分（見 `classic/CHANGELOG.md` 的 2.22.2），其餘和 main 上最後的 2.x（v2.22.1）相同；單一檔案版用 `python3 classic/tools/build_single.py` 重新產生 `classic/Grid2026.html`
+
+#### 兩版的 localStorage 鍵（完全相同）
+
+| 鍵 | 內容與格式 | 新版 3.x | 經典版 2.x |
+| --- | --- | --- | --- |
+| `grid26.settings` | JSON：`keys`（動作 → 兩個按鍵碼）、`assist`（輔助、音量 `vol`、操作方式 `steerMode`、畫質、賽車線…）、`setup`（車輛調校、輪胎）、`touchLayout`（平板）／`touchLayoutM`（手機）自訂觸控按鍵位置 `{cx,cy,s,w,h}` | 讀寫 | 讀寫 |
+| `grid26.name` | 車手名稱字串（最多 16 字，空白顯示「玩家1」） | 讀寫 | 讀寫 |
+| `grid26.team` | 車隊編號 `0`–`4` | 讀寫 | 讀寫 |
+| `grid26.track` | 上次的賽道 id（例如 `jp-1962`） | 讀寫 | 讀寫 |
+| `grid26.mode` | `race`／`tt` | 讀寫 | 讀寫 |
+| `grid26.laps` | `3`／`5`／`8` | 讀寫 | 讀寫 |
+| `grid26.diff` | 對手強度（`0.88`–`1.02`） | 讀寫 | 讀寫 |
+| `grid26.form` | 暖胎圈 `self`／`auto`／`skip` | 讀寫 | 讀寫 |
+| `grid26.ttStart` | 計時賽起步 `pit`／`fly` | 讀寫 | 讀寫 |
+| `grid26.tod` | 時段 `auto`／`day`／`night` | 讀寫 | 讀寫 |
+| `grid26.cam` | 視角 `0`–`2` | 讀寫 | 讀寫 |
+| `grid26.mute` | 引擎聲關閉 `1`／`0` | 讀寫 | 讀寫 |
+| `grid26.tutNoAsk` | 不再詢問新手教學 `1` | 讀寫 | 讀寫 |
+| `grid26.guide` | 選賽道引導看完 `done` | 讀寫 | 讀寫 |
+| `grid26.lb.<賽道id>` | 排行榜 JSON 陣列（最快 10 筆）：`{t,s:[S1,S2,S3],team,num,name,ty,d,core}`；`core` 從 3.1.0／2.22.2 起才有，沒有時視為 `js` | 讀寫（寫 `core:'java'`） | 讀寫（寫 `core:'js'`） |
+| `grid26.tt.<賽道id>` | 賽道紀錄秒數（小數 3 位） | 讀寫 | 讀寫 |
+| `grid26.tt.<賽道id>.name` | 賽道紀錄的車手名稱 | 讀寫 | 讀寫 |
+| `grid26.bench.<賽道id>` | 排行榜灰色基準成績的快取 `{v:1,g,rows}`（依賽道形狀簽名 `g` 自動重算；兩版算出的數值相同） | 讀寫 | 讀寫 |
+
 
 ### 遊戲核心是 Java
 
@@ -93,8 +132,9 @@ js/main.js            主迴圈與啟動
 manifest.webmanifest  主畫面安裝資訊
 CREDITS.md            素材與授權（車庫全部程式產生，沒有外部素材）
 icons/                主畫面圖示
+classic/              經典版（純 JavaScript 的 2.22.x，網址 /classic/）：index.html、Grid2026.html、css、js、icons 與它自己的 CHANGELOG 和單一檔案建置腳本 tools/build_single.py
 java/                 Java 改寫版：physics（遊戲核心）、physweb（編譯成 js/core-java.js）、第 1 階段的 libGDX 預覽版（結構見 java/README.md）
-.github/workflows/pages.yml  推上 main 後自動建置 Java 遊戲核心與 libGDX 預覽版並部署 GitHub Pages
+.github/workflows/pages.yml  推上 main 後自動建置 Java 遊戲核心與 libGDX 預覽版，連同 classic/ 經典版一起部署 GitHub Pages
 ```
 
 ### 修改時要注意
@@ -107,6 +147,7 @@ java/                 Java 改寫版：physics（遊戲核心）、physweb（編
 - 最上層不要宣告名為 `top`、`location`、`document`、`window` 的變數（會跟瀏覽器內建衝突）。
 - 遊戲規則與數值改在 Java（`java/physics`），改完執行 `cd java && ./gradlew physweb:buildCoreJs` 重新產生 `js/core-java.js` 並一起提交。
 - 改版時同步更新 `js/core.js` 的 `VERSION` 與 `CHANGELOG.md`。
+- `grid26.*` 存檔兩版共用：不要改鍵名或既有欄位的格式；新增設定欄位時，經典版會照原樣保留它，但不會使用它。
 - `index.html` 的 CSS／JS 網址後面帶 `?v=版本號`（避免手機沿用舊檔），執行 `python3 tools/build_single.py` 會自動改成目前的 `VERSION`。
 
 ## 版本規則

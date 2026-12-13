@@ -1,8 +1,27 @@
 <!doctype html>
 <!--
-  Grid 2026 · v3.0.0（單一檔案版，由 tools/build_single.py 從專案檔案產生）
+  Grid 2026 · v3.1.0（單一檔案版，由 tools/build_single.py 從專案檔案產生）
 
 版本規則：主版.功能.修正（大改版 +1.0.0，加功能 +0.1.0，修問題 +0.0.1）
+
+## 3.1.0（新版與經典版並行發布、共用存檔）
+
+新版（3.x，遊戲核心 Java）留在網站首頁，經典版（純 JavaScript 的 2.x，以 main 上最後的 2.x：v2.22.1 為準）放到 `/classic/`，兩版同時公開、共用存檔。
+
+保留：所有功能、設定、存檔、最佳圈速、排行榜、賽道紀錄與觸控按鈕的自訂位置；localStorage 鍵名與格式都沒有改，也沒有新增鍵。
+
+一、網站結構
+1. 新增 `classic/` 資料夾：v2.22.1 的 `index.html`、`Grid2026.html`、`manifest.webmanifest`、`css/`、`js/`、`icons/` 原樣複製（另附它的 CHANGELOG、CREDITS 與單一檔案建置腳本 `classic/tools/build_single.py`），網址是首頁後面加 `/classic/`。第一個提交是逐位元未改的複本，之後只加與共用存檔有關的最小修補，版本號 2.22.2（見 `classic/CHANGELOG.md`）
+2. `.github/workflows/pages.yml`：組合網站時把 `classic/` 一起複製到 `/classic/`，並檢查兩個版本的主要檔案、版本號與切換按鈕都在，少一個就停下來不部署。Pages 的 Source 選「Deploy from a branch」時，`classic/` 也會原樣出現在 /classic/
+
+二、共用存檔
+1. 兩版讀寫同一組 localStorage 鍵（全部以 `grid26.` 開頭），鍵名與格式完全相同（對照表見 README）
+2. 設定存檔保留不認得的欄位：`grid26.settings` 存檔時，把這一版不認得的欄位照原樣寫回（最上層的新欄位、`assist`／`setup` 裡的新欄位、這一版沒有的動作的按鍵），不會刪掉另一版存的欄位；用設定碼匯入時也一樣。之前存檔是整包覆寫。新版和經典版都加了這段（同一份程式碼）
+3. 排行榜共用、標記版本：每筆計時賽成績多存 `core` 欄位（新版 `java`、經典版 `js`；之前的成績沒有這個欄位，一律視為 `js`）。排行榜在車手名字旁顯示「Java」或「JS」小標籤，仍是同一個榜一起排序，每條賽道保留最快 10 筆的規則不變
+
+三、版本切換
+1. 新版主選單右上角工具列加「經典版」按鈕（開啟 /classic/）；經典版加「新版」按鈕（回到首頁）
+2. 按鈕和工具列其他按鈕同大小、同樣式，手機橫向排在同一列；手機版的工具列只在第一步（車手名稱）顯示，和「設定」「新手教學」一樣
 
 ## 3.0.0（遊戲核心改用 Java）
 
@@ -1635,6 +1654,11 @@ body.compact .driverRow .dh{display:none}
 #lb tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--signal)}
 #lb tr.mine .lbName{color:var(--signal);font-weight:700}
 #lb .meTag{font:700 10px var(--f-body);color:var(--signal);border:1px solid rgba(242,179,61,.6);border-radius:3px;padding:0 5px;margin-left:6px;white-space:nowrap}
+#lb .coreTag{font:700 10px var(--f-mono);border:1px solid;border-radius:3px;padding:0 5px;margin-left:6px;white-space:nowrap;letter-spacing:.02em}
+#lb .coreTag.java{color:#7fd1ff;border-color:rgba(127,209,255,.6)}
+#lb .coreTag.js{color:#c9d1da;border-color:rgba(201,209,218,.45)}
+/* switch between the editions (新版 at the root, 經典版 under /classic/): a link styled as the other menu buttons */
+a.edBtn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;text-decoration:none;line-height:1.2}
 #lb tr.empty td{color:var(--dim);text-align:center;padding:22px 8px;font:500 13px var(--f-body);white-space:normal}
 .trow .code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* ================= engine controls (team screen) ================= */
@@ -2482,7 +2506,7 @@ body.compact #gcS{font-size:11px;margin-top:1px}
 <div class="ov" id="menu">
   <div class="sheet menuSheet">
     <div class="menuMain">
-      <div class="topbar"><div class="eyebrow">步驟 1 / 2 · 選擇車隊</div><span class="tools"><span class="ver verChip"></span><button class="mini-btn fsBtn" type="button">全螢幕</button><button class="mini-btn" id="openTut" type="button">新手教學</button><button class="mini-btn" id="openSet1" type="button">設定</button></span></div>
+      <div class="topbar"><div class="eyebrow">步驟 1 / 2 · 選擇車隊</div><span class="tools"><span class="ver verChip"></span><button class="mini-btn fsBtn" type="button">全螢幕</button><button class="mini-btn" id="openTut" type="button">新手教學</button><button class="mini-btn" id="openSet1" type="button">設定</button><a class="mini-btn edBtn" id="edSwitch" href="classic/" title="開啟經典版（純 JavaScript 的 2.x 版）；設定、存檔與排行榜兩版共用">經典版</a></span></div>
       <h1>GRID <span>2026</span></h1>
       <p class="lede">車體依 2026 年技術規則建模：軸距 3.4 公尺、車寬 1.9 公尺、最低重量 768 公斤，前後翼可在彎道與直道模式間切換。五支車隊的性能分布，依今年車隊積分榜前五名換算。</p>
       <label class="driverRow glass"><span class="dl">車手名稱</span><input id="pName" type="text" maxlength="16" placeholder="玩家1" autocomplete="off" spellcheck="false" enterkeyhint="done"><span class="dh">空白時顯示為「玩家1」，最多 16 字</span></label>
@@ -3041,7 +3065,7 @@ const gearTop=(g,ratio)=>352*ratio*Math.pow(g/8,0.7);            // km/h at the 
 function buildProfile(team){return coreProfile(team)}
 
 const $=id=>document.getElementById(id);
-const VERSION='3.0.0';
+const VERSION='3.1.0';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 </script>
@@ -3061,7 +3085,14 @@ const DEF_SET={keys:DEF_KEYS,assist:{gearbox:'auto',aero:'manual',steer:1,weight
 let settings=JSON.parse(JSON.stringify(DEF_SET));
 try{const s=JSON.parse(ls.get('grid26.settings')||'null');if(s){Object.assign(settings.assist,s.assist||{});Object.assign(settings.setup,s.setup||{});if(s.touchLayout&&typeof s.touchLayout==='object')settings.touchLayout=s.touchLayout;if(s.touchLayoutM&&typeof s.touchLayoutM==='object')settings.touchLayoutM=s.touchLayoutM;if(s.keys)Object.keys(DEF_KEYS).forEach(k=>{if(Array.isArray(s.keys[k]))settings.keys[k]=s.keys[k]})}}catch(e){}
 {const S=settings.setup;if(!(S.mode>=0&&S.mode<=3))S.mode=2;if(!(S.prevMode>=0&&S.prevMode<=2))S.prevMode=2;if(!Array.isArray(S.trim)||S.trim.length!==4)S.trim=[0,0,0,0]}
-const saveSettings=()=>{ls.set('grid26.settings',JSON.stringify(settings));buildKeyMap();applyTouchVisibility();renderSetupSummary()};
+// grid26.settings is shared by both editions on the site (新版 at the root, 經典版 under /classic/). Saving writes back
+// what this edition does not know as it was stored: unknown top-level fields, unknown assist / setup fields and key
+// bindings for actions this edition does not have, so saving here never deletes what the other edition stored
+const settingsKeep=(o,mine)=>{const sub=k=>o&&o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k])?o[k]:{};
+  if(!o||typeof o!=='object'||Array.isArray(o))return mine;
+  return Object.assign({},o,mine,{assist:Object.assign({},sub('assist'),mine.assist),setup:Object.assign({},sub('setup'),mine.setup),keys:Object.assign({},sub('keys'),mine.keys)})};
+const settingsStored=()=>{try{return JSON.parse(ls.get('grid26.settings')||'null')}catch(e){return null}};
+const saveSettings=()=>{ls.set('grid26.settings',JSON.stringify(settingsKeep(settingsStored(),settings)));buildKeyMap();applyTouchVisibility();renderSetupSummary()};
 let KEYMAP={};
 function buildKeyMap(){KEYMAP={};Object.entries(settings.keys).forEach(([a,arr])=>arr.forEach(c=>{if(c)KEYMAP[c]=a}))}
 buildKeyMap();
@@ -5193,6 +5224,10 @@ function renderTyrePick(){const S=settings.setup;[...$('optTyre').children].forE
 // plus four reference laps derived from the track's own speed profile
 let lbNew=0,lbFilter=null,lbLastD=0;
 const LB_KEEP=10;
+// each lap records the edition that set it (core: 'java' = 新版, 'js' = 經典版); laps stored without it are from a JavaScript
+// edition (2.x, or 3.0.0 and earlier). Both editions share the one leaderboard and show the mark next to the driver
+const lbCore=r=>r&&r.core==='java'?'java':'js';
+const lbCoreTag=r=>lbCore(r)==='java'?'<span class="coreTag java" title="新版（Java 核心）跑出的成績">Java</span>':'<span class="coreTag js" title="經典版（JavaScript）跑出的成績">JS</span>';
 const lbLoad=id=>{try{const a=JSON.parse(ls.get('grid26.lb.'+id)||'[]');return Array.isArray(a)?a.filter(e=>e&&isFinite(e.t)).map(e=>Object.assign({},e,{trk:id,name:normalizePlayerName(e.name)})):[]}catch(e){return []}};
 // the reference laps follow the track's geometry: GEO_REV counts the reshapes of a track since reference laps were first
 // stored (2.20.1: heights of the five 2.19 tracks, banking at Zandvoort and Madring; 2.20.2: road widths, short height
@@ -5208,7 +5243,7 @@ function lbBench(id){const def=TRACKS.find(t=>t.id===id),sig=def?geoSig(def):'';
   const rows=[[1.03,0,'S'],[1.07,1,'S'],[1.12,2,'M'],[1.18,4,'H']].map(([f,tm,ty])=>({t:+(acc*f).toFixed(3),s:[s1*f,(s2-s1)*f,(acc-s2)*f].map(x=>+x.toFixed(2)),team:tm,ty,ai:1}));
   ls.set('grid26.bench.'+id,JSON.stringify({v:1,g:sig,rows}));return rows.map(r=>Object.assign({},r,{trk:id}))}
 function lbAdd(lt,c){const id=TRACKS[opts.track].id;let a;try{a=JSON.parse(ls.get('grid26.lb.'+id)||'[]');if(!Array.isArray(a))a=[]}catch(e){a=[]}
-  const t=TEAMS[opts.team],e={t:+lt.toFixed(3),s:c.secT.map(x=>+x.toFixed(2)),team:opts.team,num:t.nums[0],name:playerName(),ty:c.tyre?c.tyre.comp:'M',d:(lbLastD=Math.max(Date.now(),lbLastD+1))};
+  const t=TEAMS[opts.team],e={t:+lt.toFixed(3),s:c.secT.map(x=>+x.toFixed(2)),team:opts.team,num:t.nums[0],name:playerName(),ty:c.tyre?c.tyre.comp:'M',core:'java',d:(lbLastD=Math.max(Date.now(),lbLastD+1))};
   a.push(e);a.sort((x,y)=>x.t-y.t);const top=a.slice(0,LB_KEEP);ls.set('grid26.lb.'+id,JSON.stringify(top));
   const k=top.indexOf(e);if(k>=0)lbNew=e.d;return k}
 function lbRender(){const cur=playerName(),all=lbFilter==='all',ids=all?TRACKS.map(t=>t.id):[lbFilter];
@@ -5220,18 +5255,18 @@ function lbRender(){const cur=playerName(),all=lbFilter==='all',ids=all?TRACKS.m
   const cols=all?6:6;
   $('lbBody').innerHTML=rows.length?rows.map((r,k)=>{const mine=!r.ai&&r.name===cur,tm=TEAMS[r.team]||TEAMS[0],ty=TYRES[r.ty]||TYRES.M,isNew=r.d&&r.d===lbNew,isPB=mine&&r.t===bestOf[r.trk];
     const tag=isNew&&isPB?'<span class="tag">NEW PB</span>':isNew?'<span class="tag">NEW</span>':isPB?'<span class="tag">PB</span>':'';
-    const who=r.ai?`<span class="lbName">基準 · ${escHTML(tm.drivers[0])}</span>`:`<span class="lbName">${escHTML(r.name)}</span>${mine?'<span class="meTag">目前玩家</span>':''}`;
+    const who=r.ai?`<span class="lbName">基準 · ${escHTML(tm.drivers[0])}</span>`:`<span class="lbName">${escHTML(r.name)}</span>${lbCoreTag(r)}${mine?'<span class="meTag">目前玩家</span>':''}`;
     return `<tr class="${r.ai?'ai':'me'}${mine?' mine':''}${isNew?' new':''}"><td>${k+1}</td><td>${who}</td>${all?`<td>${escHTML(trkName(r.trk))}</td>`:''}<td>${fmt(r.t)}${tag}</td>${all?'':`<td>${(r.s||[]).map(x=>(+x).toFixed(2)).join(' / ')}</td>`}<td><i class="tdot" style="background:${tm.base}"></i>${tm.code}${r.num?' #'+r.num:''}</td><td><i class="tdot" style="background:${ty.col}"></i>${ty.n}</td></tr>`}).join('')
    :`<tr class="empty"><td colspan="${cols}">${all?'還沒有任何單圈紀錄。選一條賽道跑一圈計時賽，成績就會出現在這裡。':'這條賽道還沒有紀錄。'}</td></tr>`;
   const mineN=own.filter(r=>r.name===cur).length;
-  $('lbNote').textContent=all?(own.length?`共 ${own.length} 筆成績，依單圈時間排序（不同賽道的時間僅供參考）。亮框是「${cur}」的成績。`:'')
-    :(own.length?`每條賽道保留最快 ${LB_KEEP} 筆成績，亮框是「${cur}」的成績${mineN?'':'（目前車手在這條賽道還沒有成績）'}${bench.length?'；灰色是基準成績':''}。`:bench.length?'還沒有成績。灰色是依這條賽道算出來的基準成績，跑一圈計時賽就會上榜。':'跑一圈計時賽就會上榜；選過這條賽道後也會列出基準成績。')}
+  $('lbNote').textContent=all?(own.length?`共 ${own.length} 筆成績，依單圈時間排序（不同賽道的時間僅供參考）。亮框是「${cur}」的成績；Java／JS 標出成績是新版或經典版跑出來的。`:'')
+    :(own.length?`每條賽道保留最快 ${LB_KEEP} 筆成績，亮框是「${cur}」的成績${mineN?'':'（目前車手在這條賽道還沒有成績）'}${bench.length?'；灰色是基準成績':''}；Java／JS 標出成績是新版或經典版跑出來的。`:bench.length?'還沒有成績。灰色是依這條賽道算出來的基準成績，跑一圈計時賽就會上榜。':'跑一圈計時賽就會上榜；選過這條賽道後也會列出基準成績。')}
 function showLB(){const sel=$('lbTrack');if(!sel.options.length){sel.innerHTML='<option value="all">全部賽道（總榜）</option>'+TRACKS.map(t=>`<option value="${t.id}">${escHTML(t.zh)} ${escHTML(t.name)}</option>`).join('');sel.onchange=()=>{lbFilter=sel.value;lbRender()}}
   lbFilter=TRACKS[opts.track].id;sel.value=lbFilter;lbRender();show('lb',true);if(state==='tracks')mstep=3}
 $('lbOpen1').onclick=showLB;$('lbOpen2').onclick=showLB;$('lbClose').onclick=()=>{show('lb',false);if(mstep===3)mstep=2};
 // settings code: everything in grid26.settings (assists, car setup, keys, touch layout) as one string
 const cfgCode=()=>'G26.'+btoa(unescape(encodeURIComponent(JSON.stringify({v:1,assist:settings.assist,setup:settings.setup,keys:settings.keys,touchLayout:settings.touchLayout||null,touchLayoutM:settings.touchLayoutM||null,name:ls.get('grid26.name')||''}))));
-function cfgApply(txt){try{const o=JSON.parse(decodeURIComponent(escape(atob(String(txt).trim().replace(/^G26\./,'')))));if(!o||typeof o!=='object'||!o.assist)throw 0;ls.set('grid26.settings',JSON.stringify({assist:o.assist,setup:o.setup||{},keys:o.keys||{},touchLayout:o.touchLayout||undefined,touchLayoutM:o.touchLayoutM||undefined}));if(typeof o.name==='string')ls.set('grid26.name',o.name.slice(0,16));return true}catch(e){return false}}
+function cfgApply(txt){try{const o=JSON.parse(decodeURIComponent(escape(atob(String(txt).trim().replace(/^G26\./,'')))));if(!o||typeof o!=='object'||!o.assist)throw 0;{const st=settingsStored(),keep=st&&typeof st==='object'&&!Array.isArray(st)?st:{};ls.set('grid26.settings',JSON.stringify(Object.assign({},keep,{assist:o.assist,setup:o.setup||{},keys:Object.assign({},keep.keys&&typeof keep.keys==='object'?keep.keys:{},o.keys||{}),touchLayout:o.touchLayout||undefined,touchLayoutM:o.touchLayoutM||undefined})))}if(typeof o.name==='string')ls.set('grid26.name',o.name.slice(0,16));return true}catch(e){return false}}
 function ttSwitchRender(){renderTyrePick();const on=opts.mode==='tt'&&!tut;$('ttGrp').hidden=!on;$('lbOpen2').hidden=!on;$('ttSwitch').hidden=!on;$('ttSwitch').style.display=on?'grid':'none';if(!on)return;
   $('ttSel').innerHTML=TRACKS.map((t,i)=>`<option value="${i}"${i===opts.track?' selected':''}>${i===opts.track?'▶ ':''}${t.zh} ${t.name} · 難度 ${t.diff}/5</option>`).join('')}
 $('ttSel').onchange=e=>{const i=+e.target.value;if(i===opts.track||!(i>=0))return;opts.track=i;racePause(false);screen(null);toast('載入 '+TRACKS[i].zh+'…');setTimeout(startRace,30)};

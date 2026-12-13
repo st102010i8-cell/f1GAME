@@ -12,7 +12,14 @@ const DEF_SET={keys:DEF_KEYS,assist:{gearbox:'auto',aero:'manual',steer:1,weight
 let settings=JSON.parse(JSON.stringify(DEF_SET));
 try{const s=JSON.parse(ls.get('grid26.settings')||'null');if(s){Object.assign(settings.assist,s.assist||{});Object.assign(settings.setup,s.setup||{});if(s.touchLayout&&typeof s.touchLayout==='object')settings.touchLayout=s.touchLayout;if(s.touchLayoutM&&typeof s.touchLayoutM==='object')settings.touchLayoutM=s.touchLayoutM;if(s.keys)Object.keys(DEF_KEYS).forEach(k=>{if(Array.isArray(s.keys[k]))settings.keys[k]=s.keys[k]})}}catch(e){}
 {const S=settings.setup;if(!(S.mode>=0&&S.mode<=3))S.mode=2;if(!(S.prevMode>=0&&S.prevMode<=2))S.prevMode=2;if(!Array.isArray(S.trim)||S.trim.length!==4)S.trim=[0,0,0,0]}
-const saveSettings=()=>{ls.set('grid26.settings',JSON.stringify(settings));buildKeyMap();applyTouchVisibility();renderSetupSummary()};
+// grid26.settings is shared by both editions on the site (新版 at the root, 經典版 under /classic/). Saving writes back
+// what this edition does not know as it was stored: unknown top-level fields, unknown assist / setup fields and key
+// bindings for actions this edition does not have, so saving here never deletes what the other edition stored
+const settingsKeep=(o,mine)=>{const sub=k=>o&&o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k])?o[k]:{};
+  if(!o||typeof o!=='object'||Array.isArray(o))return mine;
+  return Object.assign({},o,mine,{assist:Object.assign({},sub('assist'),mine.assist),setup:Object.assign({},sub('setup'),mine.setup),keys:Object.assign({},sub('keys'),mine.keys)})};
+const settingsStored=()=>{try{return JSON.parse(ls.get('grid26.settings')||'null')}catch(e){return null}};
+const saveSettings=()=>{ls.set('grid26.settings',JSON.stringify(settingsKeep(settingsStored(),settings)));buildKeyMap();applyTouchVisibility();renderSetupSummary()};
 let KEYMAP={};
 function buildKeyMap(){KEYMAP={};Object.entries(settings.keys).forEach(([a,arr])=>arr.forEach(c=>{if(c)KEYMAP[c]=a}))}
 buildKeyMap();
