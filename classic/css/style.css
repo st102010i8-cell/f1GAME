@@ -1,0 +1,1153 @@
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+/* Layout: full-bleed 3D circuit; pit-wall timing tower left, lap timing right, telemetry cluster bottom centre; menus are pit-board sheets over a live 3D backdrop */
+:root{
+  --night:#0b1016;
+  --panel:rgba(11,16,22,.84);
+  --panel-solid:#121a23;
+  --raise:#1a2330;
+  --rule:#26313d;
+  --ink:#e8edf3;
+  --dim:#8794a3;
+  --signal:#f2b33d;
+  --purple:#b45cff; --green:#35d873; --yellow:#ffd23f; --red:#ff4141;
+  --f-display:"Saira Condensed","Arial Narrow","PingFang TC","Microsoft JhengHei",sans-serif;
+  --f-body:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--night);color:var(--ink);font-family:var(--f-body)}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit}
+.hud{position:fixed;pointer-events:none;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.box{background:var(--panel);border:1px solid var(--rule);backdrop-filter:blur(4px)}
+#tower{top:calc(12px + var(--sat));left:calc(12px + var(--sal));width:178px;padding:6px 0;font-size:12px}
+#tower .hdr{font-family:var(--f-display);font-weight:700;letter-spacing:.12em;font-size:12px;color:var(--signal);padding:2px 10px 6px;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;align-items:baseline}
+#pos{font-size:22px;font-weight:800;color:var(--ink);letter-spacing:0;line-height:1}
+.trow{display:grid;grid-template-columns:20px 4px 44px 1fr;gap:6px;align-items:center;padding:2px 10px;height:18px}
+.trow .p{color:var(--dim);text-align:right}
+.trow .chip{width:4px;height:13px;border-radius:1px}
+.trow .gap{text-align:right;color:var(--dim)}
+.trow.me{background:rgba(242,179,61,.16)}
+.trow.me .code{color:var(--signal);font-weight:600}
+#lap{top:calc(12px + var(--sat));right:calc(12px + var(--sar));width:206px;padding:10px 12px;font-size:12px}
+#lap .big{font-family:var(--f-display);font-size:30px;font-weight:800;line-height:1;letter-spacing:.02em}
+.kv{display:flex;justify-content:space-between;margin-top:4px;color:var(--dim)}
+.kv b{color:var(--ink);font-weight:600}
+.sectors{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px}
+.sec{height:20px;border-radius:3px;background:#1d2733;font-size:10px;display:flex;align-items:center;justify-content:center;color:#0b1016;font-weight:600}
+.sec.purple{background:var(--purple)}.sec.green{background:var(--green)}.sec.yellow{background:var(--yellow)}
+.sec.idle{color:var(--dim)}
+#pauseBtn{pointer-events:auto;margin-top:8px;width:100%;background:var(--raise);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:5px;font:600 12px var(--f-body);cursor:pointer}
+#radio{top:calc(14px + var(--sat));left:50%;transform:translateX(-50%);max-width:min(440px,calc(100vw - 420px));padding:8px 14px;font-family:var(--f-body);font-size:14px;display:flex;gap:10px;align-items:center;opacity:0;transition:opacity .3s}
+#radio.on{opacity:1}
+#radio .tag{font-family:var(--f-display);font-weight:700;color:var(--signal);letter-spacing:.1em;font-size:12px;white-space:nowrap}
+#cluster{right:calc(14px + var(--sar));bottom:calc(14px + var(--sab));display:flex;align-items:flex-end;gap:10px;transform-origin:bottom right}
+.gwrap{position:relative;width:212px;height:212px;flex:none}
+#gauge{width:100%;height:100%;display:block}
+.gcenter{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--f-display);line-height:1}
+#gearMode{font-family:var(--f-mono);font-size:9px;letter-spacing:.16em;color:var(--dim)}
+#gear{font-weight:800;font-size:78px;line-height:.92;color:var(--ink)}
+#gear.shift{color:var(--purple)}
+#spd{font-weight:700;font-size:30px;line-height:1}
+.gcenter .u{font-family:var(--f-mono);font-size:9px;letter-spacing:.22em;color:var(--dim);margin-top:1px}
+#rpm{font-family:var(--f-mono);font-size:9px;color:var(--dim);margin-top:4px}
+.pedbars{display:flex;gap:4px;height:124px;margin-bottom:30px}
+.pb{width:9px;height:100%;background:rgba(11,16,22,.75);border:1px solid var(--rule);border-radius:3px;position:relative;overflow:hidden}
+.pb i{position:absolute;inset:auto 0 0 0;height:0;background:var(--green)}
+.pb.br i{background:var(--red)}
+.gside{display:grid;gap:5px;margin-bottom:26px;min-width:104px}
+.gside .chip{font-family:var(--f-display);font-weight:700;letter-spacing:.1em;font-size:13px;padding:4px 8px;border-radius:3px;border:1px solid var(--rule);color:var(--dim);background:var(--panel);text-align:center;white-space:nowrap}
+.gside .chip.on{background:var(--green);border-color:var(--green);color:#0b1016}
+.gside .chip.ready{border-color:var(--green);color:var(--green)}
+.gside .chip.info{font-family:var(--f-mono);font-weight:600;font-size:11px;letter-spacing:0;color:var(--ink)}
+.gside #mDep{display:flex;gap:3px;justify-content:center;padding:4px 5px}
+#mDep i{flex:1;font:700 11px var(--f-body);font-style:normal;line-height:1;padding:3px 0;border-radius:2px;background:#26313d;color:var(--dim);text-align:center;border:1px solid transparent}
+#mDep i.on{background:var(--yellow);color:#0b1016}
+#mDep.otc i.on{background:#ff5ad1}
+.gside #mERS.otc{background:#ff5ad1;border-color:#ff5ad1;color:#0b1016}
+#mini{bottom:calc(14px + var(--sab));left:calc(12px + var(--sal));width:170px;height:150px;padding:0}
+#mini canvas{width:100%;height:100%;display:block;object-fit:contain}
+#startl{top:30%;left:50%;transform:translateX(-50%);display:flex;gap:10px;padding:12px 16px}
+#startl i{width:34px;height:34px;border-radius:50%;background:#26070a;border:3px solid #1a1f26}
+#tyreHud{left:calc(50% - 212px);bottom:calc(14px + var(--sab));padding:6px 7px;display:flex;gap:6px;align-items:center}
+#tyreHud[hidden]{display:none}
+#tyC{width:26px;height:26px;border-radius:50%;border:3px solid #f2c230;display:flex;align-items:center;justify-content:center;font:700 12px var(--f-display);color:var(--ink)}
+#tyT{display:block;font:600 9px var(--f-mono);color:var(--dim);text-align:center;margin-top:2px}
+.tyg{display:grid;grid-template-columns:30px 30px;gap:3px}
+.tyg i{font:700 10px var(--f-mono);font-style:normal;text-align:center;padding:3px 0;border-radius:3px;color:#0b1016;background:#35d873}
+@media (max-height:480px){#tyreHud{transform:scale(.86);transform-origin:left bottom}}
+body textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;width:100%;margin-top:8px;padding:8px;border-radius:6px;background:var(--raise);color:var(--ink);border:1px solid #3a4757;font:12px var(--f-mono);resize:vertical}
+#lb{z-index:90}
+#lb table{width:100%;border-collapse:collapse;font:600 13px var(--f-mono);margin-top:10px}
+#lb th{font:600 11px var(--f-body);color:var(--dim);text-align:left;padding:4px 6px;border-bottom:1px solid var(--rule)}
+#lb td{padding:7px 6px;border-bottom:1px solid var(--rule);white-space:nowrap}
+#lb tr.ai td{color:var(--dim)}
+#lb tr.me td{color:var(--ink)}
+#lb tr.new td{background:rgba(242,179,61,.16)}
+#lb .tag{font:700 10px var(--f-body);background:var(--signal);color:#0b1016;border-radius:3px;padding:1px 5px;margin-left:6px}
+#lb .tdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+#lb .lbwrap{overflow-x:auto}
+#launchTip{top:calc(30% + 74px);left:50%;transform:translateX(-50%);padding:7px 14px;font:600 13px var(--f-body);white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
+#launchTip b{color:var(--green)}
+#launchTip kbd{font:600 12px var(--f-mono);background:var(--raise);border:1px solid #3a4757;border-radius:4px;padding:1px 6px}
+#touch > #tClutch{left:calc(50% - 215px);bottom:calc(84px + var(--sab));width:96px;height:66px;background:rgba(242,179,61,.22);border-color:var(--signal);font-size:15px}
+#touch > #tClutch.on{background:var(--signal);color:#0b1016}
+#startl i.on{background:var(--red);box-shadow:0 0 18px var(--red)}
+#toast{left:50%;transform:translateX(-50%);font-family:var(--f-display);font-weight:700;color:var(--signal);opacity:0;transition:opacity .2s}
+#toast.on{opacity:1}
+/* overlays */
+.ov{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:max(16px,var(--sat)) max(16px,var(--sar)) max(16px,var(--sab)) max(16px,var(--sal));background:linear-gradient(90deg,rgba(11,16,22,.95) 0%,rgba(11,16,22,.8) 55%,rgba(11,16,22,.2) 100%);overflow-y:auto}
+.ov.dim{background:rgba(8,12,17,.78)}
+.sheet{width:min(1040px,100%);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:start;margin:auto 0}
+@media (max-width:860px){.sheet{grid-template-columns:1fr}.ov{background:rgba(11,16,22,.9)}}
+.eyebrow{font-family:var(--f-display);font-weight:700;letter-spacing:.24em;font-size:13px;color:var(--signal);text-transform:uppercase}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(44px,7.5vw,84px);line-height:.88;margin:8px 0 12px;letter-spacing:-.01em;text-wrap:balance}
+h1 span{color:var(--signal)}
+h2{font-family:var(--f-display);font-weight:800;font-size:clamp(34px,5vw,52px);line-height:.95;margin:6px 0 10px;text-wrap:balance}
+.lede{color:var(--dim);max-width:52ch;line-height:1.65;font-size:14px;margin:0 0 18px}
+.teams{display:grid;gap:8px}
+.team{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;background:var(--panel-solid);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;color:var(--ink);cursor:pointer}
+.team:hover,.trk:hover{border-color:#3a4757}
+:is(.team,.trk,.btn,.seg button,.tab,.keyb,.mini-btn):focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.team[aria-pressed="true"],.trk[aria-pressed="true"]{border-color:var(--signal);background:var(--raise)}
+.sw{width:44px;height:30px;border-radius:3px;position:relative;overflow:hidden}
+.sw i{position:absolute;inset:auto 0 0 0;height:40%}
+.tn{font-family:var(--f-display);font-weight:700;font-size:19px;letter-spacing:.03em;line-height:1.1}
+.tm{font-size:12px;color:var(--dim);margin-top:2px}
+.tp{font-family:var(--f-mono);font-size:12px;color:var(--dim);text-align:right;white-space:nowrap}
+.tp b{display:block;font-size:15px;color:var(--ink)}
+.side{display:grid;gap:14px}
+.card{padding:14px 16px}
+.card h3{font-family:var(--f-display);font-weight:700;letter-spacing:.14em;font-size:13px;color:var(--dim);margin:0 0 10px;text-transform:uppercase}
+.stat{display:grid;grid-template-columns:64px 1fr 40px;gap:8px;align-items:center;font-size:13px;margin:6px 0;color:var(--dim)}
+.stat .t{height:6px;background:#1c2530;border-radius:3px}
+.stat .f{height:100%;background:var(--signal);border-radius:3px}
+.stat .v{font-family:var(--f-mono);font-size:12px;color:var(--ink);text-align:right}
+.spec{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:12px;color:var(--dim)}
+.spec b{display:block;font-family:var(--f-mono);color:var(--ink);font-size:13px;font-weight:600}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{flex:1;min-width:58px;font:600 13px var(--f-body);color:var(--dim);background:var(--raise);border:1px solid var(--rule);padding:7px 6px;cursor:pointer}
+.seg button[aria-pressed="true"]{color:#0b1016;background:var(--signal);border-color:var(--signal)}
+.optl{font-size:12px;color:var(--dim);margin:12px 0 6px;display:flex;justify-content:space-between;gap:8px}
+.optl b{color:var(--ink);font-family:var(--f-mono);font-weight:600}
+.btn{font-family:var(--f-display);font-weight:800;letter-spacing:.12em;font-size:20px;background:var(--signal);color:#0b1016;border:0;padding:12px 18px;cursor:pointer;width:100%}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--rule);font-size:16px}
+.row2{display:flex;gap:10px}
+.row2 > *{flex:1}
+.note{font-size:11.5px;color:var(--dim);line-height:1.6;margin:0}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.mini-btn{background:var(--raise);color:var(--ink);border:1px solid var(--rule);font:600 13px var(--f-body);cursor:pointer;white-space:nowrap}
+/* track select */
+.trks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;max-height:min(66vh,640px);overflow-y:auto;padding-right:4px}
+@media (max-width:860px){.trks{max-height:none}}
+.trk{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;align-items:center;text-align:left;padding:8px 10px;color:var(--ink);cursor:pointer}
+.trk canvas{width:72px;height:54px;display:block}
+.trk .n{font-family:var(--f-display);font-weight:700;font-size:17px;line-height:1.05}
+.trk .c{font-size:11.5px;color:var(--dim);margin-top:2px}
+.trk .m{font-family:var(--f-mono);font-size:11px;color:var(--dim);margin-top:4px;display:flex;gap:8px;align-items:center}
+.stars{color:var(--signal);letter-spacing:1px;font-size:11px}
+.stars i{color:#344150;font-style:normal}
+.rank{font-family:var(--f-mono);font-size:10px;color:var(--dim)}
+#trkBig{max-width:100%;display:block;margin-bottom:10px}
+/* settings */
+.set{width:min(760px,100%);margin:auto 0}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--rule);margin:12px 0 14px;overflow-x:auto}
+.tab{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);padding:8px 12px;font:600 14px var(--f-body);cursor:pointer;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--signal)}
+.krow{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.keyb{background:var(--raise);border:1px solid var(--rule);border-radius:4px;color:var(--ink);font:600 12px var(--f-mono);padding:6px 4px;cursor:pointer;}
+.keyb.wait{border-color:var(--signal);color:var(--signal)}
+.keyb.empty{color:#4c5968}
+.srow{padding:10px 0;border-bottom:1px solid var(--rule)}
+.srow .lbl{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin-bottom:6px}
+.srow .lbl b{font-family:var(--f-mono);color:var(--signal);font-weight:600}
+.srow p{margin:6px 0 0;font-size:12px;color:var(--dim);line-height:1.55}
+input[type=range]{width:100%;accent-color:var(--signal)}
+.res{width:min(620px,100%);margin:auto 0}
+.res table{width:100%;border-collapse:collapse;font-family:var(--f-mono);font-size:13px;font-variant-numeric:tabular-nums}
+.res td,.res th{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:left}
+.res th{font-family:var(--f-display);letter-spacing:.12em;font-size:12px;color:var(--dim);font-weight:700}
+.res tr.me td{color:var(--signal)}
+.res td.r,.res th.r{text-align:right}
+.tblwrap{overflow-x:auto;margin:14px 0 18px}
+/* touch controls */
+html,body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+canvas,.hud{touch-action:none}
+#touch{position:fixed;inset:0;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#touch > .tc{position:absolute;pointer-events:auto;touch-action:none;background:rgba(232,237,243,.07);border:1px solid rgba(232,237,243,.2);border-radius:12px;color:var(--ink);font:700 13px var(--f-display);letter-spacing:.1em;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#touch > #tWheel{left:max(18px,var(--sal));bottom:calc(18px + var(--sab));width:176px;height:176px;border-radius:16px;overflow:hidden;background:rgba(232,237,243,.05);border:1.5px solid rgba(232,237,243,.38)}
+#wheelBtns{position:absolute;inset:0;display:flex;pointer-events:none}
+#wheelBtns b{flex:1;display:flex;align-items:center;justify-content:center;font-size:34px;color:var(--ink)}
+#wheelBtns b+b{border-left:1.5px solid rgba(232,237,243,.38)}
+#wheelBtns b.on{background:rgba(242,179,61,.38)}
+#tWheel svg{width:100%;height:100%;display:block;pointer-events:none}
+#touch > .pedal{bottom:calc(18px + var(--sab));width:98px;height:min(245px,42vh);flex-direction:column;overflow:visible}
+.pedal::after{content:'';position:absolute;inset:-20px -14px}
+.pedal .fill{border-radius:0 0 11px 11px}
+.pedal .fill{position:absolute;inset:auto 0 0 0;height:0;background:rgba(53,216,115,.45)}
+.pedal span{position:relative}
+#tThr{right:max(14px,var(--sar))}
+#touch > #tBrake{right:calc(max(14px,var(--sar)) + 110px);height:min(170px,33vh)}
+#tUp,#tDn,#tX,#tOT,#tERSp,#tERSm,#tCam{width:58px;height:44px}
+#touch > #tMode{right:calc(max(14px,var(--sar)) + 286px);bottom:calc(72px + var(--sab));width:58px;height:152px;flex-direction:column;align-items:stretch}
+#tMode b{flex:1;display:flex;align-items:center;justify-content:center;font-size:15px;letter-spacing:0;border-top:1px solid rgba(232,237,243,.16)}
+#tMode b:first-child{border-top:0}
+#tMode b.cur{background:var(--yellow);color:#0b1016}
+#tMode b.lock{opacity:.35}
+#touch > #tOT.act{background:var(--yellow);color:#0b1016;border-color:var(--yellow)}
+#touch > #tOT.ovr{border-color:#ff5ad1;color:#ff5ad1}
+#touch > #tOT.act.ovr{background:#ff5ad1;color:#0b1016}
+#mERS.ota{color:var(--yellow)}
+#tERSm{right:calc(max(14px,var(--sar)) + 220px);bottom:calc(126px + var(--sab))}
+#tERSp{right:calc(max(14px,var(--sar)) + 220px);bottom:calc(180px + var(--sab))}
+#tCam{right:calc(max(14px,var(--sar)) + 286px);bottom:calc(18px + var(--sab))}
+#tUp{right:calc(max(14px,var(--sar)) + 220px);bottom:calc(72px + var(--sab))}
+#tDn{right:calc(max(14px,var(--sar)) + 220px);bottom:calc(18px + var(--sab))}
+#tX{right:calc(max(14px,var(--sar)) + 130px);bottom:calc(min(170px,33vh) + 46px + var(--sab))}
+#tOT{right:calc(max(14px,var(--sar)) + 20px);bottom:calc(min(245px,42vh) + 46px + var(--sab))}
+#touch > .tc.on{background:rgba(242,179,61,.3)}
+#touch.edit{z-index:50;background:rgba(8,12,17,.9);pointer-events:auto}
+#touch.edit > .tc{outline:1px dashed var(--dim);outline-offset:3px;cursor:grab}
+#touchBar{position:fixed;top:calc(12px + var(--sat));left:50%;transform:translateX(-50%);width:min(480px,calc(100vw - 32px));padding:12px 14px;display:grid;gap:8px;font-size:13px;line-height:1.5;pointer-events:auto;font-family:var(--f-body)}
+#touchBar .szrow{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;color:var(--dim)}
+#touchBar{z-index:53}
+/* the editor toolbar moves to the bottom when it would cover more of the items at the top; it fades while an item is
+   dragged so the spot under it stays visible; phones drop the hint line to keep it short */
+#touchBar.bot{top:auto;bottom:calc(12px + var(--sab))}
+#touchBar.mid{top:50%;transform:translate(-50%,-50%)}
+#touchBar.dim{opacity:.18;pointer-events:none;transition:opacity .12s}
+body.compact #touchBar{padding:8px 12px;gap:6px}
+body.compact #touchBar .tbHint{display:none}
+body.compact #touchBar{grid-template-columns:1fr auto;align-items:center}
+body.compact #touchBar .szrow{grid-column:1/-1;grid-row:2}
+body.compact #touchBar .row2{grid-column:2;grid-row:1;display:flex;gap:6px;margin:0}
+body.compact #touchBar .row2 .mini-btn{min-height:32px;padding:0 12px}
+#touchBar .szctl{display:grid;grid-template-columns:auto 1fr auto 3.2em;gap:8px;align-items:center}
+#touchBar .szctl .mini-btn{min-width:40px;min-height:36px;font-size:18px;padding:0}
+#touchBar .szctl b{font:600 12px var(--f-mono);color:var(--ink);text-align:right}
+#tbSize{width:100%;height:36px;margin:0;touch-action:pan-x;accent-color:var(--signal)}
+/* layout editor: HUD panels sit above the dimmed backdrop and can be dragged like the buttons; every item's name is
+   drawn in #tcLabels, one layer higher, so no panel or button can cover a name (only the toolbar sits above it) */
+body.tcEdit #cluster,body.tcEdit #mini,body.tcEdit #tyreHud,body.tcEdit #perfHud{z-index:51;pointer-events:auto;touch-action:none;cursor:grab;outline:1px dashed var(--dim);outline-offset:3px}
+body.tcEdit #cluster.sel,body.tcEdit #mini.sel,body.tcEdit #tyreHud.sel,body.tcEdit #perfHud.sel{outline:2px solid var(--signal)}
+#tcLabels{position:fixed;inset:0;z-index:52;pointer-events:none}
+/* nothing above the editor but its own toolbar: the menu's skip hint and phone navigation bar would cover items */
+body.tcEdit #garSkip,body.tcEdit #mNav{display:none}
+#tcLabels span{position:absolute;font:700 10.5px/1.5 var(--f-body);letter-spacing:0;color:#c9d1da;background:rgba(11,16,22,.92);border:1px solid rgba(232,237,243,.2);padding:0 6px;border-radius:4px;white-space:nowrap}
+#tcLabels span.sel{color:#0b1016;background:var(--signal);border-color:var(--signal)}
+/* the performance panel while its display is off: a dashed box of its real size, with sample numbers dimmed */
+#perfHud.ph{border:1px dashed rgba(232,237,243,.6);background:rgba(11,16,22,.4)}
+#perfHud.ph > *{opacity:.35}
+/* with touch controls on, the gauge moves to the centre and the map to the top right */
+body.touching #cluster{right:auto;left:50%;transform:translateX(-50%) scale(.8);transform-origin:bottom center}
+body.touching #cluster .gside{display:none}
+body.touching #mini{bottom:auto;left:auto;top:calc(204px + var(--sat));right:calc(12px + var(--sar));width:136px;height:120px}
+@media (max-width:700px){
+  #tower{width:136px;font-size:10px}.trow{grid-template-columns:16px 4px 36px 1fr;height:15px;gap:4px;padding:1px 8px}
+  #lap{width:150px;font-size:10px;padding:8px}#lap .big{font-size:22px}
+  #mini,body.touching #mini{display:none}
+  #radio{max-width:calc(100vw - 32px);top:auto;bottom:calc(250px + var(--sab));font-size:12px}
+  #cluster{transform:scale(.72)}
+  #cluster .gside{display:none}
+  body.touching #cluster{bottom:auto;top:calc(128px + var(--sat));transform:translateX(-50%) scale(.62);transform-origin:top center}
+}
+/* tutorial */
+#tut{pointer-events:auto;left:calc(12px + var(--sal));width:min(430px,calc(100vw - 250px));padding:10px 14px 12px;font-family:var(--f-body);font-size:13.5px;line-height:1.65}
+#tut .th{display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:var(--f-display);font-weight:700;letter-spacing:.14em;font-size:12px;color:var(--signal)}
+#tut .tbar{height:3px;background:#1c2530;border-radius:2px;margin:7px 0 9px;overflow:hidden}
+#tut .tbar i{display:block;height:100%;width:0;background:var(--signal);transition:width .3s}
+#tut h4{font-family:var(--f-display);font-weight:800;font-size:22px;letter-spacing:.03em;line-height:1.1;margin:0 0 5px}
+#tut p{margin:0;color:#c9d1da}
+#tut p b{color:var(--ink)}
+#tut kbd{font:600 12px var(--f-mono);background:var(--raise);border:1px solid #3a4757;border-bottom-width:2px;border-radius:4px;padding:1px 6px;color:var(--ink);white-space:nowrap}
+#tutP{margin-top:8px;padding:5px 9px;border-left:3px solid var(--signal);background:rgba(242,179,61,.08);font-family:var(--f-mono);font-size:12.5px;color:var(--ink)}
+#tutP.ok{border-color:var(--green);background:rgba(53,216,115,.12);color:var(--green);font-weight:700}
+#tut .tact{display:flex;gap:8px;margin-top:10px}
+#tut button{font:600 13px var(--f-body);color:var(--ink);background:var(--raise);border:1px solid var(--rule);border-radius:4px;padding:6px 12px;cursor:pointer}
+#tut button.pri{background:var(--signal);border-color:var(--signal);color:#0b1016;flex:1}
+#tut button:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+#tutSkip{margin-left:auto}
+.tutHi{outline:2px solid var(--signal)!important;outline-offset:4px;border-radius:6px;animation:tutPulse 1s ease-in-out infinite}
+@keyframes tutPulse{50%{outline-color:rgba(242,179,61,.25)}}
+#tutAsk .res{width:min(480px,100%)}
+#tutAsk h2{font-size:clamp(30px,4.4vw,40px)}
+#tutAsk ul{margin:10px 0 0;padding-left:1.2em;color:var(--dim);font-size:13.5px;line-height:1.8}
+@media (max-width:640px){#tut{top:calc(176px + var(--sat));left:12px;right:12px;width:auto}}
+@media (prefers-reduced-motion:reduce){#radio,#toast{transition:none}.tutHi{animation:none}#tut .tbar i{transition:none}}
+/* ================= phone landscape: compact layout =================
+   body.compact is set when the window is shorter than 520px or narrower than 932px.
+   Tablets and desktops never get this class, so their layout is untouched. Every edge offset
+   includes the safe-area insets, so the notch / Dynamic Island side and the home bar are avoided. */
+body.compact{--sl:max(8px,var(--sal));--sr:max(8px,var(--sar));--st:max(6px,var(--sat));--sb:max(6px,var(--sab));}
+/* top left: timing tower, top 3 + you, tap to show all 10 */
+body.compact #tower{top:var(--st);left:var(--sl);width:124px;padding:3px 0;font-size:9.5px;pointer-events:auto;cursor:pointer}
+body.compact #tower .hdr{font-size:9.5px;padding:0 7px 3px}
+body.compact #pos{font-size:15px}
+body.compact .trow{grid-template-columns:14px 3px 34px 1fr;gap:4px;height:12px;padding:0 7px}
+body.compact .trow .chip{height:9px}
+body.compact #tower.cut::after{content:'▾ 點擊展開全部';display:block;font:600 8px var(--f-body);color:var(--dim);text-align:center;padding-top:2px}
+/* tyre status and camera button next to the tower, clear of both thumbs */
+body.compact #tyreHud{top:var(--st);bottom:auto;left:calc(var(--sl) + 132px);transform:scale(.82);transform-origin:top left;padding:4px 5px}
+body.compact #touch > #tCam{top:var(--st);bottom:auto;right:auto;border-radius:15px}
+/* top right: one compact timing row, then the map, then the ERS mode pill beside the map */
+body.compact #lap{top:var(--st);right:var(--sr);width:236px;padding:5px 8px;font-size:9.5px;display:grid;grid-template-columns:auto 1fr;column-gap:8px;row-gap:4px;align-items:center}
+body.compact #lap .big{font-size:19px;grid-column:1;grid-row:1}
+body.compact #lap .sectors{grid-column:2;grid-row:1;margin:0;gap:3px}
+body.compact #lap .sec{height:17px;font-size:9px}
+body.compact #lap .kv{display:none;margin:0}
+body.compact #lap .kv:nth-child(3){display:flex;gap:6px;grid-column:1;grid-row:2}
+body.compact #pauseBtn{grid-column:2;grid-row:2;margin:0;padding:2px 4px;font-size:11px}
+body.compact #mini,body.compact.touching #mini{display:block;bottom:auto;left:auto;right:var(--sr);width:96px;height:84px;pointer-events:auto;cursor:pointer}
+body.compact.miniOff #mini{width:46px;height:22px}
+body.compact.miniOff #mini canvas{display:none}
+body.compact.miniOff #mini::before{content:'MAP';display:flex;height:100%;align-items:center;justify-content:center;font:700 10px var(--f-display);letter-spacing:.12em;color:var(--dim)}
+body.compact #touch > #tMode{bottom:auto;flex-direction:row;border-radius:16px}
+body.compact #tMode b{border-top:0;border-left:1px solid rgba(232,237,243,.16);font-size:13px}
+body.compact #tMode b:first-child{border-left:0}
+/* bottom centre: gauge scaled to 0.78 and pinned to the bottom edge */
+body.compact #cluster{transform:scale(.78)}
+body.compact.touching #cluster{top:auto;bottom:var(--sb);right:auto;left:50%;transform-origin:bottom center}
+body.compact.touching #cluster .pedbars{margin-bottom:12px}
+@media (max-height:400px){body.compact.touching #cluster{transform:translateX(-50%) scale(.68)}}
+/* bottom left: steering square sized from the screen height; clutch sits above it */
+body.compact #touch > #tWheel{left:var(--sl);bottom:var(--sb);width:var(--wh);height:var(--wh)}
+body.compact #touch > #tClutch{left:var(--sl);}
+/* bottom right: throttle, brake, and X / OT above the brake with a 12px gap */
+body.compact #touch > .pedal{bottom:var(--sb)}
+body.compact #touch > #tThr{right:var(--sr);width:var(--thrW);}
+body.compact #touch > #tBrake{right:calc(var(--sr) + var(--thrW) + var(--gapP));width:var(--brkW);}
+body.compact #touch > #tOT{right:calc(var(--sr) + var(--thrW) + var(--gapP))}
+/* manual shifting: up / down continue the X / OT row, so the bottom centre stays free for the gauge */
+body.compact .pedal::after{inset:-12px -6px}
+/* messages move out of the top bar */
+body.compact #startl{top:calc(var(--st) + 66px);transform:translateX(-50%) scale(.5);transform-origin:top center}
+body.compact #radio,body.compact #launchTip{top:calc(var(--st) + 112px);bottom:auto;max-width:min(50vw,400px);font-size:12px;padding:5px 10px}
+body.compact #radio{white-space:normal}
+/* menus, leaderboard, pause and settings scroll inside the short screen */
+body.compact .ov{padding:var(--st) var(--sr) var(--sb) var(--sl);overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+body.compact .sheet{gap:14px;margin:0}
+body.compact .set,body.compact .res{margin:0}
+body.compact h1{font-size:40px;margin:4px 0 6px}
+body.compact .lede{font-size:12.5px;margin-bottom:10px}
+body.compact .trks{max-height:none}
+body.compact .tabs{margin:6px 0 8px;position:sticky;top:calc(-1 * var(--st));background:var(--night);z-index:1}
+body.compact input[type=range]{height:32px;touch-action:pan-x}
+/* tutorial card: top left, never taller than the space above the steering square; scrolls inside if needed */
+body.compact #tut{bottom:auto;left:var(--sl);width:min(420px,58vw);overflow-y:auto;font-size:12px;line-height:1.5;padding:7px 10px;z-index:45}
+body.compact #tut h4{font-size:16px;margin-bottom:3px}
+body.compact #tut .tbar{margin:4px 0 6px}
+body.compact #tut .tact{margin-top:6px}
+body.compact #tut button{padding:4px 10px}
+/* very short windows (phone in Safari with the toolbars showing, ≤ 340px tall):
+   the map moves into the top row, the ERS pill sits under the timer, X / OT and the shift buttons
+   become columns to the left of the brake, and the gauge shifts left so nothing meets */
+@media (max-height:340px){
+  body.compact #touch > #tClutch{left:calc(var(--sl) + var(--wh) + 8px);bottom:var(--sb);}
+  body.compact #startl{transform:translateX(-50%) scale(.42)}
+  body.compact #radio,body.compact #launchTip{top:calc(var(--st) + 92px);left:42%}
+}
+/* ================= team select (v2.6) ================= */
+/* dark glass panels so the 3D circuit behind never runs through the text */
+.glass,#menu .team{background:rgba(13,17,23,.86);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(232,237,243,.09);box-shadow:0 10px 30px rgba(0,0,0,.38)}
+.menuSheet{width:min(1120px,100%);margin:auto;gap:28px}
+#menu .topbar{margin-bottom:4px}
+#menu .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.verChip{font:600 10.5px var(--f-mono);letter-spacing:.06em;color:var(--dim);padding:0 4px;white-space:nowrap}
+/* driver name */
+.driverRow{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 12px;border-radius:8px;padding:10px 12px;margin:0 0 12px}
+.driverRow .dl{font:700 12px var(--f-display);letter-spacing:.16em;color:var(--signal)}
+.driverRow input{box-sizing:border-box;width:100%;min-width:0;background:var(--raise);color:var(--ink);border:1px solid #3a4757;border-radius:6px;padding:8px 10px;font:600 15px var(--f-body);-webkit-user-select:text;user-select:text}
+.driverRow input:focus{outline:2px solid var(--signal);outline-offset:1px;border-color:transparent}
+.driverRow input::placeholder{color:#7d8996}
+.driverRow .dh{grid-column:2;font-size:11px;color:var(--dim)}
+/* team list: colour bar + glow on the selected entry */
+#menu .team{position:relative;border-radius:8px;padding:11px 14px 11px 16px;transition:border-color .15s,box-shadow .15s,background .15s}
+#menu .team::before{content:'';position:absolute;left:0;top:9px;bottom:9px;width:4px;border-radius:0 3px 3px 0;background:var(--tc,var(--signal));transition:opacity .15s}
+/* right column */
+#menu .card{border-radius:10px;padding:16px 18px}
+.selHead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.selHead h3{margin:0;color:var(--ink);font-size:14px;letter-spacing:.16em}
+.selSw{width:26px;height:18px;border-radius:3px;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.cardHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.cardHead h3{margin:0}
+#goSetup{font-size:12px;padding:5px 10px;border-color:rgba(242,179,61,.5);color:var(--signal)}
+#menu .stat{grid-template-columns:56px minmax(0,1fr) 62px;gap:10px;margin:8px 0;font-size:13px}
+#menu .stat .sl{color:var(--dim)}
+#menu .stat .t{height:8px;background:#1c2530;border-radius:4px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)}
+#menu .stat .f{background:linear-gradient(90deg,#c98d22,var(--signal));border-radius:4px}
+#menu .stat .v{font:600 14px var(--f-mono);color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+#menu .stat .v i{font-style:normal;font-size:10px;color:#6c7a88;margin-left:2px}
+.kvgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+.kvgrid > div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 0;border-bottom:1px solid rgba(232,237,243,.07);font-size:12.5px;color:var(--dim)}
+.kvgrid b{font:600 13px var(--f-mono);color:var(--ink);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kvgrid b i{font-style:normal;font-weight:400;font-size:11px;color:#8a97a5;margin-left:4px}
+/* call to action */
+.cta{display:grid;gap:8px}
+.ctaSum{font-size:12.5px;color:var(--dim);text-align:center}
+.ctaSum b{color:var(--ink);font-weight:600}
+.disclaim{margin:0;font-size:10.5px;color:#6f7c89;text-align:center}
+@media (max-width:860px){.menuSheet{gap:16px}.driverRow .dh{grid-column:1 / -1}}
+@media (max-width:420px){.kvgrid{grid-template-columns:1fr}}
+body.compact .driverRow{padding:7px 10px;margin-bottom:8px}
+body.compact .driverRow .dh{display:none}
+/* ================= leaderboard filter + current player ================= */
+.lbBar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 14px;margin:4px 0 6px}
+.lbSel{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim)}
+.lbSel select{box-sizing:border-box;background:var(--raise);color:var(--ink);border:1px solid #3a4757;border-radius:6px;padding:7px 10px;font:600 13px var(--f-body);max-width:62vw}
+.lbCur{font-size:12px;color:var(--dim)}
+.lbCur b{color:var(--signal);font-weight:700;margin-left:4px}
+#lb tr.mine td{background:rgba(242,179,61,.1);color:var(--ink)}
+#lb tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--signal)}
+#lb tr.mine .lbName{color:var(--signal);font-weight:700}
+#lb .meTag{font:700 10px var(--f-body);color:var(--signal);border:1px solid rgba(242,179,61,.6);border-radius:3px;padding:0 5px;margin-left:6px;white-space:nowrap}
+#lb tr.empty td{color:var(--dim);text-align:center;padding:22px 8px;font:500 13px var(--f-body);white-space:normal}
+.trow .code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ================= engine controls (team screen) ================= */
+.carCtl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-radius:10px;padding:10px 12px}
+.carCtl .mini-btn{min-height:36px}
+#engBtn[aria-pressed="false"]{color:var(--dim)}
+.revBtn{border-color:rgba(242,179,61,.55);color:var(--signal);touch-action:none;-webkit-user-select:none;user-select:none}
+.revBtn.on{background:var(--signal);color:#0b1016}
+.carHint{display:none;font-size:11px;color:var(--dim)}
+.tdExtra{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:12.5px;color:var(--dim)}
+/* ================= phone step flow (body.compact.mflow) ================= */
+#mNav{position:fixed;z-index:96;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:8px max(10px,var(--sar)) max(8px,var(--sab)) max(10px,var(--sal));background:linear-gradient(180deg,rgba(11,16,22,0),rgba(11,16,22,.92) 30%)}
+#mNav .btn{width:auto;flex:1;}
+#mNav .btn.ghost{flex:0 1 34%;}
+.mDots{display:flex;gap:6px;flex:none}
+.mDots i{width:7px;height:7px;border-radius:50%;background:#3a4757}
+.mDots i.on{background:var(--signal);width:18px;border-radius:4px}
+/* step 0: driver name only */
+body.mflow[data-mstep~="0"] #menu .teams,body.mflow[data-mstep~="0"] #menu .side{display:none}
+body.mflow[data-mstep~="0"] #menu .menuSheet{grid-template-columns:1fr;max-width:560px;margin:auto}
+body.mflow[data-mstep~="0"] #menu .driverRow{padding:14px}
+body.mflow[data-mstep~="0"] #menu .driverRow input{font-size:18px;padding:11px 12px}
+body.mflow[data-mstep~="0"] #menu .driverRow .dh{display:block;grid-column:1 / -1}
+/* step 1: team list on the left, the 3D car framed in the free right side, engine buttons under it */
+/* step 2: track page; the bottom bar replaces the "change team" button */
+body.mflow #backTeams{display:none}
+/* step 3: leaderboard as its own page */
+body.mflow[data-mstep~="3"] #lbClose{display:none}
+body.mflow[data-mstep~="3"] #lb{background:rgba(11,16,22,.96)}
+
+/* ================= v2.8 phone layouts ================= */
+body.compact{--navH:calc(54px + max(6px,var(--sab)))}
+#mNav{padding-top:6px;padding-bottom:max(6px,var(--sab))}
+#mNav .btn{min-height:42px;font-size:15px;padding:7px 10px}
+#mNav .btn.ghost{font-size:13px}
+body.mflow .ov{padding-bottom:calc(var(--navH) + 6px)}
+body.mmodal .ov.dim{padding-bottom:var(--sb)}
+/* dialogs on phones are opaque, so nothing of the page underneath shows through */
+body.compact .ov.dim{background:rgba(8,12,17,.97)}
+#mTeam{display:none}
+/* --- car page: info card top left, engine controls top right, car in the middle, team strip above the bar --- */
+body.mflow[data-mstep~="1"] #menu{pointer-events:none;overflow:hidden;background:linear-gradient(180deg,rgba(11,16,22,.78) 0,rgba(11,16,22,0) 26%,rgba(11,16,22,0) 60%,rgba(11,16,22,.86) 100%)}
+body.mflow[data-mstep~="1"] #menu .menuSheet{display:block;margin:0}
+body.mflow[data-mstep~="1"] #menu h1,body.mflow[data-mstep~="1"] #menu .lede,body.mflow[data-mstep~="1"] #menu .driverRow,body.mflow[data-mstep~="1"] #menu .side > .card,body.mflow[data-mstep~="1"] #menu .cta,body.mflow[data-mstep~="1"] #menu .topbar .tools{display:none}
+body.mflow[data-mstep~="1"] #menu .topbar{position:fixed;top:var(--st);left:var(--sl);margin:0}
+body.mflow[data-mstep~="1"] #mTeam{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;position:fixed;top:calc(var(--st) + 22px);left:var(--sl);width:min(330px,calc(100vw - var(--sl) - var(--sr)));padding:8px 12px;border-radius:10px;pointer-events:auto}
+#mTeam .mtn{font:700 16px var(--f-display);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mTeam .mtn span{color:var(--signal);font-family:var(--f-mono);font-size:13px}
+#mTeam .mtm{font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mTeam .mtp{font:600 10px var(--f-mono);color:var(--dim);text-align:right}
+#mTeam .mtp b{display:block;font-size:13px;color:var(--ink)}
+body.mflow[data-mstep~="1"] #carCtl{pointer-events:auto;position:fixed;z-index:5;top:calc(var(--st) + 22px);right:var(--sr);bottom:auto;width:auto;max-width:44vw;padding:7px 9px;gap:6px}
+body.mflow[data-mstep~="1"] #carCtl .mini-btn{min-height:32px;font-size:12px;padding:4px 10px}
+body.mflow[data-mstep~="1"] .carHint{display:block;width:100%;font-size:10px}
+body.mflow[data-mstep~="1"] #menu .teams{pointer-events:auto;position:fixed;left:var(--sl);right:var(--sr);bottom:calc(var(--navH) + 4px);display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:3px 2px 5px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;touch-action:pan-x;scrollbar-width:none}
+body.mflow[data-mstep~="1"] #menu .teams::-webkit-scrollbar{display:none}
+body.mflow[data-mstep~="1"] #menu .team{flex:0 0 auto;display:flex;align-items:center;gap:8px;min-height:42px;padding:6px 12px 6px 13px;scroll-snap-align:start}
+body.mflow[data-mstep~="1"] #menu .team .sw{width:24px;height:17px}
+body.mflow[data-mstep~="1"] #menu .team .tn{font-size:14px;white-space:nowrap}
+body.mflow[data-mstep~="1"] #menu .team .tm,body.mflow[data-mstep~="1"] #menu .team .tp{display:none}
+@media (orientation:portrait){body.mflow[data-mstep~="1"] #carCtl{left:var(--sl);right:auto;max-width:calc(100vw - var(--sl) - var(--sr))}}
+/* --- track page: list and details each scroll on their own, sized to the space above the bar --- */
+/* --- denser menus and settings on phones --- */
+body.compact .card{padding:11px 13px}
+body.compact h2{font-size:26px}
+body.compact .seg button{padding:5px 5px;font-size:12px;min-width:44px}
+body.compact .optl{margin:8px 0 4px;font-size:11px}
+body.compact .note{font-size:10.5px}
+body.compact .btn{font-size:17px;padding:9px 14px}
+body.compact .btn.ghost{font-size:14px}
+body.compact .mini-btn{padding:5px 10px;font-size:12px}
+body.compact .tab{padding:6px 10px;font-size:13px}
+body.compact .srow{padding:7px 0}
+body.compact .srow .lbl{font-size:13px;margin-bottom:4px}
+body.compact .srow p{font-size:11px;margin-top:4px;line-height:1.45}
+body.compact .krow{font-size:12.5px;padding:3px 0;grid-template-columns:minmax(0,1fr) 92px 92px}
+body.compact .keyb{padding:4px}
+body.compact #tutAsk h2{font-size:24px;margin:4px 0 6px}
+body.compact #tutAsk ul{font-size:12.5px;line-height:1.6;margin-top:6px}
+body.compact #tutAsk .btn{padding:8px 12px}
+/* --- phone touch controls about 18% smaller and lighter by default (a saved custom layout still wins) --- */
+body.compact{--wh:min(31vh,140px);--thrW:72px;--brkW:78px;}
+body.compact #touch > .tc{background:rgba(232,237,243,.05);border-color:rgba(232,237,243,.15);font-size:12px}
+body.compact #touch > #tWheel{border-color:rgba(232,237,243,.28)}
+body.compact #touch > #tThr{height:42vh}
+body.compact #touch > #tBrake{height:33vh}
+body.compact #touch > #tX,body.compact #touch > #tOT{width:38px;height:36px;border-radius:18px;bottom:calc(var(--sb) + 33vh + 12px)}
+body.compact #touch > #tUp,body.compact #touch > #tDn{width:44px;height:36px;border-radius:18px;bottom:calc(var(--sb) + 33vh + 12px)}
+body.compact #touch > #tMode{width:120px;height:28px}
+body.compact #touch > #tCam{width:42px;height:26px;font-size:11px}
+body.compact #touch > #tClutch{width:80px;height:40px}
+@media (max-height:340px){
+  body.compact{--wh:min(34vh,118px);--thrW:66px;--brkW:66px;}
+  body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{width:38px;height:34px;border-radius:17px}
+  body.compact #touch > #tMode{width:120px;height:24px}
+  body.compact #touch > #tClutch{width:70px;height:38px}
+}
+/* ================= v2.9 HUD (iPad first, phones too) ================= */
+/* timing tower: top 3 + your neighbours, tap to expand on every device */
+#tower{pointer-events:auto;cursor:pointer}
+.trow[data-gap="1"]{border-top:1px dashed rgba(232,237,243,.22)}
+#tower.cut::after,#tower.full::after{display:block;font:600 9px var(--f-body);color:var(--dim);text-align:center;padding-top:3px}
+#tower.cut::after{content:'▾ 點一下看完整名單'}
+#tower.full::after{content:'▴ 點一下收合'}
+/* timing panel: big current lap only, the rest small in three columns */
+body:not(.compact) #lap{width:240px;padding:8px 10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px;row-gap:6px}
+body:not(.compact) #lap .big{grid-column:1 / -1;font-size:26px}
+body:not(.compact) #lap .kv{flex-direction:column;align-items:flex-start;justify-content:flex-start;margin:0;font-size:9.5px;line-height:1.25;gap:1px;min-width:0}
+body:not(.compact) #lap .kv b{font-size:11.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body:not(.compact) #lap .sectors{grid-column:1 / -1;margin:0}
+body:not(.compact) #lap .sec{height:18px}
+body:not(.compact) #pauseBtn{grid-column:1 / -1;margin:0;min-height:44px;font-size:13px}
+/* map: always directly under the timing panel (its real bottom edge is measured each HUD update) */
+body:not(.compact).touching #mini{top:calc(var(--lapB,170px) + 8px)}
+/* instrument group: ERS charge, ERS mode and OT status beside the rev gauge, tyres right next to it */
+body:not(.compact).touching #cluster .gside{display:grid}
+body.touching #tyreHud{left:auto;top:auto;right:calc(100vw - var(--clL,35vw) + 8px);bottom:calc(14px + var(--sab))}
+/* messages (OT ACTIVE, mode changes …) sit under the radio line instead of over the road */
+#toast{top:calc(62px + var(--sat));font-size:13px;}
+/* tablet touch layout: ERS pill, X and OT in one row above the pedals; camera and clutch above the wheel */
+body:not(.compact) #touch > .pedal{height:min(240px,40vh)}
+body:not(.compact) #touch > #tBrake{height:min(170px,30vh)}
+body:not(.compact) #touch > #tMode{right:max(14px,var(--sar));bottom:calc(18px + min(240px,40vh) + 14px + var(--sab));width:196px;height:44px;flex-direction:row;border-radius:22px}
+body:not(.compact) #tMode b{border-top:0;border-left:1px solid rgba(232,237,243,.2)}
+body:not(.compact) #tMode b:first-child{border-left:0}
+body:not(.compact) #touch > #tX{bottom:calc(18px + min(240px,40vh) + 14px + var(--sab));border-radius:22px}
+body:not(.compact) #touch > #tOT{bottom:calc(18px + min(240px,40vh) + 14px + var(--sab));border-radius:22px}
+body:not(.compact) #touch > #tCam{right:auto;left:max(18px,var(--sal));bottom:calc(18px + 176px + 12px + var(--sab))}
+body:not(.compact) #touch > #tClutch{left:calc(max(18px,var(--sal)) + 70px);bottom:calc(18px + 176px + 12px + var(--sab));width:96px;height:44px}
+/* phones: same ideas inside the compact layout */
+body.compact #mini,body.compact.touching #mini{top:calc(var(--lapB,64px) + 6px)}
+body.compact.touching #tyreHud{right:calc(100vw - var(--clL,30vw) + 6px);bottom:var(--sb);transform:scale(.82);transform-origin:bottom right}
+body.compact #toast{top:calc(var(--st) + 146px)}
+@media (max-height:340px){
+  body.compact.touching #tyreHud{top:var(--st);bottom:auto;right:auto;left:calc(var(--sl) + 132px);transform-origin:top left}
+  body.compact #touch > #tCam{left:calc(var(--sl) + 226px)}
+  body.compact #toast{top:calc(var(--st) + 126px)}
+}
+/* ================= touch controls readable on any background ================= */
+body #touch > .tc,body.compact #touch > .tc{background:rgba(11,16,22,.42);border:1.5px solid rgba(232,237,243,.5);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.85);box-shadow:0 2px 10px rgba(0,0,0,.28);transition:background .08s,border-color .08s,box-shadow .08s}
+body #touch > .tc.on,body.compact #touch > .tc.on{background:rgba(242,179,61,.6);border-color:var(--signal);color:#0b1016;text-shadow:none;box-shadow:0 0 0 2px rgba(242,179,61,.4),0 0 18px rgba(242,179,61,.5)}
+body #touch > #tWheel.on{background:rgba(242,179,61,.14);color:#fff}
+body #touch > #tBrake.on{background:rgba(70,10,10,.55);border-color:#ff5b5b;color:#fff;box-shadow:0 0 0 2px rgba(255,91,91,.4),0 0 18px rgba(255,91,91,.45)}
+body #touch > #tThr.on{background:rgba(6,50,25,.55);border-color:#35d873;color:#fff;box-shadow:0 0 0 2px rgba(53,216,115,.4),0 0 18px rgba(53,216,115,.45)}
+#tMode b.hit{background:rgba(242,179,61,.75);color:#0b1016}
+#tMode b.cur{text-shadow:none}
+/* ================= menus: one look everywhere, 44 px targets on tablets ================= */
+.card{background:rgba(13,17,23,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(232,237,243,.09);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.38)}
+.trk{background:rgba(13,17,23,.86);border:1px solid rgba(232,237,243,.09);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.3);transition:border-color .15s,box-shadow .15s,background .15s}
+.trk[aria-pressed="true"]{border-color:rgba(242,179,61,.85);background:linear-gradient(90deg,rgba(242,179,61,.16),rgba(13,17,23,.88) 55%);box-shadow:0 0 0 1px rgba(242,179,61,.28),0 0 22px rgba(242,179,61,.14)}
+.btn{border-radius:8px;min-height:48px}
+.mini-btn{border-radius:6px;min-height:44px;padding:6px 14px}
+.seg button{border-radius:6px;min-height:44px}
+.tab{min-height:44px}
+.keyb{min-height:44px}
+select{min-height:44px}
+#tutAsk label{min-height:44px;display:flex;align-items:center;gap:8px}
+body.compact .btn{min-height:42px}
+body.compact .mini-btn{min-height:36px}
+body.compact .seg button{min-height:36px}
+body.compact .tab{min-height:38px}
+body.compact .keyb{min-height:32px}
+body.compact select{min-height:38px}
+/* settings sections */
+.grp{border:1px solid rgba(232,237,243,.1);border-radius:10px;margin:10px 0;background:rgba(255,255,255,.015)}
+.grp > summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;font:700 14px var(--f-body);color:var(--ink);cursor:pointer;-webkit-user-select:none;user-select:none}
+.grp > summary::-webkit-details-marker{display:none}
+.grp > summary .cnt{font:500 11px var(--f-body);color:var(--dim)}
+.grp > summary::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg);transition:transform .15s}
+.grp[open] > summary::after{transform:rotate(-135deg)}
+.grp[open] > summary{border-bottom:1px solid rgba(232,237,243,.08)}
+.grp > .gbody{padding:2px 14px 8px}
+.grp .srow:last-child{border-bottom:0}
+body.compact .grp > summary{min-height:38px;font-size:13px;padding:0 11px}
+body.compact .grp > .gbody{padding:0 11px 6px}
+/* ================= v2.10 design system ================= */
+/* type scale (5 steps), 4-px spacing, two radii, one panel look, fixed colour meanings */
+:root{--fs-1:30px;--fs-2:20px;--fs-3:14px;--fs-4:12px;--fs-5:10.5px;--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--r-s:6px;--r-m:10px;
+  --panel-g:rgba(13,17,23,.88);--panel-line:rgba(232,237,243,.1);--ot:#ff5ad1;--cold:#4aa3ff}
+/* purple = overall fastest · green = personal best / normal · yellow = warning or selected · red = danger / brake · pink = OT · blue = cold tyre */
+body{font-variant-numeric:tabular-nums}
+.box{border-radius:var(--r-m)}
+#fastLap{color:var(--purple)}
+#bestLap{color:var(--green)}
+body #touch > #tOT.act,body.compact #touch > #tOT.act{background:var(--ot);border-color:var(--ot);color:#0b1016;text-shadow:none}
+.gside .chip.ot.on{background:var(--ot);border-color:var(--ot);color:#0b1016}
+.gside .chip.ot.ready{border-color:var(--ot);color:var(--ot)}
+.btn:active,.mini-btn:active,.seg button:active,.tab:active,.keyb:active,.team:active,.trk:active,.grp > summary:active{filter:brightness(1.2);transform:translateY(1px)}
+/* timing tower: a single line in time trial */
+#tower.tt{cursor:default}
+#tower.tt #rows{display:none}
+#tower.tt .hdr{border-bottom:0;padding-bottom:2px}
+/* one message slot at the top centre for radio and notices (the script shows one at a time) */
+#radio,#toast{top:calc(14px + var(--sat));bottom:auto;left:50%;transform:translateX(-50%);max-width:min(440px,calc(100vw - 520px));text-align:center}
+#toast{font:600 13px var(--f-body);letter-spacing:.02em;padding:7px 14px}
+body.compact{--sideW:262px}
+body.compact #radio,body.compact #toast{top:var(--st);bottom:auto;font-size:12px;padding:4px 10px;white-space:normal}
+@media (max-width:760px){body.compact #lap{width:196px}body.compact{--sideW:222px}}
+@media (max-height:340px){
+}
+/* tutorial card below the (one-line) tower, so tower, message slot, start lights and the card never meet */
+#tut{top:calc(68px + var(--sat))}
+body.compact #tut{top:calc(var(--st) + 40px);max-height:calc(100vh - var(--st) - var(--sb) - var(--wh) - 54px)}
+/* pedals: depth fill with a bright edge */
+#tBrake .fill{background:rgba(255,65,65,.7);box-shadow:inset 0 3px 0 rgba(255,220,220,.85)}
+#tThr .fill{background:rgba(53,216,115,.7);box-shadow:inset 0 3px 0 rgba(220,255,235,.85)}
+/* touch layout editor: grid, centre lines, a name on every item, strong selection */
+#touch.edit{background-color:rgba(8,12,17,.9);background-image:linear-gradient(rgba(232,237,243,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(232,237,243,.06) 1px,transparent 1px),linear-gradient(rgba(242,179,61,.3),rgba(242,179,61,.3)),linear-gradient(rgba(242,179,61,.3),rgba(242,179,61,.3));background-size:5vw 5vh,5vw 5vh,1px 100%,100% 1px;background-position:0 0,0 0,50% 0,0 50%;background-repeat:repeat,repeat,no-repeat,no-repeat}
+#touch.edit > .tc{overflow:visible}
+#touch.edit > .tc.sel{outline:3px solid var(--signal);box-shadow:0 0 0 7px rgba(242,179,61,.22)}
+/* team cards: livery, performance bars, engine character */
+.tbars{display:flex;gap:12px;margin-top:5px}
+.tbars span{display:flex;align-items:center;gap:5px;font-size:var(--fs-5);color:var(--dim)}
+.tbars i{display:block;width:54px;height:4px;border-radius:2px;background:#1c2530;overflow:hidden}
+.tbars b{display:block;height:100%;background:var(--signal)}
+.tv{font-size:var(--fs-5);color:#9fb0c2;margin-top:3px}
+.selVoice{display:block;color:var(--signal);margin-bottom:4px;font-weight:600}
+#mTeam .mtv{font-size:10.5px;color:var(--signal);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.mflow[data-mstep~="1"] #menu .team .tbars,body.mflow[data-mstep~="1"] #menu .team .tv{display:none}
+@media (orientation:portrait){body.mflow[data-mstep~="1"] #carCtl{top:calc(var(--st) + 100px)}}
+/* pause menu: resume first and biggest, options grouped */
+.pauseCard{width:min(760px,100%)}
+.pHead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.pver{font:600 10.5px var(--f-mono);color:var(--dim);letter-spacing:.06em}
+.pGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:var(--sp-4);margin-top:var(--sp-2)}
+.pMain,.pSide{display:grid;gap:10px;align-content:start;min-height:0}
+.pResume{font-size:22px;min-height:60px}
+.pQuit{color:#ff9a9a;border-color:rgba(255,91,91,.35)}
+.pGrp{border:1px solid var(--panel-line);border-radius:var(--r-m);padding:10px 12px;display:grid;gap:8px;background:rgba(255,255,255,.015)}
+.pGrp[hidden]{display:none}
+.pgt{font:700 11px var(--f-display);letter-spacing:.16em;color:var(--signal)}
+.pgt .note{letter-spacing:0;font-family:var(--f-body);font-weight:500}
+body.compact #pause .pauseCard{max-height:calc(100vh - var(--st) - var(--sb) - 8px);max-height:calc(100dvh - var(--st) - var(--sb) - 8px);display:grid;grid-template-rows:auto auto minmax(0,1fr);overflow:hidden;padding:9px 12px}
+body.compact #pause h2{font-size:20px;margin:0}
+body.compact .pGrid{gap:10px;margin-top:6px;min-height:0}
+body.compact .pResume{font-size:17px;min-height:46px}
+body.compact .pMain .btn{min-height:38px;padding:6px 10px}
+body.compact .pSide{overflow:auto;padding-right:2px}
+body.compact .pGrp{padding:6px 9px;gap:5px}
+@media (orientation:portrait){body.compact .pGrid{grid-template-columns:1fr}body.compact #pause .pauseCard{overflow:auto}}
+/* results: your own result first */
+.resSum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 4px}
+.resSum div{border:1px solid var(--panel-line);border-radius:var(--r-m);padding:8px 10px;background:rgba(255,255,255,.02)}
+.resSum span{display:block;font-size:11px;color:var(--dim)}
+.resSum b{font:700 20px var(--f-mono);color:var(--ink)}
+.resSum b.purple{color:var(--purple)}
+body.compact .resSum b{font-size:15px}
+.res tr.me td{background:rgba(242,179,61,.1)}
+/* narrow phones: the X / OT / shift row sits 10 px higher so it clears the gauge */
+@media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{}}
+/* the floating version tag is retired: every screen shows the version in its own header (team, track, pause) */
+#verTag{display:none!important}
+/* ================= v2.11 layout guard, per-view HUD ================= */
+#safeProbe{position:fixed;inset:0;padding:var(--sat) var(--sar) var(--sab) var(--sal);visibility:hidden;pointer-events:none;z-index:-1}
+/* pedal touch margins (the layout guard keeps every other control 8 px outside them) */
+/* ---- tablet, chase / roof: pedals 28 px apart, X · OT · ERS pill clear of the pedal margins, shifts clear of the brake margin ---- */
+body:not(.compact) #touch > #tDn{bottom:calc(18px + var(--sab))}
+/* ---- phones, chase / roof ---- */
+body.compact{--gapP:20px}
+@media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{}}
+@media (max-height:340px){
+  body.compact{--gapP:20px}
+  body.compact #mini,body.compact.touching #mini{top:calc(var(--lapB,60px) + 4px);right:var(--sr);width:84px;height:56px}
+  body.compact #touch > #tMode{top:calc(var(--lapB,60px) + 4px);}
+  body.compact #touch > #tThr{height:calc(100vh - var(--sb) - 140px)}
+  body.compact #touch > #tBrake{height:calc(100vh - var(--sb) - 158px)}
+  body.compact #touch > #tOT{bottom:var(--sb)}
+  body.compact #touch > #tDn{bottom:var(--sb)}
+  body.compact #radio,body.compact #toast{top:calc(var(--lapB,60px) + 4px);left:50%;}
+  body.compact #startl{top:calc(var(--st) + 96px)}
+  body.compact #launchTip{top:calc(var(--st) + 130px)}
+}
+/* ---- cockpit view, tablet: everything above the halo bar or below the dashboard, the road ahead stays clear ---- */
+body:not(.compact).cam1 #mini,body:not(.compact).cam1.touching #mini{top:calc(12px + var(--sat));right:calc(282px + var(--sar));left:auto;bottom:auto;width:120px;height:90px}
+body:not(.compact).cam1 #radio,body:not(.compact).cam1 #toast{max-width:calc(100vw - 2 * (418px + var(--sar)))}
+body:not(.compact).cam1 #startl{transform:translateX(-50%) scale(.8);transform-origin:top center}
+body:not(.compact).cam1 #cluster,body:not(.compact).cam1.touching #cluster{right:auto;left:50%;top:auto;bottom:calc(14px + var(--sab));transform:translateX(-50%) scale(.62);transform-origin:bottom center}
+body.cam1 #tyreHud{left:auto;top:auto;right:calc(100vw - var(--clL,35vw) + 8px);bottom:calc(14px + var(--sab))}
+/* ---- cockpit view, phones ---- */
+body.compact.cam1 #lap .sectors,body.compact.cam1 #lap .kv{display:none}
+body.compact.cam1 #pauseBtn{grid-row:1}
+body.compact.cam1 #mini,body.compact.cam1.touching #mini{top:var(--st);right:calc(var(--sr) + 258px);bottom:auto;left:auto;width:84px;height:56px}
+body.compact.cam1 #tyreHud,body.compact.cam1.touching #tyreHud{top:var(--st);bottom:auto;right:auto;left:calc(var(--sl) + 132px);transform:scale(.82);transform-origin:top left}
+body.compact.cam1 #touch > #tCam{top:auto;right:auto;bottom:var(--sb)}
+body.compact.cam1 #touch > #tMode{top:auto;right:var(--sr);}
+body.compact.cam1 #touch > #tOT{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 14px);bottom:var(--sb)}
+body.compact.cam1 #cluster,body.compact.cam1.touching #cluster{top:auto;right:auto;left:50%;bottom:var(--sb);transform:translateX(-50%) scale(.5);transform-origin:bottom center}
+body.compact.cam1 #radio,body.compact.cam1 #toast{top:var(--st);left:calc((var(--sl) + 236px + 100vw - var(--sr) - 350px) / 2);max-width:calc(100vw - var(--sl) - var(--sr) - 602px)}
+body.compact.cam1 #startl{transform:translateX(-50%) scale(.45);transform-origin:top center}
+body.compact.cam1 #launchTip{font-size:11px;}
+@media (max-width:760px){
+  body.compact.cam1 #mini,body.compact.cam1.touching #mini{right:calc(var(--sr) + 218px)}
+  body.compact.cam1 #radio,body.compact.cam1 #toast{left:calc((var(--sl) + 236px + 100vw - var(--sr) - 310px) / 2);max-width:calc(100vw - var(--sl) - var(--sr) - 562px)}
+}
+@media (max-height:340px){body.compact.cam1 #touch > #tMode{bottom:calc(100vh - 122px)}}
+/* ---- cockpit option: a compact gear / speed bar instead of the small rev gauge ---- */
+body.cam1.cpbar #cluster,body.cam1.cpbar.touching #cluster,body.compact.cam1.cpbar #cluster,body.compact.cam1.cpbar.touching #cluster{display:flex;align-items:center;gap:10px;padding:5px 12px;background:var(--panel);border:1px solid var(--rule);border-radius:var(--r-m);transform:translateX(-50%);transform-origin:bottom center}
+body.cam1.cpbar #cluster .pedbars,body.cam1.cpbar #gauge,body.cam1.cpbar #gearMode{display:none}
+body.cam1.cpbar #cluster .gwrap{width:auto;height:auto}
+body.cam1.cpbar #cluster .gcenter{position:static;flex-direction:row;align-items:baseline;gap:6px}
+body.cam1.cpbar #gear{font-size:32px}
+body.cam1.cpbar #spd{font-size:20px}
+body.cam1.cpbar #cluster .u,body.cam1.cpbar #rpm{margin:0}
+body.cam1.cpbar #cluster .gside{grid-template-columns:repeat(2,auto);gap:3px;margin:0;min-width:0}
+body.cam1.cpbar #cluster .gside .chip{font-size:10px;padding:2px 6px}
+/* touch steering icon: classic F1 wheel on a dark, outlined square (readable on white pit lanes and sand) */
+body #touch > #tWheel,body.compact #touch > #tWheel{background:rgba(11,16,22,.38);border-color:rgba(232,237,243,.55)}
+/* spacing corrected for the 1.5 px borders: every control keeps ≥ 8 px from the next one and from the pedal touch margins */
+body:not(.compact) #touch > #tBrake{right:calc(max(14px,var(--sar)) + 132px)}
+body:not(.compact) #touch > #tX{right:calc(max(14px,var(--sar)) + 208px)}
+body:not(.compact) #touch > #tOT{right:calc(max(14px,var(--sar)) + 278px)}
+body:not(.compact) #touch > #tUp{right:calc(max(14px,var(--sar)) + 252px);bottom:calc(74px + var(--sab))}
+body:not(.compact) #touch > #tDn{right:calc(max(14px,var(--sar)) + 252px)}
+body:not(.compact).cam1 #touch > #tOT{right:calc(max(14px,var(--sar)) + 252px);bottom:calc(18px + var(--sab))}
+body:not(.compact).cam1 #touch > #tX{right:calc(max(14px,var(--sar)) + 252px);bottom:calc(74px + var(--sab))}
+body:not(.compact).cam1 #touch > #tDn{right:calc(max(14px,var(--sar)) + 322px);bottom:calc(18px + var(--sab))}
+body:not(.compact).cam1 #touch > #tUp{right:calc(max(14px,var(--sar)) + 322px);bottom:calc(74px + var(--sab))}
+body:not(.compact).cam1 #lap .big{grid-column:1 / 3}
+body:not(.compact).cam1 #pauseBtn{grid-column:3;grid-row:1;align-self:center;font-size:12px;padding:2px 4px}
+body.compact #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 50px)}
+body.compact #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 100px)}
+@media (max-height:340px){
+  body.compact #touch > #tX{bottom:calc(var(--sb) + 48px)}
+  body.compact #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 64px)}
+  body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 64px);bottom:calc(var(--sb) + 48px)}
+}
+body.compact.cam1 #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 14px);bottom:calc(var(--sb) + 48px)}
+body.compact.cam1 #touch > #tDn{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 64px);bottom:var(--sb)}
+body.compact.cam1 #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 64px);bottom:calc(var(--sb) + 48px)}
+/* touch margins stop at the screen edge (bottom and the throttle's outer side), so they never reach into the home-bar / notch area */
+#touch > .pedal::after{inset:-16px -10px 0 -10px}
+body.compact #touch > .pedal::after{inset:-10px -5px 0 -5px}
+#touch > #tThr::after{right:0}
+/* phone defaults with the borders counted */
+@media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{}}
+body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--gapP) + 156px)}
+body.compact #touch > #tMode{right:calc(var(--sr) + 108px)}
+body.compact #touch > #tClutch{bottom:calc(var(--sb) + var(--wh) + 14px)}
+body.compact #touch > #tCam{left:calc(var(--sl) + 136px)}
+@media (max-height:340px){
+  body.compact #touch > #tOT{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 17px)}
+  body.compact #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 17px)}
+  body.compact #touch > #tDn,body.compact #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--brkW) + var(--gapP) + 67px)}
+  body.compact #touch > #tMode{right:calc(var(--sr) + 96px)}
+}
+body.compact.cam1 #touch > #tCam{left:calc(var(--sl) + var(--wh) + 14px)}
+body.compact.cam1 #touch > #tOT,body.compact.cam1 #touch > #tX{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 17px)}
+body.compact.cam1 #touch > #tDn,body.compact.cam1 #touch > #tUp{right:calc(var(--sr) + var(--thrW) + var(--gapP) + var(--brkW) + 67px)}
+body.compact.cam1 #startl{left:calc((var(--sl) + 236px + 100vw - var(--sr) - 350px) / 2)}
+@media (max-width:760px){body.compact.cam1 #startl{left:calc((var(--sl) + 236px + 100vw - var(--sr) - 310px) / 2)}}
+/* phones: gauge at 0.68 so the X / OT / shift row always clears it, ERS pill 10 px under the timing panel */
+body.compact.touching #cluster{transform:translateX(-50%) scale(.68)}
+@media (max-height:340px){body.compact.touching #cluster{left:42%;transform:translateX(-50%) scale(.55)}}
+body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{bottom:calc(var(--sb) + 33vh + 26px)}
+@media (max-width:700px) and (min-height:341px){body.compact #touch > #tX,body.compact #touch > #tOT,body.compact #touch > #tUp,body.compact #touch > #tDn{bottom:calc(var(--sb) + 33vh + 36px)}}
+body.compact #touch > #tMode{top:calc(var(--lapB,64px) + 10px)}
+body.compact.cam1 #touch > #tMode{bottom:calc(var(--sb) + 42vh + 22px)}
+body:not(.compact) #touch > #tMode,body:not(.compact) #touch > #tX,body:not(.compact) #touch > #tOT{bottom:calc(18px + min(240px,40vh) + 28px + var(--sab))}
+body.compact #radio,body.compact #toast{max-width:calc(100vw - 2 * var(--sideW) - var(--sl) - var(--sr))}
+@media (max-height:340px){body.compact #radio,body.compact #toast{max-width:calc(100vw - 2 * (var(--sr) + 228px) - var(--sl))}}
+#radio,#toast{box-sizing:border-box}
+/* cockpit: start lights and launch hint sit a little lower, still above the halo bar, so a two-line message above them never touches */
+body:not(.compact).cam1 #startl{top:calc(78px + var(--sat))}
+body:not(.compact).cam1 #launchTip{top:calc(132px + var(--sat))}
+/* cockpit on phones: one-line message and launch hint (long text ends in …) so the top strip holds message, lights and hint */
+body.compact.cam1 #radio,body.compact.cam1 #toast{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px}
+body.compact.cam1 #radio #radioT{overflow:hidden;text-overflow:ellipsis}
+body.compact.cam1 #launchTip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.compact.cam1 #startl{top:calc(var(--st) + 44px)}
+body.compact.cam1 #launchTip{top:calc(var(--st) + 78px);padding:3px 10px;max-width:190px}
+
+/* performance panel (Settings · 顯示效能資訊): small, left edge, never takes touches */
+#perfHud{position:fixed;z-index:70;left:calc(max(6px,var(--sal)) + 2px);top:40%;pointer-events:none;white-space:pre;font:600 10px/1.35 var(--f-mono);color:#e8edf3;background:rgba(11,16,22,.72);border:1px solid rgba(232,237,243,.25);border-radius:6px;padding:3px 6px}
+
+/* buttons steering mode: ◀ and ▶ are two separate keys (each can be moved and sized in 調整觸控配置); by default they
+   sit side by side where the steering square is, 8 px apart, so it looks as before */
+#touch > #tLeft,#touch > #tRight{bottom:calc(18px + var(--sab));width:84px;height:176px;border-radius:16px;font-size:34px}
+#touch > #tLeft{left:max(18px,var(--sal))}
+#touch > #tRight{left:calc(max(18px,var(--sal)) + 92px)}
+body.compact #touch > #tLeft,body.compact #touch > #tRight{bottom:var(--sb);width:calc((var(--wh) - 8px) / 2);height:var(--wh);font-size:30px}
+body.compact #touch > #tLeft{left:var(--sl)}
+body.compact #touch > #tRight{left:calc(var(--sl) + (var(--wh) - 8px) / 2 + 8px)}
+body #touch > .tc.steerKey,body.compact #touch > .tc.steerKey{background:rgba(11,16,22,.38);border:1.5px solid rgba(232,237,243,.6)}
+body #touch > .tc.steerKey.on,body.compact #touch > .tc.steerKey.on{background:rgba(242,179,61,.6);border-color:var(--signal);color:#0b1016;box-shadow:0 0 0 2px rgba(242,179,61,.4),0 0 18px rgba(242,179,61,.5)}
+#touch > .steerKey b{pointer-events:none;font-weight:700}
+/* team screen garage intro (garage.js): the menu and step bar take no touches until they have come in (flow.js fades and
+   slides them on the frame clock, so there are no CSS transitions on them); one tap speeds the rest of the intro up */
+body.garIntro #menu,body.garIntro #mNav{pointer-events:none!important}
+body.garIntro #menu *,body.garIntro #mNav *{pointer-events:none!important}
+#garSkip{position:fixed;left:50%;bottom:calc(18px + var(--sab,0px));transform:translateX(-50%);z-index:97;padding:8px 16px;border-radius:999px;background:rgba(13,17,23,.62);border:1px solid rgba(232,237,243,.14);color:#e8edf3;font:600 13px/1.2 var(--f-body);letter-spacing:.12em;white-space:nowrap;pointer-events:none}
+/* wide screens (iPad landscape, desktop): the team list and the info column sit at the sides and the garage shows in the
+   middle (garage.js frames the car in that strip) */
+body:not(.compact) #menu{--colW:clamp(330px,32vw,430px);background:linear-gradient(90deg,rgba(11,16,22,.92) 0,rgba(11,16,22,.84) calc(var(--colW) + 6px),rgba(11,16,22,0) calc(var(--colW) + 110px),rgba(11,16,22,0) calc(100% - var(--colW) - 110px),rgba(11,16,22,.84) calc(100% - var(--colW) - 6px),rgba(11,16,22,.92) 100%)}
+body:not(.compact) #menu .menuSheet{width:100%;max-width:none;grid-template-columns:minmax(0,var(--colW)) minmax(0,var(--colW));justify-content:space-between;gap:20px}
+body:not(.compact) #menu .topbar{flex-wrap:wrap;justify-content:flex-start;row-gap:8px}
+body:not(.compact) #menu .topbar .eyebrow{flex:1 0 100%}
+body:not(.compact) #menu .tools{justify-content:flex-start}
+body:not(.compact) #menu h1{font-size:clamp(40px,5vw,70px);margin:6px 0 10px}
+body:not(.compact) #menu .lede{font-size:13px;line-height:1.6;margin-bottom:14px}
+body:not(.compact) #menu .team{padding:8px 12px 8px 14px}
+body:not(.compact) #menu .team .tbars{margin-top:3px}
+body:not(.compact) #menu .team .tv{margin-top:2px}
+body:not(.compact) #menu,body:not(.compact) #menu .menuSheet{touch-action:pan-y;cursor:grab}
+body:not(.compact) #menu .menuMain,body:not(.compact) #menu .side{cursor:auto}
+body:not(.compact) #menu .carHint{display:block}
+/* narrower wide screens (iPad 1024×768, small laptop windows): slightly smaller team cards so nothing wraps */
+@media (max-width:1100px){body:not(.compact) #menu{--colW:clamp(330px,35vw,370px)}
+ body:not(.compact) #menu .team{grid-template-columns:36px minmax(0,1fr) auto;gap:10px}
+ body:not(.compact) #menu .team .sw{width:36px;height:25px}
+ body:not(.compact) #menu .team .tn{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body:not(.compact) #menu .team .tbars{gap:8px}
+ body:not(.compact) #menu .team .tbars span{white-space:nowrap}
+ body:not(.compact) #menu .team .tbars i{width:34px}
+ body:not(.compact) #menu .team .tp{font-size:11px}
+ body:not(.compact) #menu .team .tp b{font-size:14px}}
+/* ================= v2.15 team screen: see-through menu over the garage =================
+   no dark wash over the garage and no panel fills: panels keep a thin outline, all text a soft dark shadow (small text
+   and numbers a thin dark edge as well), so it reads on dark walls and on bright ones (lime, cream) alike. Only the team
+   screen (#menu, and the phone step bar on its two steps) changes; tracks, pause, settings and dialogs keep their panels. */
+:root{--tsh:0 1px 2px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.55);--tsh-edge:0 0 1px rgba(0,0,0,.95),0 0 1px rgba(0,0,0,.95),0 1px 2px rgba(0,0,0,.9),0 0 7px rgba(0,0,0,.6)}
+#menu{--dim:#d3dae2;background:none!important;text-shadow:var(--tsh)}
+#menu :is(.eyebrow,.verChip,.lede,.dl,.dh,.tm,.tv,.tp,.tbars span,.stat,.kvgrid,.note,.ctaSum,.disclaim,.carHint,.mtm,.mtv,.mtp,.selVoice){text-shadow:var(--tsh-edge)}
+#menu .glass,#menu .card,#menu .team{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border:1px solid rgba(232,237,243,.34)}
+/* team cards: outline only; the selected one gets a bright outline and a full-strength colour bar */
+#menu .team{border-color:rgba(232,237,243,.3)}
+#menu .team:hover{border-color:rgba(232,237,243,.62)}
+#menu .team::before{opacity:.6;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+#menu .team[aria-pressed="true"]{background:transparent;border-color:var(--signal);box-shadow:0 0 0 1px var(--signal),0 0 12px rgba(242,179,61,.4)}
+#menu .team[aria-pressed="true"]::before{opacity:1;width:6px;top:6px;bottom:6px}
+#menu .team[aria-pressed="true"] .tn{color:#fff}
+/* buttons: outline only (the yellow "next" button and the held rev button stay filled) */
+#menu .mini-btn{background:transparent;border-color:rgba(232,237,243,.55);color:#fff}
+#menu .mini-btn:hover{border-color:rgba(232,237,243,.9)}
+#menu #goSetup,#menu .revBtn{border-color:rgba(242,179,61,.85);color:var(--signal)}
+#menu .revBtn.on{background:var(--signal);color:#0b1016;text-shadow:none}
+#menu #engBtn[aria-pressed="false"]{color:var(--dim)}
+#menu .btn{text-shadow:none}
+/* driver name: thin outline, caret, white text with a dark edge */
+#menu .driverRow input{background:transparent;border:1px solid rgba(232,237,243,.6);color:#fff;caret-color:var(--signal);text-shadow:var(--tsh-edge)}
+#menu .driverRow input::placeholder{color:#d9e0e7;opacity:1;text-shadow:var(--tsh-edge)}
+/* bars and rules: outlines instead of dark tracks */
+#menu .stat .t,#menu .tbars i{background:transparent;box-shadow:inset 0 0 0 1px rgba(232,237,243,.42),0 0 3px rgba(0,0,0,.6)}
+#menu .stat .f,#menu .tbars b{box-shadow:0 0 3px rgba(0,0,0,.45)}
+#menu .kvgrid > div{border-bottom-color:rgba(232,237,243,.22)}
+#menu .stat .v i,#menu .kvgrid b i{color:#cdd5de}
+#menu .tv{color:#dde5ed}
+#menu .disclaim{color:#c9d1da}
+#menu .selSw,#menu .sw{box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+/* phone: the step bar on the name and team steps has no dark band either */
+body.mflow[data-mstep~="0"] #mNav,body.mflow[data-mstep~="1"] #mNav{background:none;text-shadow:var(--tsh)}
+body.mflow[data-mstep~="0"] #mNav .btn.ghost,body.mflow[data-mstep~="1"] #mNav .btn.ghost{background:transparent;border-color:rgba(232,237,243,.6);color:#fff}
+body.mflow[data-mstep~="0"] #mNav .btn:not(.ghost),body.mflow[data-mstep~="1"] #mNav .btn:not(.ghost){text-shadow:none}
+body.mflow[data-mstep~="0"] .mDots i:not(.on),body.mflow[data-mstep~="1"] .mDots i:not(.on){background:rgba(232,237,243,.55);box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+/* the one exception to "no fill": a faint frosted backing (16 % tint, light blur) that garage.js turns on only behind the
+   panels a team banner shows through, so their text stays readable over the banner lettering; it fades in and out */
+#menu :is(.card,.driverRow,.team,.glass,.tools .mini-btn,.lede,.eyebrow,.ctaSum,.disclaim){transition:background-color .35s,-webkit-backdrop-filter .35s,backdrop-filter .35s,border-color .15s,box-shadow .15s}
+#menu :is(.lede,.eyebrow,.ctaSum,.disclaim){padding-left:6px;padding-right:6px;margin-left:-6px;margin-right:-6px;border-radius:6px}
+#menu .frost.frost{background-color:rgba(9,12,16,.16);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+/* ================= v2.16 transitions (flow.js) =================
+   #veil: the loading veil (its spinner turns on the compositor, so it keeps turning while the loading work runs) */
+#veil{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--night);color:var(--dim);font:600 13px/1.2 var(--f-body);letter-spacing:.14em;touch-action:none}
+#veil .spin{width:30px;height:30px;border-radius:50%;border:3px solid rgba(232,237,243,.16);border-top-color:var(--signal);animation:veilSpin .8s linear infinite}
+/* progress: a thin bar and the step being loaded (v2.22) */
+#veil .vBar{width:min(220px,60vw);height:3px;border-radius:2px;background:rgba(232,237,243,.12);overflow:hidden}
+#veil .vBar i{display:block;height:100%;width:0;background:var(--signal)}
+#veilS{min-height:1.2em;font:500 11.5px/1.2 var(--f-mono);letter-spacing:.06em;color:#8b97a5}
+@keyframes veilSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#veil .spin{animation-duration:2.4s}}
+/* stat bars: full width, scaled from the left (a value change eases the scale: no layout while it moves) */
+.stat .f{width:100%;transform-origin:0 50%}
+/* performance panel: numbers and a frame-time graph (last ~4 s, the line marks 33 ms) */
+#perfHud canvas{display:block;width:168px;height:42px;margin-top:3px;border-radius:3px;background:rgba(0,0,0,.25)}
+
+/* ================= v2.18 track select: a see-through menu over the aerial preview of the selected track ================= */
+/* same rules as the team screen (v2.15): no dark gradient, transparent panels with a thin outline, soft dark text shadow,
+   a thin dark edge on numbers and small text, the selected item marked by a bright outline and a coloured bar on the left,
+   option buttons transparent with a thin outline (selected = solid yellow), and a faint frosted backing (≤ 16 % tint) that
+   track-preview.js turns on only behind items whose background is bright. */
+#tpFade{position:fixed;inset:0;background:#0d1218;pointer-events:none}
+#trackScreen{--dim:#d3dae2;--line:rgba(232,237,243,.34);--line-lo:rgba(232,237,243,.3);--line-hi:rgba(232,237,243,.62);
+  --colL:clamp(350px,32vw,450px);--colR:clamp(330px,30vw,410px);--pad:max(16px,var(--sal));--padR:max(16px,var(--sar));
+  background:none!important;text-shadow:var(--tsh);overflow:hidden;padding:0;display:block}
+#trackScreen :is(.eyebrow,.verChip,.lede,.tm,.rank,.note,.optl,.spec,.trk .n,.trk .c,.trk .m,.tsBest span,#tdName){text-shadow:var(--tsh-edge)}
+/* grid: title row · list | free middle (the 3D picture) | panel · bottom bar aligned to the two columns */
+#trackScreen .tsGrid{position:absolute;inset:0;display:grid;grid-template-columns:var(--colL) minmax(0,1fr) var(--colR);
+  grid-template-rows:auto minmax(0,1fr) auto;column-gap:20px;row-gap:10px;
+  padding:max(12px,var(--sat)) var(--padR) max(14px,var(--sab)) var(--pad);box-sizing:border-box}
+#trackScreen .tsHead{grid-column:1 / -1;grid-row:1;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:0;min-width:0}
+#trackScreen .tsTitle{min-width:0;padding:2px 8px;margin:-2px -8px;border-radius:8px}
+#trackScreen .tsTitle h2{font-size:clamp(22px,2.3vw,30px);line-height:1;margin:3px 0 0;white-space:nowrap}
+#trackScreen .tsHead .tools{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;flex:none}
+#trackScreen .tsList{grid-column:1;grid-row:2;min-height:0;display:flex;flex-direction:column;gap:6px}
+#trackScreen .tsSide{grid-column:3;grid-row:2;min-height:0;display:flex;flex-direction:column}
+#trackScreen .tsBar{grid-column:1 / -1;grid-row:3;display:grid;grid-template-columns:var(--colL) minmax(0,1fr) var(--colR);column-gap:20px;align-items:end}
+#trackScreen .tsBar #backTeams{grid-column:1}
+#trackScreen .tsBar #go{grid-column:3}
+/* track list: every track on one screen, two columns, rows only as tall as their content */
+#trackScreen .trks{max-height:none;overflow-y:auto;overflow-x:hidden;padding:2px 3px 2px 2px;margin:-2px -3px -2px -2px;gap:6px;
+  grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;scrollbar-width:thin;overscroll-behavior:contain}
+#trackScreen .tsLede{order:2;font-size:11px;line-height:1.45;margin:0;max-width:none;padding:2px 6px;margin-left:-6px;margin-right:-6px;border-radius:6px}
+#trackScreen .trk{position:relative;grid-template-columns:60px minmax(0,1fr);gap:9px;padding:6px 9px 6px 13px;border-radius:8px;min-height:0;
+  background:transparent;border:1px solid var(--line-lo);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#trackScreen .trk::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:4px;border-radius:0 3px 3px 0;background:var(--signal);opacity:0;transition:opacity .15s}
+#trackScreen .trk:hover{border-color:var(--line-hi)}
+#trackScreen .trk[aria-pressed="true"]{background:transparent;border-color:var(--signal);box-shadow:0 0 0 1px var(--signal),0 0 12px rgba(242,179,61,.4)}
+#trackScreen .trk[aria-pressed="true"]::before{opacity:1;width:6px;top:6px;bottom:6px}
+#trackScreen .trk[aria-pressed="true"] .n{color:#fff}
+#trackScreen .trk canvas{width:60px;height:45px}
+#trackScreen .trk .n{font-size:16px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#trackScreen .trk .n.long{font-size:13.5px;letter-spacing:-.005em}
+#trackScreen .trk .c{font-size:11px;margin-top:2px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#trackScreen .trk .m{font-size:10.5px;margin-top:3px;color:var(--dim);gap:6px;white-space:nowrap}
+#trackScreen .stars i{color:rgba(232,237,243,.38)}
+/* panel: outline + name on top, then the two tabs; the panes share one grid cell and cross-fade */
+#trackScreen .tdPanel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;border-radius:10px;padding:12px 14px 12px;
+  background:transparent;border:1px solid var(--line);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#trackScreen .tdHead{display:grid;grid-template-columns:minmax(0,1fr);flex:none}
+#trkBig{background:transparent;border-radius:6px;margin:0 0 6px;aspect-ratio:auto;width:100%;height:auto;max-height:min(24vh,200px);object-fit:contain}
+#trackScreen #tdRank{font-size:10.5px;color:var(--dim)}
+#trackScreen #tdName{font:700 24px/1.05 var(--f-display);letter-spacing:.02em;color:#fff;text-transform:none;margin:1px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#trackScreen #tdRef{font-size:11.5px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#trackScreen .tdTabs{display:flex;gap:4px;flex:none;border-bottom:1px solid rgba(232,237,243,.26);margin:8px 0 0}
+#trackScreen .tdTabs .tab{flex:1;min-height:40px;padding:6px 8px;color:var(--dim);font:600 14px var(--f-body);text-shadow:var(--tsh);background:transparent;border-bottom-width:3px}
+#trackScreen .tdTabs .tab:hover{color:#fff}
+#trackScreen .tdTabs .tab[aria-selected="true"]{color:#fff;border-bottom-color:var(--signal)}
+#trackScreen .tdPanes{flex:1 1 auto;min-height:0;display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr)}
+#trackScreen .tdPane{grid-area:1 / 1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:10px 2px 2px;scrollbar-width:thin;overscroll-behavior:contain}
+#trackScreen #tdDesc{font-size:12.5px;line-height:1.6;color:#e3e8ee;margin:0 0 10px}
+#trackScreen #tdSpec{grid-template-columns:1fr 1fr;gap:8px 14px;font-size:11.5px;color:var(--dim)}
+#trackScreen #tdSpec > div{border-bottom:1px solid rgba(232,237,243,.2);padding-bottom:5px}
+#trackScreen #tdSpec b{font:600 19px var(--f-mono);color:#fff;margin-top:1px;text-shadow:var(--tsh-edge);font-variant-numeric:tabular-nums}
+#trackScreen #tdSpec .tsBest{grid-column:1 / -1;border-bottom:0}
+#trackScreen #tdSpec .tsBest b{color:var(--green)}
+#trackScreen #tdSpec .tsBest span{display:block;font-size:11px;color:var(--dim);margin-top:1px}
+#trackScreen .tdExtra{margin-top:10px;justify-content:flex-start}
+/* race settings */
+#trackScreen .optRow{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:12px}
+#tdPaneSet.tt .optRow{grid-template-columns:minmax(0,1fr)}
+#trackScreen .optl{margin:10px 0 5px;font-size:12px;color:var(--dim)}
+#trackScreen .optRow .optl{margin-top:0}
+#trackScreen .optl b{color:#fff;text-shadow:var(--tsh-edge)}
+#trackScreen .seg{gap:5px}
+#trackScreen .seg button{min-height:40px;min-width:0;padding:5px 6px;border-radius:6px;background:transparent;border:1px solid rgba(232,237,243,.5);color:#fff;text-shadow:var(--tsh);font:600 13px var(--f-body)}
+#trackScreen .seg button:hover{border-color:rgba(232,237,243,.9)}
+#trackScreen .seg button[aria-pressed="true"]{background:var(--signal);border-color:var(--signal);color:#0b1016;text-shadow:none}
+#trackScreen #optDiff{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#trackScreen .note{font-size:11.5px;line-height:1.5;color:#dbe1e8;margin-top:5px}
+#trackScreen #lbOpen1{margin-top:8px;min-height:40px;font-size:14px}
+/* buttons: transparent with a thin outline; the start button stays solid yellow */
+#trackScreen .mini-btn{background:transparent;border-color:rgba(232,237,243,.55);color:#fff;text-shadow:var(--tsh)}
+#trackScreen .mini-btn:hover{border-color:rgba(232,237,243,.9)}
+#trackScreen #goSetup2{border-color:rgba(242,179,61,.85);color:var(--signal)}
+#trackScreen .btn{text-shadow:none;min-height:50px}
+#trackScreen .btn.ghost{background:transparent;border:1px solid rgba(232,237,243,.6);color:#fff;text-shadow:var(--tsh)}
+#trackScreen .btn.ghost:hover{border-color:rgba(232,237,243,.95)}
+#trackScreen #go{box-shadow:0 4px 18px rgba(0,0,0,.35)}
+/* the faint frosted backing (track-preview.js) */
+#trackScreen :is(.trk,.tdPanel,.tsTitle,.tools .mini-btn,.tsLede,#backTeams){transition:background-color .35s,-webkit-backdrop-filter .35s,backdrop-filter .35s,border-color .15s,box-shadow .15s}
+#trackScreen .frost.frost{background-color:rgba(9,12,16,.16);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#trackScreen .frost2.frost2{background-color:rgba(9,12,16,.2);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+/* shorter desktop / tablet windows: tighter rows so everything still fits without scrolling */
+@media (max-height:860px){
+  #trackScreen .tsGrid{row-gap:8px}
+  #trackScreen .trk{padding:5px 8px 5px 12px}
+  #trackScreen .trk canvas{width:54px;height:40px}
+  #trackScreen .trk .n{font-size:15px}
+  #trackScreen .trk .n.long{font-size:13px}
+  #trkBig{max-height:min(21vh,170px)}
+  #trackScreen #tdName{font-size:22px}
+  #trackScreen #tdDesc{font-size:12px;line-height:1.55;margin-bottom:8px}
+  #trackScreen #tdSpec b{font-size:17px}
+  #trackScreen .tdTabs .tab{min-height:38px}
+  #trackScreen .seg button{min-height:38px}
+  #trackScreen .optl{margin:8px 0 4px}
+  #trackScreen .btn{min-height:46px;padding:8px 14px}
+}
+@media (max-height:720px){
+  #trackScreen .trk .c{display:none}
+  #trackScreen .trk canvas{width:46px;height:34px}
+  #trackScreen .tsLede{display:none}
+  #trkBig{max-height:17vh}
+  #trackScreen .tdPanel{padding:9px 12px}
+  #trackScreen .note{font-size:11px;line-height:1.4}
+}
+/* narrow desktop windows that are still not "compact": the panel column gets the room the middle had */
+@media (max-width:1060px){
+  #trackScreen{--colL:minmax(0,1fr);--colR:clamp(320px,40vw,380px)}
+  #trackScreen .tsGrid{grid-template-columns:minmax(0,1fr) 0 var(--colR);column-gap:14px}
+  #trackScreen .tsBar{grid-template-columns:minmax(0,1fr) 0 var(--colR);column-gap:14px}
+  #trackScreen .tsBar #backTeams{justify-self:start;width:min(100%,300px)}
+}
+
+/* ---- phone (body.compact: the bottom step bar replaces the buttons): all tracks as a compact 3-column grid on the left,
+   the panel on the right shows the info and the settings side by side (no tabs), nothing scrolls ---- */
+body.compact #trackScreen .tsGrid{grid-template-columns:minmax(0,46fr) minmax(0,54fr);grid-template-rows:auto minmax(0,1fr);column-gap:10px;row-gap:4px;
+  padding:var(--st) var(--sr) var(--sb) var(--sl)}
+body.mflow #trackScreen .tsGrid{padding-bottom:calc(var(--navH) + 4px)}
+body.compact #trackScreen .tsHead{grid-column:1 / -1;align-items:center}
+body.compact #trackScreen .tsTitle h2,body.compact #trackScreen .tsLede,body.compact #trackScreen .tsBar{display:none}
+body.mflow #trackScreen .tsHead .tools > :not(#guideBtn){display:none} /* the phone step bar replaces them; 「？引導」 stays */
+body.compact #trackScreen #guideBtn{min-height:30px;padding:3px 10px;font-size:12.5px}
+body.compact #trackScreen .tsList{grid-column:1}
+body.compact #trackScreen .tsSide{grid-column:2}
+body.compact #trackScreen .trks{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-content:start}
+body.compact #trackScreen .trk{grid-template-columns:30px minmax(0,1fr);gap:5px;padding:3px 5px 3px 8px;border-radius:6px}
+body.compact #trackScreen .trk::before{top:5px;bottom:5px;width:3px}
+body.compact #trackScreen .trk[aria-pressed="true"]::before{width:4px;top:4px;bottom:4px}
+body.compact #trackScreen .trk canvas{width:30px;height:23px}
+body.compact #trackScreen .trk .n{font-size:11.5px;line-height:1.15;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+body.compact #trackScreen .trk .c{display:none}
+body.compact #trackScreen .trk .m{font-size:9px;margin-top:1px;gap:3px}
+body.compact #trackScreen .trk .m .stars{font-size:8.5px;letter-spacing:0}
+body.compact #trackScreen .tdPanel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:auto minmax(0,1fr);column-gap:10px;padding:7px 9px;border-radius:8px}
+body.compact #trackScreen .tdHead{grid-column:1;grid-row:1}
+body.compact #trackScreen .tdTabs{display:none}
+body.compact #trackScreen .tdPanes{display:contents}
+body.compact #trackScreen .tdPane{opacity:1!important;visibility:visible!important;overflow:hidden;padding:0}
+body.compact #trackScreen #tdPaneInfo{grid-column:1;grid-row:2;padding-top:4px}
+body.compact #trackScreen #tdPaneSet{grid-column:2;grid-row:1 / span 2}
+body.compact #trkBig{max-height:21vh;max-height:21dvh;margin-bottom:2px}
+body.compact #trackScreen #tdRank{font-size:9px}
+body.compact #trackScreen #tdName{font-size:16px}
+body.compact #trackScreen #tdRef,body.compact #trackScreen #tdDesc,body.compact #trackScreen .note,body.compact #trackScreen #lbOpen1{display:none}
+body.compact #trackScreen #tdSpec{gap:2px 8px;font-size:9.5px}
+body.compact #trackScreen #tdSpec > div{padding-bottom:2px}
+body.compact #trackScreen #tdSpec b{font-size:12.5px}
+body.compact #trackScreen #tdSpec .tsBest span{font-size:9px}
+body.compact #trackScreen .tdExtra{margin-top:4px}
+body.compact #trackScreen .tdExtra .mini-btn{min-height:30px;font-size:11.5px;padding:3px 10px}
+body.compact #trackScreen .optRow{gap:6px}
+body.compact #trackScreen .optl{margin:5px 0 2px;font-size:10px}
+body.compact #trackScreen .seg{gap:3px}
+body.compact #trackScreen .seg button{min-height:29px;padding:2px 3px;font-size:11.5px}
+@media (max-height:340px){
+  body.compact #trackScreen .trks{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body.compact #trackScreen .trk canvas{display:none}
+  body.compact #trackScreen .trk{grid-template-columns:minmax(0,1fr)}
+  body.compact #trackScreen .seg button{min-height:26px}
+}
+/* phone held upright: one column that scrolls (the usual way to read a tall page) */
+@media (orientation:portrait){
+  body.compact #trackScreen{overflow-y:auto}
+  body.compact #trackScreen .tsGrid{position:relative;inset:auto;min-height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto}
+  body.compact #trackScreen .tsList,body.compact #trackScreen .tsSide{grid-column:1}
+  body.compact #trackScreen .tsSide{grid-row:3}
+}
+body.mflow[data-mstep~="2"] #mNav{background:none;text-shadow:var(--tsh)}
+body.mflow[data-mstep~="2"] #mNav .btn.ghost{background:transparent;border-color:rgba(232,237,243,.6);color:#fff;text-shadow:var(--tsh)}
+body.mflow[data-mstep~="2"] #mNav .btn:not(.ghost){text-shadow:none}
+/* formation lap (暖胎圈): the lap panel shows 暖胎圈 in place of the lap time, what to do now and, while the computer
+   drives, the 接手 button; sectors and lap times come back with the start lights */
+#lap.form:not([hidden]){display:block!important}
+#lap.form .sectors,#lap.form .kv{display:none!important}
+#lap.form .big{color:var(--signal)}
+#formSt{margin-top:6px;font:600 12px/1.35 var(--f-body);color:#e8edf3;white-space:normal}
+#formSt.warn{color:#ff6b6b}
+#formTake{pointer-events:auto;display:block;width:100%;margin-top:6px;min-height:40px;background:var(--signal);color:#0b1016;border:0;border-radius:4px;font:700 13px var(--f-body);cursor:pointer}
+#formSt[hidden],#formTake[hidden]{display:none}
+#lap.form #pauseBtn{margin-top:6px}
+body.compact #formSt{font-size:10.5px;margin-top:3px}
+body.compact #formTake{min-height:30px;font-size:11.5px;margin-top:4px}
+body.compact #lap.form #pauseBtn{margin-top:4px;padding:3px 4px}
+#bkT{display:block;font:600 9px var(--f-mono);text-align:center;margin-top:1px;color:var(--dim)}
+/* track screen on a phone: time of day and the formation lap as two rows, the label left of the buttons */
+body.compact #trackScreen .optPair{display:grid;gap:3px;margin-top:5px}
+body.compact #trackScreen .optPair>div{display:grid;align-items:center;gap:4px}
+body.compact #trackScreen .optPair>div[hidden]{display:none}
+body.compact #trackScreen .optPair .optl{margin:0;white-space:nowrap}
+body.compact #trackScreen #todLbl{display:none}
+body.compact #trackScreen .optPair>div{grid-template-columns:36px minmax(0,1fr)}
+body.compact #trackScreen .optPair .seg button{white-space:nowrap;padding:2px 1px;letter-spacing:0;font-size:11px}
+@media (max-width:700px) and (orientation:landscape){body.compact #trackScreen .optPair .seg button{font-size:10px}}
+@media (orientation:portrait){
+  body.compact #trackScreen .optPair{gap:0;margin-top:0}
+  body.compact #trackScreen .optPair>div{display:block}
+  body.compact #trackScreen .optPair .optl{margin:5px 0 2px}
+}
+
+/* ================= 選賽道引導 (js/guide.js) =================
+   #gdHole: the light (a box-shadow dims everything around it); .gdBlk: four transparent click blockers around it;
+   #gdCard: the card, placed beside the light by guidePlace() and never larger than the window */
+#guide{position:fixed;inset:0;z-index:98;pointer-events:none}
+#guide .gdBlk{position:fixed;pointer-events:auto;touch-action:none}
+#gdHole{position:fixed;border-radius:10px;box-shadow:0 0 0 2px var(--signal),0 0 0 200vmax rgba(4,7,11,.66);pointer-events:none;transition:left .18s,top .18s,width .18s,height .18s}
+#gdHole.none{box-shadow:0 0 0 200vmax rgba(4,7,11,.72)}
+#gdCard{position:fixed;pointer-events:auto;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;padding:12px 14px;border-radius:10px;
+  background:rgba(14,20,28,.97);border:1px solid var(--rule);box-shadow:0 12px 40px rgba(0,0,0,.55);color:var(--ink);font:400 14px/1.55 var(--f-body);overflow:hidden}
+#gdCard .gdTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#gdCard .gdTop .eyebrow{font-size:12px;letter-spacing:.16em}
+#gdCard h3{margin:0;font:800 22px/1.1 var(--f-display);letter-spacing:.04em;color:var(--ink)}
+#gdCard .gdBody{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#gdCard .gdBody b{color:#fff}
+#gdCard .gdFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--rule)}
+#gdCard .gdNever{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim);cursor:pointer}
+#gdCard .gdNever[hidden]{display:none}
+#gdCard .gdNever input{width:17px;height:17px;accent-color:var(--signal)}
+#gdCard .gdNav{display:flex;gap:8px;margin-left:auto}
+#gdCard .gdNav .btn{width:auto;min-height:38px;padding:6px 16px;font-size:15px}
+#gdCard .gdNav .btn:disabled{opacity:.35;cursor:default}
+#gdCard .gdList{margin:6px 0;padding-left:1.15em}
+#gdCard .gdList li{margin:2px 0}
+#gdCard .gdNote{margin:6px 0 0;font-size:12.5px;color:var(--dim)}
+#gdCard .gdSw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+#gdCard .gdBtns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+#gdCard .gdBtns .mini-btn{min-height:34px}
+#gdCard .gdBody > .btn{margin-top:6px;font-size:16px;min-height:42px}
+#gdCard .gdEnd{display:grid;gap:8px;margin-top:10px}
+#gdCard .gdEnd .btn{font-size:16px;min-height:42px}
+#gdCard .gdTys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0}
+#gdCard .gdTy{display:grid;gap:1px;justify-items:start;text-align:left;padding:7px 8px;border-radius:7px;background:var(--raise);border:1px solid var(--rule);color:var(--ink);font:500 12px/1.35 var(--f-body);cursor:pointer}
+#gdCard .gdTy.on{border-color:var(--signal);box-shadow:0 0 0 1px var(--signal) inset}
+#gdCard .gdTy b{font-size:14px}
+#gdCard .gdTy small{color:var(--dim);font-size:11px}
+#gdCard .gdDot{width:16px;height:16px;border-radius:50%;border:4px solid;box-sizing:border-box;margin-bottom:2px}
+#gdCard .gdTyN{margin:4px 0 0}
+#gdCard .gdTyPanel{display:flex;align-items:center;gap:12px;margin:4px 0 2px;font-size:12.5px;color:var(--dim)}
+#gdCard .gdTyGrid{display:grid;grid-template-columns:repeat(2,30px);gap:3px;flex:none}
+#gdCard .gdTyGrid b{display:flex;align-items:center;justify-content:center;height:24px;border-radius:4px;font:700 12px var(--f-mono);color:#0b1016}
+#gdCard .gdSeg{margin:2px 0 8px}
+#gdCard{--gdScrH:190px}
+#gdCard .gdScr{position:relative;margin:0 auto;border-radius:8px;border:1px solid #3a4757;background:linear-gradient(180deg,#1d2835,#121a24)}
+#gdCard .gdTc{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:6px;background:rgba(242,179,61,.18);border:1px solid rgba(242,179,61,.75);box-sizing:border-box;overflow:hidden}
+#gdCard .gdTc span{font:600 10.5px/1 var(--f-body);color:var(--ink);white-space:nowrap}
+#gdCard .gdKeys{width:100%;border-collapse:collapse;font-size:13px}
+#gdCard .gdKeys th{text-align:left;font-weight:500;color:var(--dim);padding:3px 8px 3px 0;white-space:nowrap}
+#gdCard .gdKeys td{padding:3px 0}
+#gdCard kbd{font:600 12px var(--f-mono);background:var(--raise);border:1px solid #3a4757;border-bottom-width:2px;border-radius:4px;padding:1px 6px;color:var(--ink);white-space:nowrap}
+body.compact #gdCard{padding:9px 11px;gap:4px;font-size:13px;line-height:1.45}
+body.compact #gdCard h3{font-size:18px}
+body.compact #gdCard .gdNav .btn{min-height:34px;padding:4px 14px;font-size:14px}
+body.compact #gdCard{--gdScrH:112px}
+@media (prefers-reduced-motion:reduce){#gdHole{transition:none}}
+
+/* results on short screens: the three actions stay in reach at the bottom while the table scrolls (v2.22) */
+body.compact #results .resAct{position:sticky;bottom:calc(-1 * var(--sb,6px));z-index:1;margin-top:8px;padding:8px 0 max(4px,var(--sab));background:linear-gradient(180deg,rgba(14,20,28,0),rgba(14,20,28,.96) 30%)}
+body.compact #results .resAct .btn{min-height:42px;font-size:16px;padding:8px 10px}
+/* formation lap: the banner on the way back to the grid (formation.js formCue) */
+#gridCue{top:calc(80px + var(--sat));left:50%;transform:translateX(-50%);padding:8px 18px 9px;text-align:center;border:2px solid #ffcc1a;min-width:240px;max-width:min(560px,calc(100vw - 32px));box-sizing:border-box;z-index:6;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#gridCue .gcRow{display:flex;gap:12px;align-items:baseline;justify-content:center;flex-wrap:wrap;font:800 22px/1.15 var(--f-display);color:#ffcc1a;letter-spacing:.02em}
+#gcD{color:#e8edf3;white-space:nowrap}#gcD::before{content:'·';margin-right:12px;color:#8794a3}#gcD b{font-size:28px;color:#ffcc1a}
+#gcS{font:600 13px/1.35 var(--f-body);color:#d8dee6;margin-top:3px}
+#gridCue.ok{border-color:#2fe06a}#gridCue.ok .gcRow{color:#2fe06a}
+#gridCue.warn{border-color:#ff9f1a}#gridCue.warn .gcRow{color:#ff9f1a}
+#gridCue.bad{border-color:#ff4b40}#gridCue.bad .gcRow{color:#ff6a60}
+/* phones: the banner takes the radio's place at the top while it is up (the toast moves below it) */
+body.compact.gcOn #radio{visibility:hidden}body.compact.gcOn #toast{top:calc(var(--st) + 58px)}
+body.compact #gridCue{top:var(--st);padding:5px 12px 6px;min-width:0;max-width:min(52vw,420px)}
+body.compact #gridCue .gcRow{font-size:16px;gap:8px}body.compact #gcD b{font-size:20px}body.compact #gcD::before{margin-right:8px}
+body.compact #gcS{font-size:11px;margin-top:1px}
