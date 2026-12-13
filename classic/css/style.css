@@ -406,7 +406,7 @@ body.compact .driverRow .dh{display:none}
 #lb .coreTag.java{color:#7fd1ff;border-color:rgba(127,209,255,.6)}
 #lb .coreTag.js{color:#c9d1da;border-color:rgba(201,209,218,.45)}
 /* switch between the editions (新版 at the root, 經典版 under /classic/): a link styled as the other menu buttons */
-a.edBtn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;text-decoration:none;line-height:1.2}
+a.edBtn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;text-decoration:none;line-height:1.2;padding-left:10px;padding-right:10px}
 #lb tr.empty td{color:var(--dim);text-align:center;padding:22px 8px;font:500 13px var(--f-body);white-space:normal}
 .trow .code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* ================= engine controls (team screen) ================= */

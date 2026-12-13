@@ -23,6 +23,15 @@
 1. 新版主選單右上角工具列加「經典版」按鈕（開啟 /classic/）；經典版加「新版」按鈕（回到首頁）
 2. 按鈕和工具列其他按鈕同大小、同樣式，手機橫向排在同一列；手機版的工具列只在第一步（車手名稱）顯示，和「設定」「新手教學」一樣
 
+測試（Playwright＋Chromium，同一個本機伺服器提供首頁與 /classic/，與 GitHub Pages 同網域，localStorage 共用；手機 844×390、iPad 1180×820 用觸控，電腦 1440×900）
+1. 兩個網址都能開：首頁 3.1.0（Java 核心）、/classic/ 2.22.2（JavaScript）；點「經典版」到 /classic/、點「新版」回首頁。兩邊都能開始正賽（10 台車、五盞紅燈、新版狀態機進到正賽）。三種尺寸都通過，頁面錯誤 0
+2. 設定雙向互通：經典版改音量 35、操作方式「按鈕」、賽車線「僅彎道」→ 新版讀到相同；新版改音量 80、手動換檔、煞車平衡 58 → 經典版讀到相同
+3. 新欄位保留：新版存了最上層新欄位、`assist`／`setup` 新欄位與新動作的按鍵 → 經典版開啟無錯誤、改音量 60 存檔 → 四個新欄位都還在 → 新版讀到音量 60，再存一次也都還在
+4. 計時賽同榜：Grid Park 經典版、新版各跑一圈（同一個自動駕駛），兩筆 1:09.208 都在 `grid26.lb.park`（`core: js`、`core: java`），兩版的排行榜都顯示同一張榜、分別標「JS」「Java」。兩版圈速逐位相同；灰色基準成績在 Grid Park、鈴鹿、摩納哥兩版各自重算也完全相同
+5. 自訂觸控按鍵：經典版存手機與平板的自訂位置 → 兩版比賽中油門、煞車、視角、左右鍵的位置與大小逐像素相同（844×390、1180×820），存檔內容相同
+6. 切換按鈕：三種尺寸兩版都在畫面內、在最上層、和選單上任何元素都沒有重疊，與「全螢幕」「新手教學」「設定」排在同一列
+7. Pages workflow 的「組合網站」與「檢查兩個版本都在」兩步在本機照樣執行通過，`_site/` 與 `_site/classic/` 都完整
+
 ## 3.0.0（遊戲核心改用 Java）
 
 **遊戲核心改用 Java。** 第 4 階段（最後一階段）把比賽流程、計時與排名、判罰與規則、計時賽的成績判定也搬到 Java（`java/physics` 的 `race/` 套件），並刪除舊的 JavaScript 遊戲邏輯與 `?core` 切換：遊戲邏輯只剩 Java 核心，JavaScript 只負責畫面、介面、音效、存檔與連接層。
@@ -1658,7 +1667,7 @@ body.compact .driverRow .dh{display:none}
 #lb .coreTag.java{color:#7fd1ff;border-color:rgba(127,209,255,.6)}
 #lb .coreTag.js{color:#c9d1da;border-color:rgba(201,209,218,.45)}
 /* switch between the editions (新版 at the root, 經典版 under /classic/): a link styled as the other menu buttons */
-a.edBtn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;text-decoration:none;line-height:1.2}
+a.edBtn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;text-decoration:none;line-height:1.2;padding-left:10px;padding-right:10px}
 #lb tr.empty td{color:var(--dim);text-align:center;padding:22px 8px;font:500 13px var(--f-body);white-space:normal}
 .trow .code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* ================= engine controls (team screen) ================= */
