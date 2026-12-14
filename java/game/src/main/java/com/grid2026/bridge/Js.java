@@ -69,6 +69,25 @@ public final class Js {
     @JSBody(params = {"o", "k"}, script = "return o[k]!==undefined&&o[k]!==null;")
     public static native boolean has(JSObject o, String k);
 
+    /** Date.now()（毫秒）。 */
+    @JSBody(script = "return Date.now();")
+    public static native double dateNow();
+
+    /** 物件陣列依 t 由小到大排序（穩定）、只留前 keep 筆，傳回 e 的位置（不在其中為 -1；排行榜用）。 */
+    @JSBody(params = {"a", "e", "keep"}, script = "a.sort(function(x,y){return x.t-y.t});a.length=Math.min(a.length,keep);return a.indexOf(e);")
+    public static native int sortByTKeep(JSObject a, JSObject e, int keep);
+
+    @JSBody(params = {"o"}, script = "return String(o);")
+    public static native String asString(JSObject o);
+
+    /** o[k] === false（原版的 「!==false」 判斷：沒有這個欄位時當成開啟）。 */
+    @JSBody(params = {"o", "k"}, script = "return o[k]===false;")
+    public static native boolean isFalse(JSObject o, String k);
+
+    /** 手機震動圖樣（毫秒陣列，例如 [40,30,90]）。 */
+    @JSBody(params = {"p"}, script = "try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}")
+    public static native void vibrateP(@org.teavm.jso.JSByRef int[] p);
+
     @JSBody(params = {"o"}, script = "return o===undefined||o===null;")
     public static native boolean isNull(JSObject o);
 

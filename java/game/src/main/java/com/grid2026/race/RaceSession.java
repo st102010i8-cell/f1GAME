@@ -1,0 +1,728 @@
+package com.grid2026.race;
+
+import com.grid2026.ai.RacingLine;
+import com.grid2026.ai.World;
+import com.grid2026.bridge.Js;
+import com.grid2026.bridge.Storage;
+import com.grid2026.car.CarCore;
+import com.grid2026.car.CarState;
+import com.grid2026.car.Phy;
+import com.grid2026.car.Team;
+import com.grid2026.energy.Ers;
+import com.grid2026.render.CarModel;
+import com.grid2026.save.Leaderboard;
+import com.grid2026.save.Settings;
+import com.grid2026.track.TrackData;
+import com.grid2026.tyre.Tyres;
+import com.grid2026.util.Fmt;
+import com.grid2026.util.JsMath;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 一場比賽（原 js/state.js spawnCars、js/corebridge.js、js/screens.js startRaceNow 的比賽部分）。
+ *
+ * <p>比賽本身（流程、物理、電腦車、計時、判罰）都在 {@link Race}；這個類別負責：
+ * <ul>
+ *   <li>建立核心物件（賽車線、曲率、坡度、每個車隊的速度曲線），排發車格，造車，把每台車的起始狀態寫進共用陣列
+ *       （寫入方式與原版 packCar／packAI 完全相同，沒設定的欄位放 NaN）；</li>
+ *   <li>每一步寫入玩家的輸入與設定、跑一步、記下上一步的位置（畫面內插用）；</li>
+ *   <li>把比賽事件轉成無線電、提示、震動、紅燈、存檔（原 raceEvents，文字與原版相同）。</li>
+ * </ul>
+ */
+public final class RaceSession {
+    /** 畫面這一側要做的事（由 ui 套件實作）。 */
+    public interface Ui {
+        void radio(String msg, String key, double cool);
+
+        void toast(String msg);
+
+        /** 紅燈亮 n 盞（畫面上的燈與門架上的燈）。 */
+        void lamps(int n);
+
+        /** 顯示或藏起畫面上的起跑燈。 */
+        void startLights(boolean on);
+
+        void buzz(int... pattern);
+
+        /** 進入結算。 */
+        void results();
+
+        /** 暖胎圈的提示列要重畫。 */
+        void formHud();
+
+        /** 群眾聲："go" 或 "finish"。 */
+        void crowd(String kind);
+    }
+
+    /** 一台車在畫面這一側的資料：模型、名字、上一步的位置（內插用）、畫出來的姿態。 */
+    public static final class Car {
+        public final Team team;
+        public final int ti, num, k;
+        public final String name, code;
+        public final boolean me;
+        public final CarModel model;
+        /** Java 核心裡這台車的狀態（每一步更新）。 */
+        public CarState st;
+        /** 上一步的位置與姿態（原 c.px、c.py…；hasPrev = 已經跑過一步）。 */
+        public double px, py, pz, ph, ppitch, proll;
+        public boolean hasPrev;
+        /** 畫出來的位置與姿態（原 c.r）。 */
+        public double rx, ry, rz, rh, rpitch, rroll;
+        public double wheelRot;
+        /** 遠距離細節是否藏起來（-1 = 還沒決定）。 */
+        public int lodFar = -1;
+        public int lastPos;
+
+        Car(Team team, int ti, int k, String name, String code, boolean me, CarModel model) {
+            this.team = team;
+            this.ti = ti;
+            this.k = k;
+            this.num = team.nums[k];
+            this.name = name;
+            this.code = code;
+            this.me = me;
+            this.model = model;
+        }
+    }
+
+    /** 玩家的輸入（原 js/state.js 的 input，加上 xPress、shiftReq、otOn）。 */
+    public static final class Input {
+        public double tL, tR, clutchK, clutchT, thrK, brkK, left, right, ot, thrT, brkT, steerT;
+        public boolean steerTOn;
+        public double thr;
+        public boolean xPress, otOn;
+        public int shiftReq;
+
+        public void clear() {
+            thrK = brkK = left = right = ot = thrT = brkT = 0;
+        }
+    }
+
+    public final TrackData T;
+    public final CarCore core;
+    public final World world;
+    public final Race race;
+    public final Ui ui;
+    public final Input input = new Input();
+    public final List<Car> cars = new ArrayList<>();
+    public Car player;
+    public double[] buf = new double[0];
+    /** 這場比賽的亂數種子。 */
+    public double seed;
+    /** 計時賽的賽道紀錄（傳給核心判定新紀錄）。 */
+    public double ttRec = Double.NaN;
+    /** 教學進行中。 */
+    public boolean tut;
+    /** 結果（Timing.results 的順序）。 */
+    public final List<Car> results = new ArrayList<>();
+    private double offWarned = -99;
+    private double[] io = new double[256];
+    private final Map<String, Double> radioCool = new HashMap<>();
+
+    private static final Map<String, Integer> F = new HashMap<>();
+
+    static {
+        String[] names = CarState.NAMES.split(",");
+        for (int i = 0; i < names.length; i++) F.put(names[i], i);
+    }
+
+    private static int f(String name) {
+        Integer i = F.get(name);
+        if (i == null) throw new IllegalStateException("core field missing: " + name);
+        return i;
+    }
+
+    // 常用欄位的位置
+    private static final int FX = f("x"), FZ = f("z"), FY = f("y"), FH = f("h"), FTHRK = f("thrK"), FTHRRAMP = f("thrRamp"), FTHRT = f("thrT"), FBRKK = f("brkK"),
+            FBRKT = f("brkT"), FSTEERD = f("steerD"), FSTEERT = f("steerT"), FSTEERTON = f("steerTOn"), FUXPRESS = f("uXPress"), FUSHIFT = f("uShift"), FUOTON = f("uOtOn");
+
+    /** 建立核心物件：賽道 T 已由 TrackBuilder 建好（含賽車線、曲率、坡度）；每個車隊的速度曲線在這裡算（原 PROFILES）。 */
+    public RaceSession(TrackData T, Ui ui) {
+        this.T = T;
+        this.ui = ui;
+        core = new CarCore(T);
+        world = new World(T, core);
+        race = new Race(T, core, world);
+        world.line = T.line;
+        world.ks = T.ks;
+        world.gr = T.gr;
+        world.prof = new double[Team.ALL.length][];
+        for (int t = 0; t < Team.ALL.length; t++) {
+            double[] p = RacingLine.profile(T, T.ks, T.gr, Team.ALL[t].grip, Team.ALL[t].power);
+            for (int i = 0; i < p.length; i++) p[i] = JsMath.f32(p[i]);
+            world.prof[t] = p;
+        }
+    }
+
+    /** 發車線的位置（原 gridLine：賽道真正的起跑線在計時線之後幾公尺）。 */
+    public double gridLine() {
+        double g = T.def != null ? T.def.grid : 0;
+        return Double.isNaN(g) ? 0 : g;
+    }
+
+    private static double or(double v, double d) {
+        return v == 0 || Double.isNaN(v) ? d : v;
+    }
+
+    private static double bb(boolean v) {
+        return v ? 1 : 0;
+    }
+
+    /** 起步控制要自己踩離合器（原 clutchOn）。 */
+    public boolean clutchOn() {
+        return !"auto".equals(Settings.a("launch")) && !Options.tt() && !tut;
+    }
+
+    // ================= 發車格與開始 =================
+    /**
+     * 新的一場比賽（原 spawnCars + startRaceNow 的比賽部分 + raceStart）：發車格由核心決定，造車，寫進共用陣列，開始。
+     * pool 可以給預先造好的車（依 車隊×2+第幾台），沒有時這裡造。
+     */
+    public void start(Map<Integer, CarModel> pool, com.grid2026.bridge.Three.Obj3D scene) {
+        for (Car c : cars) c.model.dispose();
+        cars.clear();
+        player = null;
+        // 參賽名單：每個車隊兩台
+        List<int[]> list = new ArrayList<>();
+        for (int ti = 0; ti < Team.ALL.length; ti++) for (int k = 0; k < Team.ALL[ti].nums.length; k++) list.add(new int[] {ti, k});
+        int me = -1;
+        for (int i = 0; i < list.size(); i++) if (list.get(i)[0] == Options.team && list.get(i)[1] == 0) {
+            me = i;
+            break;
+        }
+        String q = Js.query("seed");
+        double qn = q == null || q.isEmpty() ? Double.NaN : JsMath.parse(q);
+        seed = !Double.isNaN(qn) && !Double.isInfinite(qn) ? toUint32(qn) : Math.floor(Math.random() * 4294967296.0);
+        Js.info("[race] seed " + (long) seed);
+        ensureIo(Math.max(7 + 3 * list.size(), 8 * list.size()));
+        io[0] = seed;
+        io[1] = list.size();
+        io[2] = me;
+        io[3] = Options.diff;
+        io[4] = Options.tt() ? 0 : 1;
+        io[5] = gridLine();
+        io[6] = T.hw;
+        for (int i = 0; i < list.size(); i++) {
+            io[7 + i * 3] = list.get(i)[0];
+            io[8 + i * 3] = list.get(i)[1];
+            io[9 + i * 3] = Team.ALL[list.get(i)[0]].pace;
+        }
+        double[] in = io.clone();
+        int n = race.grid(in, io);
+        buf = new double[Math.max(1, n) * CarState.SLOT];
+        TrackData.At at = new TrackData.At();
+        String pname = Settings.playerName();
+        for (int gp = 0; gp < n; gp++) {
+            int g = gp * 8, e = (int) io[g];
+            int ti = list.get(e)[0], k = list.get(e)[1];
+            Team t = Team.ALL[ti];
+            boolean isMe = e == me;
+            CarModel model = pool != null ? pool.remove(ti * 2 + k) : null;
+            if (model == null) model = CarModel.make(t, t.nums[k]);
+            scene.add(model.group);
+            Car c = new Car(t, ti, k, isMe ? pname : t.drivers[k], isMe ? pname : t.code, isMe, model);
+            cars.add(c);
+            if (isMe) player = c;
+            double s0 = io[g + 1], d0 = io[g + 2];
+            T.at(s0, d0, at);
+            pack(gp, c, at, s0, d0, io[g + 3], io[g + 4], io[g + 5], io[g + 6], io[g + 7], gp);
+        }
+        input.clear();
+        input.xPress = false;
+        input.shiftReq = 0;
+        input.otOn = false;
+        radioCool.clear();
+        offWarned = -99;
+        // 比賽設定（原 raceStart 寫進 GridJ.rh 的部分）
+        Race r = race;
+        r.modeRace = !Options.tt();
+        r.tt = !r.modeRace;
+        r.laps = Options.laps;
+        r.ttFly = "fly".equals(Options.ttStart);
+        r.formMode = "self".equals(Options.form) ? 1 : "auto".equals(Options.form) ? 2 : 0;
+        r.otdet = T.otdet;
+        r.gridLine = gridLine();
+        r.hw = T.hw;
+        r.pitL0 = T.hasPit ? T.pitL0 : 0;
+        r.pitL1 = T.hasPit ? T.pitL1 : 0;
+        r.pitMid = T.hasPit ? T.pitMid : 0;
+        r.aiPhys = "1".equals(Js.query("aiphys"));
+        String rec = Options.tt() ? Storage.get(Leaderboard.ttKey()) : null;
+        ttRec = rec == null ? Double.NaN : JsMath.parse(rec);
+        liveIn();
+        r.cin = false;
+        r.start(buf, n);
+        events();
+    }
+
+    private static double toUint32(double v) {
+        double m = v % 4294967296.0;
+        if (m < 0) m += 4294967296.0;
+        return Math.floor(m);
+    }
+
+    private void ensureIo(int len) {
+        if (io.length < len) io = new double[len];
+    }
+
+    /** 一台車的起始狀態寫進共用陣列（原 packCar + packAI，與 spawnCars 給的初值相同）。 */
+    private void pack(int slot, Car c, TrackData.At p, double s0, double d0, double laps, double react, double launchK, double skill, double rs, int gp) {
+        double[] B = buf;
+        int o = slot * CarState.SLOT;
+        java.util.Arrays.fill(B, o, o + CarState.SLOT, 0);
+        double nan = Double.NaN;
+        // packCar
+        B[o + FX] = p.x;
+        B[o + FZ] = p.z;
+        B[o + FY] = p.y;
+        B[o + FH] = p.h;
+        put(o, "v", 0);
+        put(o, "yaw", 0);
+        put(o, "steer", 0);
+        put(o, "gear", 1);
+        put(o, "shiftCut", 0);
+        put(o, "rpm", 4000);
+        put(o, "lrpm", 4000);
+        put(o, "launchPend", 0);
+        put(o, "lTr", 1);
+        put(o, "lDist", 0);
+        put(o, "lT", 0);
+        put(o, "lPw", 1);
+        put(o, "lSpin", 0);
+        put(o, "idx", p.i);
+        put(o, "s", T.wrapS(s0));
+        put(o, "d", d0);
+        put(o, "slope", nan);
+        put(o, "offT", 0);
+        put(o, "xmode", 0);
+        put(o, "aero", 0);
+        put(o, "otActive", 0);
+        put(o, "otAvail", 0);
+        put(o, "soc", Phy.BATT);
+        put(o, "ersP", 0);
+        put(o, "otBonus", nan);
+        put(o, "bT", nan);
+        put(o, "wallT", nan);
+        put(o, "pside", nan);
+        put(o, "inPit", 0);
+        put(o, "pitT", nan);
+        put(o, "pitDone", 0);
+        put(o, "slide", nan);
+        put(o, "pitch", nan);
+        put(o, "roll", nan);
+        put(o, "lift", nan);
+        put(o, "wear", 0);
+        if (c.me) {
+            // 玩家：新胎（教學固定中性胎）
+            put(o, "tyComp", Tyres.index(tut ? "M" : Settings.u("tyre")));
+            for (int w = 0; w < 4; w++) {
+                put(o, "tyW" + w, 0);
+                put(o, "tyT" + w, Tyres.T0);
+            }
+        } else {
+            put(o, "tyComp", -1);
+        }
+        put(o, "tyWarned", 0);
+        put(o, "teamGrip", c.team.grip);
+        put(o, "teamPower", c.team.power);
+        packSet(o, c);
+        put(o, "ev", 0);
+        // packAI
+        put(o, "me", bb(c.me));
+        put(o, "ti", c.ti);
+        put(o, "gp", gp);
+        put(o, "skill", skill);
+        put(o, "react", react);
+        put(o, "launchK", launchK);
+        put(o, "col", d0);
+        put(o, "colDone", 0);
+        put(o, "lane", 0);
+        put(o, "laneT", 0);
+        put(o, "dT", nan);
+        put(o, "phT", nan);
+        put(o, "phD", nan);
+        put(o, "phS", nan);
+        put(o, "dv", 0);
+        put(o, "dvel", 0);
+        put(o, "pushT", nan);
+        put(o, "laps", laps);
+        put(o, "finished", 0);
+        put(o, "finishT", 0);
+        put(o, "fParked", 0);
+        put(o, "gOn", 0);
+        put(o, "fTarget", nan);
+        put(o, "fGo", nan);
+        put(o, "wvPh", nan);
+        put(o, "wvA", nan);
+        put(o, "fStuck", nan);
+        put(o, "fa", 0);
+        put(o, "faThr", nan);
+        put(o, "rs", toUint32(rs));
+    }
+
+    private void put(int o, String name, double v) {
+        buf[o + f(name)] = v;
+    }
+
+    /** 車的設定（原 carSetupOf + packSet）：玩家 = 設定畫面的值，電腦車 = 固定值。 */
+    private void packSet(int o, Car c) {
+        if (!c.me) {
+            put(o, "steerA", 1);
+            put(o, "weight", 1);
+            put(o, "dead", 10);
+            put(o, "ramp", 0);
+            put(o, "guard", 1);
+            put(o, "aeroAuto", 1);
+            put(o, "gearAuto", 1);
+            put(o, "clutchOn", 0);
+            put(o, "df", 0);
+            put(o, "ratio", 1);
+            put(o, "bias", 56);
+            put(o, "charge", 2);
+            put(o, "modeKW", 220);
+            put(o, "pitTyre", -1);
+            put(o, "boxS", 0);
+            return;
+        }
+        double dead = Settings.an("dead");
+        put(o, "steerA", or(Settings.an("steer"), 1));
+        put(o, "weight", or(Settings.an("weight"), 1));
+        put(o, "dead", Js.has(Settings.assist(), "dead") ? dead : 10);
+        put(o, "ramp", bb(Settings.ab("ramp")));
+        put(o, "guard", bb(!Js.isFalse(Settings.assist(), "guard")));
+        put(o, "aeroAuto", bb("auto".equals(Settings.a("aero"))));
+        put(o, "gearAuto", bb("auto".equals(Settings.a("gearbox"))));
+        put(o, "clutchOn", bb(clutchOn()));
+        put(o, "df", or(Settings.un("df"), 0));
+        put(o, "ratio", Ers.ratio(Settings.u("gearing")));
+        put(o, "bias", or(Settings.un("bias"), 56));
+        put(o, "charge", or(Settings.un("charge"), 2));
+        put(o, "modeKW", Ers.KW[ersMode()]);
+        String pt = Settings.u("pitTyre");
+        put(o, "pitTyre", pt != null && !pt.isEmpty() ? indexOfComp(pt) : -1);
+        put(o, "boxS", T.hasPit ? T.pitBoxes[Options.team] : 0);
+    }
+
+    private static int indexOfComp(String k) {
+        for (int i = 0; i < 3; i++) if (Tyres.COMP[i].equals(k)) return i;
+        return -1;
+    }
+
+    /** 目前的電能模式（0..3）。 */
+    public static int ersMode() {
+        double m = Settings.un("mode");
+        return m >= 0 && m <= 3 ? (int) m : 2;
+    }
+
+    /** 每一步都會讀的設定（原 raceLiveIn）。 */
+    private void liveIn() {
+        race.tut = tut;
+        race.autoPit = !Js.isFalse(Settings.assist(), "autoPit");
+        race.ttRec = ttRec;
+        race.cin = input.clutchK != 0 || input.clutchT != 0;
+    }
+
+    // ================= 一步 =================
+    /** 一個固定時間步（原 simStep）：記下上一步的姿態、寫入輸入、跑一步、處理事件。 */
+    public void step(double h) {
+        if (player == null) return;
+        for (Car c : cars) {
+            CarState s = c.st;
+            c.px = s.x;
+            c.py = s.y;
+            c.pz = s.z;
+            c.ph = s.h;
+            c.ppitch = nz(s.pitch);
+            c.proll = nz(s.roll);
+            c.hasPrev = true;
+        }
+        int o = 0;
+        for (int k = 0; k < cars.size(); k++) if (cars.get(k) == player) o = k * CarState.SLOT;
+        double[] B = buf;
+        Input in = input;
+        B[o + FTHRK] = in.thrK;
+        B[o + FTHRRAMP] = in.thr;
+        B[o + FTHRT] = in.thrT;
+        B[o + FBRKK] = in.brkK;
+        B[o + FBRKT] = in.brkT;
+        B[o + FSTEERD] = Math.max(in.left, in.tL) - Math.max(in.right, in.tR);
+        B[o + FSTEERT] = in.steerT;
+        B[o + FSTEERTON] = bb(in.steerTOn);
+        B[o + FUXPRESS] = bb(in.xPress);
+        B[o + FUSHIFT] = in.shiftReq;
+        B[o + FUOTON] = bb(in.otOn);
+        packSet(o, player);
+        liveIn();
+        world.buf = buf;
+        race.step(h);
+        if (race.ran) {
+            in.xPress = false;
+            in.shiftReq = 0;
+        }
+        in.otOn = B[o + FUOTON] != 0;
+        in.thr = B[o + FTHRRAMP];
+        if (race.zeroClutch) in.clutchK = in.clutchT = 0;
+        events();
+    }
+
+    private static double nz(double v) {
+        return Double.isNaN(v) ? 0 : v;
+    }
+
+    /** 核心的車狀態物件接到畫面這一側（start 之後、每次核心換了陣列之後）。 */
+    private void bind() {
+        for (int k = 0; k < cars.size() && k < world.cars.length; k++) cars.get(k).st = world.cars[k];
+    }
+
+    // ================= 指令 =================
+    public void pause(boolean on) {
+        race.ev.clear();
+        race.pause(on);
+    }
+
+    public void quit() {
+        race.quit();
+        for (Car c : cars) c.model.dispose();
+        cars.clear();
+        player = null;
+    }
+
+    public void takeover() {
+        if (player == null) return;
+        liveIn();
+        race.takeover();
+        events();
+    }
+
+    public void reset() {
+        if (player == null) return;
+        race.ev.clear();
+        race.reset();
+    }
+
+    /** 名次與與前車的差距（原 raceOrder）：out 前 n 格是車在 cars 中的位置，後 n 格是差距（NaN = 還沒有）。 */
+    public double[] order() {
+        int n = cars.size();
+        ensureIo(2 * n);
+        if (n == 0) return io;
+        world.loadAll();
+        race.timing.order(io);
+        return io;
+    }
+
+    /** 結算順序（原 raceResults）。 */
+    public List<Car> computeResults() {
+        results.clear();
+        int n = cars.size();
+        if (n == 0) return results;
+        ensureIo(n);
+        world.loadAll();
+        race.timing.results(io);
+        world.storeAll();
+        for (int k = 0; k < n; k++) results.add(cars.get((int) io[k]));
+        return results;
+    }
+
+    // ================= 事件 =================
+    private void radio(String msg, String key, double cool) {
+        if (tut) return;
+        if (key != null) {
+            Double t0 = radioCool.get(key);
+            if (t0 != null && race.simT - t0 < cool) return;
+            radioCool.put(key, race.simT);
+        }
+        ui.radio(msg, key, cool);
+    }
+
+    private static final String[] TL_KIND = {"警告", "黑白旗", "罰時", "這一圈不計"};
+
+    /** 比賽事件 → 無線電、提示、震動、存檔（原 raceEvents，文字相同）。 */
+    public void events() {
+        bind();
+        double[] Q = race.ev.q;
+        int n = (int) Q[0];
+        for (int i = 0; i < n; i++) {
+            int o = 1 + i * 4, code = (int) Q[o], k = (int) Q[o + 1];
+            double a = Q[o + 2], b = Q[o + 3];
+            Car c = k >= 0 && k < cars.size() ? cars.get(k) : null;
+            switch (code) {
+                case Events.LIGHTS:
+                    ui.lamps((int) a);
+                    break;
+                case Events.GO:
+                    ui.lamps(0);
+                    ui.startLights(false);
+                    radio("燈號熄滅，衝！", "go", 99);
+                    break;
+                case Events.CROWD:
+                    ui.crowd(a != 0 ? "finish" : "go");
+                    break;
+                case Events.FORM_END:
+                    for (Car x : cars) x.lastPos = 0;
+                    ui.lamps(0);
+                    ui.startLights(true);
+                    radio("全部就位 — 準備起跑", "form", 1);
+                    ui.formHud();
+                    break;
+                case Events.FINISH:
+                    radio("方格旗！比賽結束", "fin", 1);
+                    break;
+                case Events.RESULTS:
+                    ui.results();
+                    break;
+                case Events.PEV:
+                    playerEv((int) a);
+                    break;
+                case Events.BUZZ:
+                    ui.buzz(20);
+                    break;
+                case Events.LAP_PB:
+                    radio("個人最快圈 " + Fmt.lap(a), "pb", 2);
+                    break;
+                case Events.LAP_FASTEST:
+                    radio("全場最快圈！" + Fmt.lap(a), "fl", 2);
+                    break;
+                case Events.LAST_LAP:
+                    radio("最後一圈，全力推進！", "final", 1);
+                    break;
+                case Events.OT_ON:
+                    radio("偵測點差距 " + Js.fixed(a, 2) + " 秒 — 接下來一圈 OT 解鎖 350 kW", "ot", 3);
+                    break;
+                case Events.OT_OFF:
+                    radio("偵測點差距超過 1 秒，OT 回到 315 kW", "otx", 3);
+                    break;
+                case Events.TT_RECORD: {
+                    String v = Js.fixed(a, 3);
+                    Storage.set(Leaderboard.ttKey(), v);
+                    Storage.set(Leaderboard.ttKey() + ".name", Settings.playerName());
+                    ttRec = JsMath.parse(v);
+                    radio("賽道新紀錄 " + Fmt.lap(a) + " · " + Settings.playerName(), "rec", 1);
+                    break;
+                }
+                case Events.TT_LAP:
+                    if (b != 0 && c != null) {
+                        CarState s = c.st;
+                        int comp = (int) s.tyComp;
+                        int r = Leaderboard.add(a, new double[] {s.secT0, s.secT1, s.secT2}, comp >= 0 && comp < 3 ? Tyres.COMP[comp] : "M");
+                        if (r == 0) ui.toast("NEW PB · " + Settings.playerName() + " · " + Fmt.lap(a));
+                        else if (r > 0) ui.toast(Settings.playerName() + " · 這條賽道第 " + (r + 1) + " 快 · " + Fmt.lap(a));
+                    } else ui.toast("超出賽道界線 · 這一圈不計（" + Fmt.lap(a) + "）");
+                    break;
+                case Events.JUMP_START:
+                    radio("偷跑！" + num(a) + " 秒罰時", "jump", 99);
+                    break;
+                case Events.TRACK_LIMITS:
+                    if (b == 3) {
+                        ui.toast("超出賽道界線 · 這一圈不計");
+                        ui.buzz(30);
+                    } else {
+                        radio(b == 0 ? "賽道界線警告（第 " + num(a) + " 次）" : b == 1 ? "黑白旗：再超出賽道界線就罰 5 秒"
+                                : "超出賽道界線 · 罰 5 秒（累計 +" + (c != null ? num(c.st.penalty) : "5") + " 秒）", "tl" + num(a), 1);
+                        ui.toast("賽道界線 · " + TL_KIND[(int) b]);
+                        ui.buzz(30);
+                    }
+                    break;
+                case Events.PIT_SPEED:
+                    radio("維修道超速 " + Math.round(a) + " km/h" + (b != 0 ? " · 罰 " + num(b) + " 秒" : ""), "pitspd", 1);
+                    ui.toast("維修道限速 80 km/h");
+                    break;
+                case Events.AP_START:
+                    radio("自動進站：交給車隊，保持雙手放鬆", "pit", 1);
+                    ui.toast("自動進站中 · 踩油門或用力轉向可取消");
+                    break;
+                case Events.AP_CANCEL:
+                    ui.toast("已取消自動進站，交還控制（維修道限速 80 km/h）");
+                    radio("收到，取消進站，維修道限速照常", "pit", 1);
+                    break;
+                case Events.AP_DONE:
+                    ui.toast("回到賽道，交還控制");
+                    radio("出站完成，換你開了", "pit", 1);
+                    break;
+                case Events.TT_START:
+                    radio(a != 0 ? "飛行圈，過線開始計時" : "出維修道後自由暖胎，過線開始計時", "tt", 1);
+                    break;
+                case Events.FORM_START:
+                    radio(a != 0 ? "暖胎圈：電腦帶跑，點一下畫面或按「接手」可以自己開" : "暖胎圈：跟著前車繞一圈，不可超車，回來停進自己的發車格", "form", 1);
+                    break;
+                case Events.FORM_PARKED:
+                    if (a == 0) {
+                        radio("已停妥，等其他車就位", "form", 1);
+                        ui.buzz(25);
+                    }
+                    break;
+                case Events.FORM_APPROACH:
+                    radio("回到起跑直道，停進自己的發車格", "form", 1);
+                    break;
+                case Events.FORM_AUTO_PARK:
+                    ui.toast("超過 30 秒，交給電腦停進發車格");
+                    radio("電腦幫你停進發車格", "form", 1);
+                    break;
+                case Events.FORM_AUTO_LAP:
+                    ui.toast("停太久，交給電腦帶跑");
+                    radio("電腦帶你跑完暖胎圈，點一下畫面可以接手", "form", 1);
+                    break;
+                case Events.FORM_NO_OT:
+                    ui.toast("暖胎圈不可超車，請讓回原位");
+                    if (a != 0) ui.buzz(30, 40, 30);
+                    break;
+                case Events.FORM_OT_OK:
+                    ui.toast("已回到原位");
+                    break;
+                case Events.FORM_TAKEOVER:
+                    ui.toast("已接手，換你開");
+                    radio("換你開了：跟著前車，不可超車，回來停進自己的發車格", "form", 1);
+                    ui.buzz(20);
+                    ui.formHud();
+                    break;
+                default:
+                    break;
+            }
+        }
+        Q[0] = 0;
+    }
+
+    /** JS 的 String(數字)：整數不帶小數點。 */
+    private static String num(double v) {
+        return v == Math.floor(v) && !Double.isInfinite(v) && Math.abs(v) < 1e15 ? String.valueOf((long) v) : String.valueOf(v);
+    }
+
+    /** 玩家車的物理事件（原 racePlayerEv；煙霧特效在 alpha.2 加入）。 */
+    private void playerEv(int e) {
+        if ((e & CarCore.EV_LAUNCH_OK) != 0) {
+            ui.toast("完美起步！反應 " + Js.fixed(race.raceT, 2) + " 秒");
+            ui.buzz(30, 20, 60);
+        } else if ((e & CarCore.EV_LAUNCH_HI) != 0) ui.toast("轉速過高，後輪空轉");
+        else if ((e & CarCore.EV_LAUNCH_LO) != 0) ui.toast("轉速過低，起步無力");
+        if ((e & CarCore.EV_OFF) != 0 && race.simT - offWarned > 10) {
+            offWarned = race.simT;
+            radio("出界了，回到賽道上", "off", 10);
+        }
+        if ((e & CarCore.EV_X_FORM) != 0) ui.toast("暖胎圈不可使用直道模式");
+        else if ((e & CarCore.EV_X_NOZONE) != 0) ui.toast("不在直道模式區");
+        if ((e & CarCore.EV_XM_HINT) != 0) radio("直道模式區 — 展開前後翼", "xm", 25);
+        if ((e & CarCore.EV_OT_EMPTY) != 0) ui.toast("電池用完，OT 關閉");
+        if ((e & CarCore.EV_OT_CHANGE) != 0) ui.toast(Ers.otText(player != null && player.st.otAvail));
+        if ((e & CarCore.EV_SHIFT_PROT) != 0) ui.toast("降檔保護：轉速過高");
+        if ((e & CarCore.EV_SOC_LOW) != 0) radio("電量偏低 — 鬆油或重煞來回收能量", "soc", 30);
+        if ((e & CarCore.EV_TYRE_WARN) != 0) radio("Box, box：輪胎壽命剩不到 " + Math.round(Tyres.LIFE_LOW * 100) + "%，進站換新胎", "box", 99);
+        if ((e & CarCore.EV_PIT_TYRE) != 0 && player != null) {
+            int comp = (int) player.st.tyComp;
+            ui.toast("換上新的" + Tyres.NAME[comp >= 0 && comp < 3 ? comp : 1]);
+            radio("新胎裝好了，出發！", "pit", 1);
+        }
+    }
+
+    /** 比賽中（發車格到衝線）。 */
+    public boolean racing() {
+        return race.phase >= Race.PH_GRID && race.phase <= Race.PH_FINISH;
+    }
+
+    /** 暖胎圈進行中。 */
+    public boolean formOn() {
+        return race.form.on;
+    }
+}

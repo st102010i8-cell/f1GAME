@@ -1,0 +1,57 @@
+package com.grid2026.race;
+
+import com.grid2026.bridge.Storage;
+import com.grid2026.car.Team;
+import com.grid2026.track.TrackDefs;
+import com.grid2026.util.JsMath;
+
+/**
+ * 這一場比賽的選項（原 js/state.js 的 opts）：車隊、賽道、圈數、難度、模式、計時賽起點、暖胎圈。
+ *
+ * <p>啟動時從 localStorage 讀回上次的選擇，key 與值的格式與原版相同：grid26.diff、grid26.team、grid26.track（賽道 id）、
+ * grid26.form、grid26.mode、grid26.laps、grid26.ttStart；視角是 grid26.cam。
+ */
+public final class Options {
+    private Options() {
+    }
+
+    public static int team = 0, track = 0, laps = 3;
+    public static double diff = 0.975;
+    /** "race" 正賽、"tt" 計時賽。 */
+    public static String mode = "race";
+    /** 計時賽起點："pit" 維修道、"fly" 飛行圈。 */
+    public static String ttStart = "pit";
+    /** 暖胎圈："self" 自己跑、"auto" 電腦帶跑、"skip" 跳過。 */
+    public static String form = "auto";
+    /** 視角：0 追尾、1 駕駛艙、2 車頂。 */
+    public static int camMode = 0;
+    /** 可選的難度（電腦車速度倍率）。 */
+    public static final double[] DIFFS = {0.88, 0.92, 0.95, 0.975, 0.99, 1.005, 1.02};
+
+    /** 讀回上次的選擇（原 state.js 開頭的區塊）。 */
+    public static void load() {
+        double dv = JsMath.parse(Storage.get("grid26.diff"));
+        for (double d : DIFFS) if (d == dv) diff = dv;
+        String t = Storage.get("grid26.team");
+        if (t != null) {
+            double ti = JsMath.parse(t);
+            if (ti >= 0 && ti < Team.ALL.length && ti == Math.floor(ti)) team = (int) ti;
+        }
+        int k = TrackDefs.indexOf(Storage.get("grid26.track"));
+        if (k >= 0) track = k;
+        String f = Storage.get("grid26.form");
+        if ("self".equals(f) || "auto".equals(f) || "skip".equals(f)) form = f;
+        String md = Storage.get("grid26.mode");
+        if ("race".equals(md) || "tt".equals(md)) mode = md;
+        double lp = JsMath.parse(Storage.get("grid26.laps"));
+        if (lp == 3 || lp == 5 || lp == 8) laps = (int) lp;
+        String ts = Storage.get("grid26.ttStart");
+        if ("pit".equals(ts) || "fly".equals(ts)) ttStart = ts;
+        double cm = JsMath.parse(Storage.get("grid26.cam"));
+        camMode = cm >= 0 && cm <= 2 && cm == Math.floor(cm) ? (int) cm : 0;
+    }
+
+    public static boolean tt() {
+        return "tt".equals(mode);
+    }
+}
