@@ -1,0 +1,618 @@
+package com.grid2026.bridge;
+
+import org.teavm.jso.JSBody;
+import org.teavm.jso.JSByRef;
+import org.teavm.jso.JSFunctor;
+import org.teavm.jso.JSObject;
+import org.teavm.jso.JSProperty;
+
+/**
+ * Three.js（r128，由 index.html 以函式庫檔案載入）的綁定：場景物件、幾何、材質、貼圖、燈光、攝影機與渲染器。
+ *
+ * <p>建構子都包成本類別的靜態方法（{@code new THREE.X(...)}），物件本身用 JSObject 介面呼叫。
+ * 材質參數用 {@link Params} 組成一般的 JavaScript 物件。陣列：Java 的 float[]／int[] 直接以
+ * Float32Array／Int32Array 傳入（不複製）。
+ */
+public final class Three {
+    private Three() {
+    }
+
+    // ---- 常數（three.js r128 的值） ----
+    public static final int FRONT_SIDE = 0, BACK_SIDE = 1, DOUBLE_SIDE = 2;
+    public static final int SRGB_ENCODING = 3001;
+    public static final int REPEAT_WRAPPING = 1000;
+    public static final int PCF_SOFT_SHADOW_MAP = 2;
+
+    // ================= 數學 =================
+    public interface Vec3 extends JSObject {
+        @JSProperty
+        double getX();
+
+        @JSProperty
+        void setX(double v);
+
+        @JSProperty
+        double getY();
+
+        @JSProperty
+        void setY(double v);
+
+        @JSProperty
+        double getZ();
+
+        @JSProperty
+        void setZ(double v);
+
+        Vec3 set(double x, double y, double z);
+
+        Vec3 copy(Vec3 v);
+
+        Vec3 clone();
+
+        Vec3 add(Vec3 v);
+
+        Vec3 sub(Vec3 v);
+
+        Vec3 addScaledVector(Vec3 v, double s);
+
+        Vec3 normalize();
+
+        double length();
+
+        Vec3 applyMatrix4(Matrix4 m);
+
+        Vec3 applyQuaternion(Quat q);
+
+        Vec3 transformDirection(Matrix4 m);
+
+        Vec3 fromBufferAttribute(Attr a, int i);
+    }
+
+    public interface Euler extends JSObject {
+        @JSProperty
+        double getX();
+
+        @JSProperty
+        void setX(double v);
+
+        @JSProperty
+        double getY();
+
+        @JSProperty
+        void setY(double v);
+
+        @JSProperty
+        double getZ();
+
+        @JSProperty
+        void setZ(double v);
+
+        Euler set(double x, double y, double z, String order);
+    }
+
+    public interface Quat extends JSObject {
+        Quat setFromUnitVectors(Vec3 a, Vec3 b);
+    }
+
+    public interface Matrix4 extends JSObject {
+        Matrix4 copy(Matrix4 m);
+
+        Matrix4 invert();
+
+        Matrix4 multiplyMatrices(Matrix4 a, Matrix4 b);
+    }
+
+    public interface Color extends JSObject {
+        @JSProperty
+        double getR();
+
+        @JSProperty
+        double getG();
+
+        @JSProperty
+        double getB();
+
+        Color setRGB(double r, double g, double b);
+
+        Color setHex(int hex);
+
+        Color set(String css);
+
+        Color copy(Color c);
+
+        Color convertSRGBToLinear();
+
+        Color lerp(Color c, double t);
+    }
+
+    // ================= 物件 =================
+    @JSFunctor
+    public interface Visit extends JSObject {
+        void visit(Obj3D o);
+    }
+
+    public interface Obj3D extends JSObject {
+        @JSProperty
+        Vec3 getPosition();
+
+        @JSProperty
+        Euler getRotation();
+
+        @JSProperty
+        Vec3 getScale();
+
+        @JSProperty
+        Quat getQuaternion();
+
+        @JSProperty
+        Vec3 getUp();
+
+        @JSProperty
+        Matrix4 getMatrix();
+
+        @JSProperty
+        Matrix4 getMatrixWorld();
+
+        @JSProperty
+        Obj3D getParent();
+
+        @JSProperty
+        boolean isVisible();
+
+        @JSProperty
+        void setVisible(boolean v);
+
+        @JSProperty
+        void setCastShadow(boolean v);
+
+        @JSProperty
+        boolean isCastShadow();
+
+        @JSProperty
+        void setReceiveShadow(boolean v);
+
+        @JSProperty
+        boolean isReceiveShadow();
+
+        @JSProperty
+        void setRenderOrder(int v);
+
+        @JSProperty
+        int getRenderOrder();
+
+        @JSProperty
+        void setFrustumCulled(boolean v);
+
+        @JSProperty
+        boolean isFrustumCulled();
+
+        @JSProperty
+        JSObject getUserData();
+
+        @JSProperty
+        JSObject getChildren();
+
+        @JSProperty("isMesh")
+        boolean isMeshObject();
+
+        @JSProperty("isInstancedMesh")
+        boolean isInstanced();
+
+        void add(Obj3D o);
+
+        void remove(Obj3D o);
+
+        void updateMatrix();
+
+        void updateMatrixWorld(boolean force);
+
+        void lookAt(Vec3 v);
+
+        void lookAt(double x, double y, double z);
+
+        void traverse(Visit v);
+    }
+
+    public interface Mesh extends Obj3D {
+        @JSProperty
+        Geometry getGeometry();
+
+        @JSProperty
+        void setGeometry(Geometry g);
+
+        @JSProperty
+        Material getMaterial();
+
+        @JSProperty
+        void setMaterial(Material m);
+
+        @JSProperty("material")
+        void setMaterials(JSObject arr);
+
+        @JSProperty("material")
+        JSObject getMaterialAny();
+    }
+
+    public interface Instanced extends Mesh {
+        void setMatrixAt(int i, Matrix4 m);
+
+        void setColorAt(int i, Color c);
+
+        void dispose();
+    }
+
+    public interface Scene extends Obj3D {
+        @JSProperty
+        Fog getFog();
+
+        @JSProperty
+        void setFog(Fog f);
+    }
+
+    public interface Fog extends JSObject {
+        @JSProperty
+        Color getColor();
+
+        @JSProperty
+        void setNear(double v);
+
+        @JSProperty
+        void setFar(double v);
+    }
+
+    public interface Camera extends Obj3D {
+        @JSProperty
+        double getFov();
+
+        @JSProperty
+        void setFov(double v);
+
+        @JSProperty
+        void setAspect(double v);
+
+        @JSProperty
+        double getNear();
+
+        @JSProperty
+        void setNear(double v);
+
+        @JSProperty
+        void setFar(double v);
+
+        void updateProjectionMatrix();
+    }
+
+    public interface Light extends Obj3D {
+        @JSProperty
+        Color getColor();
+
+        @JSProperty
+        void setIntensity(double v);
+
+        @JSProperty
+        double getIntensity();
+
+        @JSProperty
+        Obj3D getTarget();
+
+        @JSProperty
+        JSObject getShadow();
+    }
+
+    // ================= 幾何 =================
+    public interface Attr extends JSObject {
+        @JSProperty
+        int getCount();
+
+        @JSProperty
+        void setNeedsUpdate(boolean v);
+
+        double getX(int i);
+
+        double getY(int i);
+
+        double getZ(int i);
+
+        void setXY(int i, double x, double y);
+
+        void setXYZ(int i, double x, double y, double z);
+
+        void setXYZW(int i, double x, double y, double z, double w);
+    }
+
+    public interface Geometry extends JSObject {
+        void setAttribute(String name, Attr a);
+
+        Attr getAttribute(String name);
+
+        @JSProperty
+        Attr getIndex();
+
+        @JSProperty
+        String getType();
+
+        void computeVertexNormals();
+
+        void computeBoundingSphere();
+
+        Geometry rotateX(double a);
+
+        Geometry rotateY(double a);
+
+        Geometry rotateZ(double a);
+
+        Geometry translate(double x, double y, double z);
+
+        Geometry applyMatrix4(Matrix4 m);
+
+        Geometry clone();
+
+        Geometry toNonIndexed();
+
+        void dispose();
+    }
+
+    public interface Material extends JSObject {
+        @JSProperty
+        Color getColor();
+
+        @JSProperty
+        Texture getMap();
+
+        @JSProperty
+        void setOpacity(double v);
+
+        @JSProperty
+        void setVisible(boolean v);
+
+        @JSProperty
+        void setNeedsUpdate(boolean v);
+
+        @JSProperty
+        JSObject getUniforms();
+
+        Material clone();
+
+        void dispose();
+    }
+
+    public interface Texture extends JSObject {
+        @JSProperty
+        void setWrapS(int v);
+
+        @JSProperty
+        void setWrapT(int v);
+
+        @JSProperty
+        void setEncoding(int v);
+
+        @JSProperty
+        void setAnisotropy(int v);
+
+        @JSProperty
+        void setNeedsUpdate(boolean v);
+
+        void dispose();
+    }
+
+    public interface Renderer extends JSObject {
+        void setPixelRatio(double r);
+
+        double getPixelRatio();
+
+        void setSize(double w, double h, boolean style);
+
+        void render(Scene s, Camera c);
+
+        @JSProperty
+        void setOutputEncoding(int v);
+
+        void compile(Scene s, Camera c);
+    }
+
+    // ================= 建構 =================
+    @JSBody(script = "return new THREE.Scene();")
+    public static native Scene scene();
+
+    @JSBody(script = "return new THREE.Group();")
+    public static native Obj3D group();
+
+    @JSBody(script = "return new THREE.Object3D();")
+    public static native Obj3D obj3d();
+
+    @JSBody(params = {"g", "m"}, script = "return new THREE.Mesh(g,m);")
+    public static native Mesh mesh(Geometry g, Material m);
+
+    /** 多個材質（每一面一個，BoxGeometry 的六面）。 */
+    @JSBody(params = {"g", "m"}, script = "return new THREE.Mesh(g,m);")
+    public static native Mesh meshMulti(Geometry g, JSObject materials);
+
+    @JSBody(params = {"g", "m", "n"}, script = "return new THREE.InstancedMesh(g,m,n);")
+    public static native Instanced instanced(Geometry g, Material m, int n);
+
+    @JSBody(params = {"fov", "aspect", "near", "far"}, script = "return new THREE.PerspectiveCamera(fov,aspect,near,far);")
+    public static native Camera perspective(double fov, double aspect, double near, double far);
+
+    @JSBody(params = {"canvas"}, script = "var r=new THREE.WebGLRenderer({canvas:canvas,antialias:true,logarithmicDepthBuffer:true});"
+            + "r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.outputEncoding=THREE.sRGBEncoding;return r;")
+    public static native Renderer renderer(Dom.El canvas);
+
+    @JSBody(params = {"r"}, script = "return r.capabilities.getMaxAnisotropy();")
+    public static native int maxAnisotropy(Renderer r);
+
+    @JSBody(params = {"r"}, script = "return r.info.render.calls;")
+    public static native int drawCalls(Renderer r);
+
+    @JSBody(params = {"r"}, script = "return r.info.render.triangles;")
+    public static native int triangles(Renderer r);
+
+    @JSBody(params = {"x", "y", "z"}, script = "return new THREE.Vector3(x,y,z);")
+    public static native Vec3 vec3(double x, double y, double z);
+
+    @JSBody(script = "return new THREE.Matrix4();")
+    public static native Matrix4 matrix4();
+
+    @JSBody(params = {"hex"}, script = "return new THREE.Color(hex);")
+    public static native Color color(int hex);
+
+    @JSBody(params = {"css"}, script = "return new THREE.Color(css);")
+    public static native Color color(String css);
+
+    @JSBody(params = {"r", "g", "b"}, script = "return new THREE.Color(r,g,b);")
+    public static native Color colorRGB(double r, double g, double b);
+
+    @JSBody(params = {"c", "near", "far"}, script = "return new THREE.Fog(c,near,far);")
+    public static native Fog fog(int c, double near, double far);
+
+    @JSBody(params = {"sky", "ground", "i"}, script = "return new THREE.HemisphereLight(sky,ground,i);")
+    public static native Light hemi(int sky, int ground, double i);
+
+    @JSBody(params = {"c", "i"}, script = "return new THREE.DirectionalLight(c,i);")
+    public static native Light directional(int c, double i);
+
+    /** 陰影攝影機的範圍與偏移（原 renderer.js 的設定）。 */
+    @JSBody(params = {"l", "half", "near", "far", "bias", "nbias"}, script = "var sc=l.shadow.camera;sc.left=-half;sc.right=half;sc.top=half;sc.bottom=-half;"
+            + "sc.near=near;sc.far=far;l.shadow.bias=bias;l.shadow.normalBias=nbias;sc.updateProjectionMatrix();")
+    public static native void shadowSetup(Light l, double half, double near, double far, double bias, double nbias);
+
+    @JSBody(params = {"l", "on"}, script = "l.castShadow=on;")
+    public static native void castShadow(Light l, boolean on);
+
+    // ---- 幾何 ----
+    @JSBody(script = "return new THREE.BufferGeometry();")
+    public static native Geometry geometry();
+
+    @JSBody(params = {"w", "h", "d"}, script = "return new THREE.BoxGeometry(w,h,d);")
+    public static native Geometry box(double w, double h, double d);
+
+    @JSBody(params = {"w", "h"}, script = "return new THREE.PlaneGeometry(w,h);")
+    public static native Geometry plane(double w, double h);
+
+    @JSBody(params = {"r", "ws", "hs"}, script = "return new THREE.SphereGeometry(r,ws,hs);")
+    public static native Geometry sphere(double r, int ws, int hs);
+
+    @JSBody(params = {"r", "ws", "hs", "p0", "pl", "t0", "tl"}, script = "return new THREE.SphereGeometry(r,ws,hs,p0,pl,t0,tl);")
+    public static native Geometry spherePart(double r, int ws, int hs, double p0, double pl, double t0, double tl);
+
+    @JSBody(params = {"rt", "rb", "h", "seg"}, script = "return new THREE.CylinderGeometry(rt,rb,h,seg);")
+    public static native Geometry cylinder(double rt, double rb, double h, int seg);
+
+    @JSBody(params = {"r", "seg"}, script = "return new THREE.CircleGeometry(r,seg);")
+    public static native Geometry circle(double r, int seg);
+
+    @JSBody(params = {"ri", "ro", "seg"}, script = "return new THREE.RingGeometry(ri,ro,seg);")
+    public static native Geometry ring(double ri, double ro, int seg);
+
+    @JSBody(params = {"r", "tube", "rs", "ts"}, script = "return new THREE.TorusGeometry(r,tube,rs,ts);")
+    public static native Geometry torus(double r, double tube, int rs, int ts);
+
+    /** 旋轉體：pts = [x0, y0, x1, y1, …]（THREE.Vector2）。 */
+    @JSBody(params = {"pts", "seg"}, script = "var p=[];for(var i=0;i<pts.length;i+=2)p.push(new THREE.Vector2(pts[i],pts[i+1]));return new THREE.LatheGeometry(p,seg);")
+    public static native Geometry lathe(@JSByRef double[] pts, int seg);
+
+    /** 平面多邊形擠出成厚 depth 的板（pts = [x0, y0, …]，第一點 moveTo，其餘 lineTo，最後封閉）。 */
+    @JSBody(params = {"pts", "depth"}, script = "var s=new THREE.Shape();for(var i=0;i<pts.length;i+=2){if(i)s.lineTo(pts[i],pts[i+1]);else s.moveTo(pts[i],pts[i+1])}"
+            + "s.closePath();return new THREE.ExtrudeGeometry(s,{depth:depth,bevelEnabled:false});")
+    public static native Geometry extrude(@JSByRef double[] pts, double depth);
+
+    /** 沿 Catmull-Rom 曲線的管子（pts = [x0, y0, z0, …]）。 */
+    @JSBody(params = {"pts", "seg", "r", "rs"}, script = "var p=[];for(var i=0;i<pts.length;i+=3)p.push(new THREE.Vector3(pts[i],pts[i+1],pts[i+2]));"
+            + "return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p),seg,r,rs);")
+    public static native Geometry tube(@JSByRef double[] pts, int seg, double r, int rs);
+
+    // ---- 頂點資料 ----
+    /** float32 頂點屬性（與 Java 陣列共用記憶體）。 */
+    @JSBody(params = {"a", "n"}, script = "return new THREE.BufferAttribute(a,n);")
+    public static native Attr attr(@JSByRef float[] a, int n);
+
+    /** float32 頂點屬性（複製一份，Java 陣列之後可以再用）。 */
+    @JSBody(params = {"a", "len", "n"}, script = "return new THREE.BufferAttribute(new Float32Array(a.subarray(0,len)),n);")
+    public static native Attr attrCopy(@JSByRef float[] a, int len, int n);
+
+    /** 三角形索引（Uint32，複製前 len 個）。 */
+    @JSBody(params = {"g", "a", "len"}, script = "g.setIndex(new THREE.BufferAttribute(new Uint32Array(a.subarray(0,len)),1));")
+    public static native void index(Geometry g, @JSByRef int[] a, int len);
+
+    // ---- 材質 ----
+    @JSBody(params = {"p"}, script = "return new THREE.MeshLambertMaterial(p);")
+    public static native Material lambert(JSObject p);
+
+    @JSBody(params = {"p"}, script = "return new THREE.MeshBasicMaterial(p);")
+    public static native Material basic(JSObject p);
+
+    @JSBody(params = {"p"}, script = "return new THREE.MeshStandardMaterial(p);")
+    public static native Material standard(JSObject p);
+
+    @JSBody(params = {"p"}, script = "return new THREE.MeshPhysicalMaterial(p);")
+    public static native Material physical(JSObject p);
+
+    @JSBody(params = {"p"}, script = "return new THREE.ShaderMaterial(p);")
+    public static native Material shader(JSObject p);
+
+    /** 著色器的 uniform：{value: THREE.Color}。 */
+    @JSBody(params = {"c"}, script = "return {value:c};")
+    public static native JSObject uniform(Color c);
+
+    // ---- 貼圖 ----
+    @JSBody(params = {"c"}, script = "return new THREE.CanvasTexture(c);")
+    public static native Texture canvasTexture(Dom.El c);
+
+    @JSBody(params = {"t", "x", "y"}, script = "t.repeat.set(x,y);")
+    public static native void repeat(Texture t, double x, double y);
+
+    // ---- 場景小工具 ----
+    @JSBody(params = {"o", "k", "v"}, script = "o.userData[k]=v;")
+    public static native void userData(Obj3D o, String k, double v);
+
+    @JSBody(params = {"o", "k", "v"}, script = "o.userData[k]=v;")
+    public static native void userDataStr(Obj3D o, String k, String v);
+
+    @JSBody(params = {"o", "k"}, script = "var v=o.userData[k];return typeof v==='number'?v:(v?1:NaN);")
+    public static native double userNum(Obj3D o, String k);
+
+    @JSBody(params = {"o"}, script = "return o.children.length;")
+    public static native int childCount(Obj3D o);
+
+    @JSBody(params = {"o", "i"}, script = "return o.children[i];")
+    public static native Obj3D childAt(Obj3D o, int i);
+
+    @JSBody(params = {"m"}, script = "return Array.isArray(m.material);")
+    public static native boolean multiMaterial(Mesh m);
+
+    @JSBody(params = {"m"}, script = "return m.material.uuid;")
+    public static native String materialId(Mesh m);
+
+    /** 物件身上的陣列欄位逐個加入（Group.add(a, b, …)）。 */
+    @JSBody(params = {"m", "list"}, script = "m.material=list;")
+    public static native void materials(Mesh m, JSObject list);
+
+    /** 射線與網格的交點（沒有時傳回 NaN）：從 (ox,oy,oz) 往方向 (dx,dy,dz)，傳回交點在 inv 座標下的 y。 */
+    @JSBody(params = {"m", "ox", "oy", "oz", "dx", "dy", "dz", "inv"}, script = "var rc=new THREE.Raycaster(new THREE.Vector3(ox,oy,oz),new THREE.Vector3(dx,dy,dz).normalize());"
+            + "var h=rc.intersectObject(m,false);return h.length?h[0].point.applyMatrix4(inv).y:NaN;")
+    public static native double rayY(Mesh m, double ox, double oy, double oz, double dx, double dy, double dz, Matrix4 inv);
+
+    /** 陰影貼圖解析度。 */
+    @JSBody(params = {"l", "n"}, script = "if(l.shadow.mapSize.x!==n){l.shadow.mapSize.set(n,n);if(l.shadow.map){l.shadow.map.dispose();l.shadow.map=null}}")
+    public static native void shadowMapSize(Light l, int n);
+
+    /**
+     * 把幾個網格（同一個父物件底下）合成一個幾何：位置、法線、貼圖座標都轉到父物件的座標（three.js 範例工具
+     * BufferGeometryUtils 的做法）。哪些網格要合併由呼叫的一方決定。
+     */
+    @JSBody(params = {"list"}, script = "var nv=0;var parts=list.map(function(o){o.updateMatrix();var g=o.geometry.clone();g.applyMatrix4(o.matrix);"
+            + "if(g.index){var n=g.toNonIndexed();g.dispose();g=n}if(!g.attributes.normal)g.computeVertexNormals();nv+=g.attributes.position.count;return g});"
+            + "var hasUv=parts.every(function(g){return g.attributes.uv}),pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),uv=hasUv?new Float32Array(nv*2):null,o=0;"
+            + "parts.forEach(function(g){var n=g.attributes.position.count;pos.set(g.attributes.position.array.subarray(0,n*3),o*3);nor.set(g.attributes.normal.array.subarray(0,n*3),o*3);"
+            + "if(uv)uv.set(g.attributes.uv.array.subarray(0,n*2),o*2);o+=n;g.dispose()});var geo=new THREE.BufferGeometry();"
+            + "geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));if(uv)geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));"
+            + "geo.computeBoundingSphere();return geo;")
+    public static native Geometry mergeGeos(JSObject list);
+
+    /** 頂點顏色屬性（每頂點 4 個 float，與 Java 陣列共用記憶體）。 */
+    @JSBody(params = {"g", "a"}, script = "var at=new THREE.BufferAttribute(a,4);g.setAttribute('color',at);return at;")
+    public static native Attr colorAttr4(Geometry g, @JSByRef float[] a);
+
+    /** 每個頂點的法線都設成朝上（看台區扇形地面）。 */
+    @JSBody(params = {"g"}, script = "var n=g.attributes.normal;for(var k=0;k<n.count;k++)n.setXYZ(k,0,1,0);")
+    public static native void normalsUp(Geometry g);
+}

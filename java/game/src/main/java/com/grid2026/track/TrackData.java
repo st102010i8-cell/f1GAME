@@ -215,11 +215,11 @@ public final class TrackData {
         return out;
     }
 
-    static final int HUB_K = 6;
+    public static final int HUB_K = 6;
     static final double HUB_F0 = 0.5;
 
     /** 看台區扇形第 q 條射線、第 k 圈的高度（原 js/core.js hubRing）。 */
-    double hubRing(Hub h, int q, double k) {
+    public double hubRing(Hub h, int q, double k) {
         if (k >= HUB_K) return h.ym;
         double f = 1 - k / HUB_K;
         if (f >= HUB_F0 - 1e-6) return h.y[q];

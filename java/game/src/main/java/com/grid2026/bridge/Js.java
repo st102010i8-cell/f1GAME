@@ -1,0 +1,127 @@
+package com.grid2026.bridge;
+
+import org.teavm.jso.JSBody;
+import org.teavm.jso.JSFunctor;
+import org.teavm.jso.JSObject;
+
+/**
+ * 一般的 JavaScript 物件操作（建立物件、讀寫屬性、陣列、時間、主控台）。
+ * 只有 bridge 套件可以寫 JavaScript 片段；其他套件透過這裡與 {@link Three}、{@link Dom} 等綁定類別使用瀏覽器功能。
+ */
+public final class Js {
+    private Js() {
+    }
+
+    /** 無參數的回呼。 */
+    @JSFunctor
+    public interface Fn extends JSObject {
+        void call();
+    }
+
+    /** 帶一個數字參數的回呼（requestAnimationFrame 的時間戳記）。 */
+    @JSFunctor
+    public interface NumFn extends JSObject {
+        void call(double t);
+    }
+
+    @JSBody(script = "return {};")
+    public static native JSObject obj();
+
+    @JSBody(script = "return [];")
+    public static native JSObject arr();
+
+    @JSBody(params = {"a", "v"}, script = "a.push(v);")
+    public static native void push(JSObject a, JSObject v);
+
+    @JSBody(params = {"a", "v"}, script = "a.push(v);")
+    public static native void pushNum(JSObject a, double v);
+
+    @JSBody(params = {"a"}, script = "return a.length;")
+    public static native int len(JSObject a);
+
+    @JSBody(params = {"a", "i"}, script = "return a[i];")
+    public static native JSObject at(JSObject a, int i);
+
+    @JSBody(params = {"o", "k", "v"}, script = "o[k]=v;")
+    public static native void set(JSObject o, String k, double v);
+
+    @JSBody(params = {"o", "k", "v"}, script = "o[k]=v;")
+    public static native void set(JSObject o, String k, String v);
+
+    @JSBody(params = {"o", "k", "v"}, script = "o[k]=v;")
+    public static native void set(JSObject o, String k, boolean v);
+
+    @JSBody(params = {"o", "k", "v"}, script = "o[k]=v;")
+    public static native void set(JSObject o, String k, JSObject v);
+
+    @JSBody(params = {"o", "k"}, script = "return o[k];")
+    public static native JSObject get(JSObject o, String k);
+
+    @JSBody(params = {"o", "k"}, script = "var v=o[k];return typeof v==='number'?v:NaN;")
+    public static native double num(JSObject o, String k);
+
+    @JSBody(params = {"o", "k"}, script = "var v=o[k];return v==null?null:String(v);")
+    public static native String str(JSObject o, String k);
+
+    @JSBody(params = {"o", "k"}, script = "return !!o[k];")
+    public static native boolean bool(JSObject o, String k);
+
+    @JSBody(params = {"o", "k"}, script = "return o[k]!==undefined&&o[k]!==null;")
+    public static native boolean has(JSObject o, String k);
+
+    @JSBody(params = {"o"}, script = "return o===undefined||o===null;")
+    public static native boolean isNull(JSObject o);
+
+    @JSBody(params = {"o"}, script = "return o!=null&&typeof o==='object'&&!Array.isArray(o);")
+    public static native boolean isPlainObject(JSObject o);
+
+    @JSBody(params = {"o"}, script = "return Array.isArray(o);")
+    public static native boolean isArray(JSObject o);
+
+    @JSBody(params = {"o"}, script = "return Object.keys(o).join('\\n');")
+    private static native String keysJoined(JSObject o);
+
+    /** 物件自己的屬性名稱。 */
+    public static String[] keys(JSObject o) {
+        String s = keysJoined(o);
+        return s.isEmpty() ? new String[0] : s.split("\n");
+    }
+
+    /** Object.assign 的淺層複製：把 src 的屬性一個一個寫進 dst。 */
+    @JSBody(params = {"dst", "src"}, script = "return Object.assign(dst,src);")
+    public static native JSObject assign(JSObject dst, JSObject src);
+
+    @JSBody(script = "return performance.now();")
+    public static native double now();
+
+    @JSBody(params = {"f"}, script = "return requestAnimationFrame(f);")
+    public static native int raf(NumFn f);
+
+    @JSBody(params = {"f", "ms"}, script = "return setTimeout(f,ms);")
+    public static native int timeout(Fn f, double ms);
+
+    @JSBody(params = {"m"}, script = "console.info(m);")
+    public static native void info(String m);
+
+    @JSBody(params = {"m"}, script = "console.error(m);")
+    public static native void error(String m);
+
+    @JSBody(params = {"m"}, script = "console.warn(m);")
+    public static native void warn(String m);
+
+    /** 網址參數（?seed=123 之類），沒有時傳回 null。 */
+    @JSBody(params = {"k"}, script = "var v=new URLSearchParams(location.search).get(k);return v==null?null:v;")
+    public static native String query(String k);
+
+    /** 手機震動（不支援時什麼都不做）。 */
+    @JSBody(params = {"ms"}, script = "try{if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}")
+    public static native void vibrate(int ms);
+
+    /** 數字照 JS 的 toFixed 格式化（Java 的 String.format 在網頁裡很重）。 */
+    @JSBody(params = {"v", "d"}, script = "return v.toFixed(d);")
+    public static native String fixed(double v, int d);
+
+    /** 把全域變數 name 設成 v（給自動測試讀遊戲狀態用）。 */
+    @JSBody(params = {"name", "v"}, script = "window[name]=v;")
+    public static native void global(String name, JSObject v);
+}

@@ -26,6 +26,21 @@ public final class IntList {
         return a[i];
     }
 
+    public void add3(int x, int y, int z) {
+        add(x);
+        add(y);
+        add(z);
+    }
+
+    public void set(int i, int v) {
+        a[i] = v;
+    }
+
+    /** 內部陣列（長度可能大於 size）。 */
+    public int[] raw() {
+        return a;
+    }
+
     public int size() {
         return n;
     }
