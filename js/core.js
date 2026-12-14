@@ -299,5 +299,5 @@ const gearTop=(g,ratio)=>352*ratio*Math.pow(g/8,0.7);            // km/h at the 
 function buildProfile(team){return coreProfile(team)}
 
 const $=id=>document.getElementById(id);
-const VERSION='3.0.0';
+const VERSION='3.1.0';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
