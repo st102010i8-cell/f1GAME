@@ -1,14 +1,14 @@
 package com.grid2026.phys.web;
 
-import com.grid2026.phys.ai.RacingLine;
-import com.grid2026.phys.ai.World;
-import com.grid2026.phys.car.CarCore;
-import com.grid2026.phys.car.CarState;
-import com.grid2026.phys.race.Events;
-import com.grid2026.phys.race.Formation;
-import com.grid2026.phys.race.Race;
-import com.grid2026.phys.track.TrackData;
-import com.grid2026.phys.util.JsMath;
+import com.grid2026.ai.RacingLine;
+import com.grid2026.ai.World;
+import com.grid2026.car.CarCore;
+import com.grid2026.car.CarState;
+import com.grid2026.race.Events;
+import com.grid2026.race.Formation;
+import com.grid2026.race.Race;
+import com.grid2026.track.TrackData;
+import com.grid2026.util.JsMath;
 import org.teavm.jso.JSBody;
 import org.teavm.jso.JSByRef;
 import org.teavm.jso.JSFunctor;

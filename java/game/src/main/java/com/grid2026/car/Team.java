@@ -1,0 +1,54 @@
+package com.grid2026.car;
+
+/**
+ * 車隊資料（原 js/core.js 的 TEAMS）：名稱、塗裝顏色與圖樣、性能倍率、車號、車手、特色說明。
+ *
+ * <p>性能分布依 2026 年車隊積分榜（第 20 站聖保羅之後）換算；名稱與塗裝是原創，動力與下壓力的取捨是遊戲平衡。
+ * 順序就是車隊編號（存檔 grid26.team 存的就是這個編號），不可調換。
+ */
+public final class Team {
+    /** 三字代碼、全名、名次、積分。 */
+    public final String code, name;
+    public final int rank, pts;
+    /** 主色、輔色（CSS 色碼）、塗裝圖樣（band、chevron、split、stripe、fade）。 */
+    public final String base, acc, pat;
+    /** 動力倍率、抓地倍率、電腦車速度倍率。 */
+    public final double power, grip, pace;
+    /** 兩台車的車號。 */
+    public final int[] nums;
+    /** 兩位車手。 */
+    public final String[] drivers;
+    /** 車隊特色（選車隊畫面的說明）。 */
+    public final String tilt;
+
+    private Team(String code, String name, int rank, int pts, String base, String acc, String pat, double power, double grip, double pace,
+                 int[] nums, String[] drivers, String tilt) {
+        this.code = code;
+        this.name = name;
+        this.rank = rank;
+        this.pts = pts;
+        this.base = base;
+        this.acc = acc;
+        this.pat = pat;
+        this.power = power;
+        this.grip = grip;
+        this.pace = pace;
+        this.nums = nums;
+        this.drivers = drivers;
+        this.tilt = tilt;
+    }
+
+    /** 五支車隊，依積分排序（編號 0–4）。 */
+    public static final Team[] ALL = {
+        new Team("HLD", "Halden Works", 1, 652, "#1f5a3d", "#d1a64b", "band", 1.000, 1.000, 0.972, new int[]{3, 14},
+                new String[]{"Kade Ostrander", "Mika Rautio"}, "整體最強，動力與抓地兼備"),
+        new Team("KST", "Kestrel Dynamics", 2, 510, "#4b3596", "#e9e3f5", "chevron", 0.986, 1.000, 0.962, new int[]{9, 21},
+                new String[]{"Elio Varnier", "Sander Holt"}, "彎中抓地最好，直道稍慢"),
+        new Team("ODN", "Ondine Racing", 3, 415, "#b51f5e", "#151515", "split", 0.997, 0.984, 0.955, new int[]{6, 27},
+                new String[]{"Luka Brennan", "Yusei Mori"}, "直線速度快，高速彎較吃力"),
+        new Team("VRG", "Varga Motorsport", 4, 398, "#b9d531", "#22252b", "stripe", 0.982, 0.994, 0.953, new int[]{11, 33},
+                new String[]{"Teo Lindqvist", "Ravi Anand"}, "煞車與入彎穩定"),
+        new Team("TSR", "Tessaro GP", 5, 114, "#8b6a48", "#f1ece1", "fade", 0.972, 0.976, 0.930, new int[]{17, 40},
+                new String[]{"Noah Fairweather", "Ilya Petrov"}, "中段班，需要你把它開快"),
+    };
+}
