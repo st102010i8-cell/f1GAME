@@ -247,4 +247,44 @@ public final class Dom {
     /** 在 head 加一個外部樣式表連結（Google Fonts）。 */
     @JSBody(params = {"href"}, script = "var l=document.createElement('link');l.rel='stylesheet';l.href=href;document.head.appendChild(l);")
     public static native void linkCss(String href);
+
+    /** 事件監聽，可指定捕獲階段（鍵盤要在其他元素之前收到）。 */
+    @JSBody(params = {"t", "types", "f", "capture"}, script = "types.split(' ').forEach(function(k){t.addEventListener(k,f,capture)});")
+    public static native void onCapture(JSObject t, String types, Handler f, boolean capture);
+
+    /** 這個元素接下這根手指之後的所有指標事件（手指滑出元素也一樣）。 */
+    @JSBody(params = {"el", "id"}, script = "try{el.setPointerCapture(id)}catch(e){}")
+    public static native void capturePointer(El el, int id);
+
+    @JSBody(params = {"el", "id"}, script = "try{el.releasePointerCapture(id)}catch(e){}")
+    public static native void releasePointer(El el, int id);
+
+    /** 事件目標往上找第一個符合 sel 的元素（沒有時 null）。 */
+    @JSBody(params = {"t", "sel"}, script = "return t&&t.closest?t.closest(sel):null;")
+    public static native El closest(JSObject t, String sel);
+
+    /** 元素的 dataset 數值（沒有時 NaN）。 */
+    @JSBody(params = {"el", "k"}, script = "var v=el.dataset[k];return v==null?NaN:+v;")
+    public static native double dataNum(El el, String k);
+
+    /** 指標在元素內（含外擴 pad 像素）。 */
+    @JSBody(params = {"el", "x", "y", "pad"}, script = "var r=el.getBoundingClientRect();return x>=r.left-pad&&x<=r.right+pad&&y>=r.top-pad&&y<=r.bottom+pad;")
+    public static native boolean hit(El el, double x, double y, double pad);
+
+    /** 整頁的 CSS 變數（:root 的 style）。 */
+    @JSBody(params = {"k", "v"}, script = "document.documentElement.style.setProperty(k,v);")
+    public static native void rootVar(String k, String v);
+
+    /** 全螢幕切換（不支援時什麼也不做）。 */
+    @JSBody(script = "try{var d=document,e=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}"
+            + "else{var f=e.requestFullscreen||e.webkitRequestFullscreen;if(f)f.call(e,{navigationUI:'hide'})}}catch(x){}")
+    public static native void toggleFullscreen();
+
+    /** 在元素最後加入一段 HTML（不動既有內容）。 */
+    @JSBody(params = {"el", "html"}, script = "el.insertAdjacentHTML('beforeend',html);")
+    public static native void appendHtml(El el, String html);
+
+    /** 符合 sel 的所有元素。 */
+    @JSBody(params = {"sel"}, script = "return Array.prototype.slice.call(document.querySelectorAll(sel));")
+    public static native JSObject queryAll(String sel);
 }

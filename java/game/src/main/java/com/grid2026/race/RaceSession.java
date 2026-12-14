@@ -538,6 +538,11 @@ public final class RaceSession {
         ui.radio(msg, key, cool);
     }
 
+    /** 有冷卻時間的無線電（給畫面這一側用，例如超車成功）。 */
+    public void radioPublic(String msg, String key, double cool) {
+        radio(msg, key, cool);
+    }
+
     private static final String[] TL_KIND = {"警告", "黑白旗", "罰時", "這一圈不計"};
 
     /** 比賽事件 → 無線電、提示、震動、存檔（原 raceEvents，文字相同）。 */

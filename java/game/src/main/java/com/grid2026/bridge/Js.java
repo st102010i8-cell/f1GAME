@@ -77,6 +77,16 @@ public final class Js {
     @JSBody(params = {"a", "e", "keep"}, script = "a.sort(function(x,y){return x.t-y.t});a.length=Math.min(a.length,keep);return a.indexOf(e);")
     public static native int sortByTKeep(JSObject a, JSObject e, int keep);
 
+    /** 傳回字串的函式（給自動測試讀狀態）。 */
+    @JSFunctor
+    public interface StrFn extends JSObject {
+        String call();
+    }
+
+    /** 全域函式 name()（自動測試讀遊戲狀態用）。 */
+    @JSBody(params = {"name", "f"}, script = "window[name]=function(){return JSON.parse(f())};")
+    public static native void globalFn(String name, StrFn f);
+
     @JSBody(params = {"o"}, script = "return String(o);")
     public static native String asString(JSObject o);
 
