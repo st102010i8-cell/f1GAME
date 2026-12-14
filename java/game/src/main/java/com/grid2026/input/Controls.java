@@ -123,7 +123,7 @@ public final class Controls {
                 Game.cycleCam();
                 break;
             case "line":
-                Game.toast("賽車線顯示在 alpha.4 加入");
+                com.grid2026.ui.Screens.cycleLine();
                 break;
             case "reset":
                 if (Game.session.race.raceT > 0) Game.resetPlayer();

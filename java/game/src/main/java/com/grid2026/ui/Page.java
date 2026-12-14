@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "3.2.0-alpha.1";
+    public static final String VERSION = "3.2.0-alpha.2";
 
     /** Java 版另外加的樣式：左下角版本標籤、預覽版選單的下拉選單與分組。 */
     static final String EXTRA = "#j26Ver{position:fixed;z-index:70;left:calc(8px + var(--sal));bottom:calc(4px + var(--sab));font:600 11px var(--f-mono);"

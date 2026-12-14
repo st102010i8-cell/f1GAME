@@ -721,6 +721,26 @@ public final class RaceSession {
         }
     }
 
+    /** 計時賽在暫停選單換胎：玩家立刻換上一組新的（原 player.tyre=newTyres(k)；磨耗 0、四輪 80 °C）。 */
+    public void newTyres(int comp) {
+        if (player == null) return;
+        int o = 0;
+        for (int k = 0; k < cars.size(); k++) if (cars.get(k) == player) o = k * CarState.SLOT;
+        put(o, "tyComp", comp);
+        for (int w = 0; w < 4; w++) {
+            put(o, "tyW" + w, 0);
+            put(o, "tyT" + w, Tyres.T0);
+        }
+        put(o, "tyWarned", 0);
+        put(o, "wear", 0);
+        CarState st = player.st;
+        st.tyComp = comp;
+        st.tyW0 = st.tyW1 = st.tyW2 = st.tyW3 = 0;
+        st.tyT0 = st.tyT1 = st.tyT2 = st.tyT3 = Tyres.T0;
+        st.tyWarned = false;
+        st.wear = 0;
+    }
+
     /** 比賽中（發車格到衝線）。 */
     public boolean racing() {
         return race.phase >= Race.PH_GRID && race.phase <= Race.PH_FINISH;

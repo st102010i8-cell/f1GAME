@@ -123,6 +123,8 @@ public final class Three {
         Color convertSRGBToLinear();
 
         Color lerp(Color c, double t);
+
+        Color offsetHSL(double h, double s, double l);
     }
 
     // ================= 物件 =================
@@ -234,6 +236,12 @@ public final class Three {
     }
 
     public interface Instanced extends Mesh {
+        @JSProperty
+        int getCount();
+
+        @JSProperty
+        void setCount(int n);
+
         void setMatrixAt(int i, Matrix4 m);
 
         void setColorAt(int i, Color c);
@@ -624,4 +632,65 @@ public final class Three {
             + "r.setScissorTest(true);r.setScissor(0,0,1,1);r.setViewport(0,0,1,1);try{r.render(sc,cam)}catch(e){}"
             + "r.setScissorTest(st);r.setScissor(sz);r.setViewport(vp);")
     public static native void warmRender(Renderer r, Scene sc, Camera cam);
+
+    // ================= 2.2：場景裝飾、特效、賽車線 =================
+    public static final int ADDITIVE_BLENDING = 2;
+
+    @JSBody(params = {"r", "h", "seg"}, script = "return new THREE.ConeGeometry(r,h,seg);")
+    public static native Geometry cone(double r, double h, int seg);
+
+    @JSBody(params = {"p"}, script = "return new THREE.SpriteMaterial(p);")
+    public static native Material spriteMaterial(JSObject p);
+
+    @JSBody(params = {"m"}, script = "return new THREE.Sprite(m);")
+    public static native Obj3D sprite(Material m);
+
+    @JSBody(params = {"p"}, script = "return new THREE.PointsMaterial(p);")
+    public static native Material pointsMaterial(JSObject p);
+
+    @JSBody(params = {"g", "m"}, script = "return new THREE.Points(g,m);")
+    public static native Obj3D points(Geometry g, Material m);
+
+    /** RGBA 的資料貼圖（雲用；複製一份成 Uint8Array，sRGB、三線性過濾與 mipmap）。 */
+    @JSBody(params = {"d", "w", "h", "name"}, script = "var t=new THREE.DataTexture(new Uint8Array(d),w,h,THREE.RGBAFormat);t.encoding=THREE.sRGBEncoding;"
+            + "t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;t.name=name;return t;")
+    public static native Texture dataTexture(@JSByRef byte[] d, int w, int h, String name);
+
+    /**
+     * 平面多邊形擠出（可加斜角）：pts = [x0, y0, …]，第一點 moveTo，其餘 lineTo，最後封閉。
+     * 參數照 THREE.ExtrudeGeometry（depth、bevelEnabled、bevelThickness、bevelSize、bevelOffset、bevelSegments、curveSegments）。
+     */
+    @JSBody(params = {"pts", "depth", "bevel", "bt", "bs", "bo", "segs", "cs"}, script = "var s=new THREE.Shape();for(var i=0;i<pts.length;i+=2){if(i)s.lineTo(pts[i],pts[i+1]);else s.moveTo(pts[i],pts[i+1])}"
+            + "s.closePath();return new THREE.ExtrudeGeometry(s,{depth:depth,bevelEnabled:bevel,bevelThickness:bt,bevelSize:bs,bevelOffset:bo,bevelSegments:segs,curveSegments:cs});")
+    public static native Geometry extrudeBevel(@JSByRef double[] pts, double depth, boolean bevel, double bt, double bs, double bo, int segs, int cs);
+
+    /** 每個實例的矩陣改用 Java 陣列（共用記憶體，每格改完呼叫 instUpdate）。 */
+    @JSBody(params = {"m", "a"}, script = "m.instanceMatrix=new THREE.InstancedBufferAttribute(a,16);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);")
+    public static native void instMatrix(Instanced m, @JSByRef float[] a);
+
+    /** 每個實例的顏色改用 Java 陣列（每個 3 個 float，共用記憶體）。 */
+    @JSBody(params = {"m", "a"}, script = "m.instanceColor=new THREE.InstancedBufferAttribute(a,3);m.instanceColor.setUsage(THREE.DynamicDrawUsage);")
+    public static native void instColor(Instanced m, @JSByRef float[] a);
+
+    /** 幾何加一個每實例 1 個 float 的屬性（共用記憶體）。 */
+    @JSBody(params = {"g", "name", "a"}, script = "var at=new THREE.InstancedBufferAttribute(a,1);at.setUsage(THREE.DynamicDrawUsage);g.setAttribute(name,at);")
+    public static native void instFloat(Geometry g, String name, @JSByRef float[] a);
+
+    /** 實例的矩陣、顏色與 instAlpha 這一格改過了。 */
+    @JSBody(params = {"m"}, script = "m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;var a=m.geometry.attributes.instAlpha;if(a)a.needsUpdate=true;")
+    public static native void instUpdate(Instanced m);
+
+    /** 頂點屬性改用動態更新。 */
+    @JSBody(params = {"a"}, script = "a.setUsage(THREE.DynamicDrawUsage);")
+    public static native void dynamic(Attr a);
+
+    /**
+     * 讓 InstancedMesh 的每個實例有自己的透明度（原 chevronMat 的 onBeforeCompile）：
+     * 頂點著色器讀 instAlpha 屬性，片段著色器把它乘上 alpha。key 是著色器快取的名字。
+     */
+    @JSBody(params = {"m", "key"}, script = "m.onBeforeCompile=function(sh){sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\\nattribute float instAlpha;\\nvarying float vInstAlpha;')"
+            + ".replace('#include <begin_vertex>','#include <begin_vertex>\\n\\tvInstAlpha=instAlpha;');"
+            + "sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\\nvarying float vInstAlpha;').replace('#include <fog_fragment>','gl_FragColor.a*=vInstAlpha;\\n#include <fog_fragment>')};"
+            + "m.customProgramCacheKey=function(){return key};")
+    public static native void instAlphaShader(Material m, String key);
 }

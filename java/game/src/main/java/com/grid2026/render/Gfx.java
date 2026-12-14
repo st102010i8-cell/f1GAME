@@ -31,6 +31,8 @@ public final class Gfx {
     /** 畫質：0 低、1 中、2 高（原 GFX 的 lv）、最大像素比、陰影貼圖大小（0 = 沒有陰影）。 */
     public static int lv = 1, shadowSize = 0;
     public static double pixelRatioMax = 1.5, renderScale = 1;
+    /** 樹木與建築的數量比例、輪胎煙的量（原 GFX 的 trees、smoke）。 */
+    public static double trees = 0.7, smoke = 0.5;
     private static final List<Three.Texture> KEEP = new ArrayList<>();
     private static final java.util.HashMap<String, Three.Texture> GAR_TEX = new java.util.HashMap<>();
 
@@ -147,19 +149,38 @@ public final class Gfx {
             lv = 0;
             pixelRatioMax = 1;
             shadowSize = 0;
+            trees = 0.35;
+            smoke = 0;
         } else if ("high".equals(q)) {
             lv = 2;
             pixelRatioMax = 2;
             shadowSize = 1024;
+            trees = 1;
+            smoke = 1;
         } else {
             lv = 1;
             pixelRatioMax = 1.5;
             shadowSize = 0;
+            trees = 0.7;
+            smoke = 0.5;
         }
         renderer.setPixelRatio(Math.min(Dom.dpr(), pixelRatioMax) * renderScale);
         resize();
         Three.castShadow(sun, shadowSize > 0);
         if (shadowSize > 0) Three.shadowMapSize(sun, shadowSize);
+        Scenery.applyQuality(lv, trees);
+        Effects.applyQuality();
+        RacingLineView.quality();
+    }
+
+    /** 畫質的名字（設定畫面的 FPS 欄位用）。 */
+    public static String qualityName() {
+        return lv == 0 ? "低畫質" : lv == 2 ? "高畫質" : "中畫質";
+    }
+
+    /** 換賽道時不釋放的貼圖。 */
+    static void keep(Three.Texture t) {
+        KEEP.add(t);
     }
 
     /** 太陽跟著玩家的車（陰影貼圖只涵蓋車附近；原 sunFollow）。 */

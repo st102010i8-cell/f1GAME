@@ -87,6 +87,16 @@ public final class Js {
     @JSBody(params = {"name", "f"}, script = "window[name]=function(){return JSON.parse(f())};")
     public static native void globalFn(String name, StrFn f);
 
+    /** 收一個字串、傳回字串的函式（自動測試直接推進物理用）。 */
+    @JSFunctor
+    public interface StrArgFn extends JSObject {
+        String call(String a);
+    }
+
+    /** 全域函式 name(a)：傳回原樣的字串。 */
+    @JSBody(params = {"name", "f"}, script = "window[name]=function(a){return f(String(a))};")
+    public static native void globalFnArg(String name, StrArgFn f);
+
     @JSBody(params = {"o"}, script = "return String(o);")
     public static native String asString(JSObject o);
 

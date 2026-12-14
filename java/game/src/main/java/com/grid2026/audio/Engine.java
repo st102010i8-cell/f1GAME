@@ -160,7 +160,11 @@ public final class Engine {
         bp.connect(gg);
         gg.connect(master);
         src.start(ac.getCurrentTime() + Math.random() * 0.05);
+        if (onPop != null) onPop.run();
     }
+
+    /** 回火時通知畫面（排氣管冒一下火，原 popFlash）。 */
+    public static Runnable onPop;
 
     /** 立刻靜音（新比賽開始前；原 audioSilence）。 */
     public static void silence() {

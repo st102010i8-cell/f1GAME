@@ -23,7 +23,8 @@ import static com.grid2026.util.JsMath.lerp;
  * 賽道的 3D 場景（移植自原 js/track-scene.js）：地形、緩衝區、急彎內側扇形地面與輪胎堆、路面、膠痕、白線、
  * 路緣石、護牆、窄街城牆、橋墩、終點線與起跑線、起跑號誌架、維修區（車道、維修牆與圍網、限速線、車隊車位、車庫）。
  *
- * <p>3.2.0-alpha.1 先做賽道本身；看台與觀眾、樹木與建築、雲與遠山、看板與距離牌、發車格標記、夜間照明在後面的階段加入。
+ * <p>看板、號誌架、距離牌、防撞墊、廣告看板、碎石區、維修員、雲、遠山、樹木與建築在 {@link Scenery}；
+ * 看台與觀眾、發車格標記、夜間照明在後面的階段加入。
  * 每個表面都用同一組「列」（直道每點兩列、急彎三列）與同一個高度函式，所以邊緣完全接合。
  */
 public final class TrackScene {
@@ -34,27 +35,31 @@ public final class TrackScene {
     static final class Theme {
         final String ground, run;
         final double[] top, hor;
-        final int fog;
+        final int fog, trees, tree, hill, bld;
 
-        Theme(String ground, String run, double[] top, double[] hor, int fog) {
+        Theme(String ground, String run, double[] top, double[] hor, int fog, int trees, int tree, int hill, int bld) {
             this.ground = ground;
             this.run = run;
             this.top = top;
             this.hor = hor;
             this.fog = fog;
+            this.trees = trees;
+            this.tree = tree;
+            this.hill = hill;
+            this.bld = bld;
         }
     }
 
     static Theme theme(String k) {
         switch (k) {
-            case "park": return new Theme("#5a8340", "#62655f", new double[]{.36, .56, .8}, new double[]{.84, .88, .9}, 0xc3ccd2);
-            case "forest": return new Theme("#3e6a2c", "#575a55", new double[]{.42, .5, .6}, new double[]{.78, .8, .8}, 0xa9b2b4);
-            case "desert": return new Theme("#c8a26a", "#a88c66", new double[]{.3, .48, .76}, new double[]{.95, .85, .7}, 0xe3cda6);
-            case "city": return new Theme("#80868b", "#9a9ea2", new double[]{.3, .52, .8}, new double[]{.84, .89, .92}, 0xbcc8d0);
-            case "prairie": return new Theme("#7f8a48", "#686a63", new double[]{.3, .5, .8}, new double[]{.86, .88, .87}, 0xc6cbc4);
-            case "dune": return new Theme("#a5a06c", "#8e897a", new double[]{.4, .58, .8}, new double[]{.86, .9, .93}, 0xc8d2d9);
-            case "corniche": return new Theme("#c6b18b", "#b19f80", new double[]{.32, .5, .78}, new double[]{.94, .88, .77}, 0xe0d2b9);
-            default: return new Theme("#4e7a35", "#5c5f5a", new double[]{.33, .53, .78}, new double[]{.8, .86, .9}, 0xb9c6cf);
+            case "park": return new Theme("#5a8340", "#62655f", new double[]{.36, .56, .8}, new double[]{.84, .88, .9}, 0xc3ccd2, 950, 0x355f2e, 0x86958a, 0);
+            case "forest": return new Theme("#3e6a2c", "#575a55", new double[]{.42, .5, .6}, new double[]{.78, .8, .8}, 0xa9b2b4, 1500, 0x24461f, 0x5b6f58, 0);
+            case "desert": return new Theme("#c8a26a", "#a88c66", new double[]{.3, .48, .76}, new double[]{.95, .85, .7}, 0xe3cda6, 70, 0x6f7d3a, 0xc09d6e, 0);
+            case "city": return new Theme("#80868b", "#9a9ea2", new double[]{.3, .52, .8}, new double[]{.84, .89, .92}, 0xbcc8d0, 160, 0x3c6a35, 0x7b8c80, 420);
+            case "prairie": return new Theme("#7f8a48", "#686a63", new double[]{.3, .5, .8}, new double[]{.86, .88, .87}, 0xc6cbc4, 420, 0x4b5f2d, 0x8e9271, 0);
+            case "dune": return new Theme("#a5a06c", "#8e897a", new double[]{.4, .58, .8}, new double[]{.86, .9, .93}, 0xc8d2d9, 140, 0x5b6d39, 0xc7b78b, 0);
+            case "corniche": return new Theme("#c6b18b", "#b19f80", new double[]{.32, .5, .78}, new double[]{.94, .88, .77}, 0xe0d2b9, 90, 0x667a3a, 0xc6a77c, 300);
+            default: return new Theme("#4e7a35", "#5c5f5a", new double[]{.33, .53, .78}, new double[]{.8, .86, .9}, 0xb9c6cf, 650, 0x2f5a2c, 0x7d8f86, 0);
         }
     }
 
@@ -65,18 +70,20 @@ public final class TrackScene {
     /** 每支車隊車位的琥珀色外框（只顯示玩家車隊的）。 */
     public static Three.Material[] teamMarks = new Three.Material[0];
 
-    private static TrackData T;
-    private static int N;
-    private static double DS, HW;
-    private static final List<Three.Geometry> geos = new ArrayList<>();
-    private static final List<Three.Material> mats = new ArrayList<>();
-    private static final List<Three.Texture> texs = new ArrayList<>();
+    static TrackData T;
+    static int N;
+    static double DS, HW;
+    static final List<Three.Geometry> geos = new ArrayList<>();
+    static final List<Three.Material> mats = new ArrayList<>();
+    static final List<Three.Texture> texs = new ArrayList<>();
     private static final Set<Three.Obj3D> layered = new HashSet<>();
 
     // ---- 列（原 buildRows）：每個取樣點兩列，曲率半徑小於 60 m 的地方 ceil(DS/1) 列 ----
     private static int[] ROWI;
     private static double[] ROWT;
-    private static int NROW;
+    /** 取樣點 i 的第一列（ROW0[N] = 最後一列之後）。 */
+    static int[] ROW0;
+    static int NROW;
 
     private static void buildRows() {
         int[] sub = new int[N];
@@ -88,13 +95,17 @@ public final class TrackScene {
         }
         ROWI = new int[n + 1];
         ROWT = new double[n + 1];
+        ROW0 = new int[N + 1];
         int c = 0;
-        for (int i = 0; i < N; i++)
+        for (int i = 0; i < N; i++) {
+            ROW0[i] = c;
             for (int k = 0; k < sub[i]; k++) {
                 ROWI[c] = i;
                 ROWT[c] = (double) k / sub[i];
                 c++;
             }
+        }
+        ROW0[N] = c;
         ROWI[c] = 0;
         ROWT[c] = 0;
         NROW = c + 1;
@@ -110,7 +121,7 @@ public final class TrackScene {
         boolean at(int i);
     }
 
-    private static double bankY(double bk, double d) {
+    static double bankY(double bk, double d) {
         return bk != 0 && !Double.isNaN(bk) ? bk * d : 0;
     }
 
@@ -248,18 +259,18 @@ public final class TrackScene {
         return ok[0];
     }
 
-    private static Three.Material keep(Three.Material m) {
+    static Three.Material keep(Three.Material m) {
         mats.add(m);
         return m;
     }
 
-    private static Three.Mesh add(Three.Geometry g, Three.Material m) {
+    static Three.Mesh add(Three.Geometry g, Three.Material m) {
         Three.Mesh o = Three.mesh(g, m);
         group.add(o);
         return o;
     }
 
-    private static Three.Mesh lay(Three.Mesh m, String layer) {
+    static Three.Mesh lay(Three.Mesh m, String layer) {
         Three.userDataStr(m, "layer", layer);
         layered.add(m);
         return m;
@@ -276,6 +287,8 @@ public final class TrackScene {
         texs.clear();
         layered.clear();
         gantryLamps.clear();
+        Scenery.dispose();
+        RacingLineView.dispose();
         group = null;
         tgPos = null;
     }
@@ -330,6 +343,9 @@ public final class TrackScene {
         pillars();
         lines(lineMat);
         pit(roadMat, lineMat);
+        Scenery.build(def, th);
+        Gfx.scene.getFog().setNear(Math.max(500, t.rad * 0.6));
+        Gfx.scene.getFog().setFar(t.rad * 2 + 2400);
         List<Three.Geometry> merged = Gfx.mergeChildren(group, m -> layered.contains(m) || !m.isFrustumCulled(), 250);
         geos.addAll(merged);
         Gfx.scene.add(group);
@@ -337,9 +353,11 @@ public final class TrackScene {
         group.traverse(o -> {
             if (o.isMeshObject() && !o.isInstanced()) o.setReceiveShadow(true);
         });
+        RacingLineView.build(group);
+        Scenery.applyQuality(Gfx.lv, Gfx.trees);
     }
 
-    private static Three.Texture tex(Three.Texture t) {
+    static Three.Texture tex(Three.Texture t) {
         texs.add(t);
         return t;
     }

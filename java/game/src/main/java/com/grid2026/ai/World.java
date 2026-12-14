@@ -664,7 +664,7 @@ public final class World {
         return x * x * (3 - 2 * x);
     }
 
-    double formRem(CarState c) {
+    public double formRem(CarState c) {
         return c.fTarget - progress(c);
     }
 
@@ -698,7 +698,7 @@ public final class World {
     }
 
     /** 橫向位置：賽車線（電腦車在直道蛇行暖胎），起跑直道上從格子前 220 公尺移到自己的縱列，70 公尺前完全對齊。 */
-    double formLineD(CarState c, double rem, double s, boolean weave) {
+    public double formLineD(CarState c, double rem, double s, boolean weave) {
         double ln = tr.lerpS(line, s);
         if (rem < FORM_COL) return c.col;
         if (rem < FORM_APP) return lerp(ln, c.col, formSmooth((FORM_APP - rem) / (FORM_APP - FORM_COL)));

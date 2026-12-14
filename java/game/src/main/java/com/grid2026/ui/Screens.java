@@ -5,6 +5,7 @@ import com.grid2026.car.Team;
 import com.grid2026.race.Options;
 import com.grid2026.race.RaceSession;
 import com.grid2026.save.Settings;
+import com.grid2026.tyre.Tyres;
 import com.grid2026.track.TrackDef;
 import com.grid2026.track.TrackDefs;
 import com.grid2026.util.Fmt;
@@ -66,7 +67,13 @@ public final class Screens {
                 .append("<h2>PIT WALL</h2><div class=\"pGrid\"><div class=\"pMain\">")
                 .append("<button class=\"btn pResume\" id=\"resume\" type=\"button\">繼續比賽</button>")
                 .append("<div class=\"row2\"><button class=\"btn ghost\" id=\"restart\" type=\"button\">重新開始</button><button class=\"btn ghost fsBtn\" id=\"fsBtn\" type=\"button\">全螢幕</button></div>")
-                .append("<button class=\"btn ghost pQuit\" id=\"quit\" type=\"button\">回到選單</button>")
+                .append("<button class=\"btn ghost pQuit\" id=\"quit\" type=\"button\">回到選單</button></div>")
+                .append("<div class=\"pSide\">")
+                .append("<div class=\"pGrp\"><div class=\"pgt\">輪胎</div><div id=\"tyreSw\" style=\"display:grid;gap:6px\"><span class=\"note\" id=\"tyreSwL\" style=\"margin:0\"></span>")
+                .append("<div class=\"seg\" id=\"pauseTyre\"><button type=\"button\" data-v=\"S\">軟胎</button><button type=\"button\" data-v=\"M\">中性胎</button><button type=\"button\" data-v=\"H\">硬胎</button></div></div></div>")
+                .append("<div class=\"pGrp\"><div class=\"pgt\">賽車線 <span class=\"note\">（也可按 L 切換）</span></div><div class=\"seg\" id=\"pauseLine\">")
+                .append("<button type=\"button\" data-v=\"full\">完整顯示</button><button type=\"button\" data-v=\"corner\">僅限彎道</button><button type=\"button\" data-v=\"off\">關閉</button></div>")
+                .append("<div class=\"seg\" id=\"pauseLineStyle\" style=\"margin-top:6px\"><button type=\"button\" data-v=\"3d\">立體</button><button type=\"button\" data-v=\"flat\">平面</button></div></div>")
                 .append("</div></div></div></div>");
         // 結算（原版 #results）
         b.append("<div class=\"ov dim\" id=\"results\" hidden><div class=\"res card\">")
@@ -87,6 +94,7 @@ public final class Screens {
     /** 顯示一個畫面、藏起其他的（原 screen）；null = 都藏起來。 */
     public static void show(String id) {
         for (String s : new String[] {"menu2", "pause", "results"}) Dom.byId(s).setHidden(!s.equals(id));
+        if ("pause".equals(id)) renderPause();
     }
 
     // ================= 選單 =================
@@ -134,6 +142,68 @@ public final class Screens {
         Dom.on(Dom.byId("fsBtn"), "click", e -> Dom.toggleFullscreen(), false);
         Dom.on(Dom.byId("again"), "click", e -> Game.restart(), false);
         Dom.on(Dom.byId("toMenu"), "click", e -> Game.toMenu(), false);
+        // 暫停選單：輪胎（正賽 = 下次進站要換的；計時賽 = 立刻換新胎）、賽車線模式與樣式（下一格就生效）
+        pauseSeg("pauseTyre", v -> {
+            Settings.setU("pitTyre", v);
+            if ("tt".equals(Options.mode) && Game.session != null && Game.session.player != null) {
+                Settings.setU("tyre", v);
+                Game.session.newTyres(Tyres.index(v));
+                Game.toast("換上新的" + Tyres.NAME[Tyres.index(v)]);
+            }
+            Settings.save();
+            renderPause();
+        });
+        pauseSeg("pauseLine", v -> {
+            Settings.setA("line", v);
+            Settings.save();
+            renderPause();
+        });
+        pauseSeg("pauseLineStyle", v -> {
+            Settings.setA("lineStyle", v);
+            Settings.save();
+            renderPause();
+            Game.toast("賽車線樣式：" + ("flat".equals(v) ? "平面" : "立體"));
+        });
+    }
+
+    private static void pauseSeg(String id, Pick p) {
+        Dom.on(Dom.byId(id), "click", e -> {
+            Dom.El b = Dom.closest(e.getTarget(), "button");
+            if (b != null) p.pick(b.getAttribute("data-v"));
+        }, false);
+    }
+
+    /** 賽車線模式（原 settings.assist.line）：full、corner、off。 */
+    public static String lineMode() {
+        String m = Settings.a("line");
+        return m == null || m.isEmpty() ? "full" : m;
+    }
+
+    /** 按 L：完整 → 僅彎道 → 關閉（原 cycleLine）。 */
+    public static void cycleLine() {
+        String[] o = {"full", "corner", "off"};
+        String m = lineMode();
+        int k = 0;
+        for (int i = 0; i < 3; i++) if (o[i].equals(m)) k = i;
+        String v = o[(k + 1) % 3];
+        Settings.setA("line", v);
+        Settings.save();
+        renderPause();
+        Game.toast("賽車線：" + ("full".equals(v) ? "完整顯示" : "corner".equals(v) ? "僅限彎道" : "關閉"));
+    }
+
+    /** 暫停選單按鈕的狀態（原 renderTyrePick 的暫停部分 + renderPauseLine）。 */
+    public static void renderPause() {
+        boolean tt = "tt".equals(Options.mode);
+        String cur;
+        if (tt && Game.session != null && Game.session.player != null) {
+            int c = Game.session.player.st.tyComp;
+            cur = c >= 0 && c < 3 ? Tyres.COMP[c] : "M";
+        } else cur = Settings.u("pitTyre");
+        segSet("pauseTyre", cur == null ? "" : cur);
+        Dom.byId("tyreSwL").setTextContent(tt ? "輪胎（計時賽：立刻換上一組新胎）" : "下次進站要換上的輪胎");
+        segSet("pauseLine", lineMode());
+        segSet("pauseLineStyle", "flat".equals(Settings.a("lineStyle")) ? "flat" : "3d");
     }
 
     interface Pick {
