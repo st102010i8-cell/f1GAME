@@ -126,7 +126,7 @@ public final class RaceSession {
     private static final Map<String, Integer> F = new HashMap<>();
 
     static {
-        String[] names = CarState.NAMES.split(",");
+        String[] names = com.grid2026.util.Str.split(CarState.NAMES, ',');
         for (int i = 0; i < names.length; i++) F.put(names[i], i);
     }
 

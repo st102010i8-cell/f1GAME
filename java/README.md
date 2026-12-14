@@ -40,7 +40,7 @@
 | `input` | 鍵盤（照設定的按鍵對應）與觸控（踏板、方向盤三種模式、按鈕）（`Controls`） |
 | `audio` | 引擎聲、換檔與回火聲、觀眾聲（`Engine`） |
 | `save` | 設定（`Settings`，`grid26.settings`）與計時賽排行榜（`Leaderboard`，`grid26.lb.*`、`grid26.tt.*`） |
-| `util` | 數學（`JsMath`）、亂數（`Rng`）、時間格式（`Fmt`）、陣列工具 |
+| `util` | 數學（`JsMath`）、亂數（`Rng`）、時間格式（`Fmt`）、不用正規表示式的字串工具（`Str`）、陣列工具 |
 
 入口：`com.grid2026.Main`（遊戲迴圈、固定步長、垂直同步估計、選單背景鏡頭）。
 
@@ -73,7 +73,7 @@ java/
 │       ├── input/    Controls
 │       ├── audio/    Engine
 │       ├── save/     Leaderboard、Settings
-│       └── util/     CellMap、DoubleList、FloatList、Fmt、IntList、JsMath、Rng
+│       └── util/     CellMap、DoubleList、FloatList、Fmt、IntList、JsMath、Rng、Str
 ├── web/                          ← 建置：把 game 編譯成網頁
 │   ├── build.gradle              ← buildSite、buildGameJs、buildDevJs
 │   └── src/main/
@@ -132,12 +132,12 @@ cd java/web/build/site && python3 -m http.server 8000
 
 | 版本 | 內容 |
 | --- | --- |
-| **3.2.0-alpha.1**（這一版） | 套件架構、bridge 綁定、賽道產生（18 條與原版位元相同）、賽道場景、車的模型、三種鏡頭、遊戲迴圈、比賽流程（暖胎圈、紅燈、正賽、計時賽、結算）、HUD、鍵盤與觸控、引擎聲、設定與排行榜存檔、預覽版選單、部署到 /next/ |
-| 3.2.0-alpha.2 | 比賽細節：輪胎煙與火花、發車格標線、賽車線顯示、進站、教學提示、排行榜畫面 |
-| 3.2.0-alpha.3 | 原版的車庫、選賽道畫面（3D 空拍預覽）、設定畫面、新手教學、觸控版面編輯器 |
-| 3.2.0-alpha.4 | 看台與觀眾、夜間賽道、場景裝飾、過場動畫 |
-| 3.2.0-alpha.5 | 與原版逐項對照、效能、單一檔案版 |
-| 3.2.0 | 全部完成，取代網站首頁 |
+| **3.2.0-alpha.1**（第 1 階段，這一版） | 專案結構、Gradle、TeaVM、Actions；bridge（Three.js、DOM、Web Audio、localStorage、觸控與鍵盤）；Red Bull Ring 等 18 條賽道的路面、高低差、路緣、護牆、草地、天空（與原版位元相同）；照原版物理的可駕駛賽車；追尾與座艙鏡頭（固定步長＋畫面插值）；鍵盤與觸控（含自訂按鍵位置、離合器擺放、重疊檢查）；有進度的載入畫面；TeaVM 限制清單 |
+| 3.2.0-alpha.2（第 2 階段） | 輪胎（S/M/H、每輪磨耗與溫度）、能量（0/140/220/280 kW、OT 315、偵測點 1 秒內 350 kW）、X/Z 空力、彈射起步、輔助、方向盤重量與阻尼、維修區限速、完整 HUD（效能顯示、SVG 方向盤）、賽車線顯示、全部賽道細節、3 條賽道圈速對照 |
+| 3.2.0-alpha.3（第 3 階段） | 電腦車（路線、速度、超車與防守、OT／ERS、進站策略、難度）、車與車碰撞、比賽狀態機（發車格方框、箭頭、停車提示）、計時、區段、名次、差距、最快圈、罰則、進站、計時賽與排行榜、每條賽道 AI 跑 3 圈 |
+| 3.2.0-alpha.4（第 4 階段） | 全部選單（主選單、車隊車庫、選賽道與導覽、設定、暫停）、觸控模式與版面編輯器、新手教學、觀眾、雲、依畫質的場景 |
+| 3.2.0-alpha.5（第 5 階段） | 各車隊引擎聲、設定匯出入、v2 存檔相容檢查、效能、檔案大小與載入時間、網站首頁換成 Java 版、v2 放在 /classic/ |
+| 3.2.0 | 全部完成 |
 
 ## TeaVM 0.13 的注意事項（不照做的話結果最後一位會與 JS 不同）
 
@@ -148,3 +148,43 @@ cd java/web/build/site && python3 -m http.server 8000
 5. release 建置不縮短名稱（`setObfuscated(false)`）：縮短名稱時 `@JSBody` 的參數會被改名成 b、c、d…，script 裡宣告的區域變數不會跟著改，同名時會蓋掉參數（`canvas(w, h)` 的高度因此變成 0）。之後要縮短名稱的話，script 裡的區域變數都要改成不會撞名的名字。
 6. javac 會把很長的字串常數接起來，超過 65535 位元組就編不過：產生的樣式表每段放在自己的方法裡（`css0()`…）。
 7. Java 的 `double[]`／`float[]` 傳給 JS 是同一塊記憶體（`Float64Array`／`Float32Array`），可直接當 Three.js 的頂點資料。
+8. 不要用 `String.split`、`replaceAll`、`matches`、`Pattern`：TeaVM 會把整個 `java.util.regex` 編進來（release 多約 400 KB）。用 `util.Str` 的 `split(s, ch)`、`collapseSpaces(s)`；真的要正規表示式就在 bridge 裡用 `@JSBody` 呼叫 JS 的 RegExp。
+
+## TeaVM 不支援或行為與 JVM 不同的 Java 功能（實測）
+
+用 30 多個小程式分別在 JVM 與 Chromium（TeaVM debug 與 release）跑過對照。
+
+| 功能 | TeaVM 的結果 | 遊戲裡的做法 |
+| --- | --- | --- |
+| 整數除以 0 | 得到 0，不會丟 `ArithmeticException` | 除數先檢查 |
+| 陣列超出範圍 | 不會丟例外，讀到 `undefined`（變成 0 或 null） | 索引自己夾在範圍內 |
+| 對 null 呼叫方法 | JS 的 `TypeError`，`catch (NullPointerException)` 接不到 | 先判斷 null |
+| `getStackTrace()` | 長度 0 | 除錯看瀏覽器主控台 |
+| 反射：`Class.forName(..).getDeclaredConstructor().newInstance()` | `NoSuchMethodException`；`getDeclaredMethods` 只有一部分 | 不用反射，直接 new |
+| `ServiceLoader` | 找不到任何實作 | 不用 |
+| `java.io.File`、檔案系統 | `exists()` 永遠 false | 存檔只用 `save.Storage`（localStorage） |
+| `java.util.Random(種子)` | 忽略種子，每次結果不同 | 一律用 `util.Rng`（與原版 JS 相同的亂數序列） |
+| `Math.hypot` 很小的數 | `hypot(3e-200,4e-200)` 得 0（JVM 是 5e-200） | 用 `JsMath.hypot` |
+| `String.lines()` | 建置失敗 | 用 `Str.split(s,'\n')` |
+| `Thread.sleep` 在 JS 回呼（事件、requestAnimationFrame）裡 | 丟「Suspension point reached from non-threading context」 | 不用 sleep，用計時器或每畫面累計時間 |
+| `long` 運算 | release 比 `int` 慢約 40 倍（BigInt） | 物理與迴圈只用 `int`／`double` |
+| `String.format`、`DecimalFormat` | 可以用，但 release 多約 400 KB | 用 `Js.fixed`（等於 JS 的 `toFixed`） |
+| 正規表示式 | 可以用，但 release 多約 400 KB | 見上面第 8 點 |
+
+可以正常使用的：`(double)(float)` 單純轉型、`java.time`、stream、record、switch 運算式、`instanceof` 模式比對、文字區塊、`strip`／`repeat`／`isBlank`、`Thread`（綠色執行緒）、`Timer`、`synchronized`、`ConcurrentHashMap`、`WeakReference`、`String.hashCode`（與 JVM 相同）。
+
+## iPhone／iPad Safari
+
+- **需要 iOS／iPadOS 15 以上**：TeaVM 的執行環境載入時會建立 `BigInt64Array`，iOS 14 以前的 Safari 沒有，整個遊戲會載入失敗。原版 v2 沒有這個限制。
+- 聲音：Safari 的 `AudioContext` 一開始是暫停的，要在第一次觸碰或按鍵時 `resume()`（`audio` 套件已照原版在第一次輸入時處理）。
+- 觸控用 pointer／touch 事件並設 `passive:false` 才能擋住捲動與雙擊縮放；`touch-action:none` 照原版的樣式表。
+- 瀏海與 Home 指示條：用 `env(safe-area-inset-*)`；觸控按鍵的安全範圍由 `#safeProbe` 量出來（`TouchLayout.safeBox`），跟原版一樣。
+- 這裡只能用 Chromium 測試（844×390 與 1180×820），實機 Safari 需要你試玩確認。
+
+## 後續階段要注意的事
+
+- 新的程式碼不要用正規表示式、`String.format`、反射、`Random`、`long`（見上表），建置後看一下 `grid2026.js` 大小有沒有突然變大。
+- 跟原版 JS 比對數字時，算式照「TeaVM 0.13 的注意事項」寫，比對工具（`physweb`、`cmptrack`）每次改物理都要重跑。
+- `@JSBody` 只放在 bridge 套件；script 裡的區域變數不要跟參數撞名（以後打開名稱縮短時才不會出錯）。
+- 新的 localStorage 鍵名與格式一律照原版，不要自己發明。
+- 版面相關的元素 id 不要跟原版樣式表撞名（例如原版 `#mTeam{display:none}` 曾讓預覽版選單的選項消失，所以預覽版選單用 `j` 開頭的 id）。

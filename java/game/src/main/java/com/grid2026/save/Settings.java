@@ -174,7 +174,7 @@ public final class Settings {
 
     /** 空白 → 玩家1，連續空白併成一個，最多 16 個字。 */
     public static String normalizePlayerName(String v) {
-        String t = (v == null ? "" : v).replaceAll("\\s+", " ").trim();
+        String t = com.grid2026.util.Str.collapseSpaces(v == null ? "" : v);
         int[] cps = t.codePoints().limit(16).toArray();
         String r = new String(cps, 0, cps.length);
         return r.isEmpty() ? DEFAULT_PLAYER : r;

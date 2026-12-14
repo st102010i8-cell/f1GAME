@@ -113,7 +113,7 @@ public final class Js {
     /** 物件自己的屬性名稱。 */
     public static String[] keys(JSObject o) {
         String s = keysJoined(o);
-        return s.isEmpty() ? new String[0] : s.split("\n");
+        return s.isEmpty() ? new String[0] : com.grid2026.util.Str.split(s, '\n');
     }
 
     /** Object.assign 的淺層複製：把 src 的屬性一個一個寫進 dst。 */
