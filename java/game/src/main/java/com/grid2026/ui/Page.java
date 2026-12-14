@@ -30,6 +30,9 @@ public final class Page {
         Dom.linkCss("https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap");
         Dom.injectCss("g26style", StyleSheet.css());
         Dom.injectCss("g26java", EXTRA);
+        // 載入畫面（原 index.html 的 #veil）放最前面：開機時第一個畫面就蓋著
+        Dom.appendHtml(Dom.body(), "<div id=\"veil\" role=\"status\" aria-live=\"polite\"><div class=\"spin\" aria-hidden=\"true\"></div>"
+                + "<div id=\"veilT\">載入中…</div><div class=\"vBar\" aria-hidden=\"true\"><i id=\"veilP\"></i></div><div id=\"veilS\" aria-hidden=\"true\"></div></div>");
         Dom.appendHtml(Dom.body(), Markup.race());
         Dom.appendHtml(Dom.body(), Screens.html());
         Dom.appendHtml(Dom.body(), "<div id=\"j26Ver\">v " + VERSION + "</div>");

@@ -153,4 +153,16 @@ public final class Js {
     /** 把全域變數 name 設成 v（給自動測試讀遊戲狀態用）。 */
     @JSBody(params = {"name", "v"}, script = "window[name]=v;")
     public static native void global(String name, JSObject v);
+
+    /** 系統設定「減少動態效果」（prefers-reduced-motion: reduce）。 */
+    @JSBody(script = "try{return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)}catch(e){return false}")
+    public static native boolean reducedMotion();
+
+    /** 開始下載一個字型（document.fonts.load；不支援時什麼都不做）。 */
+    @JSBody(params = {"spec"}, script = "try{if(document.fonts)document.fonts.load(spec)}catch(e){}")
+    public static native void fontLoad(String spec);
+
+    /** 字型已經可以用了嗎（document.fonts.check；不支援時當作可以）。 */
+    @JSBody(params = {"spec"}, script = "try{return !document.fonts||document.fonts.check(spec)}catch(e){return true}")
+    public static native boolean fontReady(String spec);
 }

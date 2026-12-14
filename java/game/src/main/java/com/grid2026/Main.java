@@ -4,6 +4,7 @@ import com.grid2026.audio.Engine;
 import com.grid2026.bridge.Dom;
 import com.grid2026.bridge.Js;
 import com.grid2026.bridge.JsHooks;
+import com.grid2026.bridge.Three;
 import com.grid2026.input.Controls;
 import com.grid2026.race.Options;
 import com.grid2026.race.RaceSession;
@@ -13,6 +14,7 @@ import com.grid2026.save.Settings;
 import com.grid2026.track.TrackData;
 import com.grid2026.ui.Game;
 import com.grid2026.ui.Hud;
+import com.grid2026.ui.Loader;
 import com.grid2026.ui.Page;
 
 /**
@@ -40,6 +42,7 @@ public final class Main {
         Settings.load();
         Options.load();
         Page.build();
+        Loader.init();
         Gfx.init();
         Gfx.applyQuality(Settings.a("gfx"));
         Hud.init();
@@ -47,11 +50,39 @@ public final class Main {
         Game.install();
         Settings.onSave = Game::applyTouchVisibility;
         java.util.Arrays.fill(rafGaps, Double.POSITIVE_INFINITY);
-        Game.ensureTrack();
-        Game.toMenu();
         Js.globalFn("G26J", Main::status);
+        // 開機的載入步驟（原 flowBoot）：字型（最多等 1.2 秒）、賽道、編譯材質、先畫一次，然後黑幕淡出到選單
+        double t0 = Js.now();
+        Js.fontLoad(FONT);
+        Loader.boot(new Loader.Steps()
+                .add("字型", () -> Js.fontReady(FONT) || Js.now() - t0 > 1200)
+                .add("賽道", Game::ensureTrack)
+                .add("編譯材質", () -> {
+                    tracksCam(Game.track);
+                    Gfx.renderer.compile(Gfx.scene, Gfx.camera);
+                })
+                .add(null, () -> {
+                    tracksCam(Game.track);
+                    Three.warmRender(Gfx.renderer, Gfx.scene, Gfx.camera);
+                    Game.toMenu();
+                }), null);
         last = Js.now();
         Js.raf(Main::frame);
+    }
+
+    /** 車庫與車號用的字型（原 flowBoot 等的那一個）。 */
+    private static final String FONT = "italic 800 84px \"Saira Condensed\"";
+
+    /** 比賽擺好後、黑幕淡出前先畫一次（原 raceWarmFrame）。 */
+    public static void raceWarmFrame() {
+        RaceSession S = Game.session;
+        if (S == null || S.player == null) return;
+        RaceSession.Car p = S.player;
+        CameraRig.syncModels(S.cars, 1, Options.camMode, 0);
+        Gfx.sunFollow(p.rx, p.ry, p.rz);
+        CameraRig.update(S.T, p, Options.camMode, 1.0 / 60);
+        Hud.update(S, 0);
+        Gfx.draw();
     }
 
     /** 新比賽：物理累積器歸零。 */
@@ -123,6 +154,7 @@ public final class Main {
         double frameMs = Math.min(250, now - last);
         double dt = Math.min(0.05, Math.max(0.0005, frameMs / 1000));
         last = now;
+        Loader.tick(dt);
         Hud.tickToast(dt);
         Game.applyCamClass();
         RaceSession S = Game.session;
@@ -131,7 +163,7 @@ public final class Main {
             if (Dom.body().getClassList().contains("countdown") != cd) Dom.body().getClassList().toggle("countdown", cd);
         }
         menuAng += dt;
-        if (Game.inRace() && !Game.paused()) {
+        if (Game.inRace() && !Game.paused() && !Loader.hold()) {
             runPhysics(frameMs / 1000);
             S = Game.session;
             if (S != null && S.player != null && "race".equals(Game.state)) {
@@ -160,7 +192,7 @@ public final class Main {
             }
             Engine.tick(now, null, 0, false, 0);
         }
-        Gfx.draw();
+        if (!Loader.covered()) Gfx.draw(); // 黑幕完全蓋住時不畫（那一格給載入工作）
     }
 
     /** 給自動測試讀的狀態（JSON 字串）：畫面、比賽階段、時間、玩家的車。 */

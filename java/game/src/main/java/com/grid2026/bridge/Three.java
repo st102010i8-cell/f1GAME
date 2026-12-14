@@ -615,4 +615,13 @@ public final class Three {
     /** 每個頂點的法線都設成朝上（看台區扇形地面）。 */
     @JSBody(params = {"g"}, script = "var n=g.attributes.normal;for(var k=0;k<n.count;k++)n.setXYZ(k,0,1,0);")
     public static native void normalsUp(Geometry g);
+
+    /**
+     * 先在 1×1 像素的範圍畫一次（原 warmRender）：材質編譯、貼圖與網格上傳到 GPU 在載入畫面後面完成，
+     * 第一個真正的畫面不會卡一下。
+     */
+    @JSBody(params = {"r", "sc", "cam"}, script = "var vp=new THREE.Vector4(),sz=new THREE.Vector4(),st=r.getScissorTest();r.getViewport(vp);r.getScissor(sz);"
+            + "r.setScissorTest(true);r.setScissor(0,0,1,1);r.setViewport(0,0,1,1);try{r.render(sc,cam)}catch(e){}"
+            + "r.setScissorTest(st);r.setScissor(sz);r.setViewport(vp);")
+    public static native void warmRender(Renderer r, Scene sc, Camera cam);
 }

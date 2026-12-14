@@ -1,5 +1,9 @@
 package com.grid2026.ui;
 
+import java.util.Map;
+import java.util.HashMap;
+import com.grid2026.car.Team;
+import com.grid2026.render.CarModel;
 import com.grid2026.Main;
 import com.grid2026.audio.Engine;
 import com.grid2026.bridge.Dom;
@@ -162,14 +166,53 @@ public final class Game {
         startRace();
     }
 
-    /** 新的一場比賽（原 startRaceNow）。 */
+    /**
+     * 開始一場比賽（開始、再跑一次、重新開始；原 flowRace）：全部在載入畫面後面準備好——
+     * 清理場景、建立賽道、10 台車一台一格、排位與起跑、編譯材質、先畫一次——黑幕淡出之前物理不跑。
+     */
     public static void startRace() {
+        if (Loader.busy()) return;
         Engine.silence();
         Controls.releasePads();
+        Map<Integer, CarModel> pool = new HashMap<>();
+        Loader.Steps st = new Loader.Steps()
+                .add("清理場景", () -> {
+                    if (session != null) session.quit();
+                    session = null;
+                    hudShow(false);
+                })
+                .add("建立賽道", Game::ensureTrack);
+        int n = 0;
+        for (Team t : Team.ALL) n += t.nums.length;
+        int k = 0;
+        for (int ti = 0; ti < Team.ALL.length; ti++)
+            for (int j = 0; j < Team.ALL[ti].nums.length; j++) {
+                final Team t = Team.ALL[ti];
+                final int key = ti * 2 + j, num = t.nums[j];
+                st.add("賽車 " + (++k) + " / " + n, () -> {
+                    pool.put(key, CarModel.make(t, num));
+                });
+            }
+        st.add("排位與起跑", () -> startRaceNow(pool))
+                .add("編譯材質", () -> {
+                    Main.raceWarmFrame();
+                    Gfx.renderer.compile(Gfx.scene, Gfx.camera);
+                })
+                .add("第一個畫面", Main::raceWarmFrame);
+        Loader.load("載入賽道…", st, true, () -> {
+            Main.resetPhysics();
+            Main.resetClock();
+        });
+    }
+
+    /** 新的一場比賽（原 startRaceNow）；pool 是先做好的車（沒有的話當場做）。 */
+    private static void startRaceNow(Map<Integer, CarModel> pool) {
         ensureTrack();
         if (session != null) session.quit();
         session = new RaceSession(track, UI);
-        session.start(null, Gfx.scene);
+        session.start(pool, Gfx.scene);
+        for (CarModel m : pool.values()) m.dispose();
+        pool.clear();
         state = "race";
         CameraRig.resetChase();
         Hud.reset(track);
