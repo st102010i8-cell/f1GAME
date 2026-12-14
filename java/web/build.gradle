@@ -1,1 +1,22 @@
-// placeholder
+// web：把 game 模組（整個 Java 版遊戲）用 TeaVM 編譯成網頁。
+//   ./gradlew web:buildSite   → build/site/（index.html、js/grid2026.js、lib/three.min.js），可直接放上 GitHub Pages
+//   ./gradlew web:buildDevJs  → build/dev/grid-dev.js（開發用的檢查入口，見 bridge/DevExports）
+dependencies {
+    implementation project(':game')
+    implementation "org.teavm:teavm-jso:$teavmVersion"
+    implementation "org.teavm:teavm-tooling:$teavmVersion"
+    implementation "org.teavm:teavm-classlib:$teavmVersion"
+    implementation "org.teavm:teavm-jso-impl:$teavmVersion"
+}
+
+tasks.register('buildDevJs', JavaExec) {
+    group = 'build'
+    description = '開發用：把賽道建造等檢查入口編譯成 build/dev/grid-dev.js'
+    dependsOn classes
+    mainClass = 'com.grid2026.web.WebBuilder'
+    classpath = sourceSets.main.runtimeClasspath
+    args = ['com.grid2026.bridge.DevExports', 'gridDevMain', layout.buildDirectory.file('dev/grid-dev.js').get().asFile.absolutePath, 'debug']
+    inputs.dir(project(':game').file('src/main/java'))
+    outputs.file(layout.buildDirectory.file('dev/grid-dev.js'))
+    maxHeapSize = '2g'
+}

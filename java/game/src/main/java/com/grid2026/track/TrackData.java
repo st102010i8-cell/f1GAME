@@ -1,5 +1,8 @@
 package com.grid2026.track;
 
+import com.grid2026.util.CellMap;
+import com.grid2026.util.DoubleList;
+import com.grid2026.util.IntList;
 import com.grid2026.util.JsMath;
 
 import static com.grid2026.util.JsMath.clamp;
@@ -34,6 +37,38 @@ public final class TrackData {
     public boolean hasPit;
     public double pitSide, pitA, pitLen, pitT, pitPW;
 
+    // ---- 以下由 {@link TrackBuilder} 填入（畫面、電腦車、介面用；物理核心只用上面的欄位） ----
+    /** 這條賽道的定義（名稱、路寬、護牆、主題……）。 */
+    public TrackDef def;
+    /** 路寬的一半（def.hw）與緩衝區寬（def.run）。 */
+    public double hw, runoff;
+    /** 單位法線（左）、平滑後曲率 KS、賽車線 LINE（離中心線，左正）、坡度 GR。 */
+    public double[] nx, nz, ks, line, gr;
+    /** 窄街段：進入程度 NRE（0..1）、路緣到護欄 NRG；NRW = 1 表示在窄街段內。 */
+    public double[] nre, nrg;
+    public int[] nrw;
+    /** 立體交叉附近（XN）、橋上（BR）、陡傾斜彎（BKSTEEP），1 = 是。 */
+    public int[] xn, br, bksteep;
+    /** 直道模式區的偵測點與長度；OTDET = 最後一個偵測點（沒有為 -1）。 */
+    public double[] zoneDet, zoneLen;
+    public double otdet = -1;
+    /** 兩個分段點（TL/3、2TL/3）。 */
+    public double[] sect;
+    /** 外框 [x0, x1, z0, z1]、中心與半徑。 */
+    public double[] bb;
+    public double cx, cz, rad;
+    /** 平均高度、最高最低差；地形格大小與賽道走廊寬。 */
+    public double havg, hrange, tcell, tr0;
+    /** 維修區：快車道兩側、維修區前緣、深度、工作道中線、各隊車庫位置、兩側可用寬度。 */
+    public double pitL0, pitL1, pitFront, pitDep, pitMid;
+    public double[] pitBoxes, pitRoom;
+    /** 12 m 方格 → 取樣點編號（原 HASH）。 */
+    public CellMap<IntList> hash;
+    /** 30 m 方格 → 地形上限資料，每筆 9 個數（原 CAPH）。 */
+    public CellMap<DoubleList> caph;
+    /** 地形高度取樣點（原 TSX／TSZ／TSY）。 */
+    public double[] tsx, tsz, tsy;
+
     /** 急彎內側看台區的扇形地面（原 js/core.js HUBS 的一筆）。 */
     public static final class Hub {
         public boolean hasRows;
@@ -41,6 +76,11 @@ public final class TrackData {
         public int r, rows0;
         public boolean onN;
         public double[] ro, rO, a, y, p;
+        /** 扇形中心的高度（原 h.y）、在哪一側（1 左、-1 右）、急彎起點與長度、每一列的取樣點與到中心的距離。 */
+        public double hy, sd;
+        public int i0, len;
+        public int[] rows;
+        public double[] dh;
 
         double ro(int q) {
             return q >= 0 && q < ro.length ? ro[q] : Double.NaN;
@@ -311,5 +351,73 @@ public final class TrackData {
     public boolean inPit(double s, double d) {
         double r = pitRel(s);
         return r > pitT && r < pitLen - pitT && d * pitSide > pitPW;
+    }
+
+    /** 兩個取樣點沿賽道的距離（點數，取較短的方向；原 js/core.js cdist）。 */
+    public int cdist(int i, int j) {
+        int d = Math.abs(i - j);
+        return Math.min(d, n - d);
+    }
+
+    /** 逐一走訪 (x, z) 半徑 r 內各方格的取樣點（原 js/core.js forNear）；回呼傳回 true 就停止。 */
+    public interface Near {
+        boolean visit(int j);
+    }
+
+    public void forNear(double x, double z, double r, Near cb) {
+        int c = (int) Math.ceil(r / 12), gx = (int) Math.floor(x / 12), gz = (int) Math.floor(z / 12);
+        for (int a = -c; a <= c; a++)
+            for (int b = -c; b <= c; b++) {
+                IntList l = hash.get(gx + a, gz + b);
+                if (l != null) for (int q = 0; q < l.size(); q++) if (cb.visit(l.get(q))) return;
+            }
+    }
+
+    /** (x, z) 到最近中心線取樣點的距離，最多 maxR（原 js/core.js trackDist）。 */
+    public double trackDist(double x, double z, double maxR) {
+        double[] best = {maxR * maxR};
+        forNear(x, z, maxR, j -> {
+            double d = Math.pow(x - px[j], 2) + Math.pow(z - pz[j], 2);
+            if (d < best[0]) best[0] = d;
+            return false;
+        });
+        return Math.sqrt(best[0]);
+    }
+
+    /**
+     * 賽道外的地面高度（原 js/core.js terrainH）：各賽道段的反距離加權，遠處淡到平均高度；
+     * 不會高過附近任何一段路面（緩衝區邊緣外 1 m 起，每公尺最多升 0.7 m），也不會在路旁陷成深坑（每公尺最多降 0.5 m）。
+     */
+    public double terrainH(double x, double z) {
+        double best = 1e18, sw = 0, sy = 0;
+        int cnt = tsx.length;
+        for (int k = 0; k < cnt; k++) {
+            double dx = x - tsx[k], dz = z - tsz[k], d2 = dx * dx + dz * dz;
+            if (d2 < best) best = d2;
+            double e = Math.sqrt(d2) + 20;
+            double w = 1 / (e * e * e * e);
+            sw += w;
+            sy += w * tsy[k];
+        }
+        double dn = Math.sqrt(best), f = clamp((dn - 150) / 300, 0, 1);
+        double h = lerp(sy / sw, havg, f * f * (3 - 2 * f));
+        double cap = 1e9, flo = -1e9;
+        int gx = (int) Math.floor(x / 30), gz = (int) Math.floor(z / 30);
+        for (int a = -3; a <= 3; a++)
+            for (int b = -3; b <= 3; b++) {
+                DoubleList L = caph.get(gx + a, gz + b);
+                if (L == null) continue;
+                double[] l = L.raw();
+                for (int q = 0; q < L.size(); q += 9) {
+                    double d = JsMath.hypot(x - l[q], z - l[q + 1]);
+                    boolean lf = (x - l[q]) * l[q + 5] + (z - l[q + 1]) * l[q + 6] > 0;
+                    double e = Math.max(0, d - (lf ? l[q + 3] : l[q + 4])), y = lf ? l[q + 2] : l[q + 7];
+                    double c = y + 0.7 * e;
+                    if (c < cap) cap = c;
+                    double fl = y - (y > l[q + 8] + 0.01 ? 0.4 : 1) - 0.5 * e;
+                    if (fl > flo) flo = fl;
+                }
+            }
+        return Math.min(Math.max(h, flo), cap);
     }
 }
