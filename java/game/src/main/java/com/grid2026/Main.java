@@ -6,6 +6,7 @@ import com.grid2026.bridge.Js;
 import com.grid2026.bridge.JsHooks;
 import com.grid2026.bridge.Three;
 import com.grid2026.input.Controls;
+import com.grid2026.input.TouchLayout;
 import com.grid2026.race.Options;
 import com.grid2026.race.RaceSession;
 import com.grid2026.render.CameraRig;
@@ -174,6 +175,7 @@ public final class Main {
                 Hud.update(S, dt);
                 Hud.tickRadio(dt);
                 Controls.tickWheel(dt, p.st.v);
+                TouchLayout.guardTick(dt);
                 Hud.tickLaunchUI(S, Game.touchOn());
                 Engine.tick(now, p.st, Math.max(S.input.thr, S.input.thrT), S.formOn(), 0);
             }

@@ -1,5 +1,6 @@
 package com.grid2026.ui;
 
+import com.grid2026.input.TouchLayout;
 import com.grid2026.bridge.Canvas2D;
 import com.grid2026.bridge.Dom;
 import com.grid2026.bridge.Js;
@@ -414,7 +415,10 @@ public final class Hud {
         boolean held = on && (S.input.clutchK != 0 || S.input.clutchT != 0);
         int key = on ? (held ? 2 : 1) : 0;
         Dom.El cl = $("tClutch");
-        if (cl.isHidden() == on) cl.setHidden(!on);
+        if (cl.isHidden() == on) {
+            cl.setHidden(!on);
+            if (on) TouchLayout.resolve(); // 先擺好（避開方向盤、視角鍵、儀表、輪胎面板）再畫出來
+        }
         if (key == launchShown) return;
         launchShown = key;
         $("launchTip").setHidden(!on);
@@ -531,6 +535,7 @@ public final class Hud {
             if (b > 0 && b != lapB) {
                 lapB = b;
                 Dom.rootVar("--lapB", (long) b + "px");
+                TouchLayout.schedule();
             }
         }
         if (!c.isHidden()) {
@@ -538,6 +543,7 @@ public final class Hud {
             if (x != clL) {
                 clL = x;
                 Dom.rootVar("--clL", (long) x + "px");
+                TouchLayout.schedule();
             }
         }
     }

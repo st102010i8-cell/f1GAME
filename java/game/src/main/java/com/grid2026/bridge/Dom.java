@@ -287,4 +287,26 @@ public final class Dom {
     /** 符合 sel 的所有元素。 */
     @JSBody(params = {"sel"}, script = "return Array.prototype.slice.call(document.querySelectorAll(sel));")
     public static native JSObject queryAll(String sel);
+
+    /** 元素在畫面上的範圍，寫進 out：左、上、右、下（getBoundingClientRect）。 */
+    @JSBody(params = {"el", "out"}, script = "var r=el.getBoundingClientRect();out[0]=r.left;out[1]=r.top;out[2]=r.right;out[3]=r.bottom;")
+    public static native void rect(El el, @org.teavm.jso.JSByRef double[] out);
+
+    /** 觸控按鈕實際可按的範圍（原 ctlRect）：踏板的可按區是 ::after，四邊各自往內縮。 */
+    @JSBody(params = {"el", "out"}, script = "var r=el.getBoundingClientRect();out[0]=r.left;out[1]=r.top;out[2]=r.right;out[3]=r.bottom;"
+            + "if(el.classList.contains('pedal')){var a=getComputedStyle(el,'::after');out[0]+=parseFloat(a.left)||0;out[2]-=parseFloat(a.right)||0;"
+            + "out[1]+=parseFloat(a.top)||0;out[3]-=parseFloat(a.bottom)||0}")
+    public static native void ctlRect(El el, @org.teavm.jso.JSByRef double[] out);
+
+    /** 算好的樣式數值（getComputedStyle 再 parseFloat；不是數字時是 NaN）。 */
+    @JSBody(params = {"el", "prop"}, script = "return parseFloat(getComputedStyle(el)[prop]);")
+    public static native double cssNum(El el, String prop);
+
+    /** 元素真的顯示在畫面上（有寬度、沒有 hidden、display 不是 none）。 */
+    @JSBody(params = {"el"}, script = "return !!el&&!el.hidden&&el.offsetWidth>0&&getComputedStyle(el).display!=='none';")
+    public static native boolean shown(El el);
+
+    /** 清掉 setTimeout。 */
+    @JSBody(params = {"id"}, script = "clearTimeout(id);")
+    public static native void clearTimeout(int id);
 }

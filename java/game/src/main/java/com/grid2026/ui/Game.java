@@ -1,5 +1,6 @@
 package com.grid2026.ui;
 
+import com.grid2026.input.TouchLayout;
 import java.util.Map;
 import java.util.HashMap;
 import com.grid2026.car.Team;
@@ -262,6 +263,7 @@ public final class Game {
         Options.camMode = (Options.camMode + 1) % 3;
         Storage.set("grid26.cam", String.valueOf(Options.camMode));
         toast(CameraRig.CAM_NAME[Options.camMode]);
+        TouchLayout.schedule(); // 駕駛艙視角要避開頭盔護環（原 camLayoutDue）
     }
 
     /** 每格：body 的視角 class（原 applyCamClass）。 */
@@ -350,6 +352,10 @@ public final class Game {
         boolean man = "manual".equals(Settings.a("gearbox"));
         Dom.byId("tUp").setHidden(!man);
         Dom.byId("tDn").setHidden(!man);
+        // 自訂位置（grid26.settings 的 touchLayout／touchLayoutM）
+        if (on) TouchLayout.apply();
+        else TouchLayout.applyHud();
+        if (on) TouchLayout.schedule();
     }
 
     public static boolean touchOn() {
@@ -358,6 +364,18 @@ public final class Game {
 
     /** 啟動時一次：事件。 */
     public static void install() {
+        TouchLayout.state = new TouchLayout.State() {
+            @Override
+            public boolean inRace() {
+                return Game.inRace();
+            }
+
+            @Override
+            public int camMode() {
+                return Options.camMode;
+            }
+        };
+        TouchLayout.toast = Hud::toast;
         Screens.installMenu();
         Dom.onCapture(Dom.window(), "resize", e -> applyTouchVisibility(), false);
         // 暖胎圈電腦帶跑時：點畫面或駕駛控制項、按駕駛鍵就接手
