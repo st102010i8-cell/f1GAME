@@ -24,6 +24,7 @@
 | --- | --- | --- | --- |
 | 新版 3.x | `https://st102010i8-cell.github.io/f1GAME/` | Java（TeaVM 編譯成 JavaScript） | 專案根目錄 |
 | 經典版 2.x | `https://st102010i8-cell.github.io/f1GAME/classic/` | 純 JavaScript（2.22.x） | `classic/` 資料夾 |
+| Java 版 3.2.0-alpha（測試中，`java` 分支） | `https://st102010i8-cell.github.io/f1GAME/next/` | 整個遊戲用 Java 寫（TeaVM） | `java/` 資料夾（`java` 分支） |
 
 - 兩版在同一個網域，localStorage 的 `grid26.*` 鍵名與格式相同：設定、自訂觸控按鍵配置、車手名字、上次的選擇、排行榜與賽道紀錄都共用
 - 設定存檔時，兩版都會把自己不認得的欄位照原樣寫回，不會刪掉另一版存的欄位
@@ -72,7 +73,7 @@
 - `?seed=N`：指定亂數種子，同一個種子跑出完全相同的比賽，方便除錯；沒指定時主控台會印出這場的種子
 - `?aiphys=1`：實驗，電腦車改走車輛物理
 
-建置方式與架構見 [java/README.md](java/README.md)。第 1 階段的 libGDX 預覽版在 `https://st102010i8-cell.github.io/f1GAME/java/`。
+建置方式與架構見 [java/README.md](java/README.md)。整個遊戲改寫成 Java 的 3.2.0-alpha 在 `java` 分支，推上 `java` 時由 `.github/workflows/next.yml` 部署到 `/next/`。
 
 ## 怎麼玩
 
@@ -135,6 +136,7 @@ icons/                主畫面圖示
 classic/              經典版（純 JavaScript 的 2.22.x，網址 /classic/）：index.html、Grid2026.html、css、js、icons 與它自己的 CHANGELOG 和單一檔案建置腳本 tools/build_single.py
 java/                 Java 改寫版：physics（遊戲核心）、physweb（編譯成 js/core-java.js）、第 1 階段的 libGDX 預覽版（結構見 java/README.md）
 .github/workflows/pages.yml  推上 main 後自動建置 Java 遊戲核心與 libGDX 預覽版，連同 classic/ 經典版一起部署 GitHub Pages
+.github/workflows/next.yml   推上 java 分支後建出正式網站（與 main 相同）＋Java 版放進 /next/ 一起部署
 ```
 
 ### 修改時要注意
