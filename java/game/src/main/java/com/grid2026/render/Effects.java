@@ -28,9 +28,12 @@ public final class Effects {
     private static Three.Attr posAttr, colAttr;
 
     /** 啟動時建立（Gfx.init 之後）。 */
+    /** 柔和的圓形光點貼圖（煙、尾焰、選賽道畫面的光點共用）。 */
+    public static Three.Texture smokeTex;
+
     public static void init() {
         for (int i = 0; i < SM_N; i++) smPos[i * 3 + 1] = -999;
-        Three.Texture smokeTex = Gfx.canvasTex(64, 64, (c, w, h) -> {
+        smokeTex = Gfx.canvasTex(64, 64, (c, w, h) -> {
             Canvas2D.Gradient g = c.createRadialGradient(w / 2.0, h / 2.0, 2, w / 2.0, h / 2.0, w / 2.0);
             g.addColorStop(0, "rgba(255,255,255,.9)");
             g.addColorStop(1, "rgba(255,255,255,0)");

@@ -740,4 +740,56 @@ public final class Three {
     /** 夜間組裡依畫質顯示的東西（userData.q = 最低畫質）。 */
     @JSBody(params = {"g", "lv"}, script = "g.traverse(function(o){if(o.userData.q!=null)o.visible=lv>=o.userData.q});")
     public static native void showByQuality(Obj3D g, int lv);
+
+    // ================= 選賽道畫面的空拍（原 track-preview.js 的幾個小動作） =================
+    /** 用指定顏色清掉畫面（之後恢復原本的清除顏色）。 */
+    @JSBody(params = {"r", "hex"}, script = "var c=new THREE.Color(),a=r.getClearAlpha();r.getClearColor(c);r.setClearColor(hex,1);r.clear();r.setClearColor(c,a);")
+    public static native void clearWith(Renderer r, int hex);
+
+    /** 攝影機有偏移視窗（車庫把車放在畫面一側）時取消。 */
+    @JSBody(params = {"c"}, script = "if(c.view&&c.view.enabled)c.clearViewOffset();")
+    public static native void camNoView(Camera c);
+
+    @JSBody(params = {"s", "hex"}, script = "s.background=new THREE.Color(hex);")
+    public static native void sceneBg(Scene s, int hex);
+
+    /** 車隊顏色調亮成光點的顏色（原 tpGlowCol），轉成線性。 */
+    @JSBody(params = {"c", "css"}, script = "var h={};c.set(css);c.getHSL(h);c.setHSL(h.h,Math.min(1,h.s*1.1+0.1),Math.max(0.58,h.l));c.convertSRGBToLinear();")
+    public static native void glowColor(Color c, String css);
+
+    /** 點的大小（PointsMaterial.size）。 */
+    @JSBody(params = {"m", "v"}, script = "m.size=v;")
+    public static native void pointSize(Material m, double v);
+
+    /**
+     * 面板後面畫面亮度的量測（原 LUM）：48 × 30 的渲染目標、把快照縮小畫進去的四邊形；
+     * WebGL 2 用像素緩衝區非同步讀回。
+     */
+    @JSBody(params = {"r"}, script = "var L={w:48,h:30,sync:null,pbo:null};L.rt=new THREE.WebGLRenderTarget(L.w,L.h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,stencilBuffer:false});"
+            + "L.mat=new THREE.MeshBasicMaterial({depthTest:false,depthWrite:false,toneMapped:false});L.scene=new THREE.Scene();var q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),L.mat);q.frustumCulled=false;L.scene.add(q);"
+            + "L.cam=new THREE.OrthographicCamera(-1,1,1,-1,-1,1);L.data=new Uint8Array(L.w*L.h*4);L.gl2=!!r.capabilities.isWebGL2;"
+            + "if(L.gl2){var gl=r.getContext();L.pbo=gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,L.pbo);gl.bufferData(gl.PIXEL_PACK_BUFFER,L.data.byteLength,gl.STREAM_READ);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null)}return L;")
+    public static native JSObject lumInit(Renderer r);
+
+    @JSBody(params = {"L"}, script = "return L.gl2;")
+    public static native boolean lumGl2(JSObject L);
+
+    /** 等待中的讀回：-1 沒有、0 還沒好、1 好了（資料寫進 out）。 */
+    @JSBody(params = {"L", "r", "out"}, script = "if(!L.sync)return -1;var gl=r.getContext(),st=gl.clientWaitSync(L.sync,0,0);if(st===gl.TIMEOUT_EXPIRED)return 0;gl.deleteSync(L.sync);L.sync=null;"
+            + "gl.bindBuffer(gl.PIXEL_PACK_BUFFER,L.pbo);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,L.data);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);out.set(L.data);return 1;")
+    public static native int lumPoll(JSObject L, Renderer r, @JSByRef byte[] out);
+
+    /** 把剛畫好的畫面（已複製進快照貼圖 S）縮小畫進 48 × 30：0 失敗、1 資料已在 out（WebGL 1）、2 讀回中（WebGL 2）。 */
+    @JSBody(params = {"L", "r", "S", "out"}, script = "if(!S.tex)return 0;if(L.mat.map!==S.tex){L.mat.map=S.tex;L.mat.needsUpdate=true}var rt0=r.getRenderTarget();r.setRenderTarget(L.rt);r.render(L.scene,L.cam);"
+            + "if(L.gl2){var gl=r.getContext();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,L.pbo);gl.readPixels(0,0,L.w,L.h,gl.RGBA,gl.UNSIGNED_BYTE,0);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);"
+            + "r.setRenderTarget(rt0);L.sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();return 2}"
+            + "r.readRenderTargetPixels(L.rt,0,0,L.w,L.h,L.data);r.setRenderTarget(rt0);out.set(L.data);return 1;")
+    public static native int lumCapture(JSObject L, Renderer r, JSObject S, @JSByRef byte[] out);
+
+    /** 物件材質的顏色設成 c（精靈、點）。 */
+    @JSBody(params = {"o", "c"}, script = "o.material.color.copy(c);")
+    public static native void spriteColor(Obj3D o, Color c);
+
+    @JSBody(params = {"o"}, script = "return o.material;")
+    public static native Material objMaterial(Obj3D o);
 }

@@ -179,7 +179,7 @@ public final class Gfx {
     }
 
     /** 換賽道時不釋放的貼圖。 */
-    static void keep(Three.Texture t) {
+    public static void keep(Three.Texture t) {
         KEEP.add(t);
     }
 

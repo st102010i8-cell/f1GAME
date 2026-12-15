@@ -218,10 +218,12 @@ public final class Main {
         Menus.tick(uiDt);
         if (Loader.covered()) return; // 黑幕完全蓋住：不畫，這一格給載入工作
         boolean menuish = Game.onMenu() || "tracks".equals(Game.state);
-        if (Game.onMenu() && Garage.ready()) {
+        boolean gar = Game.onMenu() && Garage.ready(), tp = "tracks".equals(Game.state) && TrackPreview.active();
+        if (gar || tp) Engine.tick(now, null, 0, false, Crowd.level(), true, Dom.shown(Dom.byId("revBtn"))); // 選賽道畫面也要更新，不然最後一個預覽音會一直響
+        if (gar) {
             Garage.tick();
             Garage.draw();
-        } else if ("tracks".equals(Game.state) && TrackPreview.active()) {
+        } else if (tp) {
             TrackPreview.tick(uiDt);
             TrackPreview.draw();
             TrackPreview.frost(now);

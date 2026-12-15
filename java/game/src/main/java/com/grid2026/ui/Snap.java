@@ -25,6 +25,16 @@ public final class Snap {
         Flow.set(ch, 0);
     }
 
+    /** 快照的 JS 物件（亮度量測共用它的貼圖）。 */
+    static JSObject obj() {
+        return S;
+    }
+
+    /** 快照正蓋在畫面上淡出。 */
+    static boolean shown() {
+        return shown;
+    }
+
     static boolean pending() {
         return pendFn != null;
     }

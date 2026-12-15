@@ -1,5 +1,6 @@
 package com.grid2026.ui;
 
+import com.grid2026.track.TrackDef;
 import com.grid2026.render.Night;
 import com.grid2026.input.TouchLayout;
 import java.util.Map;
@@ -120,23 +121,43 @@ public final class Game {
     }
 
     // ================= 賽道 =================
-    /** 建好選定賽道的資料與場景（換了賽道才重建；原 ensureTrack）。 */
+    /** 建好選定賽道的資料與場景（換了賽道才重建；原 ensureTrack）：選賽道畫面建到一半的先建完。 */
     public static void ensureTrack() {
-        if (builtTrack == Options.track && track != null) {
+        TrackPreview.settle(true);
+        if (builtTrack == Options.track && TrackScene.group != null) {
+            loadCore(Options.track);
             Night.apply();
             TrackScene.markTeam(Options.team);
             return;
         }
+        sceneBuild(Options.track);
+    }
+
+    /** 只載入賽道資料（沒有場景；原 loadCoreTrack）：已經是這條就不動。 */
+    static void loadCore(int idx) {
+        TrackDef def = TrackDefs.ALL[idx];
+        if (track != null && track.def == def) return;
         if (session != null) {
             session.quit();
             session = null;
         }
-        track = TrackBuilder.build(TrackDefs.ALL[Options.track]);
+        track = TrackBuilder.build(def);
+    }
+
+    /** 建出第 idx 條賽道的場景（原 buildTrackScene + applyGfx + markTeam）。 */
+    static void sceneBuild(int idx) {
+        loadCore(idx);
         TrackScene.build(track);
-        builtTrack = Options.track;
+        builtTrack = idx;
         TrackScene.markTeam(Options.team);
         CameraRig.resetChase();
         Menus.tpStatFix(track);
+    }
+
+    /** 丟掉目前的賽道場景（原 trackBuildAbort）：一次只保留一個。 */
+    static void sceneAbort() {
+        if (TrackScene.group != null) TrackScene.dispose();
+        builtTrack = -1;
     }
 
     /** 已建好場景的賽道編號（-1 = 沒有）。 */
@@ -168,6 +189,7 @@ public final class Game {
 
     static void flowInit() {
         cMenu = Flow.chan("menu", false, Dom.byId("menu"));
+        TrackPreview.init();
         cL = Flow.chan("mL", true);
         cR = Flow.chan("mR", true);
         cB = Flow.chan("mB", true);
@@ -538,6 +560,7 @@ public final class Game {
                 .add("編譯材質", () -> {
                     Main.raceWarmFrame();
                     Gfx.renderer.compile(Gfx.scene, Gfx.camera);
+                    TrackPreview.raceCompile();
                 })
                 .add("第一個畫面", Main::raceWarmFrame);
         Loader.load("載入賽道…", st, true, () -> {

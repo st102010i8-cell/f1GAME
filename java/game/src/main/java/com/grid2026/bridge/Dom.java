@@ -368,4 +368,8 @@ public final class Dom {
     /** 清掉 setTimeout。 */
     @JSBody(params = {"id"}, script = "clearTimeout(id);")
     public static native void clearTimeout(int id);
+
+    /** 這些元素大小改變時呼叫 f（ResizeObserver；沒有的瀏覽器不呼叫）。 */
+    @JSBody(params = {"sels", "f"}, script = "if(!window.ResizeObserver)return;var ro=new ResizeObserver(function(){f()});sels.split('|').forEach(function(s){var e=document.querySelector(s);if(e)ro.observe(e)});")
+    public static native void resizeObs(String sels, Js.Fn f);
 }
