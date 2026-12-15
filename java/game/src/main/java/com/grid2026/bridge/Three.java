@@ -693,4 +693,8 @@ public final class Three {
             + "sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\\nvarying float vInstAlpha;').replace('#include <fog_fragment>','gl_FragColor.a*=vInstAlpha;\\n#include <fog_fragment>')};"
             + "m.customProgramCacheKey=function(){return key};")
     public static native void instAlphaShader(Material m, String key);
+
+    /** Sprite 的錨點（0.5, 0 = 底邊中間）。 */
+    @JSBody(params = {"o", "x", "y"}, script = "o.center.set(x,y);")
+    public static native void spriteCenter(Obj3D o, double x, double y);
 }

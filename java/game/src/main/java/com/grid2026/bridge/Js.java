@@ -175,4 +175,24 @@ public final class Js {
     /** 字型已經可以用了嗎（document.fonts.check；不支援時當作可以）。 */
     @JSBody(params = {"spec"}, script = "try{return !document.fonts||document.fonts.check(spec)}catch(e){return true}")
     public static native boolean fontReady(String spec);
+
+    /** isFinite(o[k])（JS 的寬鬆轉型，排行榜讀舊存檔用）。 */
+    @JSBody(params = {"o", "k"}, script = "return o!=null&&isFinite(o[k]);")
+    public static native boolean finite(JSObject o, String k);
+
+    /** +o[k]（沒有時 NaN）。 */
+    @JSBody(params = {"o", "k"}, script = "var v=o==null?undefined:o[k];return v===undefined?NaN:+v;")
+    public static native double numv(JSObject o, String k);
+
+    /** o[k] 轉成字串（undefined／null 時傳回 null）。 */
+    @JSBody(params = {"o", "k"}, script = "var v=o==null?null:o[k];return v==null?null:String(v);")
+    public static native String strv(JSObject o, String k);
+
+    /** o[k] 是否為真（JS 的 truthy）。 */
+    @JSBody(params = {"o", "k"}, script = "return !!(o!=null&&o[k]);")
+    public static native boolean truthy(JSObject o, String k);
+
+    /** 分段時間文字（原 (r.s||[]).map(x=>(+x).toFixed(2)).join(' / ')）。 */
+    @JSBody(params = {"o"}, script = "return (o.s||[]).map(function(x){return (+x).toFixed(2)}).join(' / ');")
+    public static native String secText(JSObject o);
 }

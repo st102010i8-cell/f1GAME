@@ -27,7 +27,7 @@ public final class Gfx {
     public static Three.Mesh sky;
     public static Three.Color skyTop, skyHor;
     public static Three.Texture texAsphalt, texRubber, texFence, texKerb, texCheck;
-    private static int maxAniso = 1;
+    static int maxAniso = 1;
     /** 畫質：0 低、1 中、2 高（原 GFX 的 lv）、最大像素比、陰影貼圖大小（0 = 沒有陰影）。 */
     public static int lv = 1, shadowSize = 0;
     public static double pixelRatioMax = 1.5, renderScale = 1;

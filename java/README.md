@@ -2,7 +2,7 @@
 
 《Grid 2026》整個改寫成 Java 17，用 TeaVM 0.13 編譯成網頁執行。網頁版保留：網站首頁仍是 3.x（JavaScript 畫面＋Java 遊戲核心），`/classic/` 是經典版 2.x，這一版放在測試位置 `/next/`。
 
-目前版本：**3.2.0-alpha.2**（第 2 階段；全部完成後才是 3.2.0）。畫面左下角顯示版本。
+目前版本：**3.2.0-alpha.3**（第 3 階段；全部完成後才是 3.2.0）。畫面左下角顯示版本。
 
 規格參考：v2.22.1（repo 的 `classic/`）。外觀、數值、手感、功能照原版；註解裡的「原 xxx.js」是指 `classic/js/` 裡對應的檔案。
 
@@ -35,11 +35,11 @@
 | `energy` | ERS 模式與 Overtake 功率（`Ers`） |
 | `ai` | 賽車線與速度曲線（`RacingLine`）、電腦車與碰撞（`World`） |
 | `race` | 比賽流程狀態機（`Race`）、計時（`Timing`）、判罰（`Rules`）、暖胎圈（`Formation`）、事件（`Events`）、比賽設定（`Options`）、一場比賽的畫面端（`RaceSession`：建車、每一步的輸入、無線電與提示文字） |
-| `render` | 渲染器與畫質（`Gfx`）、賽道場景（`TrackScene`）、賽道旁的看板／號誌架／距離牌／樹木／建築／雲（`Scenery`）、賽車線顯示（`RacingLineView`）、輪胎煙與回火（`Effects`）、車的模型（`CarModel`）、鏡頭（`CameraRig`：追尾、駕駛艙、車頂） |
-| `ui` | 樣式與標記（`StyleSheet`、`Markup`、`Page`）、HUD（`Hud`：名次塔、轉速、輪胎、ERS、小地圖、無線電、提示、紅燈、暖胎圈提示）、選單／暫停／結算（`Screens`）、效能面板與動態解析度（`Perf`）、遊戲流程（`Game`） |
+| `render` | 渲染器與畫質（`Gfx`）、賽道場景（`TrackScene`）、賽道旁的看板／號誌架／距離牌／樹木／建築／雲（`Scenery`）、賽車線顯示（`RacingLineView`）、路面上的發車格與暖胎圈的格框／箭頭（`GridMarks`）、輪胎煙與回火（`Effects`）、車的模型（`CarModel`）、鏡頭（`CameraRig`：追尾、駕駛艙、車頂） |
+| `ui` | 樣式與標記（`StyleSheet`、`Markup`、`Page`）、HUD（`Hud`：名次塔、轉速、輪胎、ERS、小地圖、無線電、提示、紅燈、暖胎圈提示）、選單／暫停／結算（`Screens`）、效能面板與動態解析度（`Perf`）、計時賽排行榜視窗（`LbView`）、遊戲流程（`Game`） |
 | `input` | 鍵盤（照設定的按鍵對應）與觸控（踏板、方向盤三種模式、按鈕）（`Controls`） |
 | `audio` | 引擎聲、換檔與回火聲、觀眾聲（`Engine`） |
-| `save` | 設定（`Settings`，`grid26.settings`）與計時賽排行榜（`Leaderboard`，`grid26.lb.*`、`grid26.tt.*`） |
+| `save` | 設定（`Settings`，`grid26.settings`）與計時賽排行榜（`Leaderboard`，`grid26.lb.*`、`grid26.tt.*`、`grid26.bench.*`） |
 | `util` | 數學（`JsMath`）、亂數（`Rng`）、時間格式（`Fmt`）、不用正規表示式的字串工具（`Str`）、陣列工具 |
 
 入口：`com.grid2026.Main`（遊戲迴圈、固定步長、垂直同步估計、選單背景鏡頭）。
@@ -68,8 +68,8 @@ java/
 │       ├── energy/   Ers
 │       ├── ai/       RacingLine、World
 │       ├── race/     Events、Formation、Options、Race、RaceSession、Rules、Timing
-│       ├── render/   CameraRig、CarModel、Effects、Gfx、RacingLineView、Scenery、TrackScene
-│       ├── ui/       Game、Hud、Markup、Page、Perf、Screens、StyleSheet
+│       ├── render/   CameraRig、CarModel、Effects、Gfx、GridMarks、RacingLineView、Scenery、TrackScene
+│       ├── ui/       Game、Hud、LbView、Markup、Page、Perf、Screens、StyleSheet
 │       ├── input/    Controls
 │       ├── audio/    Engine
 │       ├── save/     Leaderboard、Settings
@@ -109,7 +109,7 @@ cd java/web/build/site && python3 -m http.server 8000
 | --- | --- |
 | `?seed=N` | 指定亂數種子：同一個種子、同一組設定跑出相同的比賽 |
 | `G26J()` | 主控台輸入，回傳目前狀態（版本、畫面、比賽階段、玩家車速度與位置、圈數、紅燈、種子），測試用 |
-| `G26Jsim(…)` | 測試用：`'hold'` 停住畫面迴圈的物理；`'track'` 傳回賽車線座標與速度曲線；`'油門,煞車,方向盤,按住,步數'` 用指定輸入推進物理並傳回位置、車速、圈數與圈速。圈速對照用，一般遊玩不會用到 |
+| `G26Jsim(…)` | 測試用，一般遊玩不會用到：`'hold'` 停住畫面迴圈的物理、`'release'` 交還給畫面迴圈；`'track'` 傳回賽車線座標與速度曲線；`'油門,煞車,方向盤,按住,步數'` 用指定輸入推進物理並傳回位置、車速、圈數與圈速；`'auto,步數'` 由測試用自動駕駛（追蹤賽車線）開玩家的車；`'cars'` 傳回每台車的名次格、圈數、完賽、位置、罰時、離自己發車格的距離 |
 
 ## 部署
 
@@ -125,17 +125,18 @@ cd java/web/build/site && python3 -m http.server 8000
 | `grid26.name` | 車手名稱 | 讀 |
 | `grid26.team`、`grid26.track`、`grid26.diff`、`grid26.mode`、`grid26.laps`、`grid26.form`、`grid26.ttStart`、`grid26.cam` | 上次的選擇 | 讀寫 |
 | `grid26.mute` | 靜音 | 讀寫 |
-| `grid26.lb.<賽道>` | 計時賽排行榜（每條賽道最快 10 筆，`core: 'java'`） | 寫 |
+| `grid26.lb.<賽道>` | 計時賽排行榜（每條賽道最快 10 筆，`core: 'java'`） | 讀寫（排行榜視窗顯示兩個版本的成績，標出 Java／JS） |
 | `grid26.tt.<賽道>` | 賽道紀錄 | 讀 |
-| `grid26.bench.*`、`grid26.tutNoAsk`、其他 | 基準成績、教學詢問…… | 之後的階段加入對應畫面時讀寫，這一版不動它們 |
+| `grid26.bench.<賽道>` | 基準成績（依賽道形狀簽章快取，與原版算出的內容逐字相同） | 讀寫 |
+| `grid26.tutNoAsk`、其他 | 教學詢問…… | 之後的階段加入對應畫面時讀寫，這一版不動它們 |
 
 ## 階段
 
 | 版本 | 內容 |
 | --- | --- |
 | 3.2.0-alpha.1（第 1 階段） | 專案結構、Gradle、TeaVM、Actions；bridge（Three.js、DOM、Web Audio、localStorage、觸控與鍵盤）；Red Bull Ring 等 18 條賽道的路面、高低差、路緣、護牆、草地、天空（與原版位元相同）；照原版物理的可駕駛賽車；追尾與座艙鏡頭（固定步長＋畫面插值）；鍵盤與觸控（含自訂按鍵位置、離合器擺放、重疊檢查）；有進度的載入畫面；TeaVM 限制清單 |
-| **3.2.0-alpha.2**（第 2 階段，這一版） | 輪胎（S/M/H、每輪磨耗與溫度）、能量（0/140/220/280 kW、OT 315、偵測點 1 秒內 350 kW）、X/Z 空力、彈射起步、輔助、方向盤重量與阻尼、維修區限速、完整 HUD（效能顯示、SVG 方向盤）、賽車線顯示、全部賽道細節、3 條賽道圈速對照 |
-| 3.2.0-alpha.3（第 3 階段） | 電腦車（路線、速度、超車與防守、OT／ERS、進站策略、難度）、車與車碰撞、比賽狀態機（發車格方框、箭頭、停車提示）、計時、區段、名次、差距、最快圈、罰則、進站、計時賽與排行榜、每條賽道 AI 跑 3 圈 |
+| 3.2.0-alpha.2（第 2 階段） | 輪胎（S/M/H、每輪磨耗與溫度）、能量（0/140/220/280 kW、OT 315、偵測點 1 秒內 350 kW）、X/Z 空力、彈射起步、輔助、方向盤重量與阻尼、維修區限速、完整 HUD（效能顯示、SVG 方向盤）、賽車線顯示、全部賽道細節、3 條賽道圈速對照 |
+| **3.2.0-alpha.3**（第 3 階段，這一版） | 電腦車（路線、速度、超車與防守、OT／ERS、進站策略、難度）、車與車碰撞、比賽狀態機（發車格方框、箭頭、停車提示）、計時、區段、名次、差距、最快圈、罰則、進站、計時賽與排行榜、每條賽道 AI 跑 3 圈 |
 | 3.2.0-alpha.4（第 4 階段） | 全部選單（主選單、車隊車庫、選賽道與導覽、設定、暫停）、觸控模式與版面編輯器、新手教學、觀眾、雲、依畫質的場景 |
 | 3.2.0-alpha.5（第 5 階段） | 各車隊引擎聲、設定匯出入、v2 存檔相容檢查、效能、檔案大小與載入時間、網站首頁換成 Java 版、v2 放在 /classic/ |
 | 3.2.0 | 全部完成 |
@@ -188,4 +189,5 @@ cd java/web/build/site && python3 -m http.server 8000
 - 跟原版 JS 比對數字時，算式照「TeaVM 0.13 的注意事項」寫，比對工具（`physweb`、`cmptrack`）每次改物理都要重跑。
 - `@JSBody` 只放在 bridge 套件；script 裡的區域變數不要跟參數撞名（以後打開名稱縮短時才不會出錯）。
 - 新的 localStorage 鍵名與格式一律照原版，不要自己發明。
+- 賽道形狀改了（路寬、窄段、傾斜、起跑線）時，`Leaderboard.geoSig` 要跟原版的 `GEO_REV`／`geoSig` 一起改，否則兩個版本的基準成績快取會互相覆蓋。
 - 版面相關的元素 id 不要跟原版樣式表撞名（例如原版 `#mTeam{display:none}` 曾讓預覽版選單的選項消失，所以預覽版選單用 `j` 開頭的 id）。

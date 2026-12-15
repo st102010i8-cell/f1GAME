@@ -6,14 +6,22 @@ import com.grid2026.bridge.Storage;
 import com.grid2026.car.Team;
 import com.grid2026.race.Options;
 import com.grid2026.track.TrackDefs;
+import com.grid2026.ai.RacingLine;
+import com.grid2026.track.TrackData;
+import com.grid2026.util.JsMath;
 import org.teavm.jso.JSObject;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 計時賽排行榜與賽道紀錄（原 js/screens.js 的 lbAdd、ttKey）。存檔格式與原版相同：
  * <ul>
  *   <li>grid26.lb.&lt;賽道 id&gt;：最快的 10 圈，JSON 陣列，每筆 {t, s:[三段], team, num, name, ty, core, d}；</li>
  *   <li>grid26.tt.&lt;賽道 id&gt;：賽道紀錄（秒，小數 3 位的字串），grid26.tt.&lt;id&gt;.name：紀錄保持人。</li>
+ *   <li>grid26.bench.&lt;賽道 id&gt;：四個基準成績（依賽道速度曲線算出），{v:1, g:賽道形狀簽章, rows:[…]}。</li>
  * </ul>
+ * 兩個版本共用同一份排行榜，每筆記下是哪個版本跑的（core：java = 新版，沒有或 js = 經典版）。
  */
 public final class Leaderboard {
     private Leaderboard() {
@@ -64,5 +72,135 @@ public final class Leaderboard {
     /** JS 的 +x.toFixed(d)。 */
     public static double round(double x, int d) {
         return com.grid2026.util.JsMath.parse(Js.fixed(x, d));
+    }
+
+    /** 排行榜的一列（原 lbLoad 的物件加上 trk）。 */
+    public static final class Row {
+        public double t, num, d;
+        public int team;
+        public String name, ty, core, trk, sec;
+        public boolean ai;
+    }
+
+    /**
+     * 賽道形狀簽章（原 geoSig = [hw, JSON.stringify(narrow||[]), JSON.stringify(bank||[]), grid||0, GEO_REV[id]||0].join('|')）。
+     * 照原版逐字列出，基準成績的快取兩個版本才能共用；改了賽道形狀時要同時改這裡與原版的 GEO_REV。
+     */
+    static String geoSig(String id) {
+        switch (id) {
+            case "park": return "8|[]|[]|0|0";
+            case "at-1969": return "7.5|[]|[]|0|1";
+            case "it-1922": return "7.5|[]|[]|250|1";
+            case "bh-2002": return "7.5|[]|[]|0|1";
+            case "es-1991": return "7.5|[]|[]|0|1";
+            case "ca-1978": return "7.5|[]|[]|0|1";
+            case "gb-1948": return "7.5|[]|[]|0|1";
+            case "br-1940": return "7.5|[]|[]|0|0";
+            case "us-2012": return "7.5|[]|[]|0|2";
+            case "be-1925": return "7.5|[]|[]|0|1";
+            case "hu-1986": return "7.5|[]|[]|0|0";
+            case "nl-1948": return "7|[]|[{\"a\":0.1994,\"b\":0.2322,\"deg\":19,\"steep\":1},{\"a\":0.8701,\"b\":0.9346,\"deg\":18,\"steep\":1}]|0|1";
+            case "jp-1962": return "7.5|[]|[]|0|1";
+            case "es-2026": return "7.5|[]|{\"a\":0.41,\"b\":0.49,\"deg\":13.5}|0|1";
+            case "az-2016": return "6.5|[{\"a\":0.424,\"b\":0.473,\"hw\":5,\"ramp\":40,\"gap\":1.2,\"castle\":1}]|[]|0|2";
+            case "sa-2021": return "7|[]|{\"a\":0.3703,\"b\":0.4178,\"deg\":12}|0|1";
+            case "sg-2008": return "6|[{\"a\":0.523,\"b\":0.539,\"hw\":4.8}]|[]|0|1";
+            case "mc-1929": return "4.75|[]|[]|0|1";
+            default: return "";
+        }
+    }
+
+    /** 賽道改過形狀（原 GEO_REV 有這條賽道）：沒有簽章的舊快取不能用。 */
+    private static boolean reshaped(String id) {
+        String g = geoSig(id);
+        return !g.isEmpty() && !g.endsWith("|0");
+    }
+
+    private static Row row(JSObject e, String id) {
+        Row r = new Row();
+        r.t = Js.numv(e, "t");
+        r.num = Js.numv(e, "num");
+        r.d = Js.numv(e, "d");
+        double tm = Js.numv(e, "team");
+        r.team = tm >= 0 && tm < Team.ALL.length && tm == Math.floor(tm) ? (int) tm : -1;
+        r.ty = Js.strv(e, "ty");
+        r.core = Js.strv(e, "core");
+        r.ai = Js.truthy(e, "ai");
+        r.sec = Js.secText(e);
+        r.trk = id;
+        return r;
+    }
+
+    /** 一條賽道的成績（原 lbLoad）：壞掉的存檔當成沒有，名字照目前的規則整理。 */
+    public static List<Row> load(String id) {
+        List<Row> out = new ArrayList<>();
+        JSObject a = Json.parse(orArr(Storage.get("grid26.lb." + id)));
+        if (a == null || !Js.isArray(a)) return out;
+        for (int i = 0, n = Js.len(a); i < n; i++) {
+            JSObject e = Js.at(a, i);
+            if (Js.isNull(e) || !Js.finite(e, "t")) continue;
+            Row r = row(e, id);
+            r.name = Settings.normalizePlayerName(Js.strv(e, "name"));
+            out.add(r);
+        }
+        return out;
+    }
+
+    /**
+     * 基準成績（原 lbBench）：快取的形狀簽章相同就直接用；否則只有目前載入的賽道（cur）能重新算，算好存回 grid26.bench.&lt;id&gt;。
+     * 依車隊 0 的速度曲線算出一圈與三段的時間，乘上 1.03／1.07／1.12／1.18。
+     */
+    public static List<Row> bench(String id, TrackData cur) {
+        List<Row> out = new ArrayList<>();
+        String sig = geoSig(id);
+        JSObject b = Json.parse(orNull(Storage.get("grid26.bench." + id)));
+        if (b != null && !Js.isNull(b) && Js.numv(b, "v") == 1 && Js.isArray(Js.get(b, "rows"))
+                && (Js.has(b, "g") && !Js.isNull(Js.get(b, "g")) ? sig.equals(Js.strv(b, "g")) : !reshaped(id))) {
+            JSObject rows = Js.get(b, "rows");
+            for (int i = 0, n = Js.len(rows); i < n; i++) {
+                Row r = row(Js.at(rows, i), id);
+                out.add(r);
+            }
+            return out;
+        }
+        if (cur == null || !id.equals(cur.def.id)) return out; // 基準成績要載入那條賽道才算得出來
+        Team t0 = Team.ALL[0];
+        double[] pr = RacingLine.profile(cur, cur.ks, cur.gr, t0.grip, t0.power);
+        for (int i = 0; i < pr.length; i++) pr[i] = JsMath.f32(pr[i]);
+        double acc = 0, s1 = 0, s2 = 0;
+        int i1 = (int) Math.floor(cur.sect[0] / cur.ds), i2 = (int) Math.floor(cur.sect[1] / cur.ds);
+        for (int i = 0; i < cur.n; i++) {
+            if (i == i1) s1 = acc;
+            if (i == i2) s2 = acc;
+            acc += cur.ds / Math.max(5, pr[i]);
+        }
+        double[][] k = {{1.03, 0}, {1.07, 1}, {1.12, 2}, {1.18, 4}};
+        String[] ty = {"S", "S", "M", "H"};
+        JSObject rows = Js.arr();
+        for (int q = 0; q < 4; q++) {
+            double f = k[q][0];
+            JSObject e = Js.obj();
+            Js.set(e, "t", round(acc * f, 3));
+            JSObject s = Js.arr();
+            Js.pushNum(s, round(s1 * f, 2));
+            Js.pushNum(s, round((s2 - s1) * f, 2));
+            Js.pushNum(s, round((acc - s2) * f, 2));
+            Js.set(e, "s", s);
+            Js.set(e, "team", k[q][1]);
+            Js.set(e, "ty", ty[q]);
+            Js.set(e, "ai", 1);
+            Js.push(rows, e);
+            out.add(row(e, id));
+        }
+        JSObject st = Js.obj();
+        Js.set(st, "v", 1);
+        Js.set(st, "g", sig);
+        Js.set(st, "rows", rows);
+        Storage.set("grid26.bench." + id, Json.stringify(st));
+        return out;
+    }
+
+    private static String orNull(String v) {
+        return v == null || v.isEmpty() ? "null" : v;
     }
 }

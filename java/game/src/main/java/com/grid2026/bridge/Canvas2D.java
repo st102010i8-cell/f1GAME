@@ -91,4 +91,16 @@ public final class Canvas2D {
     /** 用 RGBA 位元組陣列（Java byte[] 原地共用）直接寫入整張畫布。 */
     @JSBody(params = {"c", "data", "w", "h"}, script = "var x=c.getContext('2d'),im=x.createImageData(w,h);im.data.set(new Uint8ClampedArray(data.buffer,data.byteOffset,w*h*4));x.putImageData(im,0,0);")
     public static native void putRgba(Dom.El c, @org.teavm.jso.JSByRef byte[] data, int w, int h);
+
+    /** fillText 加最大寬度（超過時橫向壓縮）。 */
+    @JSBody(params = {"c", "t", "x", "y", "w"}, script = "c.fillText(t,x,y,w);")
+    public static native void fillTextMax(Ctx c, String t, double x, double y, double w);
+
+    /** 文字寬度（像素，照目前字型）。 */
+    @JSBody(params = {"c", "t"}, script = "return c.measureText(t).width;")
+    public static native double textWidth(Ctx c, String t);
+
+    /** 圓角矩形路徑（瀏覽器沒有 roundRect 時用一般矩形，同原版）。 */
+    @JSBody(params = {"c", "x", "y", "w", "h", "r"}, script = "if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);")
+    public static native void roundRect(Ctx c, double x, double y, double w, double h, double r);
 }

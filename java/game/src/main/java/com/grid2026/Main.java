@@ -15,6 +15,7 @@ import com.grid2026.ui.Screens;
 import com.grid2026.ui.Perf;
 import com.grid2026.render.RacingLineView;
 import com.grid2026.render.Effects;
+import com.grid2026.render.GridMarks;
 import com.grid2026.save.Settings;
 import com.grid2026.track.TrackData;
 import com.grid2026.ui.Game;
@@ -209,6 +210,7 @@ public final class Main {
                 CameraRig.update(S.T, p, Options.camMode, dt);
                 Hud.update(S, dt);
                 Hud.tickRadio(dt);
+                GridMarks.tick(S, true, dt);
                 Effects.tick(dt, true, true, p.rx, p.ry, p.rz, p.rh);
                 Controls.tickWheel(dt, p.st.v);
                 TouchLayout.guardTick(dt);
@@ -216,6 +218,7 @@ public final class Main {
                 Engine.tick(now, p.st, Math.max(S.input.thr, S.input.thrT), S.formOn(), 0);
             }
         } else if ("results".equals(Game.state) && S != null && S.player != null) {
+            GridMarks.tick(S, false, dt);
             runPhysics(frameMs / 1000);
             S = Game.session;
             if (S != null && S.player != null) {
@@ -224,6 +227,7 @@ public final class Main {
             }
             Engine.tick(now, null, 0, false, 0);
         } else {
+            GridMarks.tick(S, false, dt);
             if (Game.onMenu() && Game.track != null) {
                 tracksCam(Game.track);
                 Gfx.sunFollow(Game.track.cx, Game.track.havg, Game.track.cz);
@@ -260,6 +264,52 @@ public final class Main {
             }
             return "{\"n\":" + T.n + ",\"ds\":" + T.ds + ",\"x\":[" + x + "],\"z\":[" + z + "],\"p\":[" + p + "]}";
         }
+        if ("release".equals(a)) { // 測試用：畫面迴圈重新接手物理（截圖前）
+            simDrive = false;
+            resetClock();
+            return "";
+        }
+        if ("cars".equals(a)) { // 每台車的狀態（JSON 陣列）
+            StringBuilder b = new StringBuilder("{\"phase\":").append(S.race.phase).append(",\"raceT\":").append(num(S.race.raceT)).append(",\"form\":").append(S.formOn()).append(",\"cars\":[");
+            for (int k = 0; k < S.cars.size(); k++) {
+                com.grid2026.car.CarState c = S.cars.get(k).st;
+                if (k > 0) b.append(',');
+                b.append("{\"me\":").append(S.cars.get(k) == S.player).append(",\"gp\":").append(c.gp).append(",\"laps\":").append(c.laps).append(",\"fin\":").append(c.finished)
+                        .append(",\"s\":").append(num(c.s)).append(",\"d\":").append(num(c.d)).append(",\"x\":").append(num(c.x)).append(",\"z\":").append(num(c.z))
+                        .append(",\"h\":").append(num(c.h)).append(",\"v\":").append(num(c.v)).append(",\"pen\":").append(num(c.penalty)).append(",\"inPit\":").append(c.inPit)
+                        .append(",\"best\":").append(num(c.best)).append(",\"pitDone\":").append(c.pitDone)
+                        .append(",\"rem\":").append(num(S.formOn() ? S.world.formRem(c) : Double.NaN)).append(",\"parked\":").append(c.fParked).append('}');
+            }
+            return b.append("]}").toString();
+        }
+        if (a.startsWith("auto,")) { // 測試用自動駕駛：追蹤賽車線、依速度曲線踩油門與煞車，跑 n 步
+            simDrive = true;
+            int n = (int) JsMath.parse(a.substring(5));
+            TrackData T = S.T;
+            for (int k = 0; k < n && Game.session == S; k++) {
+                com.grid2026.car.CarState c = S.player.st;
+                double[] prof = S.world.prof[S.player.ti];
+                int i = c.idx;
+                double L = 8 + Math.max(0, c.v) * 0.5;
+                int j = (int) ((i + Math.round(L / T.ds)) % T.n);
+                double tx = T.px[j] + T.nx[j] * T.line[j], tz = T.pz[j] + T.nz[j] * T.line[j];
+                double ang = Math.atan2(tx - c.x, tz - c.z) - c.h;
+                while (ang > Math.PI) ang -= 2 * Math.PI;
+                while (ang < -Math.PI) ang += 2 * Math.PI;
+                double vt = 1e9;
+                for (int q = 0; q <= 90; q++) {
+                    double pp = prof[(i + q) % T.n];
+                    vt = Math.min(vt, Math.sqrt(pp * pp + 2 * 18 * q * T.ds));
+                }
+                RaceSession.Input in = S.input;
+                in.thrK = c.v < vt - 0.5 ? 1 : 0;
+                in.brkK = c.v > vt + 1.5 ? 1 : 0;
+                in.steerT = Math.max(-1, Math.min(1, ang * 2.2));
+                in.steerTOn = true;
+                S.step(PHYS_DT);
+            }
+            return sim("cars");
+        }
         String[] f = com.grid2026.util.Str.split(a, ',');
         simDrive = true;
         RaceSession.Input in = S.input;
@@ -283,7 +333,8 @@ public final class Main {
             b.append(",\"raceT\":").append(num(S.race.raceT)).append(",\"simT\":").append(num(S.race.simT)).append(",\"cars\":").append(S.cars.size())
                     .append(",\"form\":").append(S.formOn()).append(",\"v\":").append(num(p.v)).append(",\"s\":").append(num(p.s)).append(",\"laps\":").append(num(p.laps))
                     .append(",\"gear\":").append(p.gear).append(",\"x\":").append(num(p.x)).append(",\"z\":").append(num(p.z)).append(",\"best\":").append(num(p.best))
-                    .append(",\"lights\":").append(S.race.lightsOn).append(",\"seed\":").append((long) S.seed);
+                    .append(",\"lights\":").append(S.race.lightsOn).append(",\"seed\":").append((long) S.seed)
+                    .append(",\"track\":\"").append(S.T.def.id).append('"');
         }
         return b.append('}').toString();
     }

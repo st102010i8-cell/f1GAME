@@ -289,6 +289,7 @@ public final class TrackScene {
         gantryLamps.clear();
         Scenery.dispose();
         RacingLineView.dispose();
+        GridMarks.dispose();
         group = null;
         tgPos = null;
     }
@@ -628,6 +629,8 @@ public final class TrackScene {
             m.getPosition().set(p.x, p.y + 0.07, p.z);
             m.getRotation().set(-Math.atan(T.gr[p.i]), p.h, 0, "YXZ");
         }
+        // 全場每一格的白框與號碼（原 buildGridMarks）
+        GridMarks.build(T, G0, HW);
         {
             double gs = G0 + 6, rr = T.pitRel(gs);
             boolean inPitZone = rr > T.pitT && rr < T.pitLen - T.pitT;

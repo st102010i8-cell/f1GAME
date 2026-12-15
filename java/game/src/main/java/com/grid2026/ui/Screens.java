@@ -22,7 +22,7 @@ public final class Screens {
     private Screens() {
     }
 
-    private static String esc(String s) {
+    static String esc(String s) {
         StringBuilder b = new StringBuilder();
         for (char c : s.toCharArray()) {
             switch (c) {
@@ -58,6 +58,7 @@ public final class Screens {
                 .append(seg("對手強度", "jDiff", new String[][] {{"0.88", "新手"}, {"0.92", "簡單"}, {"0.95", "普通"}, {"0.975", "標準"}, {"0.99", "困難"}, {"1.005", "專家"}, {"1.02", "傳奇"}}))
                 .append(seg("視角", "jCam", new String[][] {{"0", "追尾"}, {"1", "駕駛艙"}, {"2", "車頂"}}))
                 .append("</div><button class=\"btn\" id=\"jGo\" type=\"button\">開始比賽</button>")
+                .append("<button class=\"btn ghost\" id=\"lbOpen1\" type=\"button\" style=\"margin-top:8px;width:100%\">這條賽道的排行榜</button>")
                 .append("<p class=\"note\">Java 版預覽：賽道、車、比賽流程與原版相同；車庫、選賽道畫面、設定、教學與看台在之後的階段加入。鍵盤：")
                 .append("W／↑ 油門 · S／↓ 煞車 · A D／← → 轉向 · 空白鍵 直道模式 · Shift Overtake · C 視角 · Esc 暫停。</p>")
                 .append("</div></div>");
@@ -69,6 +70,9 @@ public final class Screens {
                 .append("<div class=\"row2\"><button class=\"btn ghost\" id=\"restart\" type=\"button\">重新開始</button><button class=\"btn ghost fsBtn\" id=\"fsBtn\" type=\"button\">全螢幕</button></div>")
                 .append("<button class=\"btn ghost pQuit\" id=\"quit\" type=\"button\">回到選單</button></div>")
                 .append("<div class=\"pSide\">")
+                .append("<div class=\"pGrp\" id=\"ttGrp\" hidden><div class=\"pgt\">計時賽</div><div id=\"ttSwitch\" hidden style=\"display:grid;gap:6px\"><label for=\"ttSel\" class=\"note\" style=\"margin:0\">切換賽道（計時賽）· 車隊與設定都保留</label>")
+                .append("<select id=\"ttSel\" style=\"width:100%;padding:12px;border-radius:8px;background:var(--raise);color:var(--ink);border:1px solid #3a4757;font:600 15px var(--f-body)\"></select></div>")
+                .append("<button class=\"btn ghost\" id=\"lbOpen2\" type=\"button\" hidden>這條賽道的排行榜</button></div>")
                 .append("<div class=\"pGrp\"><div class=\"pgt\">輪胎</div><div id=\"tyreSw\" style=\"display:grid;gap:6px\"><span class=\"note\" id=\"tyreSwL\" style=\"margin:0\"></span>")
                 .append("<div class=\"seg\" id=\"pauseTyre\"><button type=\"button\" data-v=\"S\">軟胎</button><button type=\"button\" data-v=\"M\">中性胎</button><button type=\"button\" data-v=\"H\">硬胎</button></div></div></div>")
                 .append("<div class=\"pGrp\"><div class=\"pgt\">賽車線 <span class=\"note\">（也可按 L 切換）</span></div><div class=\"seg\" id=\"pauseLine\">")
@@ -82,6 +86,7 @@ public final class Screens {
                 .append("<tbody id=\"resBody\"></tbody></table></div>")
                 .append("<div class=\"row2 resAct\"><button class=\"btn\" id=\"again\" type=\"button\">再跑一次</button><button class=\"btn ghost\" id=\"toMenu\" type=\"button\">回到選單</button></div>")
                 .append("</div></div>");
+        b.append(LbView.html());
         return b.toString();
     }
 
@@ -136,6 +141,19 @@ public final class Screens {
             com.grid2026.bridge.Storage.set("grid26.cam", v);
         });
         Dom.on(Dom.byId("jGo"), "click", e -> Game.startFromMenu(), false);
+        LbView.install();
+        Dom.on(Dom.byId("lbOpen1"), "click", e -> LbView.open(null), false);
+        Dom.on(Dom.byId("lbOpen2"), "click", e -> LbView.open(null), false);
+        // 計時賽：暫停時直接換賽道（車隊與設定保留；原 ttSel.onchange）
+        Dom.El ttSel = Dom.byId("ttSel");
+        Dom.on(ttSel, "change", e -> {
+            int i = Integer.parseInt(ttSel.getValue());
+            if (i == Options.track || i < 0) return;
+            Options.track = i;
+            show(null);
+            Game.toast("載入 " + TrackDefs.ALL[i].zh + "…");
+            com.grid2026.bridge.Js.timeout(Game::startRace, 30);
+        }, false);
         Dom.on(Dom.byId("resume"), "click", e -> Game.pause(false), false);
         Dom.on(Dom.byId("restart"), "click", e -> Game.restart(), false);
         Dom.on(Dom.byId("quit"), "click", e -> Game.toMenu(), false);
@@ -204,6 +222,21 @@ public final class Screens {
         Dom.byId("tyreSwL").setTextContent(tt ? "輪胎（計時賽：立刻換上一組新胎）" : "下次進站要換上的輪胎");
         segSet("pauseLine", lineMode());
         segSet("pauseLineStyle", "flat".equals(Settings.a("lineStyle")) ? "flat" : "3d");
+        // 計時賽：切換賽道與排行榜（原 ttSwitchRender）
+        boolean on = tt && (Game.session == null || !Game.session.race.tut);
+        Dom.byId("ttGrp").setHidden(!on);
+        Dom.byId("lbOpen2").setHidden(!on);
+        Dom.El sw = Dom.byId("ttSwitch");
+        sw.setHidden(!on);
+        sw.getStyle().setProperty("display", on ? "grid" : "none");
+        if (!on) return;
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < TrackDefs.ALL.length; i++) {
+            TrackDef t = TrackDefs.ALL[i];
+            b.append("<option value=\"").append(i).append('"').append(i == Options.track ? " selected" : "").append('>').append(i == Options.track ? "▶ " : "")
+                    .append(esc(t.zh)).append(' ').append(esc(t.name)).append(" · 難度 ").append(t.diff).append("/5</option>");
+        }
+        Dom.byId("ttSel").setInnerHTML(b.toString());
     }
 
     interface Pick {
