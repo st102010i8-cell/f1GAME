@@ -190,6 +190,7 @@ public final class Game {
     static void flowInit() {
         cMenu = Flow.chan("menu", false, Dom.byId("menu"));
         TrackPreview.init();
+        Garage.install();
         cL = Flow.chan("mL", true);
         cR = Flow.chan("mR", true);
         cB = Flow.chan("mB", true);
@@ -367,7 +368,7 @@ public final class Game {
         if (Flow.nav) return;
         Engine.silence();
         boolean m = Flow.motion();
-        boolean ready = "tracks".equals(state) && Garage.ready() && fromTracks;
+        boolean ready = "tracks".equals(state) && Garage.current() && fromTracks;
         if (ready) {
             Flow.nav = true;
             MobileFlow.stepAttr("1 2");

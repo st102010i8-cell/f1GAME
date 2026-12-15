@@ -396,4 +396,12 @@ public final class Dom {
     @JSBody(params = {"el"}, script = "var p=el.closest&&el.closest('.tdPane,.tsList');if(!p||p.scrollHeight<=p.clientHeight||!/auto|scroll/.test(getComputedStyle(p).overflowY))return;"
             + "var a=p.getBoundingClientRect(),b=el.getBoundingClientRect();if(b.top<a.top)p.scrollTop-=a.top-b.top+4;else if(b.bottom>a.bottom)p.scrollTop+=Math.min(b.top-a.top-4,b.bottom-a.bottom+4);")
     public static native void reveal(El el);
+
+    /** 這個字型已經可以用（document.fonts.check；不支援時當作可以）。 */
+    @JSBody(params = {"f"}, script = "try{return !document.fonts||document.fonts.check(f)}catch(e){return true}")
+    public static native boolean fontsCheck(String f);
+
+    /** 元素版面位置的左緣（offsetLeft 一路加到最外層；不受 transform 影響）。 */
+    @JSBody(params = {"el"}, script = "var x=0;for(var e=el;e;e=e.offsetParent)x+=e.offsetLeft;return x;")
+    public static native double layoutLeft(El el);
 }

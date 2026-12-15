@@ -67,6 +67,14 @@ public final class Three {
         Vec3 transformDirection(Matrix4 m);
 
         Vec3 fromBufferAttribute(Attr a, int i);
+
+        Vec3 multiplyScalar(double s);
+
+        Vec3 addVectors(Vec3 a, Vec3 b);
+
+        Vec3 lerpVectors(Vec3 a, Vec3 b, double t);
+
+        double distanceTo(Vec3 v);
     }
 
     public interface Euler extends JSObject {
@@ -93,6 +101,10 @@ public final class Three {
 
     public interface Quat extends JSObject {
         Quat setFromUnitVectors(Vec3 a, Vec3 b);
+
+        Quat set(double x, double y, double z, double w);
+
+        Quat copy(Quat q);
     }
 
     public interface Matrix4 extends JSObject {
@@ -126,6 +138,12 @@ public final class Three {
         Color lerp(Color c, double t);
 
         Color offsetHSL(double h, double s, double l);
+
+        Color multiplyScalar(double s);
+
+        Color add(Color c);
+
+        Color clone();
     }
 
     // ================= 物件 =================
@@ -792,4 +810,90 @@ public final class Three {
 
     @JSBody(params = {"o"}, script = "return o.material;")
     public static native Material objMaterial(Obj3D o);
+
+    // ================= 3.2：選車畫面的車庫 =================
+    /** 點光源（顏色、強度、距離、衰減）。 */
+    @JSBody(params = {"c", "i", "d", "k"}, script = "return new THREE.PointLight(c,i,d,k);")
+    public static native Light pointLight(int c, double i, double d, double k);
+
+    /** 聚光燈（顏色、強度、距離、角度、半影、衰減）；目標是 getTarget()。 */
+    @JSBody(params = {"c", "i", "d", "a", "pen", "k"}, script = "return new THREE.SpotLight(c,i,d,a,pen,k);")
+    public static native Light spotLight(int c, double i, double d, double a, double pen, double k);
+
+    /** 聚光燈投影：貼圖大小、偏差、陰影攝影機的近遠平面。 */
+    @JSBody(params = {"l", "n", "bias", "near", "far"}, script = "l.castShadow=true;l.shadow.mapSize.set(n,n);l.shadow.bias=bias;l.shadow.camera.near=near;l.shadow.camera.far=far;")
+    public static native void spotShadow(Light l, int n, double bias, double near, double far);
+
+    /** 釋放燈光的陰影貼圖。 */
+    @JSBody(params = {"l"}, script = "if(l&&l.shadow&&l.shadow.map){l.shadow.map.dispose();l.shadow.map=null}")
+    public static native void freeShadow(Light l);
+
+    @JSBody(params = {"p"}, script = "return new THREE.MeshPhongMaterial(p);")
+    public static native Material phong(JSObject p);
+
+    /** 釋放任何有 dispose() 的物件（幾何、材質、貼圖、InstancedMesh）。 */
+    @JSBody(params = {"o"}, script = "if(o&&o.dispose)o.dispose();")
+    public static native void disposeAny(JSObject o);
+
+    /**
+     * 車隊橫幅與塗裝的材質（原 garMixMat）：五張車隊貼圖依權重 W 在著色器裡混合，換車隊不必重畫畫布、不必重傳貼圖。
+     * W 與 Java 陣列共用記憶體（改了直接生效）；tex 是五張貼圖的陣列。
+     */
+    @JSBody(params = {"tex", "W"}, script = "var n=tex.length;var m=new THREE.MeshLambertMaterial({map:tex[0],emissive:0xffffff,emissiveMap:tex[0],emissiveIntensity:0.18});"
+            + "var decl='uniform float gW['+n+'];',sum='texture2D(map,vUv)*gW[0]';for(var i=1;i<n;i++){decl+='uniform sampler2D gT'+i+';';sum+='+texture2D(gT'+i+',vUv)*gW['+i+']'}"
+            + "m.onBeforeCompile=function(sh){for(var i=1;i<n;i++)sh.uniforms['gT'+i]={value:tex[i]};sh.uniforms.gW={value:W};"
+            + "sh.fragmentShader=sh.fragmentShader.replace('#include <map_pars_fragment>','#include <map_pars_fragment>\\n'+decl)"
+            + ".replace('#include <map_fragment>','vec4 garTx='+sum+';\\ndiffuseColor*=mapTexelToLinear(garTx);')"
+            + ".replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=emissiveMapTexelToLinear(garTx).rgb;')};"
+            + "m.customProgramCacheKey=function(){return 'garMix'+n};return m;")
+    public static native Material mixMaterial(JSObject tex, @JSByRef float[] W);
+
+    /** 場景裡每個材質的 map／emissiveMap 先上傳到 GPU，再加上 extra（陣列）裡的。 */
+    @JSBody(params = {"r", "sc", "extra"}, script = "var seen=new Set();sc.traverse(function(o){var ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];"
+            + "ms.forEach(function(m){['map','emissiveMap'].forEach(function(k){var t=m[k];if(t&&!seen.has(t)){seen.add(t);r.initTexture(t)}})})});"
+            + "extra.forEach(function(t){if(!seen.has(t)){seen.add(t);r.initTexture(t)}});")
+    public static native void initTextures(Renderer r, Scene sc, JSObject extra);
+
+    /** 攝影機的偏移視窗（畫面中心往旁邊移 ox、oy 像素）。 */
+    @JSBody(params = {"c", "w", "h", "ox", "oy"}, script = "c.setViewOffset(w,h,ox,oy,w,h);")
+    public static native void viewOffset(Camera c, double w, double h, double ox, double oy);
+
+    /** 位置、轉角（XYZ）、縮放組成的矩陣。 */
+    @JSBody(params = {"px", "py", "pz", "rx", "ry", "rz", "sx", "sy", "sz"}, script = "return new THREE.Matrix4().compose(new THREE.Vector3(px,py,pz),"
+            + "new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new THREE.Vector3(sx,sy,sz));")
+    public static native Matrix4 matrixTRS(double px, double py, double pz, double rx, double ry, double rz, double sx, double sy, double sz);
+
+    /** InstancedMesh 的每個實例 k = objs[k] 的世界矩陣 × locals[k]（維修人員的身體零件跟著骨架）。 */
+    @JSBody(params = {"im", "objs", "locals"}, script = "var M=window.__g26M||(window.__g26M=new THREE.Matrix4());for(var k=0;k<objs.length;k++){M.multiplyMatrices(objs[k].matrixWorld,locals[k]);im.setMatrixAt(k,M)}"
+            + "im.instanceMatrix.needsUpdate=true;")
+    public static native void instFromParts(Instanced im, JSObject objs, JSObject locals);
+
+    /** 實例顏色改過了。 */
+    @JSBody(params = {"im"}, script = "if(im.instanceColor)im.instanceColor.needsUpdate=true;")
+    public static native void instColorDirty(Instanced im);
+
+    /** 開口的圓柱（輪胎毯）。 */
+    @JSBody(params = {"r", "h", "seg"}, script = "return new THREE.CylinderGeometry(r,r,h,seg,1,true);")
+    public static native Geometry cylinderOpen(double r, double h, int seg);
+
+    /** 貼圖不用 mipmap、線性過濾（一直重畫的螢幕）。 */
+    @JSBody(params = {"t"}, script = "t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;")
+    public static native void noMip(Texture t);
+
+    /** 清空場景（車庫離開時）。 */
+    @JSBody(params = {"s"}, script = "if(s.clear)s.clear();")
+    public static native void sceneClear(Scene s);
+
+    /** 物件的 userData 上有沒有這個旗標（true）。 */
+    @JSBody(params = {"o", "k"}, script = "return !!o.userData[k];")
+    public static native boolean userFlag(Obj3D o, String k);
+
+    /**
+     * 一組世界座標的點（[x, y, z, …]）投影到畫面上的外框，寫進 o：左、上、右、下（像素）；有任何一點在鏡頭後面傳回 false。
+     * 呼叫前鏡頭的矩陣要是新的（updateMatrixWorld）。
+     */
+    @JSBody(params = {"c", "p", "W", "H", "o"}, script = "var v=window.__g26V||(window.__g26V=new THREE.Vector3());var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;"
+            + "for(var k=0;k<p.length;k+=3){v.set(p[k],p[k+1],p[k+2]).applyMatrix4(c.matrixWorldInverse);if(v.z>-0.2)return false;v.applyMatrix4(c.projectionMatrix);"
+            + "var x=(v.x+1)/2*W,y=(1-v.y)/2*H;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}o[0]=x0;o[1]=y0;o[2]=x1;o[3]=y1;return true;")
+    public static native boolean projectBox(Camera c, @JSByRef double[] p, double W, double H, @JSByRef double[] o);
 }

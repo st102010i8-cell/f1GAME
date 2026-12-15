@@ -64,6 +64,15 @@ public final class Canvas2D {
 
         void fillText(String t, double x, double y);
 
+        void strokeText(String t, double x, double y);
+
+        void rect(double x, double y, double w, double h);
+
+        void clip();
+
+        @JSProperty
+        void setGlobalCompositeOperation(String v);
+
         void save();
 
         void restore();
@@ -105,4 +114,8 @@ public final class Canvas2D {
     /** 圓角矩形路徑（瀏覽器沒有 roundRect 時用一般矩形，同原版）。 */
     @JSBody(params = {"c", "x", "y", "w", "h", "r"}, script = "if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);")
     public static native void roundRect(Ctx c, double x, double y, double w, double h, double r);
+
+    /** 虛線（a 實、b 空；兩個都 0 是實線）。 */
+    @JSBody(params = {"c", "a", "b"}, script = "c.setLineDash(a>0||b>0?[a,b]:[]);")
+    public static native void lineDash(Ctx c, double a, double b);
 }
