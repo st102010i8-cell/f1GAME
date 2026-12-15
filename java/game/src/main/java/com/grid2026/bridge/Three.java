@@ -21,6 +21,7 @@ public final class Three {
     public static final int FRONT_SIDE = 0, BACK_SIDE = 1, DOUBLE_SIDE = 2;
     public static final int SRGB_ENCODING = 3001;
     public static final int REPEAT_WRAPPING = 1000;
+    public static final int CLAMP_WRAPPING = 1001;
     public static final int PCF_SOFT_SHADOW_MAP = 2;
 
     // ================= 數學 =================
@@ -719,4 +720,24 @@ public final class Three {
     @JSBody(params = {"S", "r", "o"}, script = "if(!S.tex)return;S.mat.opacity=o;var ac=r.autoClear,sh=r.shadowMap.autoUpdate;r.autoClear=false;r.shadowMap.autoUpdate=false;"
             + "r.render(S.scene,S.cam);r.autoClear=ac;r.shadowMap.autoUpdate=sh;")
     public static native void snapDraw(JSObject S, Renderer r, double o);
+
+    // ================= 夜間（原 night.js 的幾個小動作） =================
+    /** 半球光的地面顏色。 */
+    @JSBody(params = {"l", "hex"}, script = "l.groundColor.setHex(hex);")
+    public static native void groundColor(Light l, int hex);
+
+    /**
+     * 大樓夜間換成會亮窗戶的材質（原 todApply 的大樓部分）：第一次時把屋頂的 UV 指到貼圖黑色的角落、建好夜間材質；
+     * 之後只交換 material 與 userData.altMat。
+     */
+    @JSBody(params = {"m", "night", "texWin"}, script = "var u=m.userData;if(!u.bld)return;"
+            + "if(night&&!u.night){if(!u.altMat){var uv=m.geometry.attributes.uv;for(var k=8;k<12;k++)uv.setXY(k,0.01,0.99);uv.needsUpdate=true;"
+            + "u.altMat=new THREE.MeshLambertMaterial({color:0x5a606b,emissive:0xffffff,emissiveMap:texWin})}"
+            + "var d=m.material;m.material=u.altMat;u.altMat=d;u.night=1}"
+            + "else if(!night&&u.night){var d2=m.material;m.material=u.altMat;u.altMat=d2;u.night=0}")
+    public static native void nightBuilding(Obj3D m, boolean night, Texture texWin);
+
+    /** 夜間組裡依畫質顯示的東西（userData.q = 最低畫質）。 */
+    @JSBody(params = {"g", "lv"}, script = "g.traverse(function(o){if(o.userData.q!=null)o.visible=lv>=o.userData.q});")
+    public static native void showByQuality(Obj3D g, int lv);
 }

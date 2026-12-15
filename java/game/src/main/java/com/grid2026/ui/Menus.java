@@ -1,5 +1,6 @@
 package com.grid2026.ui;
 
+import com.grid2026.render.Night;
 import com.grid2026.audio.Engine;
 import com.grid2026.bridge.Canvas2D;
 import com.grid2026.bridge.Dom;

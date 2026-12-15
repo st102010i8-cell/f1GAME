@@ -1,5 +1,6 @@
 package com.grid2026.ui;
 
+import com.grid2026.render.Night;
 import com.grid2026.input.TouchLayout;
 import java.util.Map;
 import java.util.HashMap;

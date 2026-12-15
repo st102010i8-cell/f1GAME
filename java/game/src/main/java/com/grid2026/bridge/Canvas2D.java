@@ -72,6 +72,8 @@ public final class Canvas2D {
 
         void rotate(double a);
 
+        void scale(double x, double y);
+
         Gradient createLinearGradient(double x0, double y0, double x1, double y1);
 
         Gradient createRadialGradient(double x0, double y0, double r0, double x1, double y1, double r1);

@@ -65,6 +65,8 @@ public final class TrackScene {
 
     /** 目前的賽道群組（換賽道時整個移除釋放）。 */
     public static Three.Obj3D group;
+    /** 地面與緩衝區的材質（夜間時調暗；原 userData.groundMat、runMat）。 */
+    static Three.Material groundMat, runMat;
     /** 起跑號誌架的五顆燈（比賽中由號誌事件點亮）。 */
     public static final List<Three.Material> gantryLamps = new ArrayList<>();
     /** 每支車隊車位的琥珀色外框（只顯示玩家車隊的）。 */
@@ -290,6 +292,7 @@ public final class TrackScene {
         Scenery.dispose();
         RacingLineView.dispose();
         GridMarks.dispose();
+        Night.dispose();
         group = null;
         tgPos = null;
     }
@@ -322,6 +325,7 @@ public final class TrackScene {
         int DSIDE = Three.DOUBLE_SIDE;
         // 緩衝區
         Three.Material rm = keep(Three.lambert(Params.of().o("map", texRun).i("side", DSIDE).get()));
+        runMat = rm;
         lay(add(ribbon(i -> T.hwa[i] - 0.5, i -> T.wl[i] + 0.25, 0.0, 14, i -> T.tgl[i] == 0, 14, 2), rm), "runoff");
         lay(add(ribbon(i -> -T.wr[i] - 0.25, i -> -T.hwa[i] + 0.5, 0.0, 14, i -> T.tgr[i] == 0, 14, 2), rm), "runoff");
         infield();
@@ -350,6 +354,7 @@ public final class TrackScene {
         List<Three.Geometry> merged = Gfx.mergeChildren(group, m -> layered.contains(m) || !m.isFrustumCulled(), 250);
         geos.addAll(merged);
         Gfx.scene.add(group);
+        Night.built();
         // 只有高畫質才有即時陰影：Lambert 材質的地面接收陰影
         group.traverse(o -> {
             if (o.isMeshObject() && !o.isInstanced()) o.setReceiveShadow(true);
@@ -417,6 +422,7 @@ public final class TrackScene {
         tg.computeVertexNormals();
         geos.add(tg);
         Three.Material gm = keep(Three.lambert(Params.of().o("map", texGround).get()));
+        groundMat = gm;
         lay(add(tg, gm), "terrain");
         double far = 5000;
         flat(gm, bx0 - far, bx0, bz0 - far, bz1 + far);
