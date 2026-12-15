@@ -1,6 +1,7 @@
 package com.grid2026.input;
 
 import com.grid2026.bridge.Dom;
+import com.grid2026.bridge.Js;
 import com.grid2026.race.RaceSession;
 import com.grid2026.save.Settings;
 import com.grid2026.ui.Game;
@@ -53,7 +54,7 @@ public final class Controls {
             if (Dom.closest(e.getTarget(), "textarea,input,select") == null) e.preventDefault();
         }, false);
         Dom.on(Dom.document(), "touchmove", e -> {
-            if (Game.inRace() && Dom.closest(e.getTarget(), ".ov,#touchBar,input,select") == null) e.preventDefault();
+            if (Game.inRace() && !TouchEdit.on && Dom.closest(e.getTarget(), ".ov,#touchBar,input,select") == null) e.preventDefault();
         }, false);
     }
 
@@ -192,11 +193,12 @@ public final class Controls {
             this.end = end;
             this.leave = leave;
             Dom.on(el, "pointerdown", e -> {
+                if (TouchEdit.on) return;
                 e.preventDefault();
                 take(e);
             }, false);
             Dom.on(el, "pointermove", e -> {
-                if (e.getPointerId() != id) return;
+                if (TouchEdit.on || e.getPointerId() != id) return;
                 if (sib != null && sib.id < 0 && Dom.hit(sib.el, e.getClientX(), e.getClientY(), 0)) {
                     fin();
                     sib.take(e);
@@ -257,12 +259,15 @@ public final class Controls {
         Dom.El el = Dom.byId(id);
         if (el == null) return;
         Dom.on(el, "pointerdown", e -> {
+            if (TouchEdit.on) return;
             e.preventDefault();
             el.getClassList().add("on");
             Game.buzz(8);
             down.run();
         }, false);
-        Dom.on(el, "pointerup pointercancel pointerleave", e -> el.getClassList().remove("on"), false);
+        Dom.on(el, "pointerup pointercancel pointerleave", e -> {
+            if (!TouchEdit.on) el.getClassList().remove("on");
+        }, false);
     }
 
     /** 方向盤可轉的最大角度（弧度）。 */
@@ -356,6 +361,7 @@ public final class Controls {
         tap("tCam", Game::cycleCam);
         Dom.El tm = Dom.byId("tMode");
         if (tm != null) Dom.on(tm, "pointerdown", e -> {
+            if (TouchEdit.on) return;
             e.preventDefault();
             Dom.El b = Dom.closest(e.getTarget(), "b");
             if (b != null) {
@@ -373,6 +379,11 @@ public final class Controls {
 
     /** 方向盤上方的死區黃弧（原 drawDz）。 */
     public static void drawDz() {
+        double d = Settings.an("dead");
+        if (Double.isNaN(d)) d = 10;
+        double a = d / 100 * (wheelLock() * 180 / Math.PI) * Math.PI / 180, x = 96 * Math.sin(a), y = 100 - 96 * Math.cos(a);
+        Dom.El arc = Dom.byId("dzArc");
+        if (arc != null) arc.setAttribute("d", a < 0.005 ? "" : "M " + Js.fixed(100 - x, 1) + " " + Js.fixed(y, 1) + " A 96 96 0 0 1 " + Js.fixed(100 + x, 1) + " " + Js.fixed(y, 1));
     }
 
     /** 方向盤三種模式：按鈕模式顯示左右兩顆鍵，滑動／轉動模式顯示方向盤（原 applySteerMode）。 */

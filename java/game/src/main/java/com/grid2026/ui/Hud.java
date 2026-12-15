@@ -1,5 +1,6 @@
 package com.grid2026.ui;
 
+import com.grid2026.input.TouchEdit;
 import com.grid2026.input.TouchLayout;
 import com.grid2026.bridge.Canvas2D;
 import com.grid2026.bridge.Dom;
@@ -73,7 +74,11 @@ public final class Hud {
         }
         $("ticks").setInnerHTML(h.toString());
         Dom.on($("tower"), "click", e -> towerFull = !towerFull, false);
-        Dom.on($("mini"), "click", e -> Dom.body().getClassList().toggle("miniOff", !Dom.body().getClassList().contains("miniOff")), false);
+        Dom.on($("mini"), "click", e -> { // 收合／展開：框的大小會變
+            if (TouchEdit.on) return;
+            Dom.body().getClassList().toggle("miniOff", !Dom.body().getClassList().contains("miniOff"));
+            TouchLayout.applyHud();
+        }, false);
         double C = 2 * Math.PI * 102 * 0.75;
         $("launchArc").setAttribute("stroke-dasharray", "0 " + Js.fixed(Phy.LAUNCH_LO / 13000 * C, 1) + " " + Js.fixed((Phy.LAUNCH_HI - Phy.LAUNCH_LO) / 13000 * C, 1) + " 2000");
         Dom.on($("formTake"), "click", e -> {
@@ -415,7 +420,7 @@ public final class Hud {
         boolean held = on && (S.input.clutchK != 0 || S.input.clutchT != 0);
         int key = on ? (held ? 2 : 1) : 0;
         Dom.El cl = $("tClutch");
-        if (cl.isHidden() == on) {
+        if (!TouchEdit.on && cl.isHidden() == on) {
             cl.setHidden(!on);
             if (on) TouchLayout.resolve(); // 先擺好（避開方向盤、視角鍵、儀表、輪胎面板）再畫出來
         }
@@ -428,6 +433,11 @@ public final class Hud {
     }
 
     /** 動作的按鍵（原 tK）。 */
+    /** 換晶片的 class，但保留新手教學的亮框（原版每格整個覆寫，亮框會被洗掉）。 */
+    private static void chipCls(Dom.El e, String c) {
+        e.setClassName(e.getClassList().contains("tutHi") ? c + " tutHi" : c);
+    }
+
     static String keyHtml(String action) {
         org.teavm.jso.JSObject arr = Js.get(Js.get(Settings.s, "keys"), action);
         StringBuilder b = new StringBuilder();
@@ -576,8 +586,8 @@ public final class Hud {
         int zi = S.T.zoneAt(p.s);
         boolean otOn = in.otOn;
         $("mX").setTextContent(p.inPit ? "PIT 80" : "X-MODE");
-        $("mX").setClassName("chip" + (p.inPit || p.aero >= 0.5 ? " on" : zi >= 0 && !S.formOn() ? " ready" : ""));
-        $("mOT").setClassName("chip ot" + (otOn ? " on" : p.otAvail ? " ready" : ""));
+        chipCls($("mX"), "chip" + (p.inPit || p.aero >= 0.5 ? " on" : zi >= 0 && !S.formOn() ? " ready" : ""));
+        chipCls($("mOT"), "chip ot" + (otOn ? " on" : p.otAvail ? " ready" : ""));
         {
             int m = RaceSession.ersMode();
             $("mERS").setTextContent(otOn ? (p.otActive ? "OT OVERRIDE 100% · 350 kW" : "OT ACTIVE 90% · 315 kW") + " · 電量 " + Math.round(sf * 100) + "%"

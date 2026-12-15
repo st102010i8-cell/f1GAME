@@ -136,7 +136,7 @@ public final class Perf {
                 lastW = w;
                 TouchLayout.applyHud();
             }
-        } else if (!el.isHidden()) el.setHidden(true);
+        } else if (!el.isHidden() && !com.grid2026.input.TouchEdit.on) el.setHidden(true); // 配置編輯器裡以虛線框顯示
     }
 
     /** 畫完一格之後（原 perfFrame）：這格的時間進環狀緩衝，面板打開時每秒最多重畫 10 次圖。 */

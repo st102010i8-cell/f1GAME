@@ -133,6 +133,11 @@ public final class Main {
         physAcc += Math.min(dt, 0.25);
         int steps = 0;
         RaceSession S = Game.session;
+        if (Tutorial.frozen()) { // 教學的說明卡：時間停住（累積的時間丟掉）
+            physAcc = Math.min(physAcc, PHYS_DT * 3) % PHYS_DT;
+            physAlpha = 1;
+            return;
+        }
         while (physAcc >= PHYS_DT && steps < PHYS_MAX) {
             S.step(PHYS_DT);
             physAcc -= PHYS_DT;

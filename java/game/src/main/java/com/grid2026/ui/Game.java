@@ -2,6 +2,7 @@ package com.grid2026.ui;
 
 import com.grid2026.track.TrackDef;
 import com.grid2026.render.Night;
+import com.grid2026.input.TouchEdit;
 import com.grid2026.input.TouchLayout;
 import java.util.Map;
 import java.util.HashMap;
@@ -191,6 +192,7 @@ public final class Game {
         cMenu = Flow.chan("menu", false, Dom.byId("menu"));
         TrackPreview.init();
         Garage.install();
+        Tutorial.install();
         cL = Flow.chan("mL", true);
         cR = Flow.chan("mR", true);
         cB = Flow.chan("mB", true);
@@ -711,19 +713,30 @@ public final class Game {
     public static void applyTouchVisibility() {
         boolean c = isCompact();
         Dom.El b = Dom.body();
-        if (b.getClassList().contains("compact") != c) b.getClassList().toggle("compact", c);
+        if (b.getClassList().contains("compact") != c) {
+            b.getClassList().toggle("compact", c);
+            TouchEdit.compactChanged();
+        }
+        boolean edit = TouchEdit.on;
         String t = Settings.a("touch");
         boolean want = "on".equals(t) || ("auto".equals(t) && Dom.coarse());
-        boolean on = want && inRace();
+        boolean on = edit || (want && inRace());
         Dom.byId("touch").setHidden(!on);
         b.getClassList().toggle("touching", on);
-        boolean man = "manual".equals(Settings.a("gearbox"));
+        b.getClassList().toggle("tcEdit", edit);
+        boolean man = "manual".equals(Settings.a("gearbox")) || edit;
         Dom.byId("tUp").setHidden(!man);
         Dom.byId("tDn").setHidden(!man);
+        if (edit) Dom.byId("tClutch").setHidden(false);
+        Dom.byId("touch").getClassList().toggle("edit", edit);
+        Dom.byId("touchBar").setHidden(!edit);
         // 自訂位置（grid26.settings 的 touchLayout／touchLayoutM）
         if (on) TouchLayout.apply();
-        else TouchLayout.applyHud();
-        if (on) TouchLayout.schedule();
+        else {
+            TouchLayout.applyHud();
+            TouchEdit.drawLabels();
+        }
+        if (on && !edit) TouchLayout.schedule();
     }
 
     public static boolean touchOn() {
@@ -752,9 +765,16 @@ public final class Game {
         Fullscreen.install();
         MobileFlow.install();
         Dom.onCapture(Dom.window(), "resize", e -> applyTouchVisibility(), false);
+        TouchEdit.applyVis = Game::applyTouchVisibility;
+        TouchEdit.onOpen = SettingsView::close;
+        TouchEdit.onDone = () -> {
+            applyTouchVisibility();
+            SettingsView.reopen();
+        };
+        TouchEdit.install();
         // 暖胎圈電腦帶跑時：點畫面或駕駛控制項、按駕駛鍵就接手
         Dom.onCapture(Dom.window(), "pointerdown", e -> {
-            if (!inRace() || paused() || !session.formOn() || session.player.st.fa == 0) return;
+            if (!inRace() || paused() || TouchEdit.on || !session.formOn() || session.player.st.fa == 0) return;
             if (Dom.closest(e.getTarget(), "#gl,#tWheel,#tLeft,#tRight,#tBrake,#tThr") != null) formTakeover();
         }, true);
         Dom.onCapture(Dom.window(), "keydown", e -> {

@@ -59,6 +59,12 @@ public final class SettingsView {
         else render();
     }
 
+    /** 配置編輯器按「完成」：回到設定畫面（原 show('settings',true);renderSettings()）。 */
+    public static void reopen() {
+        Dom.byId("settings").setHidden(false);
+        render();
+    }
+
     public static void close() {
         capA = null;
         Dom.byId("settings").setHidden(true);

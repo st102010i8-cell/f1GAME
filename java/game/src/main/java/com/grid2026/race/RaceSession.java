@@ -498,6 +498,14 @@ public final class RaceSession {
         events();
     }
 
+    /** 直接改玩家車的狀態（教學把車移到指定位置、點亮 OT 等）：先從核心讀出、改完寫回。 */
+    public void editPlayer(java.util.function.Consumer<CarState> f) {
+        if (player == null) return;
+        world.loadAll();
+        f.accept(player.st);
+        world.storeAll();
+    }
+
     public void reset() {
         if (player == null) return;
         race.ev.clear();

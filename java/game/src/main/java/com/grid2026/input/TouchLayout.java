@@ -152,6 +152,7 @@ public final class TouchLayout {
             }
         }
         applyHud();
+        TouchEdit.drawLabels();
     }
 
     private static double fitC(double c, double h, double lo, double hi) {
@@ -181,7 +182,7 @@ public final class TouchLayout {
     /** 可移動 HUD 面板的位置（原 applyHudLayout）：以中心點的 vw、vh 定位，畫面上保持在安全區內（存檔不改）。 */
     public static void applyHud() {
         JSObject L = lay();
-        boolean tch = Dom.body().getClassList().contains("touching");
+        boolean tch = TouchEdit.on || Dom.body().getClassList().contains("touching");
         double W = Dom.width(), H = Dom.height();
         for (String id : TC_HUD) {
             Dom.El el = $(id);
