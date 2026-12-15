@@ -746,6 +746,7 @@ public final class Game {
         flowInit();
         Menus.install();
         Screens.install();
+        Guide.install();
         SettingsView.install();
         Fullscreen.install();
         MobileFlow.install();

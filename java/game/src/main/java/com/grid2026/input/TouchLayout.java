@@ -121,6 +121,13 @@ public final class TouchLayout {
         return true;
     }
 
+    /** 引導用：目前配置的複本（按鈕模式時左右鍵分開放），不改設定裡的配置。 */
+    public static JSObject copyForGuide() {
+        JSObject L = com.grid2026.bridge.Json.copy(lay());
+        if ("buttons".equals(Controls.steerMode())) splitSteerKeys(L);
+        return L;
+    }
+
     /** 把自訂位置套到觸控按鈕上，沒有自訂的回到預設（原 applyTouchLayout）。 */
     public static void apply() {
         JSObject L = lay();

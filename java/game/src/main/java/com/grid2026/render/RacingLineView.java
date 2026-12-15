@@ -33,7 +33,7 @@ public final class RacingLineView {
     private static final double CHEV_L = 1.6, CHEV_W = 0.68, CHEV_PITCH = 2.2, CHEV_AHEAD = 150;
     private static final int CHEV_CAP = 80;
     /** 綠（全油門）、黃（收油）、紅（重煞），線性 RGB 0–1。 */
-    private static final double[] GO = {0.16, 1, 0.42}, LIFT = {1, 0.84, 0.1}, BRAKE = {1, 0.16, 0.14};
+    public static final double[] GO = {0.16, 1, 0.42}, LIFT = {1, 0.84, 0.1}, BRAKE = {1, 0.16, 0.14};
 
     private static TrackData T;
     private static int N;

@@ -104,6 +104,8 @@ public final class Dom {
 
         void removeProperty(String k);
 
+        String getPropertyValue(String k);
+
         @JSProperty
         void setCssText(String v);
     }
@@ -372,4 +374,26 @@ public final class Dom {
     /** 這些元素大小改變時呼叫 f（ResizeObserver；沒有的瀏覽器不呼叫）。 */
     @JSBody(params = {"sels", "f"}, script = "if(!window.ResizeObserver)return;var ro=new ResizeObserver(function(){f()});sels.split('|').forEach(function(s){var e=document.querySelector(s);if(e)ro.observe(e)});")
     public static native void resizeObs(String sels, Js.Fn f);
+
+    // ---- 選賽道引導（原 guide.js）用 ----
+    /** 元素有沒有排在畫面上（原 gdVis）。 */
+    @JSBody(params = {"el"}, script = "return !!el&&el.getClientRects().length>0&&el.offsetWidth>0;")
+    public static native boolean laidOut(El el);
+
+    @JSBody(params = {"el", "v"}, script = "el.checked=v;")
+    public static native void setChecked(El el, boolean v);
+
+    @JSBody(params = {"el", "v"}, script = "el.disabled=v;")
+    public static native void setDisabled(El el, boolean v);
+
+    @JSBody(params = {"el"}, script = "try{el.focus({preventScroll:true})}catch(e){}")
+    public static native void focusNoScroll(El el);
+
+    @JSBody(script = "return matchMedia('(pointer:coarse)').matches;")
+    public static native boolean pointerCoarse();
+
+    /** 在會捲動的面板（短畫面的比賽設定分頁）裡的目標先捲進畫面（原 gdReveal）。 */
+    @JSBody(params = {"el"}, script = "var p=el.closest&&el.closest('.tdPane,.tsList');if(!p||p.scrollHeight<=p.clientHeight||!/auto|scroll/.test(getComputedStyle(p).overflowY))return;"
+            + "var a=p.getBoundingClientRect(),b=el.getBoundingClientRect();if(b.top<a.top)p.scrollTop-=a.top-b.top+4;else if(b.bottom>a.bottom)p.scrollTop+=Math.min(b.top-a.top-4,b.bottom-a.bottom+4);")
+    public static native void reveal(El el);
 }

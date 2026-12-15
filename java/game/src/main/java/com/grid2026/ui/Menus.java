@@ -340,7 +340,7 @@ public final class Menus {
         c.restore();
     }
 
-    private static final String[] DIFF_LBL = {"", "入門", "簡單", "中等", "困難", "極難"};
+    static final String[] DIFF_LBL = {"", "入門", "簡單", "中等", "困難", "極難"};
 
     /** 比賽距離：圈數 × 一圈，減掉計時線到起跑線那一段（原 raceKm）。 */
     static String raceKm(TrackDef d) {
@@ -416,7 +416,7 @@ public final class Menus {
     }
 
     private static final double[] DIFF_K = {0.88, 0.92, 0.95, 0.975, 0.99, 1.005, 1.02};
-    private static final String[] DIFF_NOTE = {"AI 約慢 12%，會早煞車、出彎保守。適合第一次上手。", "AI 約慢 8%。", "AI 約慢 5%，用自動變速也追得上。", "接近真實車隊差距，前段車隊略快於你。",
+    static final String[] DIFF_NOTE = {"AI 約慢 12%，會早煞車、出彎保守。適合第一次上手。", "AI 約慢 8%。", "AI 約慢 5%，用自動變速也追得上。", "接近真實車隊差距，前段車隊略快於你。",
             "頂尖車隊幾乎跑到極限，需要穩定的煞車點。", "AI 跑在理論極限，需要善用直道模式與 Overtake。", "AI 超出一般極限，排位第 8 起跑幾乎要完美才拿得到領獎台。"};
 
     static void renderDiff() {
@@ -426,10 +426,15 @@ public final class Menus {
         Storage.set("grid26.diff", Js.numStr(Options.diff));
     }
 
+    /** 暖胎圈三個選項的說明（原 FORM_NOTE）。 */
+    static String formNote(String f) {
+        return "self".equals(f) ? "從發車格出發，自己開一圈暖胎圈（約一般圈速的 55%），跟著前車不可超車，左右擺動車身可以加快暖胎；回到起跑直道停進自己的發車格，全部停好才開始五盞紅燈。"
+                : "auto".equals(f) ? "電腦幫你開完整圈暖胎圈並停進發車格，你只要看；途中點一下畫面或按「接手」就可以自己開。" : "skip".equals(f) ? "直接從發車格起跑（和以前一樣）。" : "";
+    }
+
     static void renderForm() {
         String f = Options.form;
-        Dom.byId("formNote").setTextContent("self".equals(f) ? "從發車格出發，自己開一圈暖胎圈（約一般圈速的 55%），跟著前車不可超車，左右擺動車身可以加快暖胎；回到起跑直道停進自己的發車格，全部停好才開始五盞紅燈。"
-                : "auto".equals(f) ? "電腦幫你開完整圈暖胎圈並停進發車格，你只要看；途中點一下畫面或按「接手」就可以自己開。" : "skip".equals(f) ? "直接從發車格起跑（和以前一樣）。" : "");
+        Dom.byId("formNote").setTextContent(formNote(f));
         Storage.set("grid26.form", f);
     }
 
@@ -463,7 +468,7 @@ public final class Menus {
         segSyncAll();
     }
 
-    private static String tyreNote(String t) {
+    static String tyreNote(String t) {
         return "S".equals(t) ? "抓地力最高（+8%）、升溫快，但大約 4 到 5 圈後明顯衰退。" : "M".equals(t) ? "抓地力與壽命均衡。" : "H".equals(t) ? "抓地力略低（−6%）、暖胎慢，但非常耐磨。" : "";
     }
 

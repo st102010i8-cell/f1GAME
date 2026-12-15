@@ -271,7 +271,7 @@ public final class Controls {
         return (v == 0 || Double.isNaN(v) ? 120 : v) * Math.PI / 180;
     }
 
-    static String steerMode() {
+    public static String steerMode() {
         String m = Settings.a("steerMode");
         return m == null || m.isEmpty() ? "drag" : m;
     }
