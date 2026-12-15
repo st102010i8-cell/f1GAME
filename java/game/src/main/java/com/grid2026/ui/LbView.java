@@ -31,16 +31,6 @@ public final class LbView {
     /** 打開前在哪個畫面（關閉時回去用；手機分步流程的第 3 步）。 */
     private static Runnable onClose;
 
-    /** 視窗的標記（原 #lb）。 */
-    static String html() {
-        return "<div class=\"ov dim\" id=\"lb\" hidden><div class=\"res card\" style=\"max-width:720px;width:100%\">"
-                + "<div class=\"eyebrow\">計時賽排行榜</div><h2 id=\"lbTitle\"></h2>"
-                + "<div class=\"lbBar\"><label class=\"lbSel\"><span>賽道</span><select id=\"lbTrack\" aria-label=\"依賽道篩選\"></select></label><div class=\"lbCur\">目前車手 <b id=\"lbCur\"></b></div></div>"
-                + "<div class=\"lbwrap\"><table><thead id=\"lbHead\"></thead><tbody id=\"lbBody\"></tbody></table></div>"
-                + "<p class=\"note\" id=\"lbNote\" style=\"margin-top:10px\"></p>"
-                + "<button class=\"btn\" id=\"lbClose\" type=\"button\" style=\"margin-top:12px;width:100%\">關閉</button></div></div>";
-    }
-
     /** 啟動時一次：賽道選單、關閉鈕。 */
     static void install() {
         Dom.El sel = Dom.byId("lbTrack");

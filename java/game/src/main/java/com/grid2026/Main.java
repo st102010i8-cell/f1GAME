@@ -22,6 +22,13 @@ import com.grid2026.ui.Game;
 import com.grid2026.ui.Hud;
 import com.grid2026.ui.Loader;
 import com.grid2026.ui.Page;
+import com.grid2026.ui.Flow;
+import com.grid2026.ui.Menus;
+import com.grid2026.ui.Snap;
+import com.grid2026.ui.Garage;
+import com.grid2026.ui.TrackPreview;
+import com.grid2026.ui.Tutorial;
+import com.grid2026.render.Crowd;
 import com.grid2026.util.JsMath;
 
 /**
@@ -74,8 +81,11 @@ public final class Main {
                 .add(null, () -> {
                     tracksCam(Game.track);
                     Three.warmRender(Gfx.renderer, Gfx.scene, Gfx.camera);
-                    Game.toMenu();
-                }), null);
+                })
+                .add("車庫", (Loader.Step) Game::bootGarage)
+                .add(null, (Loader.Step) Game::bootGarageStep)
+                .add(null, Game::bootMenu), null);
+        Game.bootUi();
         last = Js.now();
         Js.raf(Main::frame);
     }
@@ -189,9 +199,9 @@ public final class Main {
         last = now;
         Perf.tick(now, frameMs);
         Perf.renderScaleCheck();
-        if (Game.inRace() && !Game.paused() && !Loader.hold()) Perf.dynResolution(frameMs, dt, vsyncMs);
+        if (Game.inRace() && !Game.paused() && !Loader.hold() || "tracks".equals(Game.state) && TrackPreview.steady() && !Flow.animating())
+            Perf.dynResolution(frameMs, dt, vsyncMs);
         lineTick();
-        Loader.tick(dt);
         Hud.tickToast(dt);
         Game.applyCamClass();
         RaceSession S = Game.session;
@@ -199,42 +209,70 @@ public final class Main {
             boolean cd = Game.inRace() && S.race.raceT < 0;
             if (Dom.body().getClassList().contains("countdown") != cd) Dom.body().getClassList().toggle("countdown", cd);
         }
-        menuAng += dt;
-        if (Game.inRace() && !Game.paused() && !Loader.hold() && !simDrive) {
-            runPhysics(frameMs / 1000);
-            S = Game.session;
-            if (S != null && S.player != null && "race".equals(Game.state)) {
-                RaceSession.Car p = S.player;
-                CameraRig.syncModels(S.cars, physAlpha, Options.camMode, dt);
-                Gfx.sunFollow(p.rx, p.ry, p.rz);
-                CameraRig.update(S.T, p, Options.camMode, dt);
-                Hud.update(S, dt);
-                Hud.tickRadio(dt);
-                GridMarks.tick(S, true, dt);
-                Effects.tick(dt, true, true, p.rx, p.ry, p.rz, p.rh);
-                Controls.tickWheel(dt, p.st.v);
-                TouchLayout.guardTick(dt);
-                Hud.tickLaunchUI(S, Game.touchOn());
-                Engine.tick(now, p.st, Math.max(S.input.thr, S.input.thrT), S.formOn(), 0);
-            }
-        } else if ("results".equals(Game.state) && S != null && S.player != null) {
-            GridMarks.tick(S, false, dt);
-            runPhysics(frameMs / 1000);
-            S = Game.session;
-            if (S != null && S.player != null) {
-                CameraRig.syncModels(S.cars, physAlpha, Options.camMode, dt);
-                CameraRig.update(S.T, S.player, Options.camMode, dt);
-            }
-            Engine.tick(now, null, 0, false, 0);
+        if (now - Garage.dragT() > 2500) menuAng += dt;
+        Game.frameUi(now, frameMs);
+        // 過場與性能條用實際的每格時間（最多 0.25 秒）
+        double uiDt = frameMs / 1000;
+        Loader.tick(uiDt);
+        Flow.tick(uiDt);
+        Menus.tick(uiDt);
+        if (Loader.covered()) return; // 黑幕完全蓋住：不畫，這一格給載入工作
+        boolean menuish = Game.onMenu() || "tracks".equals(Game.state);
+        if (Game.onMenu() && Garage.ready()) {
+            Garage.tick();
+            Garage.draw();
+        } else if ("tracks".equals(Game.state) && TrackPreview.active()) {
+            TrackPreview.tick(uiDt);
+            TrackPreview.draw();
+            TrackPreview.frost(now);
+        } else if (Game.inRace() && !Game.paused() && Loader.hold()) { // 黑幕正在淡出：等它淡完比賽才開始
+            RaceSession.Car p = S.player;
+            CameraRig.syncModels(S.cars, physAlpha, Options.camMode, dt);
+            CameraRig.update(S.T, p, Options.camMode, dt);
+            Hud.update(S, dt);
+            Crowd.tick(dt);
+            draw();
         } else {
-            GridMarks.tick(S, false, dt);
-            if (Game.onMenu() && Game.track != null) {
-                tracksCam(Game.track);
-                Gfx.sunFollow(Game.track.cx, Game.track.havg, Game.track.cz);
+            if (Game.inRace() && !Game.paused() && !simDrive) {
+                runPhysics(frameMs / 1000);
+                S = Game.session;
+                if (S != null && S.player != null && "race".equals(Game.state)) {
+                    RaceSession.Car p = S.player;
+                    CameraRig.syncModels(S.cars, physAlpha, Options.camMode, dt);
+                    Gfx.sunFollow(p.rx, p.ry, p.rz);
+                    CameraRig.update(S.T, p, Options.camMode, dt);
+                    GridMarks.tick(S, true, dt);
+                    Crowd.tick(dt);
+                    Hud.update(S, dt);
+                    Hud.tickRadio(dt);
+                    Controls.tickWheel(dt, p.st.v);
+                    TouchLayout.guardTick(dt);
+                    Engine.tick(now, p.st, Math.max(S.input.thr, S.input.thrT), S.formOn(), Crowd.level());
+                    Effects.tick(dt, true, true, p.rx, p.ry, p.rz, p.rh);
+                    Hud.tickLaunchUI(S, Game.touchOn());
+                    Tutorial.tick(dt);
+                }
+            } else if ("results".equals(Game.state) && S != null && S.player != null) {
+                GridMarks.tick(S, false, dt);
+                runPhysics(frameMs / 1000);
+                S = Game.session;
+                if (S != null && S.player != null) {
+                    CameraRig.syncModels(S.cars, physAlpha, Options.camMode, dt);
+                    CameraRig.update(S.T, S.player, Options.camMode, dt);
+                }
+                Crowd.tick(dt);
+                Engine.tick(now, null, 0, false, Crowd.level());
+            } else {
+                GridMarks.tick(S, false, dt);
+                if (menuish && Game.track != null) {
+                    tracksCam(Game.track);
+                    Gfx.sunFollow(Game.track.cx, Game.track.havg, Game.track.cz);
+                }
+                Engine.tick(now, null, 0, false, Crowd.level(), menuish, Dom.shown(Dom.byId("revBtn")));
             }
-            Engine.tick(now, null, 0, false, 0);
+            draw();
         }
-        if (!Loader.covered()) draw(); // 黑幕完全蓋住時不畫（那一格給載入工作）
+        Snap.afterDraw();
     }
 
     /** 測試用：由 G26Jsim 直接推進物理，畫面迴圈不再跑物理。 */

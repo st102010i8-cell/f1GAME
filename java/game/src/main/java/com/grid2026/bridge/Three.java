@@ -697,4 +697,26 @@ public final class Three {
     /** Sprite 的錨點（0.5, 0 = 底邊中間）。 */
     @JSBody(params = {"o", "x", "y"}, script = "o.center.set(x,y);")
     public static native void spriteCenter(Obj3D o, double x, double y);
+
+    // ================= 過場用的畫面快照（原 flSnap） =================
+    /**
+     * 建立快照用的東西：一張和畫布一樣大的貼圖、蓋滿畫面的四邊形與它的正交攝影機。
+     * 畫完一格後在 GPU 上把畫面複製進貼圖（不讀回 CPU，所以不用等 GPU），之後幾格把它蓋在新畫面上淡出。
+     */
+    @JSBody(script = "var S={tex:null,w:0,h:0,sz:new THREE.Vector2(),at:new THREE.Vector2(0,0),scene:new THREE.Scene(),cam:new THREE.OrthographicCamera(-1,1,1,-1,-1,1),"
+            + "mat:new THREE.MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false,toneMapped:false})};"
+            + "var q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),S.mat);q.frustumCulled=false;S.scene.add(q);S.scene.matrixAutoUpdate=false;q.matrixAutoUpdate=false;return S;")
+    public static native JSObject snapInit();
+
+    /** 把剛畫好的一格複製進快照貼圖（尺寸變了才重做貼圖）；成功傳回 true。 */
+    @JSBody(params = {"S", "r"}, script = "try{var z=r.getDrawingBufferSize(S.sz),w=Math.max(1,Math.floor(z.x)),h=Math.max(1,Math.floor(z.y));"
+            + "if(!(S.tex&&S.w===w&&S.h===h)){if(S.tex)S.tex.dispose();var t=new THREE.DataTexture(null,w,h,THREE.RGBFormat);t.minFilter=t.magFilter=THREE.NearestFilter;"
+            + "t.generateMipmaps=false;t.encoding=THREE.sRGBEncoding;S.tex=t;S.w=w;S.h=h;S.mat.map=t;S.mat.needsUpdate=true}"
+            + "r.copyFramebufferToTexture(S.at,S.tex);return true}catch(e){return false}")
+    public static native boolean snapCopy(JSObject S, Renderer r);
+
+    /** 把快照以透明度 o 蓋在剛畫好的一格上。 */
+    @JSBody(params = {"S", "r", "o"}, script = "if(!S.tex)return;S.mat.opacity=o;var ac=r.autoClear,sh=r.shadowMap.autoUpdate;r.autoClear=false;r.shadowMap.autoUpdate=false;"
+            + "r.render(S.scene,S.cam);r.autoClear=ac;r.shadowMap.autoUpdate=sh;")
+    public static native void snapDraw(JSObject S, Renderer r, double o);
 }

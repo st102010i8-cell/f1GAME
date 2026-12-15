@@ -15,6 +15,13 @@ public final class Dom {
         @JSProperty
         String getId();
 
+        /** &lt;details&gt; 是否展開。 */
+        @JSProperty("open")
+        boolean isOpen();
+
+        @JSProperty("open")
+        void setOpen(boolean v);
+
         @JSProperty
         boolean isHidden();
 
@@ -86,6 +93,8 @@ public final class Dom {
         Rect getBoundingClientRect();
 
         void focus();
+
+        void click();
 
         void blur();
     }
@@ -195,6 +204,9 @@ public final class Dom {
     @JSBody(params = {"sel"}, script = "return document.querySelector(sel);")
     public static native El query(String sel);
 
+    @JSBody(params = {"el", "sel"}, script = "return el.querySelector(sel);")
+    public static native El query(El el, String sel);
+
     @JSBody(params = {"el", "i"}, script = "return el.children[i]||null;")
     public static native El child(El el, int i);
 
@@ -287,6 +299,53 @@ public final class Dom {
     /** 符合 sel 的所有元素。 */
     @JSBody(params = {"sel"}, script = "return Array.prototype.slice.call(document.querySelectorAll(sel));")
     public static native JSObject queryAll(String sel);
+
+    @JSBody(params = {"el", "sel"}, script = "return el.querySelectorAll(sel);")
+    public static native JSObject queryAll(El el, String sel);
+
+    // ---- 全螢幕（原 fullscreen.js） ----
+    @JSBody(script = "return !!(document.fullscreenElement||document.webkitFullscreenElement);")
+    public static native boolean fsOn();
+
+    @JSBody(script = "var d=document.documentElement;return !!(d.requestFullscreen||d.webkitRequestFullscreen)&&(document.fullscreenEnabled!==false||!!document.webkitFullscreenEnabled);")
+    public static native boolean fsCan();
+
+    /** 從主畫面開啟（(display-mode: fullscreen) 在網頁本身全螢幕時也成立，要排除）。 */
+    @JSBody(script = "if(document.fullscreenElement||document.webkitFullscreenElement)return false;try{return matchMedia('(display-mode: fullscreen)').matches||"
+            + "matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}")
+    public static native boolean fsStandalone();
+
+    /** 進入或離開全螢幕；進入後鎖定橫向。失敗時呼叫 fail（顯示加入主畫面的說明）。 */
+    @JSBody(params = {"fail"}, script = "try{if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}"
+            + "else{var d=document.documentElement,r=(d.requestFullscreen||d.webkitRequestFullscreen).call(d,{navigationUI:'hide'});"
+            + "var lock=function(){try{var o=screen.orientation;if(o&&o.lock)o.lock('landscape').catch(function(){})}catch(e){}};"
+            + "if(r&&r.then)r.then(lock).catch(function(){fail()});else lock()}}catch(e){fail()}")
+    public static native void fsToggle(Js.Fn fail);
+
+    @JSBody(script = "return /iPhone|iPod/.test(navigator.userAgent);")
+    public static native boolean fsIos();
+
+    @JSBody(script = "return /CriOS/.test(navigator.userAgent);")
+    public static native boolean fsCriOS();
+
+    @JSBody(script = "dispatchEvent(new Event('resize'));")
+    public static native void dispatchResize();
+
+    /** 捲動位置。 */
+    @JSBody(params = {"el", "v"}, script = "el.scrollTop=v;")
+    public static native void scrollTop(El el, double v);
+
+    /** 事件目標有沒有這個 class（目標不是元素時 false）。 */
+    @JSBody(params = {"t", "c"}, script = "return !!(t&&t.classList&&t.classList.contains(c));")
+    public static native boolean hasClass(JSObject t, String c);
+
+    /** 網址路徑裡有沒有這一段。 */
+    @JSBody(params = {"p"}, script = "return location.pathname.indexOf(p)>=0;")
+    public static native boolean pathHas(String p);
+
+    /** 輸入框全選。 */
+    @JSBody(params = {"el"}, script = "try{el.select()}catch(e){}")
+    public static native void select(El el);
 
     /** 元素在畫面上的範圍，寫進 out：左、上、右、下（getBoundingClientRect）。 */
     @JSBody(params = {"el", "out"}, script = "var r=el.getBoundingClientRect();out[0]=r.left;out[1]=r.top;out[2]=r.right;out[3]=r.bottom;")

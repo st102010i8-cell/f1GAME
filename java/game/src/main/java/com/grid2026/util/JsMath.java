@@ -70,6 +70,11 @@ public final class JsMath {
         return PARSE.parse(s);
     }
 
+    /** JS 的 Math.round（.5 往正方向）。 */
+    public static double round(double x) {
+        return Math.floor(x + 0.5);
+    }
+
     /** JS 的 Math.sign。 */
     public static double sign(double x) {
         return Math.signum(x);

@@ -23,6 +23,8 @@ public final class Options {
     public static String ttStart = "pit";
     /** 暖胎圈："self" 自己跑、"auto" 電腦帶跑、"skip" 跳過。 */
     public static String form = "auto";
+    /** 時段："auto" 依賽道（濱海灣是夜間賽）、"day" 白天、"night" 夜晚（grid26.tod）。 */
+    public static String tod = "auto";
     /** 視角：0 追尾、1 駕駛艙、2 車頂。 */
     public static int camMode = 0;
     /** 可選的難度（電腦車速度倍率）。 */
@@ -47,6 +49,8 @@ public final class Options {
         if (lp == 3 || lp == 5 || lp == 8) laps = (int) lp;
         String ts = Storage.get("grid26.ttStart");
         if ("pit".equals(ts) || "fly".equals(ts)) ttStart = ts;
+        String td = Storage.get("grid26.tod");
+        if ("auto".equals(td) || "day".equals(td) || "night".equals(td)) tod = td;
         double cm = JsMath.parse(Storage.get("grid26.cam"));
         camMode = cm >= 0 && cm <= 2 && cm == Math.floor(cm) ? (int) cm : 0;
     }

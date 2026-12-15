@@ -60,7 +60,7 @@ public final class Loader {
     private static List<Item> steps;
     private static int stepI;
     private static Runnable stepsDone;
-    private static boolean nav, hold;
+    private static boolean hold;
     private static String barW = "", lblNow = "";
 
     /** 找到標記（Page.build 之後呼叫一次）。 */
@@ -78,7 +78,7 @@ public final class Loader {
 
     /** 換畫面中（原 FL.nav）：這段時間不接受再按一次開始之類的操作。 */
     public static boolean busy() {
-        return nav;
+        return Flow.nav;
     }
 
     /** 比賽已經擺好但黑幕還沒淡出（原 flowHoldRace）：物理先不跑。 */
@@ -136,13 +136,13 @@ public final class Loader {
     public static void boot(Steps s, Runnable after) {
         set(1);
         veil.setHidden(false);
-        nav = true;
+        Flow.nav = true;
         title.setTextContent("載入中…");
         prog(0, 1, "");
         steps = s.list;
         stepI = 0;
         stepsDone = () -> out(() -> {
-            nav = false;
+            Flow.nav = false;
             if (after != null) after.run();
         });
     }
@@ -152,9 +152,14 @@ public final class Loader {
      * holdRace = true 時，到黑幕淡出之前比賽的物理都先不跑（開始比賽時用）。
      */
     public static void load(String text, Steps s, boolean holdRace, Runnable done) {
+        load(text, s, holdRace, done, 0, 0);
+    }
+
+    /** delay／dur：黑幕什麼時候開始蓋、蓋多久（例如選賽道畫面的鏡頭下降開始之後）。 */
+    public static void load(String text, Steps s, boolean holdRace, Runnable done, double delay, double dur) {
         boolean m = motion();
         title.setTextContent(text);
-        nav = true;
+        Flow.nav = true;
         hold = holdRace;
         prog(0, 1, "");
         if (veil.isHidden()) {
@@ -162,12 +167,12 @@ public final class Loader {
             veil.setHidden(false);
         }
         steps = null;
-        anim(1, m ? 0.22 : 0.2, 0, () -> {
+        anim(1, dur > 0 ? dur : (m ? 0.22 : 0.2), delay + Flow.since(), () -> {
             steps = s.list;
             stepI = 0;
             stepsDone = () -> out(() -> {
                 hold = false;
-                nav = false;
+                Flow.nav = false;
                 if (done != null) done.run();
             });
         });

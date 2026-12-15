@@ -1,0 +1,527 @@
+package com.grid2026.ui;
+
+import com.grid2026.audio.Engine;
+import com.grid2026.bridge.Dom;
+import com.grid2026.bridge.Js;
+import com.grid2026.bridge.Json;
+import com.grid2026.bridge.Storage;
+import com.grid2026.car.Phy;
+import com.grid2026.energy.Ers;
+import com.grid2026.input.Controls;
+import com.grid2026.input.TouchEdit;
+import com.grid2026.render.Gfx;
+import com.grid2026.save.Settings;
+import org.teavm.jso.JSObject;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 設定畫面（原 js/screens.js 的 settings 區塊）：快速設定、按鍵、操作、車輛調校、輔助五個分頁。
+ *
+ * <p>同一時間只有一個分頁放著控制項（元素 id 不會重複）；每一列的 HTML 與原版逐字相同。分組可以收合，
+ * 哪幾組開著在頁面開著的期間記住。按鍵設定：點格子再按新的鍵，Esc 取消、Backspace 清除，
+ * 同一個鍵只能對應一個動作（別的動作上的同一個鍵會被清掉）。設定代碼：grid26.settings 的內容加上車手名稱，
+ * 編成一串 G26. 開頭的文字，換裝置時貼上就能還原（套用後重新載入）。
+ */
+public final class SettingsView {
+    private SettingsView() {
+    }
+
+    private static final String[] TABS = {"quick", "keys", "assist", "setup", "aids"};
+    private static String curTab = "quick";
+    /** 從哪個畫面打開（"menu"、"trackScreen"、"pause"）。 */
+    private static String from;
+    /** 等待按鍵的動作與欄位（null = 沒有在等）。 */
+    private static String capA;
+    private static int capSl;
+    private static final Map<String, Boolean> GRP_OPEN = new HashMap<>();
+
+    static void install() {
+        for (String t : TABS) Dom.on(Dom.byId("tab-" + t), "click", e -> tab(t), false);
+        Dom.on(Dom.byId("openSet1"), "click", e -> open("menu", null), false);
+        Dom.on(Dom.byId("openSet2"), "click", e -> open("trackScreen", null), false);
+        Dom.on(Dom.byId("openSet3"), "click", e -> open("pause", null), false);
+        Dom.on(Dom.byId("closeSet"), "click", e -> close(), false);
+    }
+
+    public static boolean isOpen() {
+        return !Dom.byId("settings").isHidden();
+    }
+
+    /** 打開設定（原 openSettings）；tab 不是 null 時直接切到那個分頁。 */
+    public static void open(String fromScreen, String tab) {
+        from = fromScreen;
+        Dom.byId("settings").setHidden(false);
+        if (tab != null) tab(tab);
+        else render();
+    }
+
+    public static void close() {
+        capA = null;
+        Dom.byId("settings").setHidden(true);
+    }
+
+    private static void tab(String t) {
+        curTab = t;
+        for (String x : TABS) {
+            Dom.byId("tab-" + x).setAttribute("aria-selected", String.valueOf(x.equals(t)));
+            Dom.byId("pane-" + x).setHidden(!x.equals(t));
+        }
+        render();
+    }
+
+    /** 設定畫面右上角的 FPS 與畫質（原 main.js 每半秒寫一次）。 */
+    public static void stat(double fps) {
+        if (isOpen()) Dom.byId("setStat").setTextContent((long) JsMath(fps) + " FPS | " + Gfx.qualityName());
+    }
+
+    private static double JsMath(double v) {
+        return com.grid2026.util.JsMath.round(v);
+    }
+
+    // ================= 按鍵擷取（原 input.js 開頭） =================
+    /** 等待按鍵時吃掉這個按鍵；傳回 true 表示已處理。 */
+    public static boolean captureKey(Dom.Ev e) {
+        if (capA == null) return false;
+        e.preventDefault();
+        e.stopPropagation();
+        if ("Escape".equals(e.getCode())) {
+            capA = null;
+            render();
+            return true;
+        }
+        JSObject keys = Js.get(Settings.s, "keys");
+        if ("Backspace".equals(e.getCode())) Js.setNull(Js.get(keys, capA), capSl);
+        else {
+            for (String k : Js.keys(keys)) {
+                JSObject arr = Js.get(keys, k);
+                if (arr == null || !Js.isArray(arr)) continue;
+                for (int i = 0; i < Js.len(arr); i++) {
+                    JSObject c = Js.at(arr, i);
+                    if (c != null && !Js.isNull(c) && Js.asString(c).equals(e.getCode())) Js.setNull(arr, i);
+                }
+            }
+            Js.setStr(Js.get(keys, capA), capSl, e.getCode());
+        }
+        capA = null;
+        Settings.save();
+        render();
+        return true;
+    }
+
+    /** 按鍵名稱（原 keyName）。 */
+    static String keyName(String c) {
+        if (c == null || c.isEmpty()) return "未設定";
+        switch (c) {
+            case "Space": return "空白鍵";
+            case "ShiftLeft": return "左 Shift";
+            case "ShiftRight": return "右 Shift";
+            case "ControlLeft": return "左 Ctrl";
+            case "ControlRight": return "右 Ctrl";
+            case "AltLeft": return "左 Alt";
+            case "AltRight": return "右 Alt";
+            case "ArrowUp": return "↑";
+            case "ArrowDown": return "↓";
+            case "ArrowLeft": return "←";
+            case "ArrowRight": return "→";
+            case "Escape": return "Esc";
+            case "Enter": return "Enter";
+            case "Tab": return "Tab";
+            case "PageUp": return "PgUp";
+            case "PageDown": return "PgDn";
+            case "Backspace": return "Backspace";
+            default: break;
+        }
+        if (c.startsWith("Key")) return c.substring(3);
+        if (c.startsWith("Digit")) return c.substring(5);
+        if (c.startsWith("Numpad")) return "數字鍵 " + c.substring(6);
+        return c;
+    }
+
+    // ================= 共用 =================
+    /** 一排選項按鈕（原 segHTML）。 */
+    private static String seg(String id, String cur, String[][] o) {
+        StringBuilder b = new StringBuilder("<div class=\"seg\" id=\"").append(id).append("\">");
+        for (String[] x : o)
+            b.append("<button type=\"button\" id=\"").append(id).append('-').append(x[0]).append("\" data-v=\"").append(x[0]).append("\" aria-pressed=\"").append(x[0].equals(cur))
+                    .append("\">").append(x[1]).append("</button>");
+        return b.append("</div>").toString();
+    }
+
+    interface Pick {
+        void pick(String v);
+    }
+
+    /** 點選項：改設定、存檔、重畫（原 bindSeg）。 */
+    private static void bindSeg(String id, Pick fn) {
+        Dom.El el = Dom.byId(id);
+        if (el == null) return;
+        for (int i = 0; i < el.getChildElementCount(); i++) {
+            Dom.El b = Dom.child(el, i);
+            Dom.on(b, "click", e -> {
+                fn.pick(b.getAttribute("data-v"));
+                Settings.save();
+                render();
+            }, false);
+        }
+    }
+
+    private static void onIn(String id, Dom.Handler f) {
+        Dom.El e = Dom.byId(id);
+        if (e != null) Dom.on(e, "input", f, false);
+    }
+
+    private static String n(double v) {
+        return Menus.num(v);
+    }
+
+    private static String f2(double v) {
+        return Js.fixed(v, 2);
+    }
+
+    /** assist 欄位（null/undefined → NaN）。 */
+    private static double an(String k) {
+        return Settings.an(k);
+    }
+
+    private static String vol() {
+        double v = an("vol");
+        return n(Double.isNaN(v) ? 70 : v);
+    }
+
+    private static boolean off(String k) {
+        return Js.isFalse(Settings.assist(), k);
+    }
+
+    private static String or(String v, String d) {
+        return v == null || v.isEmpty() ? d : v;
+    }
+
+    /** 設定分組可以收合（原 grpWrap）；def = 第一次打開時要不要展開。 */
+    private static void grpWrap(Dom.El pane, String key, int g, String title, List<Dom.El> nodes, boolean def) {
+        String id = key + g;
+        Dom.El d = Dom.create("details");
+        d.setClassName("grp");
+        Boolean o = GRP_OPEN.get(id);
+        if (o == null ? def : o) d.setOpen(true);
+        int cnt = 0;
+        for (Dom.El x : nodes) if (x != null && (x.getClassList().contains("srow") || x.getClassList().contains("krow"))) cnt++;
+        d.setInnerHTML("<summary>" + title + "<span class=\"cnt\">" + cnt + " 項</span></summary><div class=\"gbody\"></div>");
+        Dom.El body = Dom.child(d, 1);
+        for (Dom.El x : nodes) if (x != null) body.appendChild(x);
+        Dom.on(d, "toggle", e -> GRP_OPEN.put(id, d.isOpen()), false);
+        pane.appendChild(d);
+    }
+
+    /** 把分頁裡的 .srow 依分組包起來（原 groupRows）：{標題, 列索引…, 預設展開}。 */
+    private static void groupRows(Dom.El pane, String key, Object[][] groups) {
+        List<Dom.El> rows = new ArrayList<>();
+        for (int i = 0; i < pane.getChildElementCount(); i++) {
+            Dom.El c = Dom.child(pane, i);
+            if (c.getClassList().contains("srow")) rows.add(c);
+        }
+        for (int g = 0; g < groups.length; g++) {
+            int[] idx = (int[]) groups[g][1];
+            List<Dom.El> l = new ArrayList<>();
+            for (int i : idx) l.add(i < rows.size() ? rows.get(i) : null);
+            grpWrap(pane, key, g, (String) groups[g][0], l, (Boolean) groups[g][2]);
+        }
+    }
+
+    private static Object[] grp(String t, int[] idx, boolean def) {
+        return new Object[] {t, idx, def};
+    }
+
+    // ================= 各列的 HTML（與原版相同） =================
+    private static String rowGfx() {
+        return "<div class=\"srow\"><div class=\"lbl\">畫面畫質</div>" + seg("sGfx", or(Settings.a("gfx"), "mid"), new String[][] {{"low", "低 省電流暢"}, {"mid", "中 均衡"}, {"high", "高 高畫質"}})
+                + "<p><b>低</b> 1 倍解析度、無陰影特效，只放主看台與第 1 彎看台（觀眾是貼圖、不會動），最省電 · <b>中</b> 1.5 倍、全部看台，近處觀眾會晃動、車子經過時起身，無即時陰影 · <b>高</b> 2 倍、車輛周圍即時陰影，觀眾揮手揮旗、起跑超車衝線全場歡呼、大螢幕即時排名與完整特效。</p></div>";
+    }
+
+    private static String rowStands() {
+        return "<div class=\"srow\"><div class=\"lbl\">看台與觀眾</div>" + seg("sStands", off("stands") ? "off" : "on", new String[][] {{"on", "顯示"}, {"off", "隱藏"}})
+                + "<p>主看台、彎道看台、草坡觀眾區與街道賽陽台。可以關掉，比較有無看台時的 FPS。</p></div>";
+    }
+
+    private static String rowCrowdSnd() {
+        return "<div class=\"srow\"><div class=\"lbl\">觀眾歡呼聲</div>" + seg("sCrowdSnd", off("crowdSnd") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
+                + "<p>接近大看台時聽得到觀眾聲，起跑、超車、衝線時更響；跟著引擎聲的音量與開關。</p></div>";
+    }
+
+    private static String rowFps() {
+        double f = an("fps");
+        String cur = Double.isNaN(f) || f == 0 ? "0" : n(f);
+        return "<div class=\"srow\"><div class=\"lbl\">畫面更新率上限</div>" + seg("sFps", cur, new String[][] {{"0", "不限制"}, {"60", "60 FPS"}, {"30", "30 FPS 省電"}})
+                + "<p>發熱或想省電時選 30／60。跑不到目標更新率時會自動降低解析度。</p></div>";
+    }
+
+    private static String rowPerf() {
+        return "<div class=\"srow\"><div class=\"lbl\">顯示效能資訊</div>" + seg("sPerf", Settings.ab("perf") ? "on" : "off", new String[][] {{"off", "關閉"}, {"on", "開啟"}})
+                + "<p>在畫面左側顯示 FPS、平均與最長的每格耗時、每格的 JS 耗時、近 4 秒的每格耗時圖（紅線是 33 毫秒）與超過 33 毫秒的格數，以及繪製呼叫數、三角形數、解析度倍率（比賽中另有物理每秒步數）。選單、車庫、選賽道與比賽都會顯示。</p></div>";
+    }
+
+    private static String rowShow() {
+        return "<div class=\"srow\"><div class=\"lbl\">選車展示動畫</div>" + seg("sShow", off("showcase") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關（靜態車庫）"}})
+                + "<p>進入選車隊畫面時鐵捲門升起、燈光亮起、鏡頭推進並環繞；換車隊時舊車退出、新車開進。點一下畫面可跳過開場。選賽道畫面的空拍鏡頭會沿著賽道慢慢飛行；關閉時改成一個固定的俯瞰畫面，所有過場都改成 0.2 秒的淡入淡出。系統開啟「減少動態效果」時一律使用靜態畫面。</p></div>";
+    }
+
+    private static String rowSteerMode() {
+        return "<div class=\"srow\"><div class=\"lbl\">觸控轉向模式</div>" + seg("sSteerMode", or(Settings.a("steerMode"), "drag"), new String[][] {{"drag", "左右滑動"}, {"rotate", "旋轉方向盤"}, {"buttons", "左右按鍵"}})
+                + "<p><b>滑動</b> 按住左右拖 · <b>旋轉</b> 繞中心轉 · <b>按鍵</b> 按住 ◀ 或 ▶（兩鍵可在「調整觸控配置」分開擺放、各自調大小）。</p></div>";
+    }
+
+    private static String rowWeight() {
+        double w = com.grid2026.util.JsMath.or(an("weight"), 1);
+        return "<div class=\"srow\"><div class=\"lbl\">方向盤重量 <b id=\"wgtV\">" + f2(w) + "×</b></div><input type=\"range\" id=\"sWgt\" min=\"0.6\" max=\"1.6\" step=\"0.1\" value=\"" + Js.numStr(w)
+                + "\"><p>越大越沉穩、跟手越慢；車速越快本來就越重。</p></div>";
+    }
+
+    private static String rowCpG() {
+        return "<div class=\"srow\"><div class=\"lbl\">第一人稱儀表</div>" + seg("sCpG", or(Settings.a("cpGauge"), "small"), new String[][] {{"small", "小型轉速表"}, {"bar", "精簡檔位／時速條"}})
+                + "<p>駕駛艙視角時，方向盤螢幕會顯示檔位與時速。</p></div>";
+    }
+
+    private static String rowLine() {
+        return "<div class=\"srow\"><div class=\"lbl\">賽車線顯示</div>" + seg("sLine", or(Settings.a("line"), "full"), new String[][] {{"full", "完整顯示"}, {"corner", "僅限彎道"}, {"off", "關閉"}})
+                + "<p><b>綠</b> 全油門 · <b>黃</b> 準備煞車 · <b>紅</b> 立刻重煞；按 L 切換。</p></div>";
+    }
+
+    private static String rowLineStyle() {
+        return "<div class=\"srow\"><div class=\"lbl\">賽車線樣式</div>" + seg("sLineStyle", "flat".equals(Settings.a("lineStyle")) ? "flat" : "3d", new String[][] {{"3d", "立體"}, {"flat", "平面"}})
+                + "<p><b>立體</b> 一節節 V 形箭頭、貼著路面起伏 · <b>平面</b> 連續光帶。低畫質時立體箭頭改用簡化形狀（無斜切、無側面光影）。</p></div>";
+    }
+
+    private static String rowVol() {
+        return "<div class=\"srow\"><div class=\"lbl\">引擎聲 <b id=\"volV\">" + vol() + "%</b></div>" + seg("sMute", Engine.muted ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
+                + "<input type=\"range\" id=\"sVol\" min=\"0\" max=\"100\" step=\"5\" value=\"" + vol() + "\" style=\"margin-top:10px\"><p>各車隊引擎聲不同；選車時可試聽，比賽中按 M 開關。</p></div>";
+    }
+
+    /** 快速、操作分頁共用的控制項事件（原 bindAssistCtl）。 */
+    private static void bindAssistCtl() {
+        JSObject A = Settings.assist();
+        bindSeg("sGear", v -> Js.set(A, "gearbox", v));
+        bindSeg("sLine", v -> Js.set(A, "line", v));
+        bindSeg("sFps", v -> Js.set(A, "fps", Js.parseFloat(v)));
+        bindSeg("sPerf", v -> {
+            Js.set(A, "perf", "on".equals(v));
+            if (!"on".equals(v)) Dom.byId("perfHud").setHidden(true);
+        });
+        bindSeg("sMute", v -> {
+            Engine.setMuted("off".equals(v));
+            Menus.renderEngBtn();
+        });
+        onIn("sVol", e -> {
+            double v = Js.parseFloat(Dom.byId("sVol").getValue());
+            Js.set(A, "vol", v);
+            Dom.byId("volV").setTextContent(n(v) + "%");
+            Settings.save();
+        });
+        bindSeg("sGfx", v -> {
+            Js.set(A, "gfx", v);
+            Game.applyGfx();
+        });
+        bindSeg("sLock", v -> {
+            Js.set(A, "wheelLock", Js.parseFloat(v));
+            Controls.drawDz();
+        });
+        onIn("sDead", e -> {
+            double v = Js.parseFloat(Dom.byId("sDead").getValue());
+            Js.set(A, "dead", v);
+            Dom.byId("deadV").setTextContent(n(v) + "%");
+            Controls.drawDz();
+            Settings.save();
+        });
+        bindSeg("sAero", v -> Js.set(A, "aero", v));
+        bindSeg("sRamp", v -> Js.set(A, "ramp", "on".equals(v)));
+        bindSeg("sTouch", v -> Js.set(A, "touch", v));
+        bindSeg("sSteerMode", v -> {
+            Js.set(A, "steerMode", v);
+            Controls.applySteerMode();
+        });
+        bindSeg("sCpG", v -> Js.set(A, "cpGauge", v));
+        bindSeg("sShow", v -> {
+            Js.set(A, "showcase", "on".equals(v));
+            if (!"on".equals(v)) Garage.skip();
+        });
+        bindSeg("sStands", v -> {
+            Js.set(A, "stands", "on".equals(v));
+            Game.crowdGfx();
+        });
+        bindSeg("sCrowdSnd", v -> Js.set(A, "crowdSnd", "on".equals(v)));
+        {
+            Dom.El et = Dom.byId("editTouch");
+            if (et != null) Dom.on(et, "click", e -> TouchEdit.open(), false);
+        }
+        onIn("sWgt", e -> {
+            double v = Js.parseFloat(Dom.byId("sWgt").getValue());
+            Js.set(A, "weight", v);
+            Dom.byId("wgtV").setTextContent(f2(v) + "×");
+            Settings.save();
+        });
+        onIn("sSteer", e -> {
+            double v = Js.parseFloat(Dom.byId("sSteer").getValue());
+            Js.set(A, "steer", v);
+            Dom.byId("steerV").setTextContent(f2(v) + "×");
+            Settings.save();
+        });
+    }
+
+    /** 重畫目前的分頁（原 renderSettings）。 */
+    public static void render() {
+        for (String t : TABS) if (!t.equals(curTab)) Dom.byId("pane-" + t).setInnerHTML(""); // 只有一個分頁放控制項，元素 id 不會重複
+        JSObject A = Settings.assist();
+        if ("quick".equals(curTab)) {
+            Dom.byId("pane-quick").setInnerHTML("<p class=\"note\" style=\"margin-bottom:6px\">最常調整的設定；其他選項在後面的分頁。</p>" + rowGfx() + rowStands() + rowFps() + rowPerf() + rowShow()
+                    + rowSteerMode() + rowWeight() + rowCpG() + rowLine() + rowLineStyle() + rowVol());
+            bindAssistCtl();
+            bindSeg("sLine", v -> Js.set(A, "line", v));
+            bindSeg("sLineStyle", v -> {
+                Js.set(A, "lineStyle", v);
+                Screens.renderPause();
+            });
+            return;
+        }
+        if ("keys".equals(curTab)) {
+            StringBuilder b = new StringBuilder("<p class=\"note\" style=\"margin-bottom:8px\">點一下按鍵格子，再按下新的鍵即可更換。Esc 取消，Backspace 清除。同一個鍵只能對應一個動作。</p>");
+            JSObject keys = Js.get(Settings.s, "keys");
+            for (String[] ac : Settings.ACTIONS) {
+                b.append("<div class=\"krow\"><span>").append(ac[1]).append("</span>");
+                JSObject arr = Js.get(keys, ac[0]);
+                for (int sl = 0; sl < 2; sl++) {
+                    JSObject cv = arr != null && Js.isArray(arr) ? Js.at(arr, sl) : null;
+                    String c = cv != null && !Js.isNull(cv) ? Js.asString(cv) : null;
+                    boolean w = ac[0].equals(capA) && capSl == sl;
+                    b.append("<button type=\"button\" class=\"keyb").append(w ? " wait" : "").append(c != null && !c.isEmpty() ? "" : " empty").append("\" id=\"key-").append(ac[0]).append('-').append(sl)
+                            .append("\" data-a=\"").append(ac[0]).append("\" data-sl=\"").append(sl).append("\">").append(w ? "按下按鍵…" : keyName(c)).append("</button>");
+                }
+                b.append("</div>");
+            }
+            b.append("<div class=\"row2\" style=\"margin-top:14px\"><button class=\"btn ghost\" id=\"resetKeys\" type=\"button\">恢復預設按鍵</button></div>")
+                    .append("<div class=\"srow\" style=\"margin-top:18px\"><div class=\"lbl\">設定備份</div><p>設定存在這個瀏覽器；換裝置或無痕視窗時用代碼還原。</p><div class=\"row2\"><button class=\"btn\" id=\"cfgCopy\" type=\"button\">⧉ 複製設定代碼</button><button class=\"btn ghost\" id=\"cfgUse\" type=\"button\">⇩ 套用下方代碼</button></div><textarea id=\"cfgBox\" rows=\"3\" placeholder=\"把設定代碼貼在這裡，再按「套用下方代碼」\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\"></textarea><p class=\"note\" id=\"cfgMsg\" style=\"margin-top:6px\"></p></div>");
+            Dom.El p = Dom.byId("pane-keys");
+            p.setInnerHTML(b.toString());
+            Dom.on(Dom.byId("cfgCopy"), "click", e -> {
+                String code = Js.cfgCode(Settings.s, Storage.get("grid26.name"));
+                Dom.El bx = Dom.byId("cfgBox");
+                bx.setValue(code);
+                bx.focus();
+                Dom.select(bx);
+                Js.copyText(code, () -> Dom.byId("cfgMsg").setTextContent("已複製到剪貼簿，貼到備忘錄保存即可。"), () -> Dom.byId("cfgMsg").setTextContent("代碼已放在上面的框裡，請全選後複製。"));
+            }, false);
+            Dom.on(Dom.byId("cfgUse"), "click", e -> {
+                if (Js.cfgApply(Dom.byId("cfgBox").getValue())) {
+                    Dom.byId("cfgMsg").setTextContent("已套用，重新載入中…");
+                    Js.timeout(Js::reload, 400);
+                } else Dom.byId("cfgMsg").setTextContent("這不是有效的設定代碼。");
+            }, false);
+            JSObject kb = Dom.queryAll(p, ".keyb");
+            for (int i = 0; i < Js.len(kb); i++) {
+                Dom.El k = (Dom.El) Js.at(kb, i);
+                Dom.on(k, "click", e -> {
+                    capA = k.getAttribute("data-a");
+                    capSl = (int) Js.parseFloat(k.getAttribute("data-sl"));
+                    render();
+                }, false);
+            }
+            Dom.on(Dom.byId("resetKeys"), "click", e -> {
+                Js.set(Settings.s, "keys", Js.get(Json.parse(Settings.DEF_SET), "keys"));
+                capA = null;
+                Settings.save();
+                render();
+            }, false);
+            List<Dom.El> kids = new ArrayList<>();
+            for (int i = 0; i < p.getChildElementCount(); i++) kids.add(Dom.child(p, i));
+            Dom.El cfg = kids.remove(kids.size() - 1);
+            p.setInnerHTML("");
+            grpWrap(p, "ky", 0, "按鍵對應", kids, true);
+            List<Dom.El> one = new ArrayList<>();
+            one.add(cfg);
+            grpWrap(p, "ky", 1, "設定備份", one, false);
+            return;
+        }
+        if ("assist".equals(curTab)) {
+            double steer = an("steer"), dead = an("dead");
+            String deadS = n(Double.isNaN(dead) ? 10 : dead);
+            Dom.byId("pane-assist").setInnerHTML(rowVol() + rowGfx() + rowStands() + rowCrowdSnd() + rowFps() + rowPerf() + rowShow()
+                    + "<div class=\"srow\"><div class=\"lbl\">轉向靈敏度 <b id=\"steerV\">" + f2(steer) + "×</b></div><input type=\"range\" id=\"sSteer\" min=\"0.6\" max=\"1.4\" step=\"0.05\" value=\""
+                    + Js.numStr(steer) + "\"></div>" + rowWeight()
+                    + "<div class=\"srow\"><div class=\"lbl\">方向盤死區 <b id=\"deadV\">" + deadS + "%</b></div><input type=\"range\" id=\"sDead\" min=\"0\" max=\"25\" step=\"1\" value=\"" + deadS
+                    + "\"><p>此角度內的晃動不轉向（方向盤上方的黃弧）。</p></div>"
+                    + "<div class=\"srow\"><div class=\"lbl\">鍵盤油門漸進</div>" + seg("sRamp", Settings.ab("ramp") ? "on" : "off", new String[][] {{"off", "關（一按全油門）"}, {"on", "開（約 0.3 秒到全油門）"}})
+                    + "<p>出彎較不易打滑。</p></div>"
+                    + "<div class=\"srow\"><div class=\"lbl\">觸控操作</div>" + seg("sTouch", Settings.a("touch"), new String[][] {{"auto", "自動偵測"}, {"on", "永遠顯示"}, {"off", "隱藏"}})
+                    + "<p>按得越高踩得越深，兩個踏板之間可直接滑過。</p></div>" + rowSteerMode()
+                    + "<div class=\"srow\"><div class=\"lbl\">方向盤轉角（轉到底需要的角度）</div>" + seg("sLock", n(an("wheelLock")), new String[][] {{"90", "90° 靈敏"}, {"120", "120° 預設"}, {"180", "180° 細膩"}})
+                    + "</div>"
+                    + "<div class=\"srow\"><div class=\"lbl\">觸控按鈕配置</div><button class=\"btn ghost\" id=\"editTouch\" type=\"button\">調整按鈕與儀表位置、大小</button><p>拖曳按鈕、儀表與地圖到順手的位置，並調整大小。</p></div>");
+            bindAssistCtl();
+            groupRows(Dom.byId("pane-assist"), "as", new Object[][] {grp("畫面與音效", new int[] {0, 1, 2, 3, 4, 5, 6}, true), grp("轉向手感", new int[] {7, 8, 9, 10}, false),
+                    grp("觸控操作", new int[] {11, 12, 13, 14}, false)});
+            return;
+        }
+        if ("aids".equals(curTab)) {
+            Dom.byId("pane-aids").setInnerHTML("<p class=\"note\" style=\"margin-bottom:8px\">可以依習慣開關的輔助都集中在這裡。</p>" + rowLine() + rowLineStyle()
+                    + "<div class=\"srow\"><div class=\"lbl\">起跑方式</div>" + seg("sLaunch", or(Settings.a("launch"), "manual"), new String[][] {{"manual", "手動離合器彈射"}, {"auto", "自動起步"}})
+                    + "<p>手動：紅燈時按住離合器、轉速停在綠區，燈滅放開（完美起步抓地 +30%）。自動：燈滅踩油門。</p></div>"
+                    + "<div class=\"srow\"><div class=\"lbl\">自動進站</div>" + seg("sAutoPit", off("autoPit") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
+                    + "<p>駛入維修道後由車隊限速、換胎、出站，再交還控制。</p></div>"
+                    + "<div class=\"srow\"><div class=\"lbl\">變速箱</div>" + seg("sGear", Settings.a("gearbox"), new String[][] {{"auto", "自動換檔"}, {"manual", "手動換檔"}})
+                    + "<p>手動用 E／Q 換檔；換檔燈閃紫色時升檔。</p></div>"
+                    + "<div class=\"srow\"><div class=\"lbl\">直道模式（主動空力）</div>" + seg("sAero", Settings.a("aero"), new String[][] {{"manual", "手動"}, {"auto", "自動"}})
+                    + "<p>只在直道模式區可用，踩煞車會自動收翼。</p></div>"
+                    + "<div class=\"srow\"><div class=\"lbl\">煞車優先（防誤觸）</div>" + seg("sGuard", off("guard") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
+                    + "<p>觸控煞車超過 15% 時切斷油門，避免兩指誤觸。</p></div>");
+            bindSeg("sLine", v -> Js.set(A, "line", v));
+            bindSeg("sLineStyle", v -> {
+                Js.set(A, "lineStyle", v);
+                Screens.renderPause();
+            });
+            bindSeg("sLaunch", v -> Js.set(A, "launch", v));
+            bindSeg("sGear", v -> Js.set(A, "gearbox", v));
+            bindSeg("sAero", v -> Js.set(A, "aero", v));
+            bindSeg("sGuard", v -> Js.set(A, "guard", "on".equals(v)));
+            bindSeg("sAutoPit", v -> Js.set(A, "autoPit", "on".equals(v)));
+            groupRows(Dom.byId("pane-aids"), "ai", new Object[][] {grp("駕駛輔助", new int[] {0, 1, 4, 5, 6}, true), grp("起跑與進站", new int[] {2, 3}, false)});
+            return;
+        }
+        // 車輛調校
+        JSObject S = Settings.setup();
+        double df = Settings.un("df"), bias = Settings.un("bias");
+        double ratio = Ers.ratio(Settings.u("gearing"));
+        Dom.byId("pane-setup").setInnerHTML("<div class=\"srow\"><div class=\"lbl\">下壓力（前後翼角度） <b id=\"dfV\">" + (df > 0 ? "+" : "") + n(df) + "</b></div><input type=\"range\" id=\"sDf\" min=\"-3\" max=\"3\" step=\"1\" value=\""
+                + n(df) + "\"><p id=\"dfNote\">彎道抓地 " + (long) com.grid2026.util.JsMath.round((1 + 0.05 * df) * 100) + "%，估計直道模式極速約 " + (long) estTop(df)
+                + " km/h。高下壓力適合摩納哥、匈牙利；低下壓力適合蒙札、斯帕。</p></div>"
+                + "<div class=\"srow\"><div class=\"lbl\">齒比</div>" + seg("sRatio", Settings.u("gearing"), new String[][] {{"short", "短（加速快）"}, {"std", "標準"}, {"long", "長（極速高）"}})
+                + "<p>8 檔撞到轉速上限的時速約 " + (long) com.grid2026.util.JsMath.round(Phy.gearTop(8, ratio)) + " km/h，1 檔約 " + (long) com.grid2026.util.JsMath.round(Phy.gearTop(1, ratio)) + " km/h。</p></div>"
+                + "<div class=\"srow\"><div class=\"lbl\">煞車平衡 <b id=\"biasV\">" + n(bias) + "% 前</b></div><input type=\"range\" id=\"sBias\" min=\"50\" max=\"62\" step=\"1\" value=\"" + n(bias)
+                + "\"><p>往後：轉向靈活 · 往前：穩定但轉向遲鈍。</p></div>"
+                + "<div class=\"srow\"><div class=\"lbl\">起跑時的電能模式</div>" + seg("sMode", n(Settings.un("mode")), new String[][] {{"0", "無 0"}, {"1", "中 140"}, {"2", "快 220"}, {"3", "超 280 kW"}})
+                + "<p>F／V 切換，輸出越低回收越多。OT（Shift）315 kW，前車 1 秒內 350 kW，開啟時不回充。</p></div>"
+                + "<div class=\"srow\"><div class=\"lbl\">能量回收倍率（遊戲輔助）</div>" + seg("sCharge", n(Settings.un("charge")), new String[][] {{"1", "×1 擬真"}, {"1.5", "×1.5"}, {"2", "×2 預設"}, {"3", "×3 輕鬆"}})
+                + "<p>重煞、鬆油與直道末端都會充電；×2 時多數賽道可整場不斷電。</p></div>");
+        onIn("sDf", e -> {
+            Js.set(S, "df", Js.parseFloat(Dom.byId("sDf").getValue()));
+            Settings.save();
+            render();
+        });
+        onIn("sBias", e -> {
+            double v = Js.parseFloat(Dom.byId("sBias").getValue());
+            Js.set(S, "bias", v);
+            Dom.byId("biasV").setTextContent(n(v) + "% 前");
+            Settings.save();
+        });
+        bindSeg("sRatio", v -> Js.set(S, "gearing", v));
+        bindSeg("sMode", v -> Js.set(S, "mode", Js.parseFloat(v)));
+        bindSeg("sCharge", v -> Js.set(S, "charge", Js.parseFloat(v)));
+        groupRows(Dom.byId("pane-setup"), "su", new Object[][] {grp("空力與機械", new int[] {0, 1, 2}, true), grp("電能", new int[] {3, 4}, false)});
+    }
+
+    /** 估計直道模式極速（原 est）：CdA 隨下壓力增加 3%／格。 */
+    private static double estTop(double df) {
+        double CdA = Phy.CDA_X * (1 + 0.03 * df);
+        return com.grid2026.util.JsMath.round(Math.cbrt((Phy.ICE + Phy.ERS * 0.15) / (0.5 * Phy.RHO * CdA)) * 3.6);
+    }
+}

@@ -23,6 +23,15 @@ public final class Engine {
             {"triangle", 2.0, 0.3, 1300.0, 3.0, 0.2, 0.7, 0.0}, {"square", 1.5, 0.8, 740.0, 14.0, 0.1, 0.1, 0.8}, {"sawtooth", 2.5, 0.4, 1100.0, 20.0, 0.3, 0.25, 0.4}};
     /** 各車隊的基頻倍率。 */
     private static final double[] VOICE_MUL = {1.0, 1.07, 1.03, 0.93, 0.98};
+    /** 各車隊踩油門時轉速上升的快慢（車庫裡「按住催油門」）。 */
+    private static final double[] VOICE_REV = {1.0, 1.15, 1.05, 0.85, 0.95};
+    /** 各車隊的聲音特色（選車畫面顯示）。 */
+    public static final String[] VOICE_NOTE = {"渾厚均衡，低頻紮實", "高頻進氣嘯叫，渦輪聲明顯", "聲線乾淨，電動機高頻聲最重", "低沉排氣轟鳴，收油會回火", "沙啞粗獷，失真最重"};
+    /** 選車試聽開始的時間（毫秒，0 = 沒有）、按住催油門、催油門的轉速。 */
+    private static double previewT, revR = 4200;
+    public static boolean revHold;
+    /** 試聽與催油門停下時通知畫面（#revBtn 的按下樣式）。 */
+    public static Runnable onRevStop;
 
     public static boolean muted = "1".equals(Storage.get("grid26.mute"));
     private static WebAudio.Ctx ac;
@@ -168,7 +177,11 @@ public final class Engine {
 
     /** 立刻靜音（新比賽開始前；原 audioSilence）。 */
     public static void silence() {
+        revHold = false;
+        previewT = 0;
+        revR = 4200;
         prevThr = 0;
+        if (onRevStop != null) onRevStop.run();
         if (ac == null) return;
         double t = ac.getCurrentTime();
         for (WebAudio.Gain x : new WebAudio.Gain[] {g, gw, gm}) {
@@ -182,6 +195,20 @@ public final class Engine {
         if (muted) return;
         start();
         if (ac != null && !"running".equals(ac.getState())) WebAudio.resume(ac);
+    }
+
+    /** 選車時試聽這個車隊的聲音（約 1.7 秒的一次催油門；原 previewVoice）。 */
+    public static void preview() {
+        wake();
+        if (ac != null) previewT = com.grid2026.bridge.Js.now();
+    }
+
+    /** 按下「按住催油門」：從靜音解除、叫醒、開始催（原 revBtn 的 pointerdown）。 */
+    public static void revDown() {
+        if (muted) setMuted(false);
+        wake();
+        previewT = 0;
+        revHold = true;
     }
 
     public static void setMuted(boolean m) {
@@ -204,8 +231,13 @@ public final class Engine {
      * 每格（原 tickAudio）：p = 玩家的車（null = 沒有在開車），thr = 油門（玩家輸入），crowd = 群眾聲量 0..1。
      */
     public static void tick(double nowMs, CarState p, double thrIn, boolean formOn, double crowd) {
+        tick(nowMs, p, thrIn, formOn, crowd, false, false);
+    }
+
+    /** menu = 選車畫面（試聽與催油門）、revShown = 「按住催油門」按鈕看得到。 */
+    public static void tick(double nowMs, CarState p, double thrIn, boolean formOn, double crowd, boolean menu, boolean revShown) {
         if (ac == null) return;
-        double t = ac.getCurrentTime();
+        double t = ac.getCurrentTime(), dt = Math.min(0.1, audT != 0 ? (nowMs - audT) / 1000 : 0.016);
         audT = nowMs;
         if (team != Options.team) setVoice(Options.team);
         int k = Options.team;
@@ -223,7 +255,30 @@ public final class Engine {
             if (p.shiftCut > 0) thr *= 0.15; // 換檔斷火：聲音短暫降下來
             tension = (p.gear == 0 ? 1 : p.gear) / 8.0 * 0.6 + (p.aero > 0.5 ? 0.4 : 0);
             ot = p.otActive;
+        } else {
+            double pv = previewT != 0 ? (nowMs - previewT) / 1000 : 9;
+            int kk = k % VOICE_REV.length;
+            if (menu && revHold && revShown) {
+                on = true;
+                revR += ((12200 - revR) * 1.9 * VOICE_REV[kk] * (revR < 11800 ? 1 : 0.2)) * dt;
+                r = revR;
+                thr = 1;
+                spd = 0;
+                ers = 0.6;
+            } else if (menu && !revHold && revR > 4400) {
+                on = true;
+                revR += (4200 - revR) * 2.6 * dt;
+                r = revR;
+                thr = 0;
+            } else if (menu && pv < 1.7) {
+                on = true;
+                r = pv < 1.1 ? 5000 + 6800 * (pv / 1.1) : 11800 - 5200 * ((pv - 1.1) / 0.6);
+                thr = pv < 1.1 ? 1 : 0;
+                spd = 30 + 60 * Math.min(1, pv);
+                ers = thr * 0.8;
+            }
         }
+        if (!revHold && !(menu && revR > 4400)) revR = Math.max(4200, Math.min(revR, r));
         double f0 = r / 60 * 3 * VOICE_MUL[k % VOICE_MUL.length], rf = clamp(r / 12000, 0, 1.05);
         o1.getFrequency().setTargetAtTime(f0, t, 0.03);
         o2.getFrequency().setTargetAtTime(f0 * v[1] * 1.004, t, 0.03);

@@ -53,23 +53,33 @@ public final class Controls {
             if (Dom.closest(e.getTarget(), "textarea,input,select") == null) e.preventDefault();
         }, false);
         Dom.on(Dom.document(), "touchmove", e -> {
-            if (Game.inRace() && Dom.closest(e.getTarget(), ".ov,#touchBar,input,select,.j26panel") == null) e.preventDefault();
+            if (Game.inRace() && Dom.closest(e.getTarget(), ".ov,#touchBar,input,select") == null) e.preventDefault();
         }, false);
     }
 
     private static void keyDown(Dom.Ev e) {
-        if (Dom.closest(e.getTarget(), "input,textarea,select") != null) return;
-        String act = Settings.KEYMAP.get(e.getCode());
-        if ("fullscreen".equals(act)) {
-            e.preventDefault();
-            if (!e.isRepeat()) Dom.toggleFullscreen();
+        if (com.grid2026.ui.SettingsView.captureKey(e)) return; // 設定畫面正在等新的按鍵
+        if (Dom.closest(e.getTarget(), "input,textarea,select") != null) return; // 正在輸入文字
+        if (com.grid2026.ui.SettingsView.isOpen()) {
+            if ("Escape".equals(e.getCode())) com.grid2026.ui.SettingsView.close();
             return;
         }
-        if (!Game.inRace()) {
-            if ("Enter".equals(e.getCode()) && Game.onMenu()) {
-                e.preventDefault();
-                Game.startFromMenu();
-            }
+        String act = Settings.KEYMAP.get(e.getCode());
+        if ("fullscreen".equals(act)) { // 選單裡也能用
+            e.preventDefault();
+            if (!e.isRepeat()) com.grid2026.ui.Fullscreen.toggle();
+            return;
+        }
+        if ("tracks".equals(Game.state) && "Escape".equals(e.getCode()) && !e.isRepeat() && !com.grid2026.ui.Guide.open()) { // 選賽道畫面按 Esc = 上一步（上面有視窗時先關視窗）
+            e.preventDefault();
+            if (com.grid2026.ui.LbView.isOpen()) com.grid2026.ui.LbView.close();
+            else if (!com.grid2026.ui.Flow.nav) Game.toTeams(true);
+            return;
+        }
+        if (!Game.inRace()) return;
+        if (com.grid2026.ui.Tutorial.frozen() && !Game.paused() && "Enter".equals(e.getCode())) {
+            e.preventDefault();
+            if (!e.isRepeat()) com.grid2026.ui.Tutorial.next();
             return;
         }
         if (act == null) return;
@@ -359,6 +369,10 @@ public final class Controls {
     private static void wheelBtnRender() {
         Dom.byId("tLeft").getClassList().toggle("on", in().tL != 0);
         Dom.byId("tRight").getClassList().toggle("on", in().tR != 0);
+    }
+
+    /** 方向盤上方的死區黃弧（原 drawDz）。 */
+    public static void drawDz() {
     }
 
     /** 方向盤三種模式：按鈕模式顯示左右兩顆鍵，滑動／轉動模式顯示方向盤（原 applySteerMode）。 */
