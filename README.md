@@ -1,6 +1,6 @@
 # Grid 2026 方程式賽車
 
-瀏覽器裡的 3D 方程式賽車遊戲（Three.js r128），純前端、不需要建置工具。
+瀏覽器裡的 3D 方程式賽車遊戲（Three.js r128）。3.2.0 起整個遊戲用 Java 17 撰寫，由 TeaVM 編譯成 JavaScript 在瀏覽器執行；純 JavaScript 的經典版 2.x 保留在 `/classic/`。
 
 - 18 條賽道（含原創練習賽道，依難度排列）、5 支原創車隊、正賽與計時賽
 - 賽道功能：高低差、傾斜彎（贊德沃特、馬德里、吉達 T13；傾斜越大過彎越快）、窄街道（巴庫城堡段最窄約 10 公尺、濱海灣 Anderson 橋，護牆緊貼路緣）、夜間賽（濱海灣；比賽設定的「時段」可讓任何賽道改成白天或夜晚：夜空、照明燈柱、路面光池、建築窗戶亮燈）
@@ -14,23 +14,26 @@
 - 會記住上次的車隊、賽道、模式、圈數、對手強度、輪胎與暖胎圈：再次開啟只要「下一步 → 上場」
 - 鍵盤與觸控操作、新手教學、畫質分級、全螢幕（iPhone 可加入主畫面）
 
-目前版本：**v3.1.0**（更新紀錄見 [CHANGELOG.md](CHANGELOG.md)）
+目前版本：**v3.2.0**（更新紀錄見 [CHANGELOG.md](CHANGELOG.md)）
 
 ### 新版與經典版
 
 網站同時公開兩個版本，存檔共用：
 
-| 版本 | 網址 | 遊戲核心 | 原始檔 |
+| 版本 | 網址 | 程式 | 原始檔 |
 | --- | --- | --- | --- |
-| 新版 3.x | `https://st102010i8-cell.github.io/f1GAME/` | Java（TeaVM 編譯成 JavaScript） | 專案根目錄 |
+| 新版 3.2.x | `https://st102010i8-cell.github.io/f1GAME/` | 全部 Java（TeaVM 編譯成 JavaScript） | `java/` 資料夾 |
+| 單一檔案版 | `https://st102010i8-cell.github.io/f1GAME/Grid2026.html` | 同上，Three.js 與遊戲程式內嵌在一個 HTML | 由 `tools/build_single.py` 產生 |
 | 經典版 2.x | `https://st102010i8-cell.github.io/f1GAME/classic/` | 純 JavaScript（2.22.x） | `classic/` 資料夾 |
-| Java 版 3.2.0-alpha（測試中，`java` 分支） | `https://st102010i8-cell.github.io/f1GAME/next/` | 整個遊戲用 Java 寫（TeaVM） | `java/` 資料夾（`java` 分支） |
 
 - 兩版在同一個網域，localStorage 的 `grid26.*` 鍵名與格式相同：設定、自訂觸控按鍵配置、車手名字、上次的選擇、排行榜與賽道紀錄都共用
 - 設定存檔時，兩版都會把自己不認得的欄位照原樣寫回，不會刪掉另一版存的欄位
-- 排行榜只有一個：每筆成績有 `core` 欄位（`java`＝新版、`js`＝經典版；之前的成績沒有這個欄位，視為 `js`），榜上車手名字旁顯示「Java」或「JS」
+- 設定畫面的「設定代碼」兩版通用：一邊複製的代碼可以在另一邊套用
+- 排行榜只有一個：每筆成績有 `core` 欄位（`java`＝新版、`js`＝經典版；之前的成績沒有這個欄位，視為 `js`），新版的成績另外記 `ver`（版本號）；榜上車手名字旁顯示「Java 3.2.0」或「JS v2」
 - 主選單右上角：新版有「經典版」按鈕，經典版有「新版」按鈕
+- 以前的測試網址 `/next/`、`/java/` 會自動轉回首頁
 - 經典版只改了共用存檔需要的部分（見 `classic/CHANGELOG.md` 的 2.22.2），其餘和 main 上最後的 2.x（v2.22.1）相同；單一檔案版用 `python3 classic/tools/build_single.py` 重新產生 `classic/Grid2026.html`
+- 新版需要 iOS／iPadOS 15 以上的 Safari（TeaVM 的執行環境用到 `BigInt64Array`）；更舊的裝置請用經典版
 
 #### 兩版的 localStorage 鍵（完全相同）
 
@@ -50,107 +53,84 @@
 | `grid26.mute` | 引擎聲關閉 `1`／`0` | 讀寫 | 讀寫 |
 | `grid26.tutNoAsk` | 不再詢問新手教學 `1` | 讀寫 | 讀寫 |
 | `grid26.guide` | 選賽道引導看完 `done` | 讀寫 | 讀寫 |
-| `grid26.lb.<賽道id>` | 排行榜 JSON 陣列（最快 10 筆）：`{t,s:[S1,S2,S3],team,num,name,ty,d,core}`；`core` 從 3.1.0／2.22.2 起才有，沒有時視為 `js` | 讀寫（寫 `core:'java'`） | 讀寫（寫 `core:'js'`） |
+| `grid26.lb.<賽道id>` | 排行榜 JSON 陣列（最快 10 筆）：`{t,s:[S1,S2,S3],team,num,name,ty,d,core,ver}`；`core` 從 3.1.0／2.22.2 起才有，沒有時視為 `js`；`ver`（版本號）從 3.2.0 起由新版寫入，經典版不寫但會保留 | 讀寫（寫 `core:'java'`、`ver:'3.2.0'`） | 讀寫（寫 `core:'js'`） |
 | `grid26.tt.<賽道id>` | 賽道紀錄秒數（小數 3 位） | 讀寫 | 讀寫 |
 | `grid26.tt.<賽道id>.name` | 賽道紀錄的車手名稱 | 讀寫 | 讀寫 |
 | `grid26.bench.<賽道id>` | 排行榜灰色基準成績的快取 `{v:1,g,rows}`（依賽道形狀簽名 `g` 自動重算；兩版算出的數值相同） | 讀寫 | 讀寫 |
 
 
-### 遊戲核心是 Java
 
-3.0.0 起遊戲邏輯全部用 Java 寫（`java/physics`，TeaVM 編譯成 `js/core-java.js`）；畫面、介面、音效、存檔維持 JavaScript，存檔格式與 2.x 相同（設定、自訂按鈕位置、排行榜、賽道紀錄照常讀取）。
+### 全部程式用 Java 寫
 
-| Java（`js/core-java.js`） | JavaScript |
-| --- | --- |
-| 比賽流程狀態機：選單 → 發車格 → 暖胎圈 → 回到發車格 → 五盞紅燈 → 正賽 → 衝線 → 結算，暫停／重新開始／退出 | 3D 畫面（Three.js）、HUD、選單、設定畫面 |
-| 車輛物理（操作、引擎與電能、輪胎、空力、護牆）、進站換胎、自動進站 | 鍵盤與觸控輸入（每一步交給 Java） |
-| 電腦車（循線、速度、煞車、跟車、超車與防守、OT）、車與車碰撞 | 音效、無線電、提示、震動（依 Java 送出的事件） |
-| 暖胎圈（跟車、不可超車、停格、電腦帶跑、接手） | 存檔：localStorage（`grid26.*`，格式不變） |
-| 計時與排名：圈速、分段、名次、差距、OT 偵測點 1 秒判定、最快圈 | 計時賽排行榜與賽道紀錄的儲存與顯示（`grid26.lb.*`、`grid26.tt.*`） |
-| 判罰：賽道界線、維修道超速、搶跑；計時賽的圈速與成績判定 | 連接層 `js/corebridge.js`（共用陣列、事件轉成畫面與聲音） |
-| 賽車線、速度曲線、賽車線顏色的煞車程度、亂數（種子） | |
+3.2.0 起畫面、選單、車庫、觀眾、音效、觸控、存檔也和物理、電腦車、比賽流程一樣用 Java 17 撰寫，由 TeaVM 0.13 編譯成 `js/grid2026.js`。瀏覽器功能（Three.js、DOM、Web Audio、localStorage、觸控與鍵盤事件）只在 `bridge` 套件裡綁定；`index.html` 只載入 Three.js 與編譯結果，沒有遊戲邏輯。物理固定步長 1/120 秒，畫面在兩步之間內插。
 
-- `?seed=N`：指定亂數種子，同一個種子跑出完全相同的比賽，方便除錯；沒指定時主控台會印出這場的種子
-- `?aiphys=1`：實驗，電腦車改走車輛物理
+- `?seed=N`：指定亂數種子，同一個種子跑出完全相同的比賽，方便除錯
+- 主控台的 `G26J()`：目前的版本、畫面、比賽階段、車速、圈數等（測試用）
 
-建置方式與架構見 [java/README.md](java/README.md)。整個遊戲改寫成 Java 的 3.2.0-alpha 在 `java` 分支，推上 `java` 時由 `.github/workflows/next.yml` 部署到 `/next/`。
+套件、建置方式、TeaVM 的注意事項見 [java/README.md](java/README.md)。
 
 ## 怎麼玩
 
 **線上**：開啟 GitHub Pages 後，網址是
 `https://st102010i8-cell.github.io/f1GAME/`（設定方式見 [GitHub 指南](docs/GITHUB_GUIDE.md)）。
 
-**本機**：下載專案後，直接用瀏覽器開 `index.html`，或在專案資料夾啟動一個靜態伺服器：
+**本機**：需要 Java 17。在專案資料夾執行
 
 ```bash
-python3 -m http.server 8000
+cd java && ./gradlew web:buildSite
 ```
 
-然後開 `http://localhost:8000/`。需要網路連線（Three.js 與字型從 CDN 載入）。
+```bash
+cd java/web/build/site && python3 -m http.server 8000
+```
+
+然後開 `http://localhost:8000/`。不想建置的話，直接用瀏覽器開專案根目錄的 `Grid2026.html` 也可以。字型從 Google Fonts 載入，沒有網路時改用系統字型。
 
 ## 單一檔案版
 
-`Grid2026.html` 是整個遊戲打包成的單一 HTML 檔（CSS 與程式全部內嵌，Three.js 與字型仍從 CDN 載入），可以直接用瀏覽器開啟或另外存放。修改專案檔案後執行下面的指令重新產生：
+`Grid2026.html` 是整個遊戲打包成的單一 HTML 檔（Three.js 與編譯好的遊戲程式全部內嵌），可以直接用瀏覽器開啟或另外存放。改了 Java 程式後先建置，再重新產生：
 
 ```bash
-python3 tools/build_single.py
+cd java && ./gradlew web:buildSite && cd .. && python3 tools/build_single.py
 ```
+
+推上 main 時 GitHub Actions 也會自動重新產生網站上的那一份。
 
 ## 檔案結構
 
 ```
-index.html            頁面結構（HUD、選單、設定面板）與載入順序
-css/style.css         全部樣式
-js/data/tracks.js     賽道座標與高低差資料（TRACK_PTS、TRACK_ELEV；來源見 CREDITS.md）
-js/core.js            車隊資料、賽道清單與運算（傾斜彎、逐點路寬、護欄、維修區）、動力單元、版本號 VERSION
-js/settings.js        設定的讀取與儲存
-js/renderer.js        Three.js 渲染器、燈光
-js/track-scene.js     賽道場景（路面、護欄、維修區、場景物件）
-js/crowd.js           看台與觀眾（每條賽道的看台位置、階梯看台／草坡／街道陽台、主看台頂棚與大螢幕、InstancedMesh 觀眾與旗子動態、遠處人群貼圖、觀眾歡呼聲音量、畫質分級）
-js/car-model.js       賽車模型
-js/state.js           遊戲狀態的鏡像、建立車（發車格順序由 Java 決定）、無線電／提示
-js/night.js           夜間賽：時段設定、夜空與燈光、照明燈柱與路面光池、建築窗戶燈
-js/physics.js         玩家車的介面常數與按鈕：輪胎表（HUD 顏色）、電能模式、OT、直道模式／換檔按鈕、卡住重置
-js/core-java.js       Java 遊戲核心（java/physics 用 TeaVM 編譯產生，不要手改）：比賽流程、物理、電腦車、計時、判罰
-js/corebridge.js      連接層：載入 Java 核心、共用陣列讀寫、每一步的呼叫、事件 → 無線電／提示／音效／存檔、指令（暫停、退出、接手）
-js/formation.js       正賽暖胎圈的畫面：提示列與上方倒數、接手按鈕、發車格格框與格號、自己格子的標示箭頭（邏輯在 Java）
-js/hud.js             HUD
-js/audio.js           引擎聲與音效
-js/camera.js          攝影機
-js/screens.js         選單畫面：車隊、賽道、設定
-js/input.js           鍵盤與觸控輸入
-js/graphics.js        畫質分級、起跑 UI、賽車線
-js/tutorial.js        新手教學（實際駕駛）
-js/guide.js           選賽道畫面的新手引導（聚光燈、說明卡、新手推薦設定；數字全部讀遊戲資料）
-js/fullscreen.js      全螢幕與加入主畫面說明
-js/mobileflow.js      手機版分步流程、選單車輛拖曳旋轉、引擎聲試聽按鈕
-js/flow.js            過場：選單淡入滑入、交叉淡化、載入遮罩、緩動與彈簧（garage.js、crew.js 共用）
-js/track-preview.js   選賽道畫面的 3D 空拍預覽（空拍鏡頭與車、分段建置與換賽道淡出淡入、低畫質線形場景、面板數字與線形動畫、分頁、亮背景霧面）
-js/garage-set.js      車庫佈景（地板標線、桁架、工具櫃、螢幕、工程師區、後牆、輪胎、燈光泛光；依畫質分級）
-js/garage.js          選車隊畫面的車庫展示（獨立場景、開場與換車隊動畫、離開時釋放）
-js/crew.js            車庫裡的維修人員（共用幾何與 InstancedMesh、待機動作、開場走位）
-js/main.js            主迴圈與啟動
-manifest.webmanifest  主畫面安裝資訊
-CREDITS.md            素材與授權（車庫全部程式產生，沒有外部素材）
-icons/                主畫面圖示
+java/                 遊戲本體（Java 17＋TeaVM）：game（全部遊戲程式）、web（編譯成網站）、physweb（跟原版 JS 對照物理數字的比對工具）；結構見 java/README.md
+java/game/src/main/java/com/grid2026/
+  bridge/             唯一能寫 JS 的地方：Three.js、DOM、Canvas、Web Audio、localStorage、JSON
+  track/              18 條賽道的資料與賽道產生（中心線、路寬、高低差、傾斜、維修道、發車格）
+  car/ tyre/ energy/  車隊、車輛物理、輪胎、ERS
+  ai/                 賽車線、速度曲線、電腦車與碰撞
+  race/               比賽流程、計時、判罰、暖胎圈、事件
+  render/             渲染、賽道場景、看台與觀眾、夜間照明、車庫、維修人員、車的模型、鏡頭
+  ui/                 HUD、選單、設定、車庫畫面、空拍預覽、引導、教學、轉場、排行榜視窗
+  input/              鍵盤、觸控、觸控配置編輯器
+  audio/              引擎聲（五個車隊各自的聲音）、音效、觀眾聲
+  save/               設定與排行榜（grid26.*，格式與 2.x 相同）
+  util/               數學、亂數、字串工具
+java/web/src/main/webapp/index.html  只載入 lib/three.min.js 與 js/grid2026.js
+Grid2026.html         單一檔案版（由 tools/build_single.py 產生，不要手改）
+tools/build_single.py 從 java/web/build/site 產生 Grid2026.html
+manifest.webmanifest  主畫面安裝資訊（建置時複製進網站）
+icons/                主畫面圖示（建置時複製進網站）
+CREDITS.md            素材與授權（車庫、觀眾全部程式產生，沒有外部素材）
 classic/              經典版（純 JavaScript 的 2.22.x，網址 /classic/）：index.html、Grid2026.html、css、js、icons 與它自己的 CHANGELOG 和單一檔案建置腳本 tools/build_single.py
-java/                 Java 改寫版：physics（遊戲核心）、physweb（編譯成 js/core-java.js）、第 1 階段的 libGDX 預覽版（結構見 java/README.md）
-.github/workflows/pages.yml  推上 main 後自動建置 Java 遊戲核心與 libGDX 預覽版，連同 classic/ 經典版一起部署 GitHub Pages
-.github/workflows/next.yml   推上 java 分支後建出正式網站（與 main 相同）＋Java 版放進 /next/ 一起部署
+docs/                 GitHub 操作指南
+.github/workflows/pages.yml  推上 main 後建置 Java 版放在網站根目錄、產生單一檔案版，連同 classic/ 經典版一起部署 GitHub Pages
+.github/workflows/next.yml   推上 java 分支後建出正式網站＋java 分支的版本放進 /next/ 一起部署（合併前預覽）
 ```
 
 ### 修改時要注意
 
-- 這些 JS 是一般的 `<script>`（不是 ES module），共用同一個全域範圍，
-  **載入順序就是 `index.html` 裡的順序**，不要隨意調換；`main.js` 必須在最後。
-- 新增檔案時，記得在 `index.html` 加上對應的 `<script src="js/檔名.js"></script>`。
-- 單一檔案版開頭有「程式目錄」，依功能分成 設定與存檔／輸入／車與暖胎圈（介面）／Java 遊戲核心與連接層／賽道建構／場景與畫質／HUD／選單與流程／教學與引導／音效，每個檔案前有分區標題；新增檔案時也要在 `tools/build_single.py` 的 `SECTIONS` 加上它屬於哪一區（漏了建置會停下來提醒）。
-- 共用小工具在 `core.js`：`clamp`、`lerp`、`listen`（一次掛多個事件，回傳移除函式）。
-- 最上層不要宣告名為 `top`、`location`、`document`、`window` 的變數（會跟瀏覽器內建衝突）。
-- 遊戲規則與數值改在 Java（`java/physics`），改完執行 `cd java && ./gradlew physweb:buildCoreJs` 重新產生 `js/core-java.js` 並一起提交。
-- 改版時同步更新 `js/core.js` 的 `VERSION` 與 `CHANGELOG.md`。
+- 瀏覽器功能只能在 `bridge` 套件裡用 `@JSBody` 等綁定，其他套件只寫 Java。
+- 不要用正規表示式、`String.format`、反射、`java.util.Random`、`long`（TeaVM 會變大或變慢，見 java/README.md）。
+- 改版時同步更新 `java/game/src/main/java/com/grid2026/ui/Page.java` 的 `VERSION` 與 `CHANGELOG.md`。
 - `grid26.*` 存檔兩版共用：不要改鍵名或既有欄位的格式；新增設定欄位時，經典版會照原樣保留它，但不會使用它。
-- `index.html` 的 CSS／JS 網址後面帶 `?v=版本號`（避免手機沿用舊檔），執行 `python3 tools/build_single.py` 會自動改成目前的 `VERSION`。
+- 樣式與比賽畫面的 HTML 由 `java/game/tools/gen_ui.py` 從 `classic/` 產生成 `ui/StyleSheet.java`、`ui/Markup.java`。
 
 ## 版本規則
 

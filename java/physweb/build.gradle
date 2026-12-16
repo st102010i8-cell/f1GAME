@@ -1,6 +1,7 @@
-// physweb：把 game 模組的物理、電腦車、比賽流程用 TeaVM 編譯成 JavaScript 函式庫 js/core-java.js（給網站首頁的 3.x 畫面呼叫）。
-//   ./gradlew physweb:buildCoreJs  → 輸出到專案根目錄的 js/core-java.js（約 56 KB，已提交進 git，
-//   所以直接開 index.html 或 GitHub Pages 都不必建置；GitHub Actions 部署時也會重新建置一次）。
+// physweb：把 game 模組的物理、電腦車、比賽流程用 TeaVM 編譯成 JavaScript 函式庫 core-java.js。
+//   3.1.0 的網站首頁（JavaScript 畫面＋Java 核心）用過它；3.2.0 起整個遊戲都是 Java，網站不再需要這個檔，
+//   這裡只留作比對工具（把 Java 的物理放進瀏覽器，跟原版 JS 逐步比對）。
+//   ./gradlew physweb:buildCoreJs  → physweb/build/core-java.js（不提交進 git）
 dependencies {
     implementation project(':game')
     implementation "org.teavm:teavm-jso:$teavmVersion"
@@ -11,13 +12,13 @@ dependencies {
 
 tasks.register('buildCoreJs', JavaExec) {
     group = 'build'
-    description = '用 TeaVM 把物理核心編譯成 js/core-java.js'
+    description = '用 TeaVM 把物理核心編譯成 physweb/build/core-java.js（比對工具）'
     dependsOn classes
     mainClass = 'com.grid2026.phys.web.CoreJsBuilder'
     classpath = sourceSets.main.runtimeClasspath
-    args = [rootProject.file('../js/core-java.js').absolutePath]
+    args = [layout.buildDirectory.file('core-java.js').get().asFile.absolutePath]
     inputs.dir(project(':game').file('src/main/java'))
     inputs.dir('src/main/java')
-    outputs.file(rootProject.file('../js/core-java.js'))
+    outputs.file(layout.buildDirectory.file('core-java.js'))
     maxHeapSize = '2g'
 }

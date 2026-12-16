@@ -1,9 +1,9 @@
 # 推上 main 分支後自動建置並部署到 GitHub Pages。
-#   新版（3.x，遊戲核心 Java）放在網站根目錄，網址不變；
+#   3.2.0 起整個遊戲用 Java 撰寫（TeaVM 編譯成 JavaScript），放在網站根目錄，網址不變；
 #   經典版（2.x，純 JavaScript）放在 /classic/，來源是 repo 的 classic/ 資料夾，原樣複製、不重新建置；
 #   兩版同一個網域，localStorage 的 grid26.* 存檔、設定、自訂觸控按鍵與排行榜兩邊共用；
-#   遊戲核心 js/core-java.js 由 java/physics + java/physweb 用 TeaVM 編譯，這裡會重新建置一次。
-#   第 1 階段的 libGDX 預覽版建置後放在 /java/ 子資料夾。
+#   根目錄的 Grid2026.html（單一檔案版）由 tools/build_single.py 從剛建好的網站重新產生；
+#   以前的測試網址 /next/ 與 /java/ 留一個轉址頁，舊書籤會回到首頁。
 # 第一次使用前：GitHub 專案 → Settings → Pages → Build and deployment → Source 選「GitHub Actions」。
 name: Deploy GitHub Pages
 
@@ -37,39 +37,41 @@ jobs:
       - name: 設定 Gradle（含快取）
         uses: gradle/actions/setup-gradle@v4
 
-      - name: 建置 Java 網頁版（TeaVM）
+      - name: 建置遊戲（Java → TeaVM release）
         working-directory: java
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon teavm:buildJavaScript
+          ./gradlew --no-daemon web:buildSite
+          ls -la web/build/site web/build/site/js
 
-      - name: 建置 Java 遊戲核心 js/core-java.js（TeaVM，物理、電腦車、碰撞、暖胎圈、賽車線）
-        working-directory: java
-        run: |
-          ./gradlew --no-daemon physweb:buildCoreJs
-          ls -la ../js/core-java.js
+      - name: 產生單一檔案版 Grid2026.html
+        run: python3 tools/build_single.py
 
-      - name: 組合網站（新版在根目錄，經典版在 /classic/，libGDX 預覽版在 /java/）
+      - name: 組合網站（Java 版在根目錄，經典版在 /classic/）
         run: |
-          mkdir -p _site/java _site/classic
-          cp index.html Grid2026.html manifest.webmanifest _site/
-          cp -r css js icons _site/
+          mkdir -p _site/classic _site/next _site/java
+          cp -r java/web/build/site/. _site/
+          cp Grid2026.html _site/
           cp classic/index.html classic/Grid2026.html classic/manifest.webmanifest _site/classic/
           cp -r classic/css classic/js classic/icons _site/classic/
-          cp -r java/teavm/build/dist/webapp/. _site/java/
-          rm -rf _site/java/WEB-INF
+          for d in next java; do
+            printf '%s\n' '<!doctype html><meta charset="utf-8"><title>Grid 2026</title>' \
+              '<meta http-equiv="refresh" content="0; url=../">' '<a href="../">Grid 2026 已搬到首頁</a>' > _site/$d/index.html
+          done
           touch _site/.nojekyll
-          ls -la _site _site/classic _site/java
+          ls -la _site _site/classic
 
       - name: 檢查兩個版本都在
         run: |
-          for f in index.html Grid2026.html js/core-java.js js/corebridge.js classic/index.html classic/Grid2026.html classic/js/ai.js classic/js/physics.js; do
+          for f in index.html Grid2026.html js/grid2026.js lib/three.min.js manifest.webmanifest icons/icon-192.png \
+                   classic/index.html classic/Grid2026.html classic/js/ai.js classic/js/physics.js next/index.html; do
             test -s "_site/$f" || { echo "缺少 _site/$f"; exit 1; }
           done
-          grep -q "VERSION='3\." _site/js/core.js
+          grep -q "3\.2\." _site/js/grid2026.js
           grep -q "VERSION='2\." _site/classic/js/core.js
-          grep -q 'href="classic/"' _site/index.html
           grep -q 'href="../"' _site/classic/index.html
+          # index.html 只能載入檔案，不可有遊戲邏輯
+          test "$(grep -c '<script' _site/index.html)" = 3
 
       - name: 上傳網站
         uses: actions/upload-pages-artifact@v3
