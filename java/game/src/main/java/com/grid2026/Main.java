@@ -103,6 +103,7 @@ public final class Main {
         CameraRig.update(S.T, p, Options.camMode, 1.0 / 60);
         lineTick();
         Hud.update(S, 0);
+        Crowd.tick(0, S, Game.state);
         draw();
     }
 
@@ -224,7 +225,7 @@ public final class Main {
         if (Loader.covered()) return; // 黑幕完全蓋住：不畫，這一格給載入工作
         boolean menuish = Game.onMenu() || "tracks".equals(Game.state);
         boolean gar = Game.onMenu() && Garage.ready(), tp = "tracks".equals(Game.state) && TrackPreview.active();
-        if (gar || tp) Engine.tick(now, null, 0, false, Crowd.level(), true, Dom.shown(Dom.byId("revBtn"))); // 選賽道畫面也要更新，不然最後一個預覽音會一直響
+        if (gar || tp) Engine.tick(now, null, 0, false, Crowd.level("race".equals(Game.state) && !Game.paused()), true, Dom.shown(Dom.byId("revBtn"))); // 選賽道畫面也要更新，不然最後一個預覽音會一直響
         if (gar) {
             Garage.tick();
             Garage.draw();
@@ -237,7 +238,7 @@ public final class Main {
             CameraRig.syncModels(S.cars, physAlpha, Options.camMode, dt);
             CameraRig.update(S.T, p, Options.camMode, dt);
             Hud.update(S, dt);
-            Crowd.tick(dt);
+            Crowd.tick(dt, S, Game.state);
             draw();
         } else {
             if (Game.inRace() && !Game.paused() && !simDrive) {
@@ -249,12 +250,12 @@ public final class Main {
                     Gfx.sunFollow(p.rx, p.ry, p.rz);
                     CameraRig.update(S.T, p, Options.camMode, dt);
                     GridMarks.tick(S, true, dt);
-                    Crowd.tick(dt);
+                    Crowd.tick(dt, S, Game.state);
                     Hud.update(S, dt);
                     Hud.tickRadio(dt);
                     Controls.tickWheel(dt, p.st.v);
                     TouchLayout.guardTick(dt);
-                    Engine.tick(now, p.st, Math.max(S.input.thr, S.input.thrT), S.formOn(), Crowd.level());
+                    Engine.tick(now, p.st, Math.max(S.input.thr, S.input.thrT), S.formOn(), Crowd.level("race".equals(Game.state) && !Game.paused()));
                     Effects.tick(dt, true, true, p.rx, p.ry, p.rz, p.rh);
                     Hud.tickLaunchUI(S, Game.touchOn());
                     Tutorial.tick(dt);
@@ -267,15 +268,15 @@ public final class Main {
                     CameraRig.syncModels(S.cars, physAlpha, Options.camMode, dt);
                     CameraRig.update(S.T, S.player, Options.camMode, dt);
                 }
-                Crowd.tick(dt);
-                Engine.tick(now, null, 0, false, Crowd.level());
+                Crowd.tick(dt, S, Game.state);
+                Engine.tick(now, null, 0, false, Crowd.level("race".equals(Game.state) && !Game.paused()));
             } else {
                 GridMarks.tick(S, false, dt);
                 if (menuish && Game.track != null) {
                     tracksCam(Game.track);
                     Gfx.sunFollow(Game.track.cx, Game.track.havg, Game.track.cz);
                 }
-                Engine.tick(now, null, 0, false, Crowd.level(), menuish, Dom.shown(Dom.byId("revBtn")));
+                Engine.tick(now, null, 0, false, Crowd.level("race".equals(Game.state) && !Game.paused()), menuish, Dom.shown(Dom.byId("revBtn")));
             }
             draw();
         }
@@ -296,6 +297,7 @@ public final class Main {
             simDrive = true; // 從現在起畫面迴圈不跑物理（比賽開始前呼叫，起點才會一樣）
             return "";
         }
+        if ("crowd".equals(a)) return Crowd.stats(); // 測試用：看台與觀眾統計
         if (S == null || S.player == null) return "";
         if ("track".equals(a)) {
             TrackData T = S.T;

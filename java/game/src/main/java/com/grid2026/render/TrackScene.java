@@ -290,6 +290,7 @@ public final class TrackScene {
         layered.clear();
         gantryLamps.clear();
         Scenery.dispose();
+        Crowd.dispose();
         RacingLineView.dispose();
         GridMarks.dispose();
         Night.dispose();
@@ -359,6 +360,7 @@ public final class TrackScene {
         group.traverse(o -> {
             if (o.isMeshObject() && !o.isInstanced()) o.setReceiveShadow(true);
         });
+        Crowd.build(group); // 看台與觀眾：自己的幾個網格，跟著賽道一起釋放（不接收陰影）
         RacingLineView.build(group);
         Scenery.applyQuality(Gfx.lv, Gfx.trees);
     }

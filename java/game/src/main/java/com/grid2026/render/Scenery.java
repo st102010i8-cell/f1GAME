@@ -145,7 +145,9 @@ final class Scenery {
         if (T.otdet >= 0) gantry(T.otdet, gantryOff(T.otdet, 1), -gantryOff(T.otdet, -1), "DETECT", "#ff5ad1", 5.4, postMat);
         gantry(T.pitA + T.pitT, T.pitSide * T.pitPW, T.pitSide * (T.pitFront + 0.2), "PIT 80", "#f2b33d", 5.0, postMat);
         // ---- 煞車區前的距離牌（在看台之前擺，看台會避開它們） ----
-        distanceBoards();
+        double[] prof = distanceBoards();
+        // ---- 看台、草坡與陽台（Crowd）：現在決定位置，讓樹木和建築避開；靜態合併之後才蓋 ----
+        Crowd.plan(T, prof);
         // ---- 依畫質的裝飾（userData.q：1 = 中畫質以上，2 = 只有高畫質） ----
         extras(def, th);
         // ---- 樹木、建築、遠山 ----
@@ -177,7 +179,7 @@ final class Scenery {
     }
 
     /** 每個煞車區前的 50／100／150／200 距離牌（彎道外側，放不下就放內側）。 */
-    private static void distanceBoards() {
+    private static double[] distanceBoards() {
         Team t0 = Team.ALL[0];
         double[] prof = RacingLine.profile(T, T.ks, T.gr, t0.grip, t0.power);
         List<Integer> corners = new ArrayList<>();
@@ -244,6 +246,7 @@ final class Scenery {
                 POSTS.add(new Post(p.x, p.z, sp[1] != 0 ? "pitwall" : "dist"));
             }
         }
+        return prof;
     }
 
     private static Three.Instanced inst(Three.Geometry geo, Three.Material m, int n) {
@@ -393,9 +396,9 @@ final class Scenery {
         return i -> T.br[i] == 0 && T.ks[i] * sg > 1.0 / 170 && (sg > 0 ? T.wl[i] : T.wr[i]) > HW + 6 && !(sg == T.pitSide && T.pitRel(i * DS) <= T.pitLen);
     }
 
-    /** 看台占用的地方（第 4 階段加入看台後由看台回答；現在沒有看台）。 */
+    /** 看台占用的地方（含看台前面到護牆的範圍）。 */
     private static boolean crowdBlocks(double x, double z, double m) {
-        return false;
+        return Crowd.blocks(x, z, m);
     }
 
     private static void scenery(TrackDef def, TrackScene.Theme th) {
