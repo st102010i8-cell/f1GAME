@@ -17,7 +17,7 @@ import java.util.List;
 /**
  * 計時賽排行榜與賽道紀錄（原 js/screens.js 的 lbAdd、ttKey）。存檔格式與原版相同：
  * <ul>
- *   <li>grid26.lb.&lt;賽道 id&gt;：最快的 10 圈，JSON 陣列，每筆 {t, s:[三段], team, num, name, ty, core, d}；</li>
+ *   <li>grid26.lb.&lt;賽道 id&gt;：最快的 10 圈，JSON 陣列，每筆 {t, s:[三段], team, num, name, ty, core, ver, d}（ver = 跑出成績的版本號，3.2.0 起才有）；</li>
  *   <li>grid26.tt.&lt;賽道 id&gt;：賽道紀錄（秒，小數 3 位的字串），grid26.tt.&lt;id&gt;.name：紀錄保持人。</li>
  *   <li>grid26.bench.&lt;賽道 id&gt;：四個基準成績（依賽道速度曲線算出），{v:1, g:賽道形狀簽章, rows:[…]}。</li>
  * </ul>
@@ -56,6 +56,7 @@ public final class Leaderboard {
         Js.set(e, "name", Settings.playerName());
         Js.set(e, "ty", tyre != null ? tyre : "M");
         Js.set(e, "core", "java");
+        Js.set(e, "ver", com.grid2026.ui.Page.VERSION); // 排行榜顯示是哪一版跑的（經典版不寫這個欄位，讀到時照樣接受）
         lastD = Math.max(Js.dateNow(), lastD + 1);
         Js.set(e, "d", lastD);
         Js.push(a, e);
@@ -78,7 +79,7 @@ public final class Leaderboard {
     public static final class Row {
         public double t, num, d;
         public int team;
-        public String name, ty, core, trk, sec;
+        public String name, ty, core, ver, trk, sec;
         public boolean ai;
     }
 
@@ -125,6 +126,7 @@ public final class Leaderboard {
         r.team = tm >= 0 && tm < Team.ALL.length && tm == Math.floor(tm) ? (int) tm : -1;
         r.ty = Js.strv(e, "ty");
         r.core = Js.strv(e, "core");
+        r.ver = Js.strv(e, "ver");
         r.ai = Js.truthy(e, "ai");
         r.sec = Js.secText(e);
         r.trk = id;

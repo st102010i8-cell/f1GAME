@@ -374,7 +374,9 @@ public final class Main {
     private static String status() {
         RaceSession S = Game.session;
         StringBuilder b = new StringBuilder("{\"version\":\"").append(Page.VERSION).append("\",\"state\":\"").append(Game.state).append("\",\"phase\":\"")
-                .append(Game.phaseName()).append("\",\"paused\":").append(Game.paused()).append(",\"cam\":").append(Options.camMode);
+                .append(Game.phaseName()).append("\",\"paused\":").append(Game.paused()).append(",\"cam\":").append(Options.camMode)
+                .append(",\"team\":").append(Options.team).append(",\"mode\":\"").append(Options.mode).append("\",\"lapsOpt\":").append(Options.laps)
+                .append(",\"sel\":\"").append(Game.track != null ? Game.track.def.id : "").append('"');
         if (S != null && S.player != null) {
             com.grid2026.car.CarState p = S.player.st;
             b.append(",\"raceT\":").append(num(S.race.raceT)).append(",\"simT\":").append(num(S.race.simT)).append(",\"cars\":").append(S.cars.size())

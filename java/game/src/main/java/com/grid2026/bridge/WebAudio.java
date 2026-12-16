@@ -108,4 +108,8 @@ public final class WebAudio {
     /** 單聲道緩衝區，內容從 Java 陣列複製。 */
     @JSBody(params = {"ac", "data"}, script = "var b=ac.createBuffer(1,data.length,ac.sampleRate);b.getChannelData(0).set(data);return b;")
     public static native Buffer buffer(Ctx ac, @JSByRef float[] data);
+
+    /** 測試用：把引擎聲的節點放到 window.__g26A（名稱與原版的 audio 物件相同），比對各車隊的聲音參數。 */
+    @JSBody(params = {"o1", "o2", "o3", "g3", "sh", "f", "g", "gw", "gm", "cg"}, script = "window.__g26A={o1:o1,o2:o2,o3:o3,g3:g3,sh:sh,f:f,g:g,gw:gw,gm:gm,cg:cg}")
+    public static native void expose(Osc o1, Osc o2, Osc o3, Gain g3, Shaper sh, Filter f, Gain g, Gain gw, Gain gm, Gain cg);
 }

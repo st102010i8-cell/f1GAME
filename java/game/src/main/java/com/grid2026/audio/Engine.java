@@ -143,6 +143,7 @@ public final class Engine {
         clg.connect(cg.getGain());
         cs.start(0);
         team = -1;
+        WebAudio.expose(o1, o2, o3, g3, sh, f, g, gw, gm, cg);
     }
 
     private static void setVoice(int k) {

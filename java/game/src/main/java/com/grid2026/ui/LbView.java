@@ -125,16 +125,19 @@ public final class LbView {
         int mineN = 0;
         for (Leaderboard.Row r : own) if (r.name.equals(cur)) mineN++;
         String note;
-        if (all) note = !own.isEmpty() ? "共 " + own.size() + " 筆成績，依單圈時間排序（不同賽道的時間僅供參考）。亮框是「" + cur + "」的成績；Java／JS 標出成績是新版或經典版跑出來的。" : "";
+        if (all) note = !own.isEmpty() ? "共 " + own.size() + " 筆成績，依單圈時間排序（不同賽道的時間僅供參考）。亮框是「" + cur + "」的成績；Java／JS 標出成績是哪一版跑出來的（含版本號）。" : "";
         else if (!own.isEmpty()) note = "每條賽道保留最快 " + Leaderboard.KEEP + " 筆成績，亮框是「" + cur + "」的成績" + (mineN != 0 ? "" : "（目前車手在這條賽道還沒有成績）")
-                + (!bench.isEmpty() ? "；灰色是基準成績" : "") + "；Java／JS 標出成績是新版或經典版跑出來的。";
+                + (!bench.isEmpty() ? "；灰色是基準成績" : "") + "；Java／JS 標出成績是哪一版跑出來的（含版本號）。";
         else note = !bench.isEmpty() ? "還沒有成績。灰色是依這條賽道算出來的基準成績，跑一圈計時賽就會上榜。" : "跑一圈計時賽就會上榜；選過這條賽道後也會列出基準成績。";
         Dom.byId("lbNote").setTextContent(note);
     }
 
-    /** 新版／經典版標記（原 lbCoreTag）。 */
+    /** 新版／經典版標記（原 lbCoreTag），加上跑出成績的版本號：Java 版寫了 ver 的顯示「Java 3.2.0」，經典版顯示「JS v2」。 */
     private static String coreTag(Leaderboard.Row r) {
-        return "java".equals(r.core) ? "<span class=\"coreTag java\" title=\"新版（Java 核心）跑出的成績\">Java</span>"
-                : "<span class=\"coreTag js\" title=\"經典版（JavaScript）跑出的成績\">JS</span>";
+        if ("java".equals(r.core)) {
+            String v = r.ver != null && !r.ver.isEmpty() ? " " + Screens.esc(r.ver) : "";
+            return "<span class=\"coreTag java\" title=\"新版（Java）" + (v.isEmpty() ? "" : " v" + v.trim()) + " 跑出的成績\">Java" + v + "</span>";
+        }
+        return "<span class=\"coreTag js\" title=\"經典版 v2（JavaScript）跑出的成績\">JS v2</span>";
     }
 }
