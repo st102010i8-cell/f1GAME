@@ -1,8 +1,9 @@
-# 推上 java 分支時：建置 Java 版（3.2.0-alpha.N，整個遊戲用 Java 寫、TeaVM 編譯）並部署到測試位置 /next/。
-#   GitHub Pages 一次只能部署整個網站，所以這裡會先取出 main 分支、用和 main 的 pages.yml 完全相同的步驟
-#   建出正式網站（根目錄新版 3.x、/classic/ 經典版、/java/ 舊預覽），再把 Java 版放進 /next/ 一起部署；
+# 推上 java 分支時：建置 java 分支的版本（整個遊戲用 Java 寫、TeaVM 編譯）並部署到預覽位置 /next/。
+#   GitHub Pages 一次只能部署整個網站，所以這裡會先取出 main 分支建出正式網站，再把 java 分支的版本放進 /next/ 一起部署；
 #   main 分支的檔案與網站內容不會被改動。
-#   同一個網域，localStorage 的 grid26.* 存檔、設定、排行榜三個版本共用。
+#   main 是 3.2 以後的版面（根目錄沒有 index.html，遊戲在 java/）時，用和 pages.yml 相同的步驟建置；
+#   還是 3.1 的版面（根目錄 index.html＋js/core-java.js）時，用 3.1 的步驟建置。
+#   同一個網域，localStorage 的 grid26.* 存檔、設定、排行榜全部共用。
 # 第一次使用前：GitHub 專案 → Settings → Environments → github-pages →
 #   Deployment branches and tags 加入 java（預設只允許 main 部署）。
 name: Deploy Java preview (/next/)
@@ -45,25 +46,31 @@ jobs:
       - name: 設定 Gradle（含快取）
         uses: gradle/actions/setup-gradle@v4
 
-      # ---- 正式網站：和 main 的 pages.yml 相同的步驟 ----
-      - name: main：建置 libGDX 預覽版與遊戲核心 js/core-java.js
-        working-directory: main-src/java
-        run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon teavm:buildJavaScript
-          ./gradlew --no-daemon physweb:buildCoreJs
-          ls -la ../js/core-java.js
-
-      - name: main：組合網站（新版在根目錄，經典版在 /classic/，libGDX 預覽版在 /java/）
+      # ---- 正式網站：依 main 的版面建置 ----
+      - name: main：建置並組合正式網站
         working-directory: main-src
         run: |
-          mkdir -p ../_site/java ../_site/classic
-          cp index.html Grid2026.html manifest.webmanifest ../_site/
-          cp -r css js icons ../_site/
+          mkdir -p ../_site/classic
+          if [ -f index.html ]; then
+            echo "main 是 3.1 版面"
+            (cd java && chmod +x gradlew && ./gradlew --no-daemon teavm:buildJavaScript physweb:buildCoreJs)
+            cp index.html Grid2026.html manifest.webmanifest ../_site/
+            cp -r css js icons ../_site/
+            mkdir -p ../_site/java
+            cp -r java/teavm/build/dist/webapp/. ../_site/java/
+            rm -rf ../_site/java/WEB-INF
+          else
+            echo "main 是 3.2 以後的版面"
+            (cd java && chmod +x gradlew && ./gradlew --no-daemon web:buildSite)
+            python3 tools/build_single.py
+            cp -r java/web/build/site/. ../_site/
+            cp Grid2026.html ../_site/
+            mkdir -p ../_site/java
+            printf '%s\n' '<!doctype html><meta charset="utf-8"><title>Grid 2026</title>' \
+              '<meta http-equiv="refresh" content="0; url=../">' '<a href="../">Grid 2026 已搬到首頁</a>' > ../_site/java/index.html
+          fi
           cp classic/index.html classic/Grid2026.html classic/manifest.webmanifest ../_site/classic/
           cp -r classic/css classic/js classic/icons ../_site/classic/
-          cp -r java/teavm/build/dist/webapp/. ../_site/java/
-          rm -rf ../_site/java/WEB-INF
           touch ../_site/.nojekyll
 
       # ---- Java 版：放進 /next/ ----
@@ -76,19 +83,20 @@ jobs:
 
       - name: java：放進 /next/
         run: |
+          rm -rf _site/next
           mkdir -p _site/next
           cp -r next-src/java/web/build/site/. _site/next/
           ls -la _site _site/next
 
       - name: 檢查三個版本都在
         run: |
-          for f in index.html Grid2026.html js/core-java.js classic/index.html classic/Grid2026.html \
+          for f in index.html Grid2026.html classic/index.html classic/Grid2026.html \
                    next/index.html next/js/grid2026.js next/lib/three.min.js next/manifest.webmanifest; do
             test -s "_site/$f" || { echo "缺少 _site/$f"; exit 1; }
           done
-          grep -q "VERSION='3\." _site/js/core.js
+          test -s _site/js/core-java.js || test -s _site/js/grid2026.js
           grep -q "VERSION='2\." _site/classic/js/core.js
-          grep -q "3\.2\.0" _site/next/js/grid2026.js
+          grep -q "3\.2\." _site/next/js/grid2026.js
           # index.html 只能載入檔案，不可有遊戲邏輯
           test "$(grep -c '<script' _site/next/index.html)" = 3
 
