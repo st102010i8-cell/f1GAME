@@ -51,11 +51,13 @@ public final class Effects {
         smokePts.setFrustumCulled(false);
         smokePts.setRenderOrder(4);
         Gfx.scene.add(smokePts);
+        Mirror.skip(smokePts); // 後照鏡不畫輪胎煙（3.3）
         flame = Three.sprite(Three.spriteMaterial(Params.of().o("map", smokeTex).hex("color", 0xffa24a).b("transparent", true).b("depthWrite", false)
                 .i("blending", Three.ADDITIVE_BLENDING).b("fog", false).get()));
         flame.setVisible(false);
         flame.getScale().set(0.9, 0.9, 1);
         Gfx.scene.add(flame);
+        Mirror.skip(flame);
         applyQuality();
     }
 

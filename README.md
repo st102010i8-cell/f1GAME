@@ -12,9 +12,10 @@
 - 畫面之間的過場：依畫面時間推進的緩動與彈簧、交叉淡化（不會黑畫面）、開始比賽前的載入遮罩；設定可開啟 FPS 與每格耗時圖
 - 選賽道畫面的新手引導（第一次進入自動開始，右上角「？引導」可重看）：聚光燈逐步說明賽道、模式、圈數與對手、輪胎與胎溫、暖胎圈、操作方式與 2026 規則，可一鍵套用新手推薦設定
 - 會記住上次的車隊、賽道、模式、圈數、對手強度、輪胎與暖胎圈：再次開啟只要「下一步 → 上場」
+- 後照鏡（座艙看車上的左右鏡、其他視角在畫面上方顯示寬幅後視畫面，可關閉）與「向後看」（預設 B 鍵、觸控 ↶ 按鈕，按住或按一下切換）
 - 鍵盤與觸控操作、新手教學、畫質分級、全螢幕（iPhone 可加入主畫面）
 
-目前版本：**v3.2.0**（更新紀錄見 [CHANGELOG.md](CHANGELOG.md)）
+目前版本：**v3.3.0**（更新紀錄見 [CHANGELOG.md](CHANGELOG.md)）
 
 ### 新版與經典版
 
@@ -22,7 +23,7 @@
 
 | 版本 | 網址 | 程式 | 原始檔 |
 | --- | --- | --- | --- |
-| 新版 3.2.x | `https://st102010i8-cell.github.io/f1GAME/` | 全部 Java（TeaVM 編譯成 JavaScript） | `java/` 資料夾 |
+| 新版 3.x | `https://st102010i8-cell.github.io/f1GAME/` | 全部 Java（TeaVM 編譯成 JavaScript） | `java/` 資料夾 |
 | 單一檔案版 | `https://st102010i8-cell.github.io/f1GAME/Grid2026.html` | 同上，Three.js 與遊戲程式內嵌在一個 HTML | 由 `tools/build_single.py` 產生 |
 | 經典版 2.x | `https://st102010i8-cell.github.io/f1GAME/classic/` | 純 JavaScript（2.22.x） | `classic/` 資料夾 |
 
@@ -39,7 +40,7 @@
 
 | 鍵 | 內容與格式 | 新版 3.x | 經典版 2.x |
 | --- | --- | --- | --- |
-| `grid26.settings` | JSON：`keys`（動作 → 兩個按鍵碼）、`assist`（輔助、音量 `vol`、操作方式 `steerMode`、畫質、賽車線…）、`setup`（車輛調校、輪胎）、`touchLayout`（平板）／`touchLayoutM`（手機）自訂觸控按鍵位置 `{cx,cy,s,w,h}` | 讀寫 | 讀寫 |
+| `grid26.settings` | JSON：`keys`（動作 → 兩個按鍵碼）、`assist`（輔助、音量 `vol`、操作方式 `steerMode`、畫質、賽車線…）、`setup`（車輛調校、輪胎）、`touchLayout`（平板）／`touchLayoutM`（手機）自訂觸控按鍵位置 `{cx,cy,s,w,h}`。3.3.0 新增 `assist.mirror`（`off`／`auto`／`top`）、`assist.lookBack`（`hold`／`toggle`）、`keys.lookBack`、觸控位置的 `tBack`（向後看按鈕）與 `rMirror`（上方後視畫面）；經典版不認得但會原樣保留 | 讀寫 | 讀寫 |
 | `grid26.name` | 車手名稱字串（最多 16 字，空白顯示「玩家1」） | 讀寫 | 讀寫 |
 | `grid26.team` | 車隊編號 `0`–`4` | 讀寫 | 讀寫 |
 | `grid26.track` | 上次的賽道 id（例如 `jp-1962`） | 讀寫 | 讀寫 |

@@ -35,6 +35,10 @@ public final class CarModel {
     public final List<Three.Obj3D> lod = new ArrayList<>();
     /** 駕駛艙視角時藏起的近處零件（原 cpNear）與加上的腳艙暗面（原 cpWell）。 */
     public List<Three.Obj3D> cpNear;
+    /** 後照鏡裡中距離的車只畫車身塗裝與輪胎，其餘零件（第一次用到時列出，見 render/Mirror）。 */
+    public List<Three.Obj3D> mirrorLite;
+    /** 後照鏡用：很遠時藏起來的零件（{@link Mirror} 第一次用到時才建）。 */
+    public List<Three.Obj3D> mirrorBare;
     public Three.Mesh cpWell;
     /** 現在是否為駕駛艙視角（原 cpOn）。 */
     public boolean cpOn;
@@ -493,8 +497,9 @@ public final class CarModel {
         scale(m.add(disc, darkMat, 0, 0.86, 0.203), 0.085, 0.085, 1); // 進氣口
         for (int sd = -1; sd <= 1; sd += 2) {
             scale(m.add(disc, darkMat, sd * 0.58, 0.44, 0.722), 0.15, 0.11, 1); // 側箱進氣口
-            scale(m.add(box, paint, sd * 0.56, 0.77, 0.72), 0.15, 0.07, 0.05); // 後照鏡
-            m.rod(sd * 0.34, 0.7, 0.72, sd * 0.5, 0.76, 0.72, 0.012);
+            // 後照鏡（3.3 起稍微往內、往前，駕駛艙視角在 4:3～21:9 的畫面上都看得到；鏡面貼後照鏡畫面，見 render/Mirror）
+            scale(m.add(box, paint, sd * 0.47, 0.79, 0.80), 0.15, 0.07, 0.05);
+            m.rod(sd * 0.3, 0.71, 0.8, sd * 0.42, 0.775, 0.8, 0.012);
             Three.Mesh n = scale(m.add(num1, numMat, sd * 0.152, 0.7, -0.72), 0.27, 0.27, 1);
             n.getRotation().setY(sd * Math.PI / 2);
         }

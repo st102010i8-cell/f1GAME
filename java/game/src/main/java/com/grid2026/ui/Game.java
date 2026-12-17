@@ -586,6 +586,7 @@ public final class Game {
         pool.clear();
         state = "race";
         CameraRig.resetChase();
+        com.grid2026.input.LookBack.reset(); // 新比賽：向後看歸零（3.3）
         Hud.reset(track);
         Screens.show(null);
         hudShow(true);

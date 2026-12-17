@@ -362,6 +362,7 @@ public final class TrackScene {
         });
         Crowd.build(group); // 看台與觀眾：自己的幾個網格，跟著賽道一起釋放（不接收陰影）
         RacingLineView.build(group);
+        Mirror.tagTrack(group); // 後照鏡不畫：觀眾與看台、樹、遠山、雲、賽車線（3.3）
         Scenery.applyQuality(Gfx.lv, Gfx.trees);
     }
 
@@ -783,10 +784,19 @@ public final class TrackScene {
         // 車庫：每段 12 m 一間，車隊的車庫在自己車位正後方
         {
             Three.Material wallM = keep(Three.lambert(Params.of().hex("color", 0xcfd4d9).get())), roofM = keep(Three.lambert(Params.of().hex("color", 0x59626c).get()));
-            int face = sd > 0 ? 5 : 4;
+            // 3.3：原本每間是一個 6 面各自材質的盒子（每間 6 次繪製，後照鏡看後方時特別多）；改成單一材質的牆盒，
+            // 屋頂和門面各貼一片略為外移的平面，整排車庫的牆、屋頂、同車隊的門面都能合併成少數幾次繪製
+            double hd = T.pitDep / 2 + 0.02;
             Three.Geometry gb = Three.box(12.05, 9, T.pitDep), pl = Three.box(12.05, 5, T.pitDep);
+            Three.Geometry gr = Three.plane(12.05, T.pitDep), gf = Three.plane(12.05, 9);
+            gr.rotateX(-Math.PI / 2);
+            gr.translate(0, 4.52, 0);
+            if (sd > 0) gf.rotateY(Math.PI); // 門面朝盒子的 -z（原本的第 5 面），否則朝 +z（第 4 面）
+            gf.translate(0, 0, sd > 0 ? -hd : hd);
             geos.add(gb);
             geos.add(pl);
+            geos.add(gr);
+            geos.add(gf);
             java.util.HashMap<String, Three.Material> fm = new java.util.HashMap<>();
             for (int m = -11; m <= 8; m++) {
                 double r = 208 + 12 * m;
@@ -799,14 +809,14 @@ public final class TrackScene {
                     faceM = keep(Three.lambert(Params.of().o("map", Gfx.garageTex(t)).get()));
                     fm.put(key, faceM);
                 }
-                JSObject list = Js.arr();
-                Three.Material[] ms = {wallM, wallM, roofM, dark, wallM, wallM};
-                ms[face] = faceM;
-                for (Three.Material x : ms) Js.push(list, x);
-                Three.Mesh b = Three.meshMulti(gb, list);
-                b.getPosition().set(p.x, p.y + 4.5, p.z);
-                b.getRotation().set(0, p.h + Math.PI / 2, -Math.atan(T.gr[p.i]), "YXZ");
-                group.add(b);
+                Three.Geometry[] gs = {gb, gr, gf};
+                Three.Material[] ms = {wallM, roofM, faceM};
+                for (int j = 0; j < 3; j++) {
+                    Three.Mesh b = Three.mesh(gs[j], ms[j]);
+                    b.getPosition().set(p.x, p.y + 4.5, p.z);
+                    b.getRotation().set(0, p.h + Math.PI / 2, -Math.atan(T.gr[p.i]), "YXZ");
+                    group.add(b);
+                }
                 Three.Mesh q = Three.mesh(pl, dark);
                 q.getPosition().set(p.x, p.y - 2.5, p.z);
                 q.getRotation().setY(p.h + Math.PI / 2);
