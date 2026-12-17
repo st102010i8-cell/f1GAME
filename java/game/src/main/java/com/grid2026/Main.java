@@ -1,0 +1,394 @@
+package com.grid2026;
+
+import com.grid2026.audio.Engine;
+import com.grid2026.bridge.Dom;
+import com.grid2026.bridge.Js;
+import com.grid2026.bridge.JsHooks;
+import com.grid2026.bridge.Three;
+import com.grid2026.input.Controls;
+import com.grid2026.input.TouchLayout;
+import com.grid2026.race.Options;
+import com.grid2026.race.RaceSession;
+import com.grid2026.render.CameraRig;
+import com.grid2026.render.Gfx;
+import com.grid2026.ui.Screens;
+import com.grid2026.ui.Perf;
+import com.grid2026.render.RacingLineView;
+import com.grid2026.render.Effects;
+import com.grid2026.render.GridMarks;
+import com.grid2026.save.Settings;
+import com.grid2026.track.TrackData;
+import com.grid2026.ui.Game;
+import com.grid2026.ui.Hud;
+import com.grid2026.ui.Loader;
+import com.grid2026.ui.Page;
+import com.grid2026.ui.Flow;
+import com.grid2026.ui.Menus;
+import com.grid2026.ui.Snap;
+import com.grid2026.ui.Garage;
+import com.grid2026.ui.TrackPreview;
+import com.grid2026.ui.Tutorial;
+import com.grid2026.render.Crowd;
+import com.grid2026.util.JsMath;
+
+/**
+ * 程式進入點與主迴圈（原 js/main.js）。
+ *
+ * <p>物理以固定的 1/120 秒一步、從累積器扣除，與畫面更新率無關；每畫一格最多追 5 步，所以一次卡頓不會變成慢動作，
+ * 累積超過 3 步的部分直接丟掉。畫面畫在最後兩個物理狀態之間（physAlpha），所以 30、45、60 FPS 動起來一樣平順。
+ * 畫面更新率以最近 48 個間隔的第 40 百分位估計，貼近 120／90／60／30 Hz；設定了 FPS 上限時每 n 次更新畫一次。
+ */
+public final class Main {
+    private Main() {
+    }
+
+    /** 物理步長與每格最多步數（原 PHYS_DT、PHYS_MAX）。 */
+    public static final double PHYS_DT = 1.0 / 120;
+    public static final int PHYS_MAX = 5;
+    private static double physAcc, physAlpha = 1, last, menuAng;
+    private static double vsyncMs = 1000.0 / 60, lastRaf;
+    private static int capPhase, rafN, rafI;
+    private static final double[] rafGaps = new double[48], rafSort = new double[48];
+    private static final double[] VS_HZ = {1000.0 / 120, 1000.0 / 90, 1000.0 / 60, 1000.0 / 30};
+
+    public static void main(String[] args) {
+        JsHooks.install();
+        Settings.load();
+        Options.load();
+        Page.build();
+        Loader.init();
+        Gfx.init();
+        Effects.init();
+        Engine.onPop = Effects::pop;
+        Gfx.applyQuality(Settings.a("gfx"));
+        Hud.init();
+        Controls.install();
+        Game.install();
+        Settings.onSave = Game::applyTouchVisibility;
+        java.util.Arrays.fill(rafGaps, Double.POSITIVE_INFINITY);
+        Js.globalFn("G26J", Main::status);
+        Js.globalFnArg("G26Jsim", Main::sim);
+        // 開機的載入步驟（原 flowBoot）：字型（最多等 1.2 秒）、賽道、編譯材質、先畫一次，然後黑幕淡出到選單
+        double t0 = Js.now();
+        Js.fontLoad(FONT);
+        Loader.boot(new Loader.Steps()
+                .add("字型", () -> Js.fontReady(FONT) || Js.now() - t0 > 1200)
+                .add("賽道", Game::ensureTrack)
+                .add("編譯材質", () -> {
+                    tracksCam(Game.track);
+                    Gfx.renderer.compile(Gfx.scene, Gfx.camera);
+                })
+                .add(null, () -> {
+                    tracksCam(Game.track);
+                    Three.warmRender(Gfx.renderer, Gfx.scene, Gfx.camera);
+                })
+                .add("車庫", (Loader.Step) Game::bootGarage)
+                .add(null, (Loader.Step) Game::bootGarageStep)
+                .add(null, Game::bootMenu), null);
+        Game.bootUi();
+        last = Js.now();
+        Js.raf(Main::frame);
+    }
+
+    /** 車庫與車號用的字型（原 flowBoot 等的那一個）。 */
+    private static final String FONT = "italic 800 84px \"Saira Condensed\"";
+
+    /** 比賽擺好後、黑幕淡出前先畫一次（原 raceWarmFrame）。 */
+    public static void raceWarmFrame() {
+        RaceSession S = Game.session;
+        if (S == null || S.player == null) return;
+        RaceSession.Car p = S.player;
+        CameraRig.syncModels(S.cars, 1, Options.camMode, 0);
+        Gfx.sunFollow(p.rx, p.ry, p.rz);
+        CameraRig.update(S.T, p, Options.camMode, 1.0 / 60);
+        lineTick();
+        Hud.update(S, 0);
+        Crowd.tick(0, S, Game.state);
+        draw();
+    }
+
+    /** 賽車線（每格；原 updateLine）。 */
+    private static void lineTick() {
+        RacingLineView.update(Game.session, Game.inRace(), Screens.lineMode(), "flat".equals(Settings.a("lineStyle")), Options.camMode == 1);
+    }
+
+    /** 畫一格並記下繪製次數（原 draw）。 */
+    private static void draw() {
+        Gfx.draw();
+        Perf.afterDraw();
+    }
+
+    /** 新比賽：物理累積器歸零。 */
+    public static void resetPhysics() {
+        physAcc = 0;
+        physAlpha = 1;
+    }
+
+    /** 暫停結束：這一格不要把暫停的時間算進去。 */
+    public static void resetClock() {
+        last = Js.now();
+    }
+
+    /** 跑物理（原 runPhysics）：一次卡頓之後幾格慢慢追回，更長的停頓直接丟掉。 */
+    private static void runPhysics(double dt) {
+        physAcc += Math.min(dt, 0.25);
+        int steps = 0;
+        RaceSession S = Game.session;
+        if (Tutorial.frozen()) { // 教學的說明卡：時間停住（累積的時間丟掉）
+            physAcc = Math.min(physAcc, PHYS_DT * 3) % PHYS_DT;
+            physAlpha = 1;
+            return;
+        }
+        while (physAcc >= PHYS_DT && steps < PHYS_MAX) {
+            S.step(PHYS_DT);
+            physAcc -= PHYS_DT;
+            steps++;
+            if (Game.session != S) {
+                Perf.addSteps(steps);
+                return; // 事件換了畫面（例如結算後重新開始）
+            }
+            if (S.player != null) Effects.afterStep(S.player.st, S.T, "race".equals(Game.state));
+        }
+        if (physAcc > PHYS_DT * 3) physAcc = PHYS_DT * 3;
+        physAlpha = physAcc / PHYS_DT;
+        Perf.addSteps(steps);
+    }
+
+    private static double vsSnap(double m) {
+        for (double h : VS_HZ) if (Math.abs(m - h) < h * 0.15) return h;
+        return m;
+    }
+
+    /** 選單時繞著整條賽道慢慢轉的鏡頭（原 tracksCam）。 */
+    private static void tracksCam(TrackData T) {
+        double a = menuAng * 0.06, r = T.rad * 1.05 + 250;
+        Gfx.camera.getPosition().set(T.cx + Math.cos(a) * r, T.havg + T.rad * 0.75 + 250, T.cz + Math.sin(a) * r);
+        Gfx.camera.getUp().set(0, 1, 0);
+        Gfx.camera.setNear(0.3);
+        Gfx.camera.lookAt(T.cx, T.havg, T.cz);
+        Gfx.camera.setFov(45);
+        Gfx.camera.updateProjectionMatrix();
+    }
+
+    private static void frame(double now) {
+        Js.raf(Main::frame);
+        {
+            double g = now - lastRaf;
+            lastRaf = now;
+            if (g > 2 && g < 100) {
+                rafGaps[rafI] = g;
+                rafI = (rafI + 1) % 48;
+                if (rafN < 48) rafN++;
+                if (rafN >= 6) {
+                    System.arraycopy(rafGaps, 0, rafSort, 0, 48);
+                    java.util.Arrays.sort(rafSort);
+                    vsyncMs = vsSnap(rafSort[(int) Math.floor(rafN * 0.4)]);
+                }
+            }
+        }
+        {
+            double cap = Settings.an("fps");
+            if (cap > 0) {
+                int every = (int) Math.max(1, Math.round(1000 / cap / vsyncMs));
+                if (++capPhase < every) return;
+                capPhase = 0;
+            }
+        }
+        double t0 = Js.now(), fMs = Math.min(250, now - last);
+        frameBody(now);
+        Perf.frame(now, fMs, Js.now() - t0);
+    }
+
+    private static void frameBody(double now) {
+        double frameMs = Math.min(250, now - last);
+        double dt = Math.min(0.05, Math.max(0.0005, frameMs / 1000));
+        last = now;
+        Perf.tick(now, frameMs);
+        Perf.renderScaleCheck();
+        if (Game.inRace() && !Game.paused() && !Loader.hold() || "tracks".equals(Game.state) && TrackPreview.steady() && !Flow.animating())
+            Perf.dynResolution(frameMs, dt, vsyncMs);
+        lineTick();
+        Hud.tickToast(dt);
+        Game.applyCamClass();
+        RaceSession S = Game.session;
+        {
+            boolean cd = Game.inRace() && S.race.raceT < 0;
+            if (Dom.body().getClassList().contains("countdown") != cd) Dom.body().getClassList().toggle("countdown", cd);
+        }
+        if (now - Garage.dragT() > 2500) menuAng += dt;
+        Game.frameUi(now, frameMs);
+        // 過場與性能條用實際的每格時間（最多 0.25 秒）
+        double uiDt = frameMs / 1000;
+        Loader.tick(uiDt);
+        Flow.tick(uiDt);
+        Menus.tick(uiDt);
+        if (Loader.covered()) return; // 黑幕完全蓋住：不畫，這一格給載入工作
+        boolean menuish = Game.onMenu() || "tracks".equals(Game.state);
+        boolean gar = Game.onMenu() && Garage.ready(), tp = "tracks".equals(Game.state) && TrackPreview.active();
+        if (gar || tp) Engine.tick(now, null, 0, false, Crowd.level("race".equals(Game.state) && !Game.paused()), true, Dom.shown(Dom.byId("revBtn"))); // 選賽道畫面也要更新，不然最後一個預覽音會一直響
+        if (gar) {
+            Garage.tick();
+            Garage.draw();
+        } else if (tp) {
+            TrackPreview.tick(uiDt);
+            TrackPreview.draw();
+            TrackPreview.frost(now);
+        } else if (Game.inRace() && !Game.paused() && Loader.hold()) { // 黑幕正在淡出：等它淡完比賽才開始
+            RaceSession.Car p = S.player;
+            CameraRig.syncModels(S.cars, physAlpha, Options.camMode, dt);
+            CameraRig.update(S.T, p, Options.camMode, dt);
+            Hud.update(S, dt);
+            Crowd.tick(dt, S, Game.state);
+            draw();
+        } else {
+            if (Game.inRace() && !Game.paused() && !simDrive) {
+                runPhysics(frameMs / 1000);
+                S = Game.session;
+                if (S != null && S.player != null && "race".equals(Game.state)) {
+                    RaceSession.Car p = S.player;
+                    CameraRig.syncModels(S.cars, physAlpha, Options.camMode, dt);
+                    Gfx.sunFollow(p.rx, p.ry, p.rz);
+                    CameraRig.update(S.T, p, Options.camMode, dt);
+                    GridMarks.tick(S, true, dt);
+                    Crowd.tick(dt, S, Game.state);
+                    Hud.update(S, dt);
+                    Hud.tickRadio(dt);
+                    Controls.tickWheel(dt, p.st.v);
+                    TouchLayout.guardTick(dt);
+                    Engine.tick(now, p.st, Math.max(S.input.thr, S.input.thrT), S.formOn(), Crowd.level("race".equals(Game.state) && !Game.paused()));
+                    Effects.tick(dt, true, true, p.rx, p.ry, p.rz, p.rh);
+                    Hud.tickLaunchUI(S, Game.touchOn());
+                    Tutorial.tick(dt);
+                }
+            } else if ("results".equals(Game.state) && S != null && S.player != null) {
+                GridMarks.tick(S, false, dt);
+                runPhysics(frameMs / 1000);
+                S = Game.session;
+                if (S != null && S.player != null) {
+                    CameraRig.syncModels(S.cars, physAlpha, Options.camMode, dt);
+                    CameraRig.update(S.T, S.player, Options.camMode, dt);
+                }
+                Crowd.tick(dt, S, Game.state);
+                Engine.tick(now, null, 0, false, Crowd.level("race".equals(Game.state) && !Game.paused()));
+            } else {
+                GridMarks.tick(S, false, dt);
+                if (menuish && Game.track != null) {
+                    tracksCam(Game.track);
+                    Gfx.sunFollow(Game.track.cx, Game.track.havg, Game.track.cz);
+                }
+                Engine.tick(now, null, 0, false, Crowd.level("race".equals(Game.state) && !Game.paused()), menuish, Dom.shown(Dom.byId("revBtn")));
+            }
+            draw();
+        }
+        Snap.afterDraw();
+    }
+
+    /** 測試用：由 G26Jsim 直接推進物理，畫面迴圈不再跑物理。 */
+    private static boolean simDrive;
+
+    /**
+     * 測試用（圈速對照）：用固定的輸入直接跑 n 個物理步，不經過畫面迴圈。
+     * 參數 "油門,煞車,觸控方向盤,方向盤是否按住,步數"；傳回 "s,d,v,h,x,z,laps,lastLap,best,idx,raceT"。
+     * 參數 "track" 傳回 JSON：賽車線的世界座標（x、z）與玩家車隊的速度曲線（p）。
+     */
+    private static String sim(String a) {
+        RaceSession S = Game.session;
+        if ("hold".equals(a)) {
+            simDrive = true; // 從現在起畫面迴圈不跑物理（比賽開始前呼叫，起點才會一樣）
+            return "";
+        }
+        if ("crowd".equals(a)) return Crowd.stats(); // 測試用：看台與觀眾統計
+        if (S == null || S.player == null) return "";
+        if ("track".equals(a)) {
+            TrackData T = S.T;
+            double[] prof = S.world.prof[S.player.ti];
+            StringBuilder x = new StringBuilder(), z = new StringBuilder(), p = new StringBuilder();
+            for (int i = 0; i < T.n; i++) {
+                String sep = i > 0 ? "," : "";
+                x.append(sep).append(T.px[i] + T.nx[i] * T.line[i]);
+                z.append(sep).append(T.pz[i] + T.nz[i] * T.line[i]);
+                p.append(sep).append(prof[i]);
+            }
+            return "{\"n\":" + T.n + ",\"ds\":" + T.ds + ",\"x\":[" + x + "],\"z\":[" + z + "],\"p\":[" + p + "]}";
+        }
+        if ("release".equals(a)) { // 測試用：畫面迴圈重新接手物理（截圖前）
+            simDrive = false;
+            resetClock();
+            return "";
+        }
+        if ("cars".equals(a)) { // 每台車的狀態（JSON 陣列）
+            StringBuilder b = new StringBuilder("{\"phase\":").append(S.race.phase).append(",\"raceT\":").append(num(S.race.raceT)).append(",\"form\":").append(S.formOn()).append(",\"cars\":[");
+            for (int k = 0; k < S.cars.size(); k++) {
+                com.grid2026.car.CarState c = S.cars.get(k).st;
+                if (k > 0) b.append(',');
+                b.append("{\"me\":").append(S.cars.get(k) == S.player).append(",\"gp\":").append(c.gp).append(",\"laps\":").append(c.laps).append(",\"fin\":").append(c.finished)
+                        .append(",\"s\":").append(num(c.s)).append(",\"d\":").append(num(c.d)).append(",\"x\":").append(num(c.x)).append(",\"z\":").append(num(c.z))
+                        .append(",\"h\":").append(num(c.h)).append(",\"v\":").append(num(c.v)).append(",\"pen\":").append(num(c.penalty)).append(",\"inPit\":").append(c.inPit)
+                        .append(",\"best\":").append(num(c.best)).append(",\"pitDone\":").append(c.pitDone)
+                        .append(",\"rem\":").append(num(S.formOn() ? S.world.formRem(c) : Double.NaN)).append(",\"parked\":").append(c.fParked).append('}');
+            }
+            return b.append("]}").toString();
+        }
+        if (a.startsWith("auto,")) { // 測試用自動駕駛：追蹤賽車線、依速度曲線踩油門與煞車，跑 n 步
+            simDrive = true;
+            int n = (int) JsMath.parse(a.substring(5));
+            TrackData T = S.T;
+            for (int k = 0; k < n && Game.session == S; k++) {
+                com.grid2026.car.CarState c = S.player.st;
+                double[] prof = S.world.prof[S.player.ti];
+                int i = c.idx;
+                double L = 8 + Math.max(0, c.v) * 0.5;
+                int j = (int) ((i + Math.round(L / T.ds)) % T.n);
+                double tx = T.px[j] + T.nx[j] * T.line[j], tz = T.pz[j] + T.nz[j] * T.line[j];
+                double ang = Math.atan2(tx - c.x, tz - c.z) - c.h;
+                while (ang > Math.PI) ang -= 2 * Math.PI;
+                while (ang < -Math.PI) ang += 2 * Math.PI;
+                double vt = 1e9;
+                for (int q = 0; q <= 90; q++) {
+                    double pp = prof[(i + q) % T.n];
+                    vt = Math.min(vt, Math.sqrt(pp * pp + 2 * 18 * q * T.ds));
+                }
+                RaceSession.Input in = S.input;
+                in.thrK = c.v < vt - 0.5 ? 1 : 0;
+                in.brkK = c.v > vt + 1.5 ? 1 : 0;
+                in.steerT = Math.max(-1, Math.min(1, ang * 2.2));
+                in.steerTOn = true;
+                S.step(PHYS_DT);
+            }
+            return sim("cars");
+        }
+        String[] f = com.grid2026.util.Str.split(a, ',');
+        simDrive = true;
+        RaceSession.Input in = S.input;
+        in.thrK = JsMath.parse(f[0]);
+        in.brkK = JsMath.parse(f[1]);
+        in.steerT = JsMath.parse(f[2]);
+        in.steerTOn = "1".equals(f[3]);
+        int n = (int) JsMath.parse(f[4]);
+        for (int k = 0; k < n && Game.session == S; k++) S.step(PHYS_DT);
+        com.grid2026.car.CarState c = S.player.st;
+        return c.s + "," + c.d + "," + c.v + "," + c.h + "," + c.x + "," + c.z + "," + c.laps + "," + c.lastLap + "," + c.best + "," + c.idx + "," + S.race.raceT;
+    }
+
+    /** 給自動測試讀的狀態（JSON 字串）：畫面、比賽階段、時間、玩家的車。 */
+    private static String status() {
+        RaceSession S = Game.session;
+        StringBuilder b = new StringBuilder("{\"version\":\"").append(Page.VERSION).append("\",\"state\":\"").append(Game.state).append("\",\"phase\":\"")
+                .append(Game.phaseName()).append("\",\"paused\":").append(Game.paused()).append(",\"cam\":").append(Options.camMode)
+                .append(",\"team\":").append(Options.team).append(",\"mode\":\"").append(Options.mode).append("\",\"lapsOpt\":").append(Options.laps)
+                .append(",\"sel\":\"").append(Game.track != null ? Game.track.def.id : "").append('"');
+        if (S != null && S.player != null) {
+            com.grid2026.car.CarState p = S.player.st;
+            b.append(",\"raceT\":").append(num(S.race.raceT)).append(",\"simT\":").append(num(S.race.simT)).append(",\"cars\":").append(S.cars.size())
+                    .append(",\"form\":").append(S.formOn()).append(",\"v\":").append(num(p.v)).append(",\"s\":").append(num(p.s)).append(",\"laps\":").append(num(p.laps))
+                    .append(",\"gear\":").append(p.gear).append(",\"x\":").append(num(p.x)).append(",\"z\":").append(num(p.z)).append(",\"best\":").append(num(p.best))
+                    .append(",\"lights\":").append(S.race.lightsOn).append(",\"seed\":").append((long) S.seed)
+                    .append(",\"track\":\"").append(S.T.def.id).append('"');
+        }
+        return b.append('}').toString();
+    }
+
+    private static String num(double v) {
+        return Double.isNaN(v) || Double.isInfinite(v) ? "null" : String.valueOf(v);
+    }
+}

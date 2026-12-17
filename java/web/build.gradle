@@ -1,0 +1,48 @@
+// web：把 game 模組（整個 Java 版遊戲）用 TeaVM 編譯成網頁。
+//   ./gradlew web:buildSite   → build/site/（index.html、js/grid2026.js、lib/three.min.js），可直接放上 GitHub Pages
+//   ./gradlew web:buildDevJs  → build/dev/grid-dev.js（開發用的檢查入口，見 bridge/DevExports）
+dependencies {
+    implementation project(':game')
+    implementation "org.teavm:teavm-jso:$teavmVersion"
+    implementation "org.teavm:teavm-tooling:$teavmVersion"
+    implementation "org.teavm:teavm-classlib:$teavmVersion"
+    implementation "org.teavm:teavm-jso-impl:$teavmVersion"
+}
+
+tasks.register('buildDevJs', JavaExec) {
+    group = 'build'
+    description = '開發用：把賽道建造等檢查入口編譯成 build/dev/grid-dev.js'
+    dependsOn classes
+    mainClass = 'com.grid2026.web.WebBuilder'
+    classpath = sourceSets.main.runtimeClasspath
+    args = ['com.grid2026.bridge.DevExports', 'gridDevMain', layout.buildDirectory.file('dev/grid-dev.js').get().asFile.absolutePath, 'debug']
+    inputs.dir(project(':game').file('src/main/java'))
+    outputs.file(layout.buildDirectory.file('dev/grid-dev.js'))
+    maxHeapSize = '2g'
+}
+
+// 整個遊戲：com.grid2026.Main 編譯成 js/grid2026.js（release：最佳化並縮短名稱），加上 index.html、Three.js r128、圖示與 manifest
+def siteDir = layout.buildDirectory.dir('site')
+tasks.register('buildGameJs', JavaExec) {
+    group = 'build'
+    description = '把整個 Java 版遊戲編譯成 build/site/js/grid2026.js'
+    dependsOn classes
+    mainClass = 'com.grid2026.web.WebBuilder'
+    classpath = sourceSets.main.runtimeClasspath
+    def mode = project.findProperty('jsMode') ?: 'release'
+    args = ['com.grid2026.Main', 'gridMain', siteDir.get().file('js/grid2026.js').asFile.absolutePath, mode]
+    inputs.dir(project(':game').file('src/main/java'))
+    inputs.property('jsMode', mode)
+    outputs.file(siteDir.get().file('js/grid2026.js'))
+    maxHeapSize = '2g'
+}
+
+tasks.register('buildSite', Copy) {
+    group = 'build'
+    description = '網頁版：build/site/（可直接放上 GitHub Pages）'
+    dependsOn 'buildGameJs'
+    from('src/main/webapp')
+    from(rootProject.file('../icons')) { into 'icons' }
+    from(rootProject.file('../manifest.webmanifest'))
+    into siteDir
+}

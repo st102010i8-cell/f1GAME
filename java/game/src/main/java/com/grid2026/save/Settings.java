@@ -1,0 +1,186 @@
+package com.grid2026.save;
+
+import com.grid2026.bridge.Js;
+import com.grid2026.bridge.Json;
+import com.grid2026.bridge.Storage;
+import org.teavm.jso.JSObject;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * 玩家設定（原 js/settings.js）：鍵位、輔助、觸控配置、車輛設定，存在 localStorage 的 grid26.settings。
+ *
+ * <p>資料格式與原版完全相同（同一個 JSON 物件），所以設定本身就放在一個 JS 物件裡，這個類別只提供讀寫方法：
+ * <ul>
+ *   <li>讀取：預設值 {@link #DEF_SET}，再把存檔的 assist、setup 欄位蓋上去；touchLayout／touchLayoutM 是物件就整個沿用；
+ *       keys 只沿用這一版有的動作、而且是陣列的。</li>
+ *   <li>儲存：settingsKeep 的規則——存檔裡這一版不認得的欄位（最上層、assist、setup、keys 底下）原樣寫回，
+ *       與經典版共用同一個 key 也不會互相刪掉對方的設定。</li>
+ * </ul>
+ */
+public final class Settings {
+    private Settings() {
+    }
+
+    /** localStorage 的 key。 */
+    public static final String KEY = "grid26.settings";
+    /** 預設設定（原 DEF_SET，JSON 原文）。 */
+    public static final String DEF_SET = "{\"keys\":{\"throttle\":[\"KeyW\",\"ArrowUp\"],\"brake\":[\"KeyS\",\"ArrowDown\"],\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],"
+            + "\"shiftUp\":[\"KeyE\",\"PageUp\"],\"shiftDown\":[\"KeyQ\",\"PageDown\"],\"aero\":[\"Space\",null],\"overtake\":[\"ShiftLeft\",\"ShiftRight\"],\"ersUp\":[\"KeyF\",\"Equal\"],"
+            + "\"ersDown\":[\"KeyV\",\"Minus\"],\"camera\":[\"KeyC\",null],\"line\":[\"KeyL\",null],\"reset\":[\"KeyR\",null],\"mute\":[\"KeyM\",null],\"fullscreen\":[\"KeyG\",null],"
+            + "\"pause\":[\"Escape\",\"KeyP\"]},"
+            + "\"assist\":{\"gearbox\":\"auto\",\"aero\":\"manual\",\"steer\":1,\"weight\":1,\"dead\":10,\"steerMode\":\"drag\",\"vol\":70,\"line\":\"full\",\"lineStyle\":\"3d\",\"fps\":0,"
+            + "\"gfx\":\"mid\",\"launch\":\"manual\",\"guard\":true,\"perf\":false,\"touch\":\"auto\",\"ramp\":false,\"wheelLock\":120,\"autoPit\":true,\"cpGauge\":\"small\",\"showcase\":true,"
+            + "\"stands\":true,\"crowdSnd\":true},\"touchLayout\":{},\"touchLayoutM\":{},"
+            + "\"setup\":{\"df\":0,\"gearing\":\"std\",\"bias\":56,\"ers\":\"balance\",\"tyre\":\"M\",\"pitTyre\":\"M\",\"mode\":2,\"prevMode\":2,\"trim\":[0,0,0,0],\"charge\":2}}";
+    /** 動作與中文名稱（原 ACTIONS，設定畫面的鍵位表順序）。 */
+    public static final String[][] ACTIONS = {{"throttle", "油門"}, {"brake", "煞車"}, {"left", "左轉"}, {"right", "右轉"}, {"shiftUp", "升檔"}, {"shiftDown", "降檔"},
+            {"aero", "直道模式 X / Z"}, {"overtake", "Overtake 超車模式"}, {"ersUp", "電能模式 往上"}, {"ersDown", "電能模式 往下"}, {"camera", "切換視角"},
+            {"line", "賽車線 完整／僅彎道／關閉"}, {"reset", "回到賽道"}, {"mute", "引擎聲開關"}, {"fullscreen", "全螢幕"}, {"pause", "暫停"}};
+
+    /** 目前的設定（JS 物件，格式即存檔格式）。 */
+    public static JSObject s;
+    /** 實體按鍵代碼 → 動作（原 KEYMAP）。 */
+    public static final Map<String, String> KEYMAP = new HashMap<>();
+    /** 存檔後要通知的（重建觸控顯示、設定摘要等）。 */
+    public static Runnable onSave;
+
+    /** 讀入（啟動時一次）。 */
+    public static void load() {
+        s = Json.parse(DEF_SET);
+        JSObject st = Json.parse(orEmpty(Storage.get(KEY)));
+        if (st != null && !Js.isNull(st)) {
+            JSObject a = Js.get(st, "assist"), u = Js.get(st, "setup");
+            if (a != null && !Js.isNull(a)) Js.assign(assist(), a);
+            if (u != null && !Js.isNull(u)) Js.assign(setup(), u);
+            JSObject tl = Js.get(st, "touchLayout"), tm = Js.get(st, "touchLayoutM");
+            if (isObj(tl)) Js.set(s, "touchLayout", tl);
+            if (isObj(tm)) Js.set(s, "touchLayoutM", tm);
+            JSObject k = Js.get(st, "keys");
+            if (isObj(k)) {
+                JSObject mine = Js.get(s, "keys");
+                for (String[] ac : ACTIONS) {
+                    JSObject v = Js.get(k, ac[0]);
+                    if (v != null && Js.isArray(v)) Js.set(mine, ac[0], v);
+                }
+            }
+        }
+        JSObject S = setup();
+        double m = Js.num(S, "mode");
+        if (!(m >= 0 && m <= 3)) Js.set(S, "mode", 2);
+        double pm = Js.num(S, "prevMode");
+        if (!(pm >= 0 && pm <= 2)) Js.set(S, "prevMode", 2);
+        JSObject tr = Js.get(S, "trim");
+        if (tr == null || !Js.isArray(tr) || Js.len(tr) != 4) Js.set(S, "trim", Json.parse("[0,0,0,0]"));
+        buildKeyMap();
+    }
+
+    private static String orEmpty(String v) {
+        return v == null ? "null" : v;
+    }
+
+    private static boolean isObj(JSObject o) {
+        return o != null && !Js.isNull(o) && Js.isPlainObject(o);
+    }
+
+    /** 存檔：存檔裡這一版不認得的欄位原樣保留（原 settingsKeep + saveSettings）。 */
+    public static void save() {
+        JSObject o = Json.parse(orEmpty(Storage.get(KEY)));
+        JSObject out;
+        if (o == null || Js.isNull(o) || !Js.isPlainObject(o) || Js.isArray(o)) out = s;
+        else {
+            out = Js.assign(Js.assign(Js.obj(), o), s);
+            Js.set(out, "assist", Js.assign(Js.assign(Js.obj(), sub(o, "assist")), assist()));
+            Js.set(out, "setup", Js.assign(Js.assign(Js.obj(), sub(o, "setup")), setup()));
+            Js.set(out, "keys", Js.assign(Js.assign(Js.obj(), sub(o, "keys")), Js.get(s, "keys")));
+        }
+        Storage.set(KEY, Json.stringify(out));
+        buildKeyMap();
+        if (onSave != null) onSave.run();
+    }
+
+    private static JSObject sub(JSObject o, String k) {
+        JSObject v = Js.get(o, k);
+        return v != null && !Js.isNull(v) && Js.isPlainObject(v) && !Js.isArray(v) ? v : Js.obj();
+    }
+
+    /** 重建按鍵對照（原 buildKeyMap）。 */
+    public static void buildKeyMap() {
+        KEYMAP.clear();
+        JSObject keys = Js.get(s, "keys");
+        for (String a : Js.keys(keys)) {
+            JSObject arr = Js.get(keys, a);
+            if (arr == null || !Js.isArray(arr)) continue;
+            for (int i = 0; i < Js.len(arr); i++) {
+                JSObject c = Js.at(arr, i);
+                if (c != null && !Js.isNull(c)) KEYMAP.put(Js.asString(c), a);
+            }
+        }
+    }
+
+    public static JSObject assist() {
+        return Js.get(s, "assist");
+    }
+
+    public static JSObject setup() {
+        return Js.get(s, "setup");
+    }
+
+    // ---- 常用欄位 ----
+    public static String a(String k) {
+        return Js.str(assist(), k);
+    }
+
+    public static double an(String k) {
+        return Js.num(assist(), k);
+    }
+
+    /** assist 欄位的 JS 真假值。 */
+    public static boolean ab(String k) {
+        return Js.bool(assist(), k);
+    }
+
+    public static String u(String k) {
+        return Js.str(setup(), k);
+    }
+
+    public static double un(String k) {
+        return Js.num(setup(), k);
+    }
+
+    public static void setA(String k, String v) {
+        Js.set(assist(), k, v);
+    }
+
+    public static void setA(String k, double v) {
+        Js.set(assist(), k, v);
+    }
+
+    public static void setA(String k, boolean v) {
+        Js.set(assist(), k, v);
+    }
+
+    public static void setU(String k, double v) {
+        Js.set(setup(), k, v);
+    }
+
+    public static void setU(String k, String v) {
+        Js.set(setup(), k, v);
+    }
+
+    // ---- 玩家名稱（原 normalizePlayerName／playerName） ----
+    public static final String DEFAULT_PLAYER = "玩家1";
+
+    /** 空白 → 玩家1，連續空白併成一個，最多 16 個字。 */
+    public static String normalizePlayerName(String v) {
+        String t = com.grid2026.util.Str.collapseSpaces(v == null ? "" : v);
+        int[] cps = t.codePoints().limit(16).toArray();
+        String r = new String(cps, 0, cps.length);
+        return r.isEmpty() ? DEFAULT_PLAYER : r;
+    }
+
+    public static String playerName() {
+        return normalizePlayerName(Storage.get("grid26.name"));
+    }
+}

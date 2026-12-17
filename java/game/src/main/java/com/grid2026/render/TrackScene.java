@@ -1,0 +1,834 @@
+package com.grid2026.render;
+
+import com.grid2026.bridge.Js;
+import com.grid2026.bridge.Params;
+import com.grid2026.bridge.Three;
+import com.grid2026.car.Team;
+import com.grid2026.track.TrackData;
+import com.grid2026.track.TrackDef;
+import com.grid2026.util.FloatList;
+import com.grid2026.util.IntList;
+import com.grid2026.util.JsMath;
+import org.teavm.jso.JSObject;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import static com.grid2026.util.JsMath.clamp;
+import static com.grid2026.util.JsMath.lerp;
+
+/**
+ * 賽道的 3D 場景（移植自原 js/track-scene.js）：地形、緩衝區、急彎內側扇形地面與輪胎堆、路面、膠痕、白線、
+ * 路緣石、護牆、窄街城牆、橋墩、終點線與起跑線、起跑號誌架、維修區（車道、維修牆與圍網、限速線、車隊車位、車庫）。
+ *
+ * <p>看板、號誌架、距離牌、防撞墊、廣告看板、碎石區、維修員、雲、遠山、樹木與建築在 {@link Scenery}；
+ * 看台與觀眾、發車格標記、夜間照明在後面的階段加入。
+ * 每個表面都用同一組「列」（直道每點兩列、急彎三列）與同一個高度函式，所以邊緣完全接合。
+ */
+public final class TrackScene {
+    private TrackScene() {
+    }
+
+    /** 各主題的地面、緩衝區、天空、霧的顏色（原 THEMES）。 */
+    static final class Theme {
+        final String ground, run;
+        final double[] top, hor;
+        final int fog, trees, tree, hill, bld;
+
+        Theme(String ground, String run, double[] top, double[] hor, int fog, int trees, int tree, int hill, int bld) {
+            this.ground = ground;
+            this.run = run;
+            this.top = top;
+            this.hor = hor;
+            this.fog = fog;
+            this.trees = trees;
+            this.tree = tree;
+            this.hill = hill;
+            this.bld = bld;
+        }
+    }
+
+    static Theme theme(String k) {
+        switch (k) {
+            case "park": return new Theme("#5a8340", "#62655f", new double[]{.36, .56, .8}, new double[]{.84, .88, .9}, 0xc3ccd2, 950, 0x355f2e, 0x86958a, 0);
+            case "forest": return new Theme("#3e6a2c", "#575a55", new double[]{.42, .5, .6}, new double[]{.78, .8, .8}, 0xa9b2b4, 1500, 0x24461f, 0x5b6f58, 0);
+            case "desert": return new Theme("#c8a26a", "#a88c66", new double[]{.3, .48, .76}, new double[]{.95, .85, .7}, 0xe3cda6, 70, 0x6f7d3a, 0xc09d6e, 0);
+            case "city": return new Theme("#80868b", "#9a9ea2", new double[]{.3, .52, .8}, new double[]{.84, .89, .92}, 0xbcc8d0, 160, 0x3c6a35, 0x7b8c80, 420);
+            case "prairie": return new Theme("#7f8a48", "#686a63", new double[]{.3, .5, .8}, new double[]{.86, .88, .87}, 0xc6cbc4, 420, 0x4b5f2d, 0x8e9271, 0);
+            case "dune": return new Theme("#a5a06c", "#8e897a", new double[]{.4, .58, .8}, new double[]{.86, .9, .93}, 0xc8d2d9, 140, 0x5b6d39, 0xc7b78b, 0);
+            case "corniche": return new Theme("#c6b18b", "#b19f80", new double[]{.32, .5, .78}, new double[]{.94, .88, .77}, 0xe0d2b9, 90, 0x667a3a, 0xc6a77c, 300);
+            default: return new Theme("#4e7a35", "#5c5f5a", new double[]{.33, .53, .78}, new double[]{.8, .86, .9}, 0xb9c6cf, 650, 0x2f5a2c, 0x7d8f86, 0);
+        }
+    }
+
+    /** 目前的賽道群組（換賽道時整個移除釋放）。 */
+    public static Three.Obj3D group;
+    /** 地面與緩衝區的材質（夜間時調暗；原 userData.groundMat、runMat）。 */
+    static Three.Material groundMat, runMat;
+    /** 起跑號誌架的五顆燈（比賽中由號誌事件點亮）。 */
+    public static final List<Three.Material> gantryLamps = new ArrayList<>();
+    /** 每支車隊車位的琥珀色外框（只顯示玩家車隊的）。 */
+    public static Three.Material[] teamMarks = new Three.Material[0];
+
+    static TrackData T;
+    static int N;
+    static double DS, HW;
+    static final List<Three.Geometry> geos = new ArrayList<>();
+    static final List<Three.Material> mats = new ArrayList<>();
+    static final List<Three.Texture> texs = new ArrayList<>();
+    private static final Set<Three.Obj3D> layered = new HashSet<>();
+
+    // ---- 列（原 buildRows）：每個取樣點兩列，曲率半徑小於 60 m 的地方 ceil(DS/1) 列 ----
+    private static int[] ROWI;
+    private static double[] ROWT;
+    /** 取樣點 i 的第一列（ROW0[N] = 最後一列之後）。 */
+    static int[] ROW0;
+    static int NROW;
+
+    private static void buildRows() {
+        int[] sub = new int[N];
+        int n = 0;
+        for (int i = 0; i < N; i++) {
+            double k = Math.max(Math.abs(T.ks[i]), Math.abs(T.ks[(i + 1) % N]));
+            sub[i] = k > 1.0 / 60 ? (int) Math.ceil(DS / 1.0) : 2;
+            n += sub[i];
+        }
+        ROWI = new int[n + 1];
+        ROWT = new double[n + 1];
+        ROW0 = new int[N + 1];
+        int c = 0;
+        for (int i = 0; i < N; i++) {
+            ROW0[i] = c;
+            for (int k = 0; k < sub[i]; k++) {
+                ROWI[c] = i;
+                ROWT[c] = (double) k / sub[i];
+                c++;
+            }
+        }
+        ROW0[N] = c;
+        ROWI[c] = 0;
+        ROWT[c] = 0;
+        NROW = c + 1;
+    }
+
+    /** 每個取樣點的橫向位置。 */
+    interface Off {
+        double at(int i);
+    }
+
+    /** 這個取樣點要不要畫。 */
+    interface On {
+        boolean at(int i);
+    }
+
+    static double bankY(double bk, double d) {
+        return bk != 0 && !Double.isNaN(bk) ? bk * d : 0;
+    }
+
+    /**
+     * 沿賽道的一條帶子（原 ribbon）：從 f0 到 f1（離中心線，左正），高 yo；u 每 uLen 公尺重複一次；
+     * filter 為 false 的地方斷開；vs &gt; 0 時 v 依橫向距離每 vs 公尺重複；cols = 橫向分幾格。
+     */
+    static Three.Geometry ribbon(Off f0, Off f1, double yo, double uLen, On filter, double vs, int cols) {
+        if (cols < 1) cols = 1;
+        FloatList pos = new FloatList(NROW * 3 * (cols + 1)), uv = new FloatList(NROW * 2 * (cols + 1));
+        IntList idx = new IntList(NROW * 6 * cols);
+        int W = cols + 1, v = 0, run = -1;
+        for (int c = 0; c < NROW; c++) {
+            int i = ROWI[c], j = (i + 1) % N;
+            double t = ROWT[c];
+            boolean on = filter == null || (filter.at(i) && (t == 0 || filter.at(j)));
+            if (on) {
+                if (run < 0) run = v;
+                double d0 = t != 0 ? lerp(f0.at(i), f0.at(j), t) : f0.at(i), d1 = t != 0 ? lerp(f1.at(i), f1.at(j), t) : f1.at(i);
+                double y = (t != 0 ? T.surfY(i, t) : T.py[i]) + yo, bk = t != 0 ? lerp(T.bk[i], T.bk[j], t) : T.bk[i];
+                double u = (c == NROW - 1 ? T.tl : (i + t) * DS) / uLen;
+                double px = T.px[i], pz = T.pz[i], nx = T.nx[i], nz = T.nz[i];
+                if (t != 0) {
+                    px = lerp(T.px[i], T.px[j], t);
+                    pz = lerp(T.pz[i], T.pz[j], t);
+                    nx = lerp(T.nx[i], T.nx[j], t);
+                    nz = lerp(T.nz[i], T.nz[j], t);
+                    double l = JsMath.hypot(nx, nz);
+                    if (l == 0 || Double.isNaN(l)) l = 1;
+                    nx /= l;
+                    nz /= l;
+                }
+                for (int q = 0; q <= cols; q++) {
+                    double d = d0 + (d1 - d0) * q / cols;
+                    pos.add3(px + nx * d, y + bankY(bk, d), pz + nz * d);
+                    uv.add2(u, vs > 0 ? d / vs : (double) q / cols);
+                }
+                v += W;
+                if (v - run >= 2 * W) {
+                    int p = v - 2 * W;
+                    for (int q = 0; q < cols; q++) {
+                        int a = p + q, b = p + W + q;
+                        idx.add3(a, b, a + 1);
+                        idx.add3(a + 1, b, b + 1);
+                    }
+                }
+            } else run = -1;
+        }
+        return geo(pos, uv, idx, true);
+    }
+
+    /** 由頂點、貼圖座標、索引建幾何，算法線（computeNormals）。 */
+    static Three.Geometry geo(FloatList pos, FloatList uv, IntList idx, boolean computeNormals) {
+        Three.Geometry g = Three.geometry();
+        g.setAttribute("position", Three.attrCopy(pos.raw(), pos.size(), 3));
+        if (uv != null) g.setAttribute("uv", Three.attrCopy(uv.raw(), uv.size(), 2));
+        Three.index(g, idx.raw(), idx.size());
+        if (computeNormals) g.computeVertexNormals();
+        geos.add(g);
+        return g;
+    }
+
+    // ---- 畫出來的地形網格（原 TGRID／meshGroundY） ----
+    private static double tgX0, tgZ0, tgSX, tgSZ;
+    private static int tgNX, tgNZ;
+    private static float[] tgPos;
+
+    /** 畫出來的地面在 (x, z) 的高度：與地形網格同樣的三角形。 */
+    static double meshGroundY(double x, double z) {
+        if (tgPos == null) return T.terrainH(x, z) - 0.35;
+        double fx = clamp((x - tgX0) / tgSX, 0, tgNX - 1e-6), fz = clamp((z - tgZ0) / tgSZ, 0, tgNZ - 1e-6);
+        int b = (int) Math.floor(fx), a = (int) Math.floor(fz);
+        double u = fx - b, v = fz - a;
+        double y0 = tgY(a, b), y1 = tgY(a, b + 1), y2 = tgY(a + 1, b), y3 = tgY(a + 1, b + 1);
+        return u + v <= 1 ? y0 + u * (y1 - y0) + v * (y2 - y0) : y3 + (1 - u) * (y2 - y3) + (1 - v) * (y1 - y3);
+    }
+
+    private static double tgY(int a, int b) {
+        return tgPos[(a * (tgNX + 1) + b) * 3 + 1];
+    }
+
+    private static void lower(double x, double z, double ymax) {
+        double fx = (x - tgX0) / tgSX, fz = (z - tgZ0) / tgSZ;
+        if (fx < 0 || fz < 0 || fx >= tgNX || fz >= tgNZ) return;
+        double y = meshGroundY(x, z);
+        if (y <= ymax) return;
+        int b = (int) Math.floor(fx), a = (int) Math.floor(fz);
+        double ex = y - ymax;
+        int[] vs = fx - b + fz - a <= 1 ? new int[]{a, b, a, b + 1, a + 1, b} : new int[]{a, b + 1, a + 1, b, a + 1, b + 1};
+        for (int k = 0; k < 6; k += 2) tgPos[(vs[k] * (tgNX + 1) + vs[k + 1]) * 3 + 1] -= (float) ex;
+    }
+
+    // ---- 護牆（原 wallGeo）：頂部離路面 1.1 m，底部埋進地面 0.4 m；急彎內場沒有護牆 ----
+    private static double wallOff(int i, int side) {
+        double[] TG = side > 0 ? T.tgl : T.tgr;
+        return TG[i] != 0 ? side * (HW + 2) : (side > 0 ? T.wl[i] : -T.wr[i]) + side * 0.5;
+    }
+
+    private static Three.Geometry wallGeo(int side) {
+        double[] TG = side > 0 ? T.tgl : T.tgr;
+        FloatList pos = new FloatList(N * 6 + 12);
+        IntList idx = new IntList(N * 6);
+        for (int c = 0; c <= N; c++) {
+            int i = c % N;
+            double d = wallOff(i, side), x = T.px[i] + T.nx[i] * d, z = T.pz[i] + T.nz[i] * d, by = bankY(T.bk[i], d);
+            double bot;
+            if (T.br[i] != 0) bot = T.py[i] + by - 0.8;
+            else {
+                int ia = (i - 1 + N) % N, ib = (i + 1) % N;
+                double da = wallOff(ia, side), db = wallOff(ib, side);
+                double xa = T.px[ia] + T.nx[ia] * da, za = T.pz[ia] + T.nz[ia] * da, xb = T.px[ib] + T.nx[ib] * db, zb = T.pz[ib] + T.nz[ib] * db;
+                bot = Math.min(Math.min(T.py[i] + by - 0.6, meshGroundY(x, z)), Math.min(meshGroundY((x + xa) / 2, (z + za) / 2), meshGroundY((x + xb) / 2, (z + zb) / 2))) - 0.4;
+            }
+            pos.add3(x, bot, z);
+            pos.add3(x, T.py[i] + by + 1.1, z);
+            if (c > 0 && TG[i] == 0 && TG[(i - 1 + N) % N] == 0) {
+                int v = c * 2;
+                idx.add3(v - 2, v, v - 1);
+                idx.add3(v - 1, v, v + 1);
+            }
+        }
+        return geo(pos, null, idx, true);
+    }
+
+    /** 取樣點 i 旁的點沒被別段賽道（路面到護牆再加 m）蓋住（原 clearOf）。 */
+    static boolean clearOf(int i, double x, double z, double m) {
+        boolean[] ok = {true};
+        T.forNear(x, z, 45, j -> {
+            if (T.cdist(i, j) > 8 && JsMath.hypot(x - T.px[j], z - T.pz[j]) < Math.max(T.wl[j], T.wr[j]) + m) {
+                ok[0] = false;
+                return true;
+            }
+            return false;
+        });
+        return ok[0];
+    }
+
+    static Three.Material keep(Three.Material m) {
+        mats.add(m);
+        return m;
+    }
+
+    static Three.Mesh add(Three.Geometry g, Three.Material m) {
+        Three.Mesh o = Three.mesh(g, m);
+        group.add(o);
+        return o;
+    }
+
+    static Three.Mesh lay(Three.Mesh m, String layer) {
+        Three.userDataStr(m, "layer", layer);
+        layered.add(m);
+        return m;
+    }
+
+    /** 釋放目前的賽道場景（共用貼圖保留）。 */
+    public static void dispose() {
+        if (group != null) Gfx.scene.remove(group);
+        for (Three.Geometry g : geos) g.dispose();
+        for (Three.Material m : mats) m.dispose();
+        for (Three.Texture t : texs) if (!Gfx.kept(t)) t.dispose();
+        geos.clear();
+        mats.clear();
+        texs.clear();
+        layered.clear();
+        gantryLamps.clear();
+        Scenery.dispose();
+        Crowd.dispose();
+        RacingLineView.dispose();
+        GridMarks.dispose();
+        Night.dispose();
+        group = null;
+        tgPos = null;
+    }
+
+    /** 建出賽道 t 的場景並放進 Gfx.scene。 */
+    public static void build(TrackData t) {
+        dispose();
+        T = t;
+        N = t.n;
+        DS = t.ds;
+        HW = t.hw;
+        TrackDef def = t.def;
+        buildRows();
+        Theme th = theme(def.theme);
+        group = Three.group();
+        Gfx.skyTop.setRGB(th.top[0], th.top[1], th.top[2]);
+        Gfx.skyHor.setRGB(th.hor[0], th.hor[1], th.hor[2]);
+        Gfx.scene.getFog().getColor().setHex(th.fog);
+        Gfx.sky.getPosition().set(t.cx, t.havg, t.cz);
+        Three.Texture texGround = tex(Gfx.canvasTex(256, 256, (c, w, h) -> {
+            Gfx.noise(c, w, h, th.ground, 0.18, 12000);
+            c.setGlobalAlpha(.07);
+            for (int i = 0; i < w; i += 32) {
+                c.setFillStyle(i % 64 != 0 ? "#fff" : "#000");
+                c.fillRect(i, 0, 32, h);
+            }
+        }, true));
+        Three.Texture texRun = tex(Gfx.canvasTex(256, 256, (c, w, h) -> Gfx.noise(c, w, h, th.run, 0.09, 9000), true));
+        terrain(texGround);
+        int DSIDE = Three.DOUBLE_SIDE;
+        // 緩衝區
+        Three.Material rm = keep(Three.lambert(Params.of().o("map", texRun).i("side", DSIDE).get()));
+        runMat = rm;
+        lay(add(ribbon(i -> T.hwa[i] - 0.5, i -> T.wl[i] + 0.25, 0.0, 14, i -> T.tgl[i] == 0, 14, 2), rm), "runoff");
+        lay(add(ribbon(i -> -T.wr[i] - 0.25, i -> -T.hwa[i] + 0.5, 0.0, 14, i -> T.tgr[i] == 0, 14, 2), rm), "runoff");
+        infield();
+        // 路面、膠痕、白線、路緣石、護牆
+        Three.Material roadMat = keep(Three.lambert(Params.of().o("map", Gfx.texAsphalt).i("side", DSIDE).get()));
+        lay(add(ribbon(i -> -T.hwa[i], i -> T.hwa[i], 0.03, 8, null, 8, 2), roadMat), "road");
+        add(ribbon(i -> T.line[i] - 1.7, i -> T.line[i] + 1.7, 0.055, 16, null, 0, 3),
+                keep(Three.basic(Params.of().o("map", Gfx.texRubber).b("transparent", true).b("depthWrite", false).i("side", DSIDE).get())));
+        Three.Material lineMat = keep(Three.basic(Params.of().hex("color", 0xf0f0f0).i("side", DSIDE).get()));
+        add(ribbon(i -> T.hwa[i] - 0.45, i -> T.hwa[i] - 0.2, 0.065, 10, null, 0, 1), lineMat);
+        add(ribbon(i -> -T.hwa[i] + 0.2, i -> -T.hwa[i] + 0.45, 0.065, 10, null, 0, 1), lineMat);
+        On kerbOn = i -> Math.abs(T.ks[i]) > 1.0 / 260;
+        Three.Material kerbMat = keep(Three.lambert(Params.of().o("map", Gfx.texKerb).i("side", DSIDE).get()));
+        lay(add(ribbon(i -> T.hwa[i], i -> Math.min(T.hwa[i] + 1.3, T.wl[i] - 0.2), 0.075, 3, kerbOn, 0, 1), kerbMat), "kerb");
+        lay(add(ribbon(i -> -Math.min(T.hwa[i] + 1.3, T.wr[i] - 0.2), i -> -T.hwa[i], 0.075, 3, kerbOn, 0, 1), kerbMat), "kerb");
+        Three.Material wallMat = keep(Three.lambert(Params.of().hex("color", "city".equals(def.theme) ? 0xb9c1c8 : 0x2f3a46).i("side", DSIDE).get()));
+        lay(add(wallGeo(1), wallMat), "wall");
+        lay(add(wallGeo(-1), wallMat), "wall");
+        castle(def);
+        pillars();
+        lines(lineMat);
+        pit(roadMat, lineMat);
+        Scenery.build(def, th);
+        Gfx.scene.getFog().setNear(Math.max(500, t.rad * 0.6));
+        Gfx.scene.getFog().setFar(t.rad * 2 + 2400);
+        List<Three.Geometry> merged = Gfx.mergeChildren(group, m -> layered.contains(m) || !m.isFrustumCulled(), 250);
+        geos.addAll(merged);
+        Gfx.scene.add(group);
+        Night.built();
+        // 只有高畫質才有即時陰影：Lambert 材質的地面接收陰影
+        group.traverse(o -> {
+            if (o.isMeshObject() && !o.isInstanced()) o.setReceiveShadow(true);
+        });
+        Crowd.build(group); // 看台與觀眾：自己的幾個網格，跟著賽道一起釋放（不接收陰影）
+        RacingLineView.build(group);
+        Scenery.applyQuality(Gfx.lv, Gfx.trees);
+    }
+
+    static Three.Texture tex(Three.Texture t) {
+        texs.add(t);
+        return t;
+    }
+
+    /** 地形網格（賽道外框再加 450 m）、壓低到所有路面以下 0.4 m，外圍四片平地（原 trackBuildSteps 的地形部分）。 */
+    private static void terrain(Three.Texture texGround) {
+        double mg = 450, bx0 = T.bb[0] - mg, bx1 = T.bb[1] + mg, bz0 = T.bb[2] - mg, bz1 = T.bb[3] + mg;
+        int nx = (int) Math.ceil((bx1 - bx0) / T.tcell), nz = (int) Math.ceil((bz1 - bz0) / T.tcell);
+        float[] pos = new float[(nx + 1) * (nz + 1) * 3], uv = new float[(nx + 1) * (nz + 1) * 2];
+        int[] idx = new int[nx * nz * 6];
+        int p = 0, q = 0, r = 0;
+        for (int a = 0; a <= nz; a++)
+            for (int b = 0; b <= nx; b++) {
+                double x = bx0 + b * (bx1 - bx0) / nx, z = bz0 + a * (bz1 - bz0) / nz;
+                pos[p++] = (float) x;
+                pos[p++] = (float) (T.terrainH(x, z) - 0.35);
+                pos[p++] = (float) z;
+                uv[q++] = (float) (x / 50);
+                uv[q++] = (float) (z / 50);
+            }
+        for (int a = 0; a < nz; a++)
+            for (int b = 0; b < nx; b++) {
+                int i0 = a * (nx + 1) + b, i1 = i0 + 1, i2 = i0 + nx + 1, i3 = i2 + 1;
+                idx[r++] = i0;
+                idx[r++] = i2;
+                idx[r++] = i1;
+                idx[r++] = i1;
+                idx[r++] = i2;
+                idx[r++] = i3;
+            }
+        tgX0 = bx0;
+        tgZ0 = bz0;
+        tgSX = (bx1 - bx0) / nx;
+        tgSZ = (bz1 - bz0) / nz;
+        tgNX = nx;
+        tgNZ = nz;
+        tgPos = pos;
+        // 壓低：畫出來的地面在每段路面、路緣石、緩衝區與內場點下方至少 0.4 m
+        TrackData.At tp = new TrackData.At();
+        for (int c = 0; c < N * 2; c++) {
+            int i = c >> 1, j = (i + 1) % N;
+            boolean fan = T.tgl[i] != 0 || T.tgr[i] != 0 || T.tgl[j] != 0 || T.tgr[j] != 0;
+            if ((c & 1) != 0 && !fan) continue;
+            double sv = c * DS / 2, dl = T.wl[i] + (T.tgl[i] != 0 ? 0 : 0.25), dr = T.wr[i] + (T.tgr[i] != 0 ? 0 : 0.25);
+            int M = (int) Math.ceil((dl + dr) / (fan ? 1 : 2.5));
+            for (int k = 0; k <= M; k++) {
+                double d = -dr + k * (dl + dr) / M;
+                T.at(sv, d, tp);
+                lower(tp.x, tp.z, T.groundY(sv, d) - 0.4);
+            }
+        }
+        Three.Geometry tg = Three.geometry();
+        tg.setAttribute("position", Three.attr(pos, 3));
+        tg.setAttribute("uv", Three.attr(uv, 2));
+        Three.index(tg, idx, idx.length);
+        tg.computeVertexNormals();
+        geos.add(tg);
+        Three.Material gm = keep(Three.lambert(Params.of().o("map", texGround).get()));
+        groundMat = gm;
+        lay(add(tg, gm), "terrain");
+        double far = 5000;
+        flat(gm, bx0 - far, bx0, bz0 - far, bz1 + far);
+        flat(gm, bx1, bx1 + far, bz0 - far, bz1 + far);
+        flat(gm, bx0, bx1, bz0 - far, bz0);
+        flat(gm, bx0, bx1, bz1, bz1 + far);
+    }
+
+    private static void flat(Three.Material gm, double xa, double xb, double za, double zb) {
+        Three.Geometry g = Three.plane(xb - xa, zb - za);
+        g.rotateX(-Math.PI / 2);
+        Three.Attr u = g.getAttribute("uv");
+        for (int i = 0; i < u.getCount(); i++) u.setXY(i, u.getX(i) * (xb - xa) / 50, u.getY(i) * (zb - za) / 50);
+        geos.add(g);
+        Three.Mesh m = add(g, gm);
+        m.getPosition().set((xa + xb) / 2, T.havg - 0.35, (za + zb) / 2);
+    }
+
+    /** 急彎內場的扇形地面與中心的輪胎堆（原 trackBuildSteps 的 HUBS 部分）。 */
+    private static void infield() {
+        if (T.hubs.length == 0) return;
+        FloatList pos = new FloatList(), uv = new FloatList();
+        IntList idx = new IntList();
+        int[] vv = {0};
+        Three.Obj3D o = Three.obj3d();
+        Three.Color col = Three.color(0xffffff);
+        Three.Geometry cyl = Three.cylinder(1.25, 1.25, 0.4, 14);
+        geos.add(cyl);
+        Three.Instanced im = Three.instanced(cyl, keep(Three.lambert(Params.of().hex("color", 0xffffff).get())), T.hubs.length * 3);
+        int K = TrackData.HUB_K;
+        for (int hk = 0; hk < T.hubs.length; hk++) {
+            TrackData.Hub h = T.hubs[hk];
+            int R = h.r, C = K + 1, base = vv[0];
+            for (int q = 0; q < R; q++) {
+                int i = h.rows[q];
+                double ro = h.ro[q];
+                {
+                    double d = h.sd * (HW - 0.5), x = T.px[i] + T.nx[i] * d, z = T.pz[i] + T.nz[i] * d;
+                    pos.add3(x, h.y[q] + 0.01, z);
+                    uv.add2(x / 6, z / 6);
+                    vv[0]++;
+                }
+                double ox = T.px[i] + T.nx[i] * h.sd * ro, oz = T.pz[i] + T.nz[i] * h.sd * ro;
+                for (int k = 0; k < K; k++) {
+                    double f = 1 - (double) k / K, x = lerp(h.x, ox, f), z = lerp(h.z, oz, f);
+                    pos.add3(x, T.hubRing(h, q, k) + 0.01, z);
+                    uv.add2(x / 6, z / 6);
+                    vv[0]++;
+                }
+            }
+            int hub = vv[0];
+            pos.add3(h.x, h.ym + 0.01, h.z);
+            uv.add2(h.x / 6, h.z / 6);
+            vv[0]++;
+            for (int q = 1; q < R; q++) {
+                int p0 = base + (q - 1) * C, p1 = base + q * C;
+                for (int k = 0; k < C - 1; k++) {
+                    tri(pos, idx, p0 + k, p1 + k, p0 + k + 1);
+                    tri(pos, idx, p0 + k + 1, p1 + k, p1 + k + 1);
+                }
+                tri(pos, idx, p0 + C - 1, p1 + C - 1, hub);
+            }
+            // 兩個開口端像小路堤一樣往外往下斜，接進地面
+            skirt(pos, uv, idx, vv, base, C, hub, 0, h.rows[0], -1);
+            skirt(pos, uv, idx, vv, base, C, hub, R - 1, h.rows[R - 1], 1);
+            for (int k = 0; k < 3; k++) {
+                o.getPosition().set(h.x, h.ym + 0.2 + k * 0.4, h.z);
+                o.updateMatrix();
+                im.setMatrixAt(hk * 3 + k, o.getMatrix());
+                col.setHex(k % 2 != 0 ? 0xeeeeee : 0xd4282c);
+                im.setColorAt(hk * 3 + k, col);
+            }
+        }
+        Three.Geometry g = geo(pos, uv, idx, true);
+        Three.normalsUp(g);
+        Three.Texture tx = tex(Gfx.canvasTex(128, 128, (c, w, hh) -> Gfx.noise(c, w, hh, "#c8b48c", 0.16, 5200), true));
+        lay(add(g, keep(Three.lambert(Params.of().o("map", tx).i("side", Three.DOUBLE_SIDE).get()))), "infield");
+        group.add(im);
+    }
+
+    private static void tri(FloatList pos, IntList idx, int a, int b, int c) {
+        float[] p = pos.raw();
+        double ax = p[b * 3] - p[a * 3], az = p[b * 3 + 2] - p[a * 3 + 2], bx = p[c * 3] - p[a * 3], bz = p[c * 3 + 2] - p[a * 3 + 2];
+        if (az * bx - ax * bz > 0) idx.add3(a, b, c);
+        else idx.add3(a, c, b);
+    }
+
+    private static void skirt(FloatList pos, FloatList uv, IntList idx, int[] vv, int base, int C, int hub, int q, int i, int dir) {
+        int[] ids = new int[C + 1];
+        for (int k = 0; k < C; k++) ids[k] = base + q * C + k;
+        ids[C] = hub;
+        int n0 = vv[0];
+        for (int b : ids) {
+            double x = pos.get(b * 3) + dir * T.tx[i] * 4, z = pos.get(b * 3 + 2) + dir * T.tz[i] * 4;
+            pos.add3(x, Math.min(pos.get(b * 3 + 1) - 1, meshGroundY(x, z) - 0.3), z);
+            uv.add2(x / 6, z / 6);
+            vv[0]++;
+        }
+        for (int k = 0; k < ids.length - 1; k++) {
+            tri(pos, idx, ids[k], ids[k + 1], n0 + k + 1);
+            tri(pos, idx, ids[k], n0 + k + 1, n0 + k);
+        }
+    }
+
+    /** 窄街旁的舊城牆（def.narrow[].castle）：砂岩、有城垛，高出路面 8 m，只在沒有別段賽道的地方。 */
+    private static void castle(TrackDef def) {
+        Three.Texture texCastle = null;
+        for (TrackDef.Narrow nr : def.narrow) {
+            if (!nr.castle) continue;
+            int sd = 1;
+            FloatList pos = new FloatList(), uv = new FloatList();
+            IntList idx = new IntList();
+            int v = 0;
+            boolean prev = false;
+            for (int i0 = (int) Math.floor(nr.a * N); i0 <= (int) Math.ceil(nr.b * N); i0++) {
+                int i = i0 % N;
+                double W = sd > 0 ? T.wl[i] : T.wr[i], off = W + 1.1, x = T.px[i] + T.nx[i] * off * sd, z = T.pz[i] + T.nz[i] * off * sd;
+                if (T.nrw[i] == 0 || !clearOf(i, x, z, 0.5)) {
+                    prev = false;
+                    continue;
+                }
+                double y1 = T.py[i] + 8, y0 = Math.min(T.py[i] - 0.6, meshGroundY(x, z) - 0.4), u = i0 * DS / 9;
+                pos.add3(x, y0, z);
+                pos.add3(x, y1, z);
+                uv.add2(u, 1 - (y1 - y0) / 8);
+                uv.add2(u, 1);
+                if (prev) {
+                    idx.add3(v - 2, v, v - 1);
+                    idx.add3(v - 1, v, v + 1);
+                }
+                v += 2;
+                prev = true;
+            }
+            if (idx.size() == 0) continue;
+            if (texCastle == null) texCastle = tex(castleTex());
+            add(geo(pos, uv, idx, true), keep(Three.lambert(Params.of().o("map", texCastle).i("side", Three.DOUBLE_SIDE).n("alphaTest", 0.5).get())));
+        }
+    }
+
+    /** 城牆的貼圖：砂岩雜點、頂部城垛（原 texCastle）。 */
+    private static Three.Texture castleTex() {
+        Three.Texture t = Gfx.canvasTex(128, 128, (c, w, h) -> {
+            c.clearRect(0, 0, w, h);
+            Gfx.noise(c, w, h, "#c9ae84", 0.16, 2600);
+            c.clearRect(0, 0, w, 16);
+            c.setFillStyle("#c9ae84");
+            for (int x = 0; x < w; x += 32) c.fillRect(x, 0, 18, 16);
+            c.setFillStyle("rgba(90,70,45,.35)");
+            for (int y = 16; y < h; y += 14) {
+                c.fillRect(0, y, w, 1.5);
+                for (double x = ((y / 14.0) % 2) * 16; x < w; x += 32) c.fillRect(x, y, 1.5, 14);
+            }
+        }, false);
+        t.setWrapS(Three.REPEAT_WRAPPING);
+        return t;
+    }
+
+    /** 立體交叉的橋墩。 */
+    private static void pillars() {
+        Three.Material pm = null;
+        for (int i = 0; i < N; i += 6) {
+            if (T.br[i] == 0) continue;
+            for (int sd = -1; sd <= 1; sd += 2) {
+                double off = (sd > 0 ? T.wl[i] : T.wr[i]) - 0.4, x = T.px[i] + T.nx[i] * off * sd, z = T.pz[i] + T.nz[i] * off * sd;
+                boolean[] clear = {true};
+                T.forNear(x, z, 30, j -> {
+                    if (T.br[j] == 0 && JsMath.hypot(x - T.px[j], z - T.pz[j]) < Math.max(T.wl[j], T.wr[j]) + 1.5) {
+                        clear[0] = false;
+                        return true;
+                    }
+                    return false;
+                });
+                if (!clear[0]) continue;
+                if (pm == null) pm = keep(Three.lambert(Params.of().hex("color", 0x9aa3ab).get()));
+                double h = T.py[i] - meshGroundY(x, z) + 0.65;
+                Three.Geometry bg = Three.box(1, h, 1);
+                geos.add(bg);
+                Three.Mesh b = add(bg, pm);
+                b.getPosition().set(x, T.py[i] - 0.6 - h / 2, z);
+            }
+        }
+    }
+
+    /** 實際的起跑線（def.grid 公尺；0 = 就是計時線）。 */
+    public static double gridLine() {
+        return T != null ? T.def.grid : 0;
+    }
+
+    /** 計時線（方格）、起跑線（白）與起跑號誌架。 */
+    private static void lines(Three.Material lineMat) {
+        double G0 = gridLine();
+        TrackData.At p = new TrackData.At();
+        if (G0 > 0) {
+            Three.Geometry g = Three.plane(HW * 2, 0.6);
+            g.rotateX(-Math.PI / 2);
+            geos.add(g);
+            Three.Mesh m = add(g, lineMat);
+            T.at(G0, 0, p);
+            m.getPosition().set(p.x, p.y + 0.07, p.z);
+            m.getRotation().set(-Math.atan(T.gr[p.i]), p.h, 0, "YXZ");
+        }
+        {
+            Three.Geometry g = Three.plane(HW * 2, 2.4);
+            g.rotateX(-Math.PI / 2);
+            Three.Attr uv = g.getAttribute("uv");
+            for (int i = 0; i < uv.getCount(); i++) uv.setXY(i, uv.getX(i) * 7, uv.getY(i) * 1.2);
+            geos.add(g);
+            Three.Mesh m = add(g, keep(Three.basic(Params.of().o("map", Gfx.texCheck).get())));
+            T.at(0, 0, p);
+            m.getPosition().set(p.x, p.y + 0.07, p.z);
+            m.getRotation().set(-Math.atan(T.gr[p.i]), p.h, 0, "YXZ");
+        }
+        // 全場每一格的白框與號碼（原 buildGridMarks）
+        GridMarks.build(T, G0, HW);
+        {
+            double gs = G0 + 6, rr = T.pitRel(gs);
+            boolean inPitZone = rr > T.pitT && rr < T.pitLen - T.pitT;
+            Three.Obj3D grp = Three.group();
+            T.at(gs, 0, p);
+            grp.getPosition().set(p.x, p.y, p.z);
+            grp.getRotation().setY(p.h);
+            Three.Material mat = keep(Three.lambert(Params.of().hex("color", 0x1b232c).get()));
+            double a = inPitZone ? T.pitSide * (T.pitFront - 0.3) : T.pitSide * (HW + 3), b = -T.pitSide * (HW + 3);
+            double g0 = Math.max(a, b), g1 = Math.min(a, b);
+            Three.Geometry bg = Three.box(g0 - g1 + 0.6, 1.2, 0.8);
+            geos.add(bg);
+            Three.Mesh beam = Three.mesh(bg, mat);
+            beam.getPosition().set((g0 + g1) / 2, 7.2, 0);
+            grp.add(beam);
+            for (double x : new double[]{g0, g1}) {
+                Three.Geometry pg = Three.box(0.6, 7.8, 0.6);
+                geos.add(pg);
+                Three.Mesh post = Three.mesh(pg, mat);
+                post.getPosition().set(x, 3.9, 0);
+                grp.add(post);
+            }
+            Three.Geometry cg = Three.circle(0.34, 16);
+            geos.add(cg);
+            for (int k = 0; k < 5; k++) {
+                Three.Material lm = keep(Three.basic(Params.of().hex("color", 0x2a0608).get()));
+                Three.Mesh l = Three.mesh(cg, lm);
+                l.getPosition().set((k - 2) * 1.1, 7.2, -0.42);
+                l.getRotation().setY(Math.PI);
+                grp.add(l);
+                gantryLamps.add(lm);
+            }
+            group.add(grp);
+        }
+    }
+
+    /** 號誌架亮 n 顆紅燈。 */
+    public static void lamps(int n) {
+        for (int k = 0; k < gantryLamps.size(); k++) gantryLamps.get(k).getColor().setHex(k < n ? 0xff2a2a : 0x2a0608);
+    }
+
+    /** 只顯示玩家車隊車位的琥珀色外框。 */
+    public static void markTeam(int team) {
+        for (int k = 0; k < teamMarks.length; k++) if (teamMarks[k] != null) teamMarks[k].setVisible(k == team);
+    }
+
+    private static double pitTT(int i) {
+        double r = T.pitRel(i * DS);
+        double x = clamp(Math.min(r, T.pitLen - r) / T.pitT, 0, 1);
+        return x * x * (3 - 2 * x);
+    }
+
+    /** 維修區：進出車道、維修牆與圍網、快車道、工作道與車隊車位、車庫。 */
+    private static void pit(Three.Material roadMat, Three.Material lineMat) {
+        int sd = (int) T.pitSide;
+        On on = i -> T.pitRel(i * DS) <= T.pitLen;
+        On core = i -> {
+            double r = T.pitRel(i * DS);
+            return r >= T.pitT && r <= T.pitLen - T.pitT;
+        };
+        Off lin = i -> lerp(HW - 0.2, T.pitL0, pitTT(i)), lout = i -> lerp(HW + 3.2, T.pitL1, pitTT(i));
+        add(side(sd, lin, lout, 0.045, 8, on, 8), roadMat);
+        add(side(sd, i -> T.pitL1, i -> T.pitFront + 0.3, 0.045, 20, core, 0), keep(Three.lambert(Params.of().hex("color", 0x878c92).i("side", Three.DOUBLE_SIDE).get())));
+        add(side(sd, i -> lin.at(i) - 0.15, lin, 0.062, 10, on, 0), lineMat);
+        add(side(sd, lout, i -> lout.at(i) + 0.15, 0.062, 10, on, 0), lineMat);
+        // 維修牆與圍網
+        {
+            FloatList wp = new FloatList(), fp = new FloatList(), fu = new FloatList();
+            IntList wi = new IntList(), fi = new IntList();
+            int n = 0;
+            for (double r = T.pitT; r <= T.pitLen - T.pitT; r += DS) {
+                int i = ((int) Math.floor(T.wrapS(T.pitA + r) / DS)) % N;
+                double bx = T.px[i] + T.nx[i] * sd * T.pitPW, bz = T.pz[i] + T.nz[i] * sd * T.pitPW, ox = T.nx[i] * sd * 0.25, oz = T.nz[i] * sd * 0.25, y = T.py[i];
+                wp.add3(bx - ox, y - 0.4, bz - oz);
+                wp.add3(bx - ox, y + 1.05, bz - oz);
+                wp.add3(bx + ox, y + 1.05, bz + oz);
+                wp.add3(bx + ox, y - 0.4, bz + oz);
+                fp.add3(bx, y + 1.05, bz);
+                fp.add3(bx, y + 3.1, bz);
+                fu.add2(r / 1.3, 0);
+                fu.add2(r / 1.3, 1.6);
+                if (n > 0) {
+                    int v = n * 4;
+                    for (int k = 0; k < 3; k++) {
+                        wi.add3(v - 4 + k, v + k, v - 3 + k);
+                        wi.add3(v - 3 + k, v + k, v + 1 + k);
+                    }
+                    int f = n * 2;
+                    fi.add3(f - 2, f, f - 1);
+                    fi.add3(f - 1, f, f + 1);
+                }
+                n++;
+            }
+            add(geo(wp, null, wi, true), keep(Three.lambert(Params.of().hex("color", 0xc6cace).i("side", Three.DOUBLE_SIDE).get())));
+            add(geo(fp, fu, fi, false), keep(Three.basic(Params.of().o("map", Gfx.texFence).b("transparent", true).b("depthWrite", false).i("side", Three.DOUBLE_SIDE).get())));
+        }
+        // 限速區兩端的線
+        mark(T.pitA + T.pitT, (T.pitL0 + T.pitL1) / 2, T.pitL1 - T.pitL0, 0.45, lineMat, 0.075);
+        mark(T.pitA + T.pitLen - T.pitT, (T.pitL0 + T.pitL1) / 2, T.pitL1 - T.pitL0, 0.45, lineMat, 0.075);
+        // 車隊車位與維修牆上的指揮台
+        double bw = Math.max(1.6, T.pitFront - T.pitL1 - 0.7);
+        Three.Material dark = keep(Three.lambert(Params.of().hex("color", 0x2b323a).get()));
+        Three.Color amberC = Three.color(0xf2b33d).convertSRGBToLinear();
+        teamMarks = new Three.Material[Team.ALL.length];
+        TrackData.At p = new TrackData.At();
+        for (int k = 0; k < T.pitBoxes.length; k++) {
+            double bs = T.pitBoxes[k];
+            Team tm0 = Team.ALL[k];
+            Three.Material tm = keep(Three.basic(Params.of().o("color", Three.color(tm0.base).convertSRGBToLinear()).get()));
+            mark(bs + 5, T.pitMid, bw, 0.16, lineMat, 0.075);
+            mark(bs - 5, T.pitMid, bw, 0.16, lineMat, 0.075);
+            mark(bs, T.pitMid - bw / 2, 0.16, 10, lineMat, 0.075);
+            mark(bs, T.pitMid + bw / 2, 0.16, 10, lineMat, 0.075);
+            mark(bs + 5.5, T.pitMid, bw, 0.7, tm, 0.075);
+            Three.Material am = keep(Three.basic(Params.of().o("color", amberC).get()));
+            teamMarks[k] = am;
+            mark(bs + 4.7, T.pitMid, bw - 0.4, 0.3, am, 0.08);
+            mark(bs - 4.7, T.pitMid, bw - 0.4, 0.3, am, 0.08);
+            mark(bs, T.pitMid - bw / 2 + 0.35, 0.3, 9.1, am, 0.08);
+            mark(bs, T.pitMid + bw / 2 - 0.35, 0.3, 9.1, am, 0.08);
+            T.at(bs, sd * T.pitPW, p);
+            Three.Obj3D grp = Three.group();
+            grp.getPosition().set(p.x, p.y, p.z);
+            grp.getRotation().setY(p.h + Math.PI / 2);
+            Three.Geometry rg = Three.box(4.4, 0.1, 1.7), dg = Three.box(3.8, 0.5, 0.6), pg = Three.box(0.1, 1.9, 0.1);
+            geos.add(rg);
+            geos.add(dg);
+            geos.add(pg);
+            Three.Mesh roof = Three.mesh(rg, keep(Three.lambert(Params.of().o("color", Three.color(tm0.base).convertSRGBToLinear()).get())));
+            roof.getPosition().setY(2.9);
+            grp.add(roof);
+            Three.Mesh desk = Three.mesh(dg, dark);
+            desk.getPosition().setY(1.3);
+            grp.add(desk);
+            for (int x = -2; x <= 2; x += 4) {
+                Three.Mesh po = Three.mesh(pg, dark);
+                po.getPosition().set(x, 1.95, 0);
+                grp.add(po);
+            }
+            group.add(grp);
+        }
+        // 車庫：每段 12 m 一間，車隊的車庫在自己車位正後方
+        {
+            Three.Material wallM = keep(Three.lambert(Params.of().hex("color", 0xcfd4d9).get())), roofM = keep(Three.lambert(Params.of().hex("color", 0x59626c).get()));
+            int face = sd > 0 ? 5 : 4;
+            Three.Geometry gb = Three.box(12.05, 9, T.pitDep), pl = Three.box(12.05, 5, T.pitDep);
+            geos.add(gb);
+            geos.add(pl);
+            java.util.HashMap<String, Three.Material> fm = new java.util.HashMap<>();
+            for (int m = -11; m <= 8; m++) {
+                double r = 208 + 12 * m;
+                if (r < T.pitT + 8 || r > T.pitLen - T.pitT - 8) continue;
+                Team t = (m <= 0 && m % 2 == 0 && -m / 2 < Team.ALL.length) ? Team.ALL[-m / 2] : null;
+                String key = t != null ? t.code : "n";
+                T.at(T.pitA + r, sd * (T.pitFront + 0.35 + T.pitDep / 2), p);
+                Three.Material faceM = fm.get(key);
+                if (faceM == null) {
+                    faceM = keep(Three.lambert(Params.of().o("map", Gfx.garageTex(t)).get()));
+                    fm.put(key, faceM);
+                }
+                JSObject list = Js.arr();
+                Three.Material[] ms = {wallM, wallM, roofM, dark, wallM, wallM};
+                ms[face] = faceM;
+                for (Three.Material x : ms) Js.push(list, x);
+                Three.Mesh b = Three.meshMulti(gb, list);
+                b.getPosition().set(p.x, p.y + 4.5, p.z);
+                b.getRotation().set(0, p.h + Math.PI / 2, -Math.atan(T.gr[p.i]), "YXZ");
+                group.add(b);
+                Three.Mesh q = Three.mesh(pl, dark);
+                q.getPosition().set(p.x, p.y - 2.5, p.z);
+                q.getRotation().setY(p.h + Math.PI / 2);
+                group.add(q);
+            }
+        }
+    }
+
+    /** 維修道那一側的帶子（side 為負時左右對調）。 */
+    private static Three.Geometry side(int sd, Off fa, Off fb, double yo, double uLen, On filter, double vs) {
+        if (sd > 0) return ribbon(fa, fb, yo, uLen, filter, vs, 1);
+        return ribbon(i -> -fb.at(i), i -> -fa.at(i), yo, uLen, filter, vs, 1);
+    }
+
+    /** 地上一塊平的標記（s0、離中心 lat、橫寬 across、縱長 along）。 */
+    private static void mark(double s0, double lat, double across, double along, Three.Material mat, double yo) {
+        TrackData.At p = T.at(s0, T.pitSide * lat, new TrackData.At());
+        Three.Geometry g = Three.plane(across, along);
+        g.rotateX(-Math.PI / 2);
+        geos.add(g);
+        Three.Mesh m = add(g, mat);
+        m.getPosition().set(p.x, p.y + yo, p.z);
+        m.getRotation().set(-Math.atan(T.gr[p.i]), p.h, 0, "YXZ");
+    }
+}

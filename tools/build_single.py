@@ -1,65 +1,33 @@
 #!/usr/bin/env python3
-"""Build Grid2026.html: the whole game in one file (CSS and every script inlined).
+"""Build Grid2026.html: the whole Java edition in one file (Three.js r128 and the compiled game inlined).
 
-Usage:  python3 tools/build_single.py          (run from the repository root)
-Three.js and the web fonts still load from their CDNs, exactly as in index.html.
-The file starts with the version number and the full changelog.
+Usage:  python3 tools/build_single.py          (run from the repository root, after
+                                                cd java && ./gradlew web:buildSite)
+The page is java/web/build/site/index.html; lib/three.min.js and js/grid2026.js (the game, written in Java and
+compiled by TeaVM) are put inside it, so the file works on its own (only the web fonts still load from Google Fonts,
+exactly as on the site). The file starts with the version number and the full changelog.
 """
 import pathlib, re
 root = pathlib.Path(__file__).resolve().parent.parent
-version = re.search(r"const VERSION='([^']+)'", (root / 'js/core.js').read_text(encoding='utf-8')).group(1)
-# index.html loads every stylesheet / script with ?v=<version>, so a browser or home-screen copy that cached an older
-# release fetches the new files after an update; keep those tags in step with VERSION
-src = (root / 'index.html').read_text(encoding='utf-8')
-html = re.sub(r'((?:href|src)="(?:css|js)/[^"?]+\.(?:css|js))(?:\?v=[^"]*)?"', lambda m: m.group(1) + '?v=' + version + '"', src)
-if html != src:
-    (root / 'index.html').write_text(html, encoding='utf-8')
+site = root / 'java/web/build/site'
+version = re.search(r'VERSION = "([^"]+)"', (root / 'java/game/src/main/java/com/grid2026/ui/Page.java').read_text(encoding='utf-8')).group(1)
+html = (site / 'index.html').read_text(encoding='utf-8')
 
-# the single file is read top to bottom by function: a table of contents, then each script under a banner naming its
-# section. The scripts keep index.html's load order (each one uses what the ones before it define), so a section's
-# files are not always next to each other; the contents list where each one is.
-SECTIONS = [
-    ('設定與存檔', ['js/settings.js', 'js/state.js']),
-    ('輸入', ['js/input.js', 'js/fullscreen.js']),
-    ('車與暖胎圈（介面）', ['js/physics.js', 'js/formation.js']),
-    ('Java 遊戲核心與連接層', ['js/core-java.js', 'js/corebridge.js']),
-    ('賽道建構', ['js/data/tracks.js', 'js/core.js', 'js/track-scene.js', 'js/crowd.js', 'js/night.js']),
-    ('場景與畫質', ['js/renderer.js', 'js/car-model.js', 'js/graphics.js', 'js/camera.js', 'js/track-preview.js',
-               'js/garage-set.js', 'js/garage.js', 'js/crew.js']),
-    ('HUD', ['js/hud.js']),
-    ('選單與流程', ['js/screens.js', 'js/mobileflow.js', 'js/flow.js', 'js/main.js']),
-    ('教學與引導', ['js/tutorial.js', 'js/guide.js']),
-    ('音效', ['js/audio.js']),
-]
-SECTION_OF = {f: name for name, files in SECTIONS for f in files}
-order = re.findall(r'<script src="(js/[^"?]+)', html)
-missing = [f for f in order if f not in SECTION_OF]
-assert not missing, 'scripts without a section: ' + ', '.join(missing)
-def desc(f):
-    m = re.search(r'/\* Grid 2026 — (.*?) \*/', (root / f).read_text(encoding='utf-8'))
-    return m.group(1) if m else ''
-toc = ['程式目錄（依功能分區；括號內是載入順序）']
-for name, files in SECTIONS:
-    toc.append(f'  【{name}】')
-    toc += [f'    ({order.index(f) + 1:2d}) {f:24s} {desc(f)}' for f in files if f in order]
-TOC = '<script>\n/*\n' + '\n'.join(toc) + '\n*/\n</script>\n'
-
-def inline_css(m):
-    return '<style>\n' + (root / m.group(1)).read_text(encoding='utf-8') + '\n</style>'
 def inline_js(m):
-    code = (root / m.group(1)).read_text(encoding='utf-8')
-    assert '</script' not in code.lower(), m.group(1)
-    f = m.group(1)
-    banner = f'/* {"=" * 24} 【{SECTION_OF[f]}】 {f} {"=" * 24} */'
-    return ('' if f != order[0] else TOC) + '<script>\n' + banner + '\n' + code + '\n</script>'
+    code = (site / m.group(1)).read_text(encoding='utf-8')
+    # a literal "</script" inside the code would end the inline script early; "<\/script" means the same in JS
+    code = re.sub(r'</(script)', r'<\\/\1', code, flags=re.I)
+    names = {'lib/three.min.js': 'Three.js r128（3D 繪圖函式庫）', 'js/grid2026.js': '遊戲本體（Java 撰寫，TeaVM 編譯）'}
+    banner = f'/* {"=" * 24} {names.get(m.group(1), m.group(1))} · {m.group(1)} {"=" * 24} */'
+    return '<script>\n' + banner + '\n' + code + '\n</script>'
 
-html = re.sub(r'<link rel="stylesheet" href="(css/[^"?]+)(?:\?[^"]*)?">', inline_css, html)
-html = re.sub(r'<script src="(js/[^"?]+)(?:\?[^"]*)?"></script>', inline_js, html)
-# home-screen install files are not part of a single-file copy
-html = re.sub(r'\s*<link rel="manifest"[^>]*>', '', html)
+html, n = re.subn(r'<script src="((?:lib|js)/[^"?]+)(?:\?[^"]*)?"></script>', inline_js, html)
+assert n == 2, f'expected 2 scripts, inlined {n}'
+# home-screen install files and icons are not part of a single-file copy
+html = re.sub(r'\s*<link rel="(?:manifest|icon|apple-touch-icon)"[^>]*>', '', html)
 log = (root / 'CHANGELOG.md').read_text(encoding='utf-8').replace('--', '－－').replace('-->', '－>')
 log = re.sub(r'^# .*\n+', '', log)
-head = f'<!--\n  Grid 2026 · v{version}（單一檔案版，由 tools/build_single.py 從專案檔案產生）\n\n{log.strip()}\n-->\n'
+head = f'<!--\n  Grid 2026 · v{version}（單一檔案版，由 tools/build_single.py 從 Java 版網站產生）\n\n{log.strip()}\n-->\n'
 html = html.replace('<!doctype html>', '<!doctype html>\n' + head, 1)
 (root / 'Grid2026.html').write_text(html, encoding='utf-8')
 print('Grid2026.html', version, len(html.encode('utf-8')), 'bytes')

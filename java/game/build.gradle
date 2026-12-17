@@ -1,0 +1,7 @@
+// game：整個遊戲（Java 17）。只依賴 TeaVM JSO 的介面與註解（瀏覽器綁定，只在 bridge 套件裡使用）；
+//   物理、電腦車、比賽流程、賽道產生這些純邏輯不碰瀏覽器，也可以在一般 JVM 上跑（tools/ 底下的對照測試）。
+apply plugin: 'java-library'
+
+dependencies {
+    api "org.teavm:teavm-jso:$teavmVersion"
+}

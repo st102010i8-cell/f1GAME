@@ -1,0 +1,435 @@
+package com.grid2026.input;
+
+import com.grid2026.bridge.Dom;
+import com.grid2026.bridge.Js;
+import com.grid2026.race.RaceSession;
+import com.grid2026.save.Settings;
+import com.grid2026.ui.Game;
+
+/**
+ * 鍵盤與觸控輸入（原 js/input.js 的駕駛部分）。
+ *
+ * <ul>
+ *   <li>鍵盤：依設定的鍵位（{@link Settings#KEYMAP}，預設與原版相同）；起步階段直道模式／OT 鍵當離合器。</li>
+ *   <li>觸控：油門與煞車是類比踏板（按的位置越高越用力，0.2–1）、手指滑到另一個踏板會直接換過去；
+ *       方向盤三種操作（左右滑動、轉動、左右兩顆鍵），放開會自動回正（速度越快回得越快）；升降檔、直道模式、OT、
+ *       電能模式、視角按鈕；離合器（起跑）。</li>
+ *   <li>每根手指只被一個控制項跟著，手指離開、取消或視窗失焦都會放開。</li>
+ * </ul>
+ * 觸控配置編輯器（移動、縮放按鈕）在 alpha.3 加入；這一版的按鈕位置是樣式表的預設位置。
+ */
+public final class Controls {
+    private Controls() {
+    }
+
+    /** 方向盤角度、目標角度、是否握著（原 wAng、wTgt、wHeld）。 */
+    static double wAng, wTgt, wPrev, wX;
+    static boolean wHeld;
+    private static final java.util.List<Pad> pads = new java.util.ArrayList<>();
+
+    private static RaceSession.Input in() {
+        return Game.session != null ? Game.session.input : DUMMY;
+    }
+
+    private static final RaceSession.Input DUMMY = new RaceSession.Input();
+
+    // ================= 鍵盤 =================
+    /** 裝上所有監聽（啟動時一次）。 */
+    public static void install() {
+        Dom.onCapture(Dom.window(), "keydown", Controls::keyDown, true);
+        Dom.onCapture(Dom.window(), "keyup", Controls::keyUp, false);
+        Dom.onCapture(Dom.window(), "blur", e -> {
+            RaceSession.Input i = in();
+            i.thrK = i.brkK = i.left = i.right = i.ot = 0;
+            i.clutchK = 0;
+            releasePads();
+            if (Game.inRace() && Game.session.race.raceT > 0 && !Game.paused()) Game.pause(true);
+        }, false);
+        Dom.onCapture(Dom.document(), "visibilitychange", e -> {
+            if (Dom.pageHidden()) releasePads();
+        }, false);
+        touch();
+        // 開車時不要選取文字、長按選單、縮放捲動
+        Dom.onCapture(Dom.document(), "contextmenu selectstart gesturestart gesturechange dragstart", e -> {
+            if (Dom.closest(e.getTarget(), "textarea,input,select") == null) e.preventDefault();
+        }, false);
+        Dom.on(Dom.document(), "touchmove", e -> {
+            if (Game.inRace() && !TouchEdit.on && Dom.closest(e.getTarget(), ".ov,#touchBar,input,select") == null) e.preventDefault();
+        }, false);
+    }
+
+    private static void keyDown(Dom.Ev e) {
+        if (com.grid2026.ui.SettingsView.captureKey(e)) return; // 設定畫面正在等新的按鍵
+        if (Dom.closest(e.getTarget(), "input,textarea,select") != null) return; // 正在輸入文字
+        if (com.grid2026.ui.SettingsView.isOpen()) {
+            if ("Escape".equals(e.getCode())) com.grid2026.ui.SettingsView.close();
+            return;
+        }
+        String act = Settings.KEYMAP.get(e.getCode());
+        if ("fullscreen".equals(act)) { // 選單裡也能用
+            e.preventDefault();
+            if (!e.isRepeat()) com.grid2026.ui.Fullscreen.toggle();
+            return;
+        }
+        if ("tracks".equals(Game.state) && "Escape".equals(e.getCode()) && !e.isRepeat() && !com.grid2026.ui.Guide.open()) { // 選賽道畫面按 Esc = 上一步（上面有視窗時先關視窗）
+            e.preventDefault();
+            if (com.grid2026.ui.LbView.isOpen()) com.grid2026.ui.LbView.close();
+            else if (!com.grid2026.ui.Flow.nav) Game.toTeams(true);
+            return;
+        }
+        if (!Game.inRace()) return;
+        if (com.grid2026.ui.Tutorial.frozen() && !Game.paused() && "Enter".equals(e.getCode())) {
+            e.preventDefault();
+            if (!e.isRepeat()) com.grid2026.ui.Tutorial.next();
+            return;
+        }
+        if (act == null) return;
+        e.preventDefault();
+        RaceSession.Input i = in();
+        if (("aero".equals(act) || "overtake".equals(act)) && Game.clutchPhase()) {
+            i.clutchK = 1;
+            return;
+        }
+        switch (act) {
+            case "throttle":
+                i.thrK = 1;
+                break;
+            case "brake":
+                i.brkK = 1;
+                break;
+            case "left":
+                i.left = 1;
+                break;
+            case "right":
+                i.right = 1;
+                break;
+            case "overtake":
+                i.ot = 1;
+                break;
+            default:
+                break;
+        }
+        if (e.isRepeat()) return;
+        switch (act) {
+            case "aero":
+                i.xPress = true;
+                break;
+            case "shiftUp":
+                if ("manual".equals(Settings.a("gearbox"))) i.shiftReq = 1;
+                else Game.toast("自動變速中 · 到設定切換手動");
+                break;
+            case "shiftDown":
+                if ("manual".equals(Settings.a("gearbox"))) i.shiftReq = -1;
+                break;
+            case "ersUp":
+                Game.cycleMode(1);
+                break;
+            case "ersDown":
+                Game.cycleMode(-1);
+                break;
+            case "overtake":
+                Game.toggleOT();
+                break;
+            case "camera":
+                Game.cycleCam();
+                break;
+            case "line":
+                com.grid2026.ui.Screens.cycleLine();
+                break;
+            case "reset":
+                if (Game.session.race.raceT > 0) Game.resetPlayer();
+                break;
+            case "mute":
+                Game.toggleMute();
+                break;
+            case "pause":
+                releasePads();
+                Game.pause(!Game.paused());
+                break;
+            default:
+                break;
+        }
+    }
+
+    private static void keyUp(Dom.Ev e) {
+        String act = Settings.KEYMAP.get(e.getCode());
+        if (act == null) return;
+        RaceSession.Input i = in();
+        if ("aero".equals(act) || "overtake".equals(act)) i.clutchK = 0;
+        switch (act) {
+            case "throttle":
+                i.thrK = 0;
+                break;
+            case "brake":
+                i.brkK = 0;
+                break;
+            case "left":
+                i.left = 0;
+                break;
+            case "right":
+                i.right = 0;
+                break;
+            case "overtake":
+                i.ot = 0;
+                break;
+            default:
+                break;
+        }
+    }
+
+    // ================= 觸控 =================
+    /** 一個控制項只跟著一根手指（原 pad）。 */
+    static final class Pad {
+        final Dom.El el;
+        final Dom.Handler move;
+        final Runnable end;
+        final double leave;
+        Pad sib;
+        int id = -1;
+
+        Pad(Dom.El el, Dom.Handler move, Runnable end, double leave) {
+            this.el = el;
+            this.move = move;
+            this.end = end;
+            this.leave = leave;
+            Dom.on(el, "pointerdown", e -> {
+                if (TouchEdit.on) return;
+                e.preventDefault();
+                take(e);
+            }, false);
+            Dom.on(el, "pointermove", e -> {
+                if (TouchEdit.on || e.getPointerId() != id) return;
+                if (sib != null && sib.id < 0 && Dom.hit(sib.el, e.getClientX(), e.getClientY(), 0)) {
+                    fin();
+                    sib.take(e);
+                    return;
+                }
+                if (leave > 0 && !Dom.hit(el, e.getClientX(), e.getClientY(), leave)) {
+                    fin();
+                    return;
+                }
+                move.handle(e);
+            }, false);
+            Dom.Handler endH = e -> {
+                if (id >= 0 && e.getPointerId() == id) fin();
+            };
+            Dom.on(el, "pointerup pointercancel lostpointercapture", endH, false);
+            Dom.onCapture(Dom.window(), "pointerup pointercancel", endH, true);
+            pads.add(this);
+        }
+
+        void take(Dom.Ev e) {
+            if (id >= 0) return;
+            id = e.getPointerId();
+            Dom.capturePointer(el, id);
+            el.getClassList().add("on");
+            move.handle(e);
+        }
+
+        void fin() {
+            if (id < 0) return;
+            int p = id;
+            id = -1;
+            Dom.releasePointer(el, p);
+            el.getClassList().remove("on");
+            end.run();
+        }
+    }
+
+    /** 放開所有觸控控制項（原 releasePads）。 */
+    public static void releasePads() {
+        for (Pad p : pads) p.fin();
+    }
+
+    private static double clamp(double v, double a, double b) {
+        return v < a ? a : v > b ? b : v;
+    }
+
+    private static double lerp(double a, double b, double t) {
+        return a + (b - a) * t;
+    }
+
+    /** 踏板的力道：按的位置越高越用力（0.2–1；原 pedalVal）。 */
+    private static double pedalVal(Dom.El el, Dom.Ev e) {
+        Dom.Rect r = el.getBoundingClientRect();
+        return clamp(0.2 + 0.8 * (r.getBottom() - e.getClientY()) / r.getHeight(), 0.2, 1);
+    }
+
+    private static void tap(String id, Runnable down) {
+        Dom.El el = Dom.byId(id);
+        if (el == null) return;
+        Dom.on(el, "pointerdown", e -> {
+            if (TouchEdit.on) return;
+            e.preventDefault();
+            el.getClassList().add("on");
+            Game.buzz(8);
+            down.run();
+        }, false);
+        Dom.on(el, "pointerup pointercancel pointerleave", e -> {
+            if (!TouchEdit.on) el.getClassList().remove("on");
+        }, false);
+    }
+
+    /** 方向盤可轉的最大角度（弧度）。 */
+    static double wheelLock() {
+        double v = Settings.an("wheelLock");
+        return (v == 0 || Double.isNaN(v) ? 120 : v) * Math.PI / 180;
+    }
+
+    public static String steerMode() {
+        String m = Settings.a("steerMode");
+        return m == null || m.isEmpty() ? "drag" : m;
+    }
+
+    private static void touch() {
+        Dom.El thr = Dom.byId("tThr"), brk = Dom.byId("tBrake");
+        Pad pThr = new Pad(thr, e -> {
+            in().thrT = pedalVal(thr, e);
+            Dom.child(thr, 0).getStyle().setProperty("height", in().thrT * 100 + "%");
+        }, () -> {
+            in().thrT = 0;
+            Dom.child(thr, 0).getStyle().setProperty("height", "0");
+        }, 48);
+        Pad pBrk = new Pad(brk, e -> {
+            in().brkT = pedalVal(brk, e);
+            Dom.child(brk, 0).getStyle().setProperty("height", in().brkT * 100 + "%");
+        }, () -> {
+            in().brkT = 0;
+            Dom.child(brk, 0).getStyle().setProperty("height", "0");
+        }, 48);
+        pThr.sib = pBrk;
+        pBrk.sib = pThr;
+        new Pad(Dom.byId("tClutch"), e -> in().clutchT = 1, () -> in().clutchT = 0, 0);
+        // 方向盤：在任何地方抓住，繞中心轉；放開回正
+        Dom.El wheel = Dom.byId("tWheel");
+        Dom.El svg = Dom.byId("wheelSvg");
+        if (svg != null) svg.setInnerHTML(WHEEL_SVG);
+        new Pad(wheel, e -> {
+            String m = steerMode();
+            Dom.Rect r = wheel.getBoundingClientRect();
+            double L = wheelLock();
+            if ("buttons".equals(m)) {
+                boolean left = e.getClientX() < r.getLeft() + r.getWidth() / 2;
+                in().tL = left ? 1 : 0;
+                in().tR = left ? 0 : 1;
+                wheelBtnRender();
+                return;
+            }
+            if ("rotate".equals(m)) {
+                double dx = e.getClientX() - (r.getLeft() + r.getWidth() / 2), dy = e.getClientY() - (r.getTop() + r.getHeight() / 2);
+                if (Math.sqrt(dx * dx + dy * dy) < r.getWidth() * 0.09) return;
+                double a = Math.atan2(dy, dx);
+                if (!wHeld) {
+                    wHeld = true;
+                    wPrev = a;
+                    wTgt = wAng;
+                }
+                double d = a - wPrev;
+                if (d > Math.PI) d -= 2 * Math.PI;
+                if (d < -Math.PI) d += 2 * Math.PI;
+                wPrev = a;
+                wTgt = clamp(wTgt + d, -L, L);
+                return;
+            }
+            if (!wHeld) {
+                wHeld = true;
+                wX = e.getClientX();
+                wTgt = wAng;
+            }
+            wTgt = clamp(wTgt + (e.getClientX() - wX) / (r.getWidth() * 0.42) * L, -L, L);
+            wX = e.getClientX();
+        }, () -> {
+            wHeld = false;
+            in().tL = in().tR = 0;
+            wheelBtnRender();
+        }, 0);
+        // 左右兩顆轉向鍵：手指從一顆滑到另一顆直接換過去
+        Pad sl = new Pad(Dom.byId("tLeft"), e -> {
+            in().tL = 1;
+            in().tR = 0;
+        }, () -> in().tL = 0, 0);
+        Pad sr = new Pad(Dom.byId("tRight"), e -> {
+            in().tR = 1;
+            in().tL = 0;
+        }, () -> in().tR = 0, 0);
+        sl.sib = sr;
+        sr.sib = sl;
+        tap("tUp", () -> in().shiftReq = 1);
+        tap("tDn", () -> in().shiftReq = -1);
+        tap("tX", () -> in().xPress = true);
+        tap("tOT", Game::toggleOT);
+        tap("tCam", Game::cycleCam);
+        Dom.El tm = Dom.byId("tMode");
+        if (tm != null) Dom.on(tm, "pointerdown", e -> {
+            if (TouchEdit.on) return;
+            e.preventDefault();
+            Dom.El b = Dom.closest(e.getTarget(), "b");
+            if (b != null) {
+                double m = Dom.dataNum(b, "m");
+                if (!Double.isNaN(m)) Game.setMode((int) m);
+            }
+        }, false);
+        applySteerMode();
+    }
+
+    private static void wheelBtnRender() {
+        Dom.byId("tLeft").getClassList().toggle("on", in().tL != 0);
+        Dom.byId("tRight").getClassList().toggle("on", in().tR != 0);
+    }
+
+    /** 方向盤上方的死區黃弧（原 drawDz）。 */
+    public static void drawDz() {
+        double d = Settings.an("dead");
+        if (Double.isNaN(d)) d = 10;
+        double a = d / 100 * (wheelLock() * 180 / Math.PI) * Math.PI / 180, x = 96 * Math.sin(a), y = 100 - 96 * Math.cos(a);
+        Dom.El arc = Dom.byId("dzArc");
+        if (arc != null) arc.setAttribute("d", a < 0.005 ? "" : "M " + Js.fixed(100 - x, 1) + " " + Js.fixed(y, 1) + " A 96 96 0 0 1 " + Js.fixed(100 + x, 1) + " " + Js.fixed(y, 1));
+    }
+
+    /** 方向盤三種模式：按鈕模式顯示左右兩顆鍵，滑動／轉動模式顯示方向盤（原 applySteerMode）。 */
+    public static void applySteerMode() {
+        boolean btn = "buttons".equals(steerMode());
+        Dom.El wb = Dom.byId("wheelBtns");
+        if (wb != null) wb.setHidden(true);
+        Dom.byId("tWheel").setHidden(btn);
+        Dom.byId("tLeft").setHidden(!btn);
+        Dom.byId("tRight").setHidden(!btn);
+        wAng = wTgt = 0;
+        wHeld = false;
+        in().tL = in().tR = 0;
+        wheelBtnRender();
+    }
+
+    /** 方向盤每格：握著時有阻尼與轉速上限地追目標，放開時回正（原 tickWheel）。 */
+    public static void tickWheel(double dt, double speed) {
+        double L = wheelLock(), v = Math.abs(speed), hs = clamp((v * 3.6 - 80) / 220, 0, 1);
+        double W = Settings.an("weight");
+        if (W == 0 || Double.isNaN(W)) W = 1;
+        if (wHeld) {
+            double maxW = lerp(9, 4.2, hs) / W * L / 2.094;
+            wAng += clamp((wTgt - wAng) * Math.min(1, dt * lerp(22, 12, hs) / W), -maxW * dt, maxW * dt);
+        } else if (wAng != 0) {
+            wAng *= Math.exp(-dt * (2.2 + 7.5 * clamp(v / 60, 0, 1)) / W);
+            if (Math.abs(wAng) < 0.012) wAng = 0;
+            wTgt = wAng;
+        }
+        boolean on = wHeld || wAng != 0;
+        RaceSession.Input i = in();
+        if (on || i.steerTOn) {
+            i.steerTOn = on;
+            i.steerT = -wAng / L;
+            Dom.El svg = Dom.byId("wheelSvg");
+            if (svg != null) svg.getStyle().setProperty("transform", "rotate(" + com.grid2026.bridge.Js.fixed(wAng, 4) + "rad)");
+        }
+    }
+
+    /** 經典 F1 方向盤圖形（viewBox 200×200，原 WHEEL_SVG）。 */
+    static final String WHEEL_SVG = "<circle cx=\"100\" cy=\"100\" r=\"96\" fill=\"none\" stroke=\"rgba(232,237,243,.28)\" stroke-width=\"2\" stroke-dasharray=\"3 9\"/>\n"
+            + "<path d=\"M30 78 Q30 52 56 52 L144 52 Q170 52 170 78 L170 132 Q170 150 152 150 L138 150 Q128 150 126 138 L124 126 L76 126 L74 138 Q72 150 62 150 L48 150 Q30 150 30 132 Z\" fill=\"rgba(26,35,48,.94)\" stroke=\"rgba(232,237,243,.6)\" stroke-width=\"2\"/>\n"
+            + "<rect x=\"74\" y=\"66\" width=\"52\" height=\"34\" rx=\"4\" fill=\"#0b1016\" stroke=\"#3a4757\"/>\n"
+            + "<rect x=\"94\" y=\"45\" width=\"12\" height=\"11\" rx=\"2\" fill=\"#f2b33d\"/>\n"
+            + "<circle cx=\"50\" cy=\"76\" r=\"5\" fill=\"#35d873\"/><circle cx=\"150\" cy=\"76\" r=\"5\" fill=\"#ff4141\"/>\n"
+            + "<circle cx=\"62\" cy=\"92\" r=\"4\" fill=\"#8794a3\"/><circle cx=\"138\" cy=\"92\" r=\"4\" fill=\"#8794a3\"/>\n"
+            + "<rect x=\"34\" y=\"102\" width=\"14\" height=\"42\" rx=\"6\" fill=\"rgba(232,237,243,.2)\"/>\n"
+            + "<rect x=\"152\" y=\"102\" width=\"14\" height=\"42\" rx=\"6\" fill=\"rgba(232,237,243,.2)\"/>";
+}
