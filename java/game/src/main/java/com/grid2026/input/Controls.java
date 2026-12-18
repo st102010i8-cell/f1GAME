@@ -42,6 +42,7 @@ public final class Controls {
             RaceSession.Input i = in();
             i.thrK = i.brkK = i.left = i.right = i.ot = 0;
             i.clutchK = 0;
+            LookBack.releaseAll();
             releasePads();
             if (Game.inRace() && Game.session.race.raceT > 0 && !Game.paused()) Game.pause(true);
         }, false);
@@ -133,6 +134,9 @@ public final class Controls {
             case "camera":
                 Game.cycleCam();
                 break;
+            case "lookBack":
+                LookBack.press(0);
+                break;
             case "line":
                 com.grid2026.ui.Screens.cycleLine();
                 break;
@@ -171,6 +175,9 @@ public final class Controls {
                 break;
             case "overtake":
                 i.ot = 0;
+                break;
+            case "lookBack":
+                LookBack.release(0);
                 break;
             default:
                 break;
@@ -359,6 +366,20 @@ public final class Controls {
         tap("tX", () -> in().xPress = true);
         tap("tOT", Game::toggleOT);
         tap("tCam", Game::cycleCam);
+        // 向後看：按住型的觸控鈕，手指滑出按鈕 24 px、多指、取消、失焦都會放開
+        {
+            Dom.El tb = Dom.byId("tBack");
+            final boolean[] dn = {false};
+            if (tb != null) new Pad(tb, e -> {
+                if (dn[0]) return;
+                dn[0] = true;
+                Game.buzz(8);
+                LookBack.press(1);
+            }, () -> {
+                dn[0] = false;
+                LookBack.release(1);
+            }, 24);
+        }
         Dom.El tm = Dom.byId("tMode");
         if (tm != null) Dom.on(tm, "pointerdown", e -> {
             if (TouchEdit.on) return;

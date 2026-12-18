@@ -26,19 +26,19 @@ public final class TouchLayout {
     }
 
     /** 觸控按鈕（原 TC）。 */
-    public static final String[] TC = {"tWheel", "tLeft", "tRight", "tBrake", "tThr", "tUp", "tDn", "tX", "tOT", "tMode", "tClutch", "tCam"};
+    public static final String[] TC = {"tWheel", "tLeft", "tRight", "tBrake", "tThr", "tUp", "tDn", "tX", "tOT", "tMode", "tClutch", "tCam", "tBack"};
     /** 也可以移動的 HUD 面板（原 TC_HUD）；儀表與輪胎面板的自訂位置只在用觸控時生效，地圖與效能面板一直生效。 */
-    public static final String[] TC_HUD = {"cluster", "mini", "tyreHud", "perfHud"};
-    private static final List<String> HUD_ALWAYS = Arrays.asList("perfHud", "mini");
+    public static final String[] TC_HUD = {"cluster", "mini", "tyreHud", "perfHud", "rMirror"};
+    private static final List<String> HUD_ALWAYS = Arrays.asList("perfHud", "mini", "rMirror");
     private static final List<String> FIXED = Arrays.asList("tWheel", "tLeft", "tRight", "tThr", "tBrake");
-    private static final String[] GUARD_HUD = {"tower", "lap", "mini", "cluster", "tyreHud", "startl", "launchTip"};
+    private static final String[] GUARD_HUD = {"tower", "lap", "mini", "cluster", "tyreHud", "startl", "launchTip", "rMirror"};
     /** 項目名稱（原 TC_NAME）。 */
     public static final Map<String, String> NAME = new HashMap<>();
 
     static {
         String[] kv = {"tLeft", "左轉鍵 ◀", "tRight", "右轉鍵 ▶", "tClutch", "離合器（起跑）", "tMode", "電能模式", "tERSp", "電能微調 +",
             "tERSm", "電能微調 −", "tCam", "切換視角", "tWheel", "方向盤", "tBrake", "煞車踏板", "tThr", "油門踏板", "tUp", "升檔", "tDn", "降檔",
-            "tX", "直道模式", "tOT", "Overtake", "cluster", "儀表板", "mini", "賽道地圖", "tyreHud", "輪胎狀態", "perfHud", "效能面板"};
+            "tX", "直道模式", "tOT", "Overtake", "cluster", "儀表板", "mini", "賽道地圖", "tyreHud", "輪胎狀態", "perfHud", "效能面板", "tBack", "向後看", "rMirror", "後照鏡"};
         for (int i = 0; i < kv.length; i += 2) NAME.put(kv[i], kv[i + 1]);
     }
 
@@ -54,6 +54,8 @@ public final class TouchLayout {
     }
 
     public static State state;
+    /** 駕駛艙視角時車上左右後照鏡在畫面上的範圍（3.3，由 render/Mirror 每 0.5 秒更新；沒有時是 null）：觸控按鈕避開。 */
+    public static double[][] mirrorZones;
     /** 顯示一則提示（由 ui/Game 接到 HUD 的提示列）。 */
     public static java.util.function.Consumer<String> toast;
     private static boolean notified;
@@ -151,8 +153,40 @@ public final class TouchLayout {
                 st.setProperty("transform", "");
             }
         }
+        backDefault(L);
         applyHud();
         TouchEdit.drawLabels();
+    }
+
+    /**
+     * 向後看按鈕（3.3）沒有自訂位置時：手機放在方向盤右上角的上方（離合器的預設位置在方向盤左上方），
+     * 平板／電腦放在「視角」按鈕上方（右邊是離合器的預設位置）；之後的防重疊照常處理。
+     */
+    private static void backDefault(JSObject L) {
+        if (item(L, "tBack") != null) return;
+        Dom.El b = $("tBack"), c = $("tCam");
+        if (b == null || c == null || b.getOffsetWidth() == 0 || c.getOffsetWidth() == 0) return;
+        Dom.rect(c, R);
+        Dom.Style st = b.getStyle();
+        if (compact()) {
+            // 手機：上方一排已經很擠（配置編輯器的工具列也在那裡），放在方向盤右上角的上方
+            Dom.El w = $("tWheel");
+            if (w == null || w.getOffsetWidth() == 0) w = $("tLeft");
+            if (w != null && w.getOffsetWidth() > 0) {
+                Dom.rect(w, R);
+                st.setProperty("left", (R[2] - b.getOffsetWidth() + 10) + "px");
+                st.setProperty("top", (R[1] - GAP - 4 - b.getOffsetHeight()) + "px");
+            } else {
+                st.setProperty("left", (R[2] + GAP + 2) + "px");
+                st.setProperty("top", ((R[1] + R[3]) / 2 - b.getOffsetHeight() / 2.0) + "px");
+            }
+        } else {
+            st.setProperty("left", ((R[0] + R[2]) / 2 - b.getOffsetWidth() / 2.0) + "px");
+            st.setProperty("top", (R[1] - GAP - 2 - b.getOffsetHeight()) + "px");
+        }
+        st.setProperty("right", "auto");
+        st.setProperty("bottom", "auto");
+        st.setProperty("transform", "");
     }
 
     private static double fitC(double c, double h, double lo, double hi) {
@@ -233,6 +267,7 @@ public final class TouchLayout {
         }
         out.add(new double[] {(0.5 - 0.03 / A) * W, 0.33 * H, (0.5 + 0.03 / A) * W, 0.60 * H});
         out.add(new double[] {(0.5 - 0.45 / A) * W, 0.35 * H, (0.5 + 0.45 / A) * W, 0.58 * H});
+        if (mirrorZones != null) for (double[] z : mirrorZones) out.add(z); // 3.3：車上的左右後照鏡
         return out;
     }
 

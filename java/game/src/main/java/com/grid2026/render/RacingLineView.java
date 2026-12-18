@@ -71,6 +71,7 @@ public final class RacingLineView {
             rlMesh.setRenderOrder(3);
             rlMesh.setFrustumCulled(false);
             rlMesh.setVisible(false);
+            Mirror.mark(rlMesh); // 賽車線只畫在前方，後照鏡不畫（3.3）
             rlI0 = 0;
             rlN = 0;
             G.add(rlMesh);
@@ -93,6 +94,7 @@ public final class RacingLineView {
             chev.setRenderOrder(3);
             chev.setVisible(false);
             Three.userData(chev, "chevron", 1);
+            Mirror.mark(chev);
             G.add(chev);
             chevN = n;
             chevS = S;

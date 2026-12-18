@@ -183,21 +183,30 @@ public final class TouchEdit {
         double W = Dom.width(), H = Dom.height();
         // 工具列：上、下、中間取蓋到最少項目的位置（選取中的項目算五倍）；拖曳時只在明顯更好時才換
         {
+            // 3.3：畫面比工具列寬很多時（手機橫放）也可以靠左、靠右放，上方的後照鏡與向後看按鈕不會一直被蓋住
             Dom.El tb = $("touchBar");
-            double bw = tb.getOffsetWidth(), bh = tb.getOffsetHeight(), x0 = (W - bw) / 2;
+            double bw = tb.getOffsetWidth(), bh = tb.getOffsetHeight();
             double[] sb = TouchLayout.safeBox();
-            double[][] spot = {{x0, sb[1] + 12, x0 + bw, sb[1] + 12 + bh}, {x0, sb[3] - 12 - bh, x0 + bw, sb[3] - 12}, {x0, (H - bh) / 2, x0 + bw, (H + bh) / 2}};
-            double[] cost = new double[3];
-            for (int k = 0; k < 3; k++) {
-                double c = 0;
-                for (int n = 0; n < ids.size(); n++) c += ov(spot[k], qs.get(n)) * (ids.get(n).equals(sel) ? 5 : 1);
+            double[] xs = {(W - bw) / 2, sb[0] + 12, sb[2] - 12 - bw}, ys = {sb[1] + 12, sb[3] - 12 - bh, (H - bh) / 2};
+            int nx = W - bw > 160 ? 3 : 1;
+            double[] cost = new double[9];
+            for (int k = 0; k < 9; k++) {
+                cost[k] = Double.POSITIVE_INFINITY;
+                if (k % 3 >= nx) continue;
+                double[] q = {xs[k % 3], ys[k / 3], xs[k % 3] + bw, ys[k / 3] + bh};
+                double c = (k % 3) * 0.5; // 一樣好時置中優先
+                for (int n = 0; n < ids.size(); n++) c += ov(q, qs.get(n)) * (ids.get(n).equals(sel) ? 5 : 1);
                 cost[k] = c;
             }
-            int cur = tb.getClassList().contains("bot") ? 1 : tb.getClassList().contains("mid") ? 2 : 0, best = cur;
-            for (int k = 0; k < 3; k++) if (cost[k] < cost[best]) best = k;
-            if (best != cur && (barFresh || cost[best] < cost[cur] * 0.7 - 400)) {
-                tb.getClassList().toggle("bot", best == 1);
-                tb.getClassList().toggle("mid", best == 2);
+            int cur = (tb.getClassList().contains("bot") ? 1 : tb.getClassList().contains("mid") ? 2 : 0) * 3 + (tb.getClassList().contains("tbl") ? 1 : tb.getClassList().contains("tbr") ? 2 : 0);
+            if (cur % 3 >= nx) cur -= cur % 3;
+            int best = cur;
+            for (int k = 0; k < 9; k++) if (cost[k] < cost[best]) best = k;
+            if (barFresh || best != cur && cost[best] < cost[cur] * 0.7 - 400) {
+                tb.getClassList().toggle("bot", best / 3 == 1);
+                tb.getClassList().toggle("mid", best / 3 == 2);
+                tb.getClassList().toggle("tbl", best % 3 == 1);
+                tb.getClassList().toggle("tbr", best % 3 == 2);
             }
             barFresh = false;
         }

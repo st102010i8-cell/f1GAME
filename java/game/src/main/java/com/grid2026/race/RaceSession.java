@@ -189,6 +189,15 @@ public final class RaceSession {
         // 參賽名單：每個車隊兩台
         List<int[]> list = new ArrayList<>();
         for (int ti = 0; ti < Team.ALL.length; ti++) for (int k = 0; k < Team.ALL[ti].nums.length; k++) list.add(new int[] {ti, k});
+        {
+            // 測試用（效能量測）：網址加 ?grid=20 時把參賽名單重複到 20 台（11–30 台）；平常不會用到
+            String gq = Js.query("grid");
+            double gn = gq == null || gq.isEmpty() ? Double.NaN : JsMath.parse(gq);
+            if (gn > list.size() && gn <= 30) {
+                int base = list.size();
+                for (int i = 0; list.size() < (int) gn; i++) list.add(list.get(i % base).clone());
+            }
+        }
         int me = -1;
         for (int i = 0; i < list.size(); i++) if (list.get(i)[0] == Options.team && list.get(i)[1] == 0) {
             me = i;

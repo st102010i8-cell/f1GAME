@@ -35,6 +35,7 @@ public final class Perf {
     // 動態解析度
     private static double dynScale = 1, dynSlow = 0, dynFast = 0, dynT = 0, tpScale = 1;
     private static String dynKey = "";
+    private static int noDyn;
 
     /** 物理跑了幾步（runPhysics 每次呼叫）。 */
     public static void addSteps(int k) {
@@ -43,7 +44,7 @@ public final class Perf {
 
     /** 畫完一格之後記下繪製次數與三角形數（原 draw）。 */
     public static void afterDraw() {
-        calls = Three.drawCalls(Gfx.renderer);
+        calls = Three.drawCalls(Gfx.renderer) + com.grid2026.render.Mirror.calls(); // 加上後照鏡（3.3）
         tris = Three.triangles(Gfx.renderer);
     }
 
@@ -67,6 +68,8 @@ public final class Perf {
 
     /** 動態解析度（原 dynResolution）：比賽中（沒暫停、黑幕已淡出）每格呼叫。 */
     public static void dynResolution(double frameMs, double dt, double vsyncMs) {
+        if (noDyn == 0) noDyn = "0".equals(Js.query("dynres")) ? 1 : -1; // 測試用：網址加 ?dynres=0 時固定解析度（效能比較）
+        if (noDyn > 0) return;
         String key = "tracks".equals(Game.state) ? "tp" : "race";
         if (!key.equals(dynKey)) {
             dynKey = key;
@@ -83,6 +86,13 @@ public final class Perf {
         else dynFast = 0;
         if (dynT < 1.5) return;
         double sc = scaleNow();
+        // 後照鏡（3.3）：慢的時候先降後照鏡的解析度，有餘裕時主畫面先升回 100% 再升後照鏡
+        if ("race".equals(key) && (dynSlow > 1 && com.grid2026.render.Mirror.lower() || dynFast > 4 && sc >= 1 && com.grid2026.render.Mirror.raise())) {
+            dynSlow = 0;
+            dynFast = 0;
+            dynT = 0;
+            return;
+        }
         if (dynSlow > 1 && sc > 0.5) sc = Math.max(0.5, com.grid2026.util.JsMath.parse(Js.fixed(sc - 0.1, 2)));
         else if (dynFast > 4 && sc < 1) sc = Math.min(1, com.grid2026.util.JsMath.parse(Js.fixed(sc + 0.1, 2)));
         else return;
@@ -176,6 +186,6 @@ public final class Perf {
 
     /** 給測試讀：面板是否打開、目前的解析度比例。 */
     public static String debug() {
-        return "{\"on\":" + on + ",\"scale\":" + dynScale + ",\"ratio\":" + ratio + ",\"calls\":" + calls + ",\"tris\":" + tris + "}";
+        return "{\"on\":" + on + ",\"fps\":" + Js.fixed(fps, 1) + ",\"ms\":" + Js.fixed(ms, 2) + ",\"mirrorScale\":" + com.grid2026.render.Mirror.scale() + ",\"scale\":" + dynScale + ",\"ratio\":" + ratio + ",\"calls\":" + calls + ",\"tris\":" + tris + "}";
     }
 }

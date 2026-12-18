@@ -6,11 +6,13 @@ import com.grid2026.bridge.Js;
 import com.grid2026.bridge.JsHooks;
 import com.grid2026.bridge.Three;
 import com.grid2026.input.Controls;
+import com.grid2026.input.LookBack;
 import com.grid2026.input.TouchLayout;
 import com.grid2026.race.Options;
 import com.grid2026.race.RaceSession;
 import com.grid2026.render.CameraRig;
 import com.grid2026.render.Gfx;
+import com.grid2026.render.Mirror;
 import com.grid2026.ui.Screens;
 import com.grid2026.ui.Perf;
 import com.grid2026.render.RacingLineView;
@@ -114,8 +116,16 @@ public final class Main {
 
     /** 畫一格並記下繪製次數（原 draw）。 */
     private static void draw() {
+        Mirror.beforeDraw(); // 後照鏡先畫進 render target（駕駛艙鏡片在主畫面裡用到這一格的畫面）
         Gfx.draw();
         Perf.afterDraw();
+        Mirror.afterDraw(); // 上方後視畫面疊在主畫面上
+    }
+
+    /** 比賽進行中每格（鏡頭更新之後）：後照鏡與「後方」標籤。 */
+    private static void mirrorTick(RaceSession.Car p, double dt) {
+        Mirror.frame(Game.session.cars, p, Options.camMode, CameraRig.lookBack, dt);
+        Mirror.tag(CameraRig.lookBack);
     }
 
     /** 新比賽：物理累積器歸零。 */
@@ -205,6 +215,10 @@ public final class Main {
         last = now;
         Perf.tick(now, frameMs);
         Perf.renderScaleCheck();
+        // 向後看（3.3）：只在比賽進行中；其他時候「後方」標籤收起
+        CameraRig.lookBack = Game.inRace() && !Game.paused() && "race".equals(Game.state) && LookBack.active();
+        if (!CameraRig.lookBack) Mirror.tag(false);
+        if (!Game.inRace()) Mirror.idle();
         if (Game.inRace() && !Game.paused() && !Loader.hold() || "tracks".equals(Game.state) && TrackPreview.steady() && !Flow.animating())
             Perf.dynResolution(frameMs, dt, vsyncMs);
         lineTick();
@@ -237,18 +251,20 @@ public final class Main {
             RaceSession.Car p = S.player;
             CameraRig.syncModels(S.cars, physAlpha, Options.camMode, dt);
             CameraRig.update(S.T, p, Options.camMode, dt);
+            mirrorTick(p, dt);
             Hud.update(S, dt);
             Crowd.tick(dt, S, Game.state);
             draw();
         } else {
-            if (Game.inRace() && !Game.paused() && !simDrive) {
-                runPhysics(frameMs / 1000);
+            if (Game.inRace() && !Game.paused() && (!simDrive || simFreeze)) {
+                if (!simFreeze) runPhysics(frameMs / 1000);
                 S = Game.session;
                 if (S != null && S.player != null && "race".equals(Game.state)) {
                     RaceSession.Car p = S.player;
                     CameraRig.syncModels(S.cars, physAlpha, Options.camMode, dt);
                     Gfx.sunFollow(p.rx, p.ry, p.rz);
                     CameraRig.update(S.T, p, Options.camMode, dt);
+                    mirrorTick(p, dt);
                     GridMarks.tick(S, true, dt);
                     Crowd.tick(dt, S, Game.state);
                     Hud.update(S, dt);
@@ -285,6 +301,8 @@ public final class Main {
 
     /** 測試用：由 G26Jsim 直接推進物理，畫面迴圈不再跑物理。 */
     private static boolean simDrive;
+    /** 測試用：畫面照常（鏡頭、後照鏡、HUD），但物理停住（截圖時車子不會動）。 */
+    private static boolean simFreeze;
 
     /**
      * 測試用（圈速對照）：用固定的輸入直接跑 n 個物理步，不經過畫面迴圈。
@@ -311,8 +329,33 @@ public final class Main {
             }
             return "{\"n\":" + T.n + ",\"ds\":" + T.ds + ",\"x\":[" + x + "],\"z\":[" + z + "],\"p\":[" + p + "]}";
         }
+        if ("freeze".equals(a)) { // 測試用：物理停住、畫面照常
+            simDrive = true;
+            simFreeze = true;
+            return "";
+        }
+        if (a.startsWith("place,")) { // 測試用：第 k 台車放到玩家後方 back 公尺、左方 side 公尺（負數 = 右方），方向與玩家相同
+            String[] f = com.grid2026.util.Str.split(a, ',');
+            int k = (int) JsMath.parse(f[1]);
+            double back = JsMath.parse(f[2]), side = JsMath.parse(f[3]);
+            S.world.loadAll(); // 車的狀態存在核心的陣列裡：先讀出、改完再寫回
+            RaceSession.Car me = S.player, o = S.cars.get(k);
+            com.grid2026.car.CarState m = me.st, c = o.st;
+            double fx = Math.sin(m.h), fz = Math.cos(m.h), lx = fz, lz = -fx; // 車的左邊 = 車的 +x
+            c.x = m.x - fx * back + lx * side;
+            c.z = m.z - fz * back + lz * side;
+            c.y = m.y;
+            c.h = m.h;
+            o.px = c.x;
+            o.pz = c.z;
+            o.py = c.y;
+            o.ph = c.h;
+            S.world.storeAll();
+            return "{\"x\":" + num(c.x) + ",\"z\":" + num(c.z) + "}";
+        }
         if ("release".equals(a)) { // 測試用：畫面迴圈重新接手物理（截圖前）
             simDrive = false;
+            simFreeze = false;
             resetClock();
             return "";
         }
@@ -383,7 +426,8 @@ public final class Main {
                     .append(",\"form\":").append(S.formOn()).append(",\"v\":").append(num(p.v)).append(",\"s\":").append(num(p.s)).append(",\"laps\":").append(num(p.laps))
                     .append(",\"gear\":").append(p.gear).append(",\"x\":").append(num(p.x)).append(",\"z\":").append(num(p.z)).append(",\"best\":").append(num(p.best))
                     .append(",\"lights\":").append(S.race.lightsOn).append(",\"seed\":").append((long) S.seed)
-                    .append(",\"track\":\"").append(S.T.def.id).append('"');
+                    .append(",\"track\":\"").append(S.T.def.id).append('"')
+                    .append(",\"back\":").append(CameraRig.lookBack).append(",\"mirror\":").append(Mirror.debug()).append(",\"perf\":").append(Perf.debug());
         }
         return b.append('}').toString();
     }

@@ -290,6 +290,23 @@ public final class SettingsView {
                 + "<p>駕駛艙視角時，方向盤螢幕會顯示檔位與時速。</p></div>";
     }
 
+    private static String rowMirror() {
+        return "<div class=\"srow\"><div class=\"lbl\">後照鏡</div>" + seg("sMirror", mirrorMode(), new String[][] {{"off", "關閉"}, {"auto", "自動"}, {"top", "畫面上方"}})
+                + "<p><b>自動</b> 駕駛艙視角看車上的左右後照鏡，追尾與車頂視角在畫面上方顯示寬幅後視畫面 · <b>畫面上方</b> 所有視角都在上方顯示後視畫面（可在「調整觸控配置」拖曳、縮放）。"
+                + "鏡中左右與真的後照鏡相同：從左後方超車的車出現在鏡子左邊。只在比賽與計時賽中出現；低畫質每 2 格更新一次，FPS 不足時會先降低後照鏡解析度。</p></div>";
+    }
+
+    private static String rowLookBack() {
+        return "<div class=\"srow\"><div class=\"lbl\">向後看</div>" + seg("sLookBack", "toggle".equals(Settings.a("lookBack")) ? "toggle" : "hold", new String[][] {{"hold", "按住"}, {"toggle", "按一下切換"}})
+                + "<p>預設按 B（可在「按鍵」分頁更換），觸控用「向後看」按鈕。<b>按住</b> 放開就看回前方 · <b>切換</b> 按一下看後面、再按一下回來。看後方時畫面上方顯示「後方」，操作照常，賽車線仍只畫前方。</p></div>";
+    }
+
+    /** 後照鏡設定（off／auto／top；不認得的值當作 auto）。 */
+    private static String mirrorMode() {
+        String m = Settings.a("mirror");
+        return "off".equals(m) || "top".equals(m) ? m : "auto";
+    }
+
     private static String rowLine() {
         return "<div class=\"srow\"><div class=\"lbl\">賽車線顯示</div>" + seg("sLine", or(Settings.a("line"), "full"), new String[][] {{"full", "完整顯示"}, {"corner", "僅限彎道"}, {"off", "關閉"}})
                 + "<p><b>綠</b> 全油門 · <b>黃</b> 準備煞車 · <b>紅</b> 立刻重煞；按 L 切換。</p></div>";
@@ -357,6 +374,8 @@ public final class SettingsView {
             Game.crowdGfx();
         });
         bindSeg("sCrowdSnd", v -> Js.set(A, "crowdSnd", "on".equals(v)));
+        bindSeg("sMirror", v -> Js.set(A, "mirror", v));
+        bindSeg("sLookBack", v -> Js.set(A, "lookBack", v));
         {
             Dom.El et = Dom.byId("editTouch");
             if (et != null) Dom.on(et, "click", e -> TouchEdit.open(), false);
@@ -381,7 +400,7 @@ public final class SettingsView {
         JSObject A = Settings.assist();
         if ("quick".equals(curTab)) {
             Dom.byId("pane-quick").setInnerHTML("<p class=\"note\" style=\"margin-bottom:6px\">最常調整的設定；其他選項在後面的分頁。</p>" + rowGfx() + rowStands() + rowFps() + rowPerf() + rowShow()
-                    + rowSteerMode() + rowWeight() + rowCpG() + rowLine() + rowLineStyle() + rowVol());
+                    + rowSteerMode() + rowWeight() + rowCpG() + rowMirror() + rowLookBack() + rowLine() + rowLineStyle() + rowVol());
             bindAssistCtl();
             bindSeg("sLine", v -> Js.set(A, "line", v));
             bindSeg("sLineStyle", v -> {
@@ -479,7 +498,7 @@ public final class SettingsView {
                     + "<div class=\"srow\"><div class=\"lbl\">直道模式（主動空力）</div>" + seg("sAero", Settings.a("aero"), new String[][] {{"manual", "手動"}, {"auto", "自動"}})
                     + "<p>只在直道模式區可用，踩煞車會自動收翼。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">煞車優先（防誤觸）</div>" + seg("sGuard", off("guard") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
-                    + "<p>觸控煞車超過 15% 時切斷油門，避免兩指誤觸。</p></div>");
+                    + "<p>觸控煞車超過 15% 時切斷油門，避免兩指誤觸。</p></div>" + rowMirror() + rowLookBack());
             bindSeg("sLine", v -> Js.set(A, "line", v));
             bindSeg("sLineStyle", v -> {
                 Js.set(A, "lineStyle", v);
@@ -490,7 +509,10 @@ public final class SettingsView {
             bindSeg("sAero", v -> Js.set(A, "aero", v));
             bindSeg("sGuard", v -> Js.set(A, "guard", "on".equals(v)));
             bindSeg("sAutoPit", v -> Js.set(A, "autoPit", "on".equals(v)));
-            groupRows(Dom.byId("pane-aids"), "ai", new Object[][] {grp("駕駛輔助", new int[] {0, 1, 4, 5, 6}, true), grp("起跑與進站", new int[] {2, 3}, false)});
+            bindSeg("sMirror", v -> Js.set(A, "mirror", v));
+            bindSeg("sLookBack", v -> Js.set(A, "lookBack", v));
+            groupRows(Dom.byId("pane-aids"), "ai", new Object[][] {grp("駕駛輔助", new int[] {0, 1, 4, 5, 6}, true), grp("後照鏡與向後看", new int[] {7, 8}, true),
+                    grp("起跑與進站", new int[] {2, 3}, false)});
             return;
         }
         // 車輛調校

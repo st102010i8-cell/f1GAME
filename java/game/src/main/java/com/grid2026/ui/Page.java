@@ -11,11 +11,32 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "3.2.0";
+    public static final String VERSION = "3.3.0";
 
-    /** Java 版另外加的樣式：左下角版本標籤。 */
+    /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "#j26Ver{position:fixed;z-index:70;left:calc(8px + var(--sal));bottom:calc(4px + var(--sab));font:600 11px var(--f-mono);"
-            + "letter-spacing:.06em;color:rgba(232,237,243,.6);pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.6)}\n";
+            + "letter-spacing:.06em;color:rgba(232,237,243,.6);pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.6)}\n"
+            // 上方後視畫面的框：畫面本身由 WebGL 畫在框裡（圓角、細框線，像轉播的後視畫面）；手機較小
+            + "#rMirror{position:fixed;left:50%;top:calc(var(--sat) + 66px);width:300px;height:104px;transform:translateX(-50%);box-sizing:border-box;"
+            + "border:2px solid rgba(232,237,243,.62);border-radius:12px;box-shadow:0 3px 14px rgba(0,0,0,.45);pointer-events:none;z-index:5}\n"
+            + "body.compact #rMirror{top:calc(var(--st) + 50px);width:204px;height:71px;border-radius:9px;border-width:1.5px}\n"
+            + "#rMirror span{display:none}\n"
+            + "body.tcEdit #rMirror{z-index:51;pointer-events:auto;touch-action:none;cursor:grab;outline:1px dashed var(--dim);outline-offset:3px;background:rgba(11,16,22,.55)}\n"
+            + "body.tcEdit #rMirror.sel{outline:2px solid var(--signal)}\n"
+            + "body.tcEdit #rMirror span{display:flex;height:100%;align-items:center;justify-content:center;font:700 12px var(--f-display);letter-spacing:.2em;color:rgba(232,237,243,.75)}\n"
+            // 向後看時畫面上方中間的「後方」
+            + "#backTag{left:50%;top:calc(var(--sat) + 66px);transform:translateX(-50%);padding:4px 14px;border-radius:999px;background:rgba(11,16,22,.78);"
+            + "border:1px solid rgba(242,179,61,.75);color:var(--signal);font:700 13px var(--f-display);letter-spacing:.3em;z-index:6;white-space:nowrap}\n"
+            + "body.compact #backTag{top:calc(var(--st) + 50px);font-size:11px;padding:2px 10px}\n"
+            // 向後看按鈕：和「視角」一樣大；長按不會跳出系統選單或選取文字
+            + "#touch > #tBack{width:58px;height:44px;left:max(18px,var(--sal));bottom:calc(18px + 176px + 12px + 44px + 10px + var(--sab));gap:3px;"
+            + "touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}\n"
+            + "#tBack svg{width:19px;height:19px;flex:none;pointer-events:none}\n#tBack b{font:inherit;pointer-events:none}\n"
+            + "body.compact #touch > #tBack{width:42px;height:26px;border-radius:15px;font-size:11px;left:calc(var(--sl) + 91px);bottom:calc(var(--sb) + 135px)}\n"
+            + "body.compact #tBack svg{width:15px;height:15px}\nbody.compact #tBack b{display:none}\n"
+            // 配置編輯器的工具列也可以靠左、靠右（手機橫放時避開上方中間的後照鏡）
+            + "#touchBar.tbl{left:calc(12px + var(--sal));transform:none}\n#touchBar.tbr{left:auto;right:calc(12px + var(--sar));transform:none}\n"
+            + "#touchBar.mid.tbl,#touchBar.mid.tbr{transform:translateY(-50%)}\n";
 
     /** 放進字型、樣式、標記（啟動時一次）。 */
     public static void build() {
@@ -28,6 +49,14 @@ public final class Page {
                 + "<div id=\"veilT\">載入中…</div><div class=\"vBar\" aria-hidden=\"true\"><i id=\"veilP\"></i></div><div id=\"veilS\" aria-hidden=\"true\"></div></div>");
         Dom.appendHtml(Dom.body(), Markup.race());
         Dom.appendHtml(Dom.body(), Markup.screens());
+        // 3.3：上方後視畫面的框、「後方」標籤（比賽畫面），向後看按鈕（觸控）
+        Dom.appendHtml(Dom.body(), "<div class=\"hud\" id=\"rMirror\" aria-hidden=\"true\" hidden><span>後照鏡</span></div>"
+                + "<div class=\"hud\" id=\"backTag\" role=\"status\" hidden>後方</div>");
+        {
+            Dom.El t = Dom.byId("touch");
+            if (t != null) Dom.appendHtml(t, "<div class=\"tc\" id=\"tBack\" aria-label=\"向後看\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\">"
+                    + "<path d=\"M9 15 4 10l5-5M4 10h10.5a5.5 5.5 0 0 1 0 11H11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><b>後</b></div>");
+        }
         // 經典版的連結：新版在網站根目錄時是 classic/，預覽版在 /next/ 底下時是 ../classic/
         {
             Dom.El ed = Dom.byId("edSwitch");

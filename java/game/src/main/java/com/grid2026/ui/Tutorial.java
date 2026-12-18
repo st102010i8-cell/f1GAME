@@ -348,6 +348,23 @@ public final class Tutorial {
                 return Options.camMode != st.c0 ? null : "目前：" + CameraRig.CAM_NAME[Options.camMode];
             }
         });
+        STEPS.add(new Step("後照鏡與向後看", false) {
+            @Override
+            boolean info() {
+                return true;
+            }
+
+            @Override
+            String body() {
+                return "畫面上方的寬幅畫面是<b>後照鏡</b>（駕駛艙視角改看車上的左右後照鏡；鏡中左右和真的一樣）。"
+                        + (touch() ? "按住<b>↶ 後</b>鈕" : "按住 " + tK("lookBack")) + " <b>向後看</b>，放開回到前方；可在「設定 → 輔助與起跑」改成按一下切換或關掉後照鏡。";
+            }
+
+            @Override
+            String[] hi() {
+                return touch() ? new String[] {"tBack"} : new String[0];
+            }
+        });
         STEPS.add(new Step("起跑與賽道界線", false) {
             @Override
             boolean info() {

@@ -1210,6 +1210,7 @@ public final class Crowd {
         }
         for (Geo g : B.all()) if (g.core < 0) g.core = g.i.size();
         group = Three.group();
+        Mirror.mark(group); // 後照鏡不畫看台與觀眾（3.3）
         mS = add(mesh(B.s, own(Three.lambert(Params.of().o("map", texSeat).b("vertexColors", true).get())), null, null, null), B.s);
         mSp = add(mesh(B.sp, own(Three.lambert(Params.of().o("map", texSpon).get())), null, null, null), B.sp);
         mF = add(mesh(B.f, own(Three.basic(Params.of().o("map", Gfx.texFence).b("transparent", true).b("depthWrite", false).i("side", Three.DOUBLE_SIDE).get())), null, null, null), B.f);

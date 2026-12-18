@@ -50,6 +50,7 @@ public final class Gfx {
         scene = Three.scene();
         scene.setFog(Three.fog(0xb9c6cf, 500, 2800));
         camera = Three.perspective(62, 1, 0.3, 9000);
+        Mirror.install(); // 主攝影機也看後照鏡不畫的圖層 1
         resize();
         Dom.on(Dom.window(), "resize", e -> resize(), true);
         hemi = Three.hemi(0xdfe9f2, 0x3b4a2c, 0.85);
@@ -301,7 +302,7 @@ public final class Gfx {
             Three.Mesh m = (Three.Mesh) o;
             if (Three.multiMaterial(m) || Three.userNum(m, "keep") == 1 || (skip != null && skip.skip(m))) continue;
             Three.Vec3 p = m.getPosition();
-            String k = Three.materialId(m) + "|" + Three.userNum(m, "q") + "|" + m.getRenderOrder() + "|" + m.isFrustumCulled() + "|" + m.isVisible() + "|" + m.isCastShadow() + "|" + m.isReceiveShadow()
+            String k = Three.materialId(m) + "|" + Three.userNum(m, "q") + "|" + m.getRenderOrder() + "|" + m.isFrustumCulled() + "|" + m.isVisible() + "|" + m.isCastShadow() + "|" + m.isReceiveShadow() + "|" + Three.userNum(m, "nomir")
                     + (cell > 0 ? "|" + (int) Math.floor(p.getX() / cell) + "," + (int) Math.floor(p.getZ() / cell) : "");
             groups.computeIfAbsent(k, x -> new ArrayList<>()).add(m);
         }
@@ -319,6 +320,7 @@ public final class Gfx {
             m.setVisible(o0.isVisible());
             double q = Three.userNum(o0, "q");
             if (!Double.isNaN(q)) Three.userData(m, "q", q);
+            if (Three.userNum(o0, "nomir") == 1) Three.userData(m, "nomir", 1); // 後照鏡不畫（3.3）
             Three.userData(m, "merged", list.size());
             for (Three.Mesh x : list) parent.remove(x);
             parent.add(m);

@@ -171,8 +171,51 @@ public final class CameraRig {
         }
     }
 
+    /** 向後看（3.3，每格由主迴圈設定）：鏡頭立刻轉向後方，放開立刻轉回來，沒有轉動動畫。 */
+    public static boolean lookBack;
+
+    /**
+     * 向後看的鏡頭（3.3）：
+     * 追尾視角在車頭前上方往後看（看得到自己的車和後面的車，一樣不穿過護欄）；
+     * 駕駛艙視角從駕駛頭部的位置往後看（稍微抬高到進氣口上緣，不會看到車殼內側）；
+     * 車頂視角同一個位置轉向後方。回到前方時追尾鏡頭直接對準車的方向（不會甩過去）。
+     */
+    private static void backView(TrackData T, RaceSession.Car p, int camMode) {
+        Three.Camera camera = Gfx.camera;
+        chaseCar = null; // 放開時追尾鏡頭從車的方向重新開始
+        if (camMode == 0) {
+            double sp = Math.sin(p.rpitch), fx = Math.sin(p.rh), fz = Math.cos(p.rh), ahead = 6.2;
+            camX = p.rx + fx * ahead;
+            camY = p.ry + 1.95 - sp * ahead;
+            camZ = p.rz + fz * ahead;
+            chaseClamp(T, p.st);
+            camera.getPosition().set(camX, camY, camZ);
+            camera.getUp().set(0, 1, 0);
+            camera.lookAt(p.rx - fx * 9, p.ry + 0.75 + sp * 9, p.rz - fz * 9);
+            camera.setFov(62);
+            camera.setNear(0.3);
+        } else {
+            Three.Obj3D g = p.model.group;
+            g.updateMatrixWorld(true);
+            boolean cp = camMode == 1;
+            if (cp) camera.getPosition().set(CP_EYE[0], 1.24, CP_EYE[2]).applyMatrix4(g.getMatrixWorld());
+            else camera.getPosition().set(0, 1.17, -0.32).applyMatrix4(g.getMatrixWorld());
+            Three.Vec3 look = Three.vec3(0, cp ? 0.95 : 0.95, -30).applyMatrix4(g.getMatrixWorld());
+            if (cp) camera.getUp().set(0, 1, 0).applyQuaternion(g.getQuaternion());
+            else camera.getUp().set(0, 1, 0);
+            camera.lookAt(look);
+            camera.setFov(cp ? 70 : 70);
+            camera.setNear(cp ? 0.12 : 0.2);
+        }
+        camera.updateProjectionMatrix();
+    }
+
     /** 鏡頭跟著玩家的車（原 updateCamera）。 */
     public static void update(TrackData T, RaceSession.Car p, int camMode, double dt) {
+        if (lookBack) {
+            backView(T, p, camMode);
+            return;
+        }
         Three.Camera camera = Gfx.camera;
         double sp = Math.sin(p.rpitch);
         if (camMode == 0) {

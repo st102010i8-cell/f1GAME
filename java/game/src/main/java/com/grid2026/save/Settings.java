@@ -28,15 +28,15 @@ public final class Settings {
     /** 預設設定（原 DEF_SET，JSON 原文）。 */
     public static final String DEF_SET = "{\"keys\":{\"throttle\":[\"KeyW\",\"ArrowUp\"],\"brake\":[\"KeyS\",\"ArrowDown\"],\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],"
             + "\"shiftUp\":[\"KeyE\",\"PageUp\"],\"shiftDown\":[\"KeyQ\",\"PageDown\"],\"aero\":[\"Space\",null],\"overtake\":[\"ShiftLeft\",\"ShiftRight\"],\"ersUp\":[\"KeyF\",\"Equal\"],"
-            + "\"ersDown\":[\"KeyV\",\"Minus\"],\"camera\":[\"KeyC\",null],\"line\":[\"KeyL\",null],\"reset\":[\"KeyR\",null],\"mute\":[\"KeyM\",null],\"fullscreen\":[\"KeyG\",null],"
+            + "\"ersDown\":[\"KeyV\",\"Minus\"],\"camera\":[\"KeyC\",null],\"lookBack\":[\"KeyB\",null],\"line\":[\"KeyL\",null],\"reset\":[\"KeyR\",null],\"mute\":[\"KeyM\",null],\"fullscreen\":[\"KeyG\",null],"
             + "\"pause\":[\"Escape\",\"KeyP\"]},"
             + "\"assist\":{\"gearbox\":\"auto\",\"aero\":\"manual\",\"steer\":1,\"weight\":1,\"dead\":10,\"steerMode\":\"drag\",\"vol\":70,\"line\":\"full\",\"lineStyle\":\"3d\",\"fps\":0,"
             + "\"gfx\":\"mid\",\"launch\":\"manual\",\"guard\":true,\"perf\":false,\"touch\":\"auto\",\"ramp\":false,\"wheelLock\":120,\"autoPit\":true,\"cpGauge\":\"small\",\"showcase\":true,"
-            + "\"stands\":true,\"crowdSnd\":true},\"touchLayout\":{},\"touchLayoutM\":{},"
+            + "\"stands\":true,\"crowdSnd\":true,\"mirror\":\"auto\",\"lookBack\":\"hold\"},\"touchLayout\":{},\"touchLayoutM\":{},"
             + "\"setup\":{\"df\":0,\"gearing\":\"std\",\"bias\":56,\"ers\":\"balance\",\"tyre\":\"M\",\"pitTyre\":\"M\",\"mode\":2,\"prevMode\":2,\"trim\":[0,0,0,0],\"charge\":2}}";
     /** 動作與中文名稱（原 ACTIONS，設定畫面的鍵位表順序）。 */
     public static final String[][] ACTIONS = {{"throttle", "油門"}, {"brake", "煞車"}, {"left", "左轉"}, {"right", "右轉"}, {"shiftUp", "升檔"}, {"shiftDown", "降檔"},
-            {"aero", "直道模式 X / Z"}, {"overtake", "Overtake 超車模式"}, {"ersUp", "電能模式 往上"}, {"ersDown", "電能模式 往下"}, {"camera", "切換視角"},
+            {"aero", "直道模式 X / Z"}, {"overtake", "Overtake 超車模式"}, {"ersUp", "電能模式 往上"}, {"ersDown", "電能模式 往下"}, {"camera", "切換視角"}, {"lookBack", "向後看"},
             {"line", "賽車線 完整／僅彎道／關閉"}, {"reset", "回到賽道"}, {"mute", "引擎聲開關"}, {"fullscreen", "全螢幕"}, {"pause", "暫停"}};
 
     /** 目前的設定（JS 物件，格式即存檔格式）。 */
@@ -63,6 +63,21 @@ public final class Settings {
                 for (String[] ac : ACTIONS) {
                     JSObject v = Js.get(k, ac[0]);
                     if (v != null && Js.isArray(v)) Js.set(mine, ac[0], v);
+                }
+                // 3.3 新增的「向後看」：舊存檔若已把 B 給了別的動作，就先不設定，避免一鍵兩用
+                JSObject lb = Js.get(k, "lookBack");
+                if (lb == null || !Js.isArray(lb)) {
+                    boolean taken = false;
+                    for (String[] ac : ACTIONS) {
+                        if ("lookBack".equals(ac[0])) continue;
+                        JSObject arr = Js.get(mine, ac[0]);
+                        if (arr == null || !Js.isArray(arr)) continue;
+                        for (int i = 0; i < Js.len(arr); i++) {
+                            JSObject c = Js.at(arr, i);
+                            if (c != null && !Js.isNull(c) && "KeyB".equals(Js.asString(c))) taken = true;
+                        }
+                    }
+                    if (taken) Js.set(mine, "lookBack", Json.parse("[null,null]"));
                 }
             }
         }

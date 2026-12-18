@@ -46,9 +46,9 @@ public final class Guide {
     private static final String REC_TYRE = "M", REC_GEARBOX = "auto", REC_LINE = "full", REC_FORM = "auto";
     private static final int REC_LAPS = 3;
     private static final double REC_DIFF = 0.88;
-    private static final String[] TOUCH = {"tWheel", "tLeft", "tRight", "tBrake", "tThr", "tUp", "tDn", "tX", "tOT", "tMode", "tCam"};
-    private static final String[] SHORT = {"方向盤", "◀", "▶", "煞車", "油門", "▲升", "▼降", "X", "OT", "電能", "視角"};
-    private static final String[] KEYS = {"throttle", "brake", "left", "right", "shiftUp", "shiftDown", "aero", "overtake", "ersUp", "ersDown", "camera", "line", "reset", "pause"};
+    private static final String[] TOUCH = {"tWheel", "tLeft", "tRight", "tBrake", "tThr", "tUp", "tDn", "tX", "tOT", "tMode", "tCam", "tBack"};
+    private static final String[] SHORT = {"方向盤", "◀", "▶", "煞車", "油門", "▲升", "▼降", "X", "OT", "電能", "視角", "後看"};
+    private static final String[] KEYS = {"throttle", "brake", "left", "right", "shiftUp", "shiftDown", "aero", "overtake", "ersUp", "ersDown", "camera", "lookBack", "line", "reset", "pause"};
 
     private static Dom.El $(String id) {
         return Dom.byId(id);
@@ -162,7 +162,7 @@ public final class Guide {
         return "<div class=\"gdScr\" style=\"aspect-ratio:" + num(W) + "/" + num(H) + ";width:min(100%,calc(var(--gdScrH) * " + Js.fixed(W / H, 3) + "))\">" + cells + "</div>\n"
                 + "  <ul class=\"gdList\"><li>轉向：" + sm + "</li><li>右下：<b>油門</b>與<b>煞車</b>踏板，手指越高踩越深</li>\n"
                 + "  <li>" + (manual() ? "<b>▲升／▼降</b>：手動換檔" : "換檔：目前自動（設定 → 輔助與起跑可改手動，會多出 ▲升／▼降）") + "</li>\n"
-                + "  <li><b>X</b> 直道模式、<b>OT</b> 超車模式、<b>電能</b> 切換 ERS 模式、<b>視角</b> 切換鏡頭</li>\n"
+                + "  <li><b>X</b> 直道模式、<b>OT</b> 超車模式、<b>電能</b> 切換 ERS 模式、<b>視角</b> 切換鏡頭、<b>後看</b>（↶）按住看後方</li>\n"
                 + "  <li>位置是你目前這個尺寸的配置；可在「設定 → 駕駛與觸控 → 調整觸控配置」拖曳調整</li></ul>";
     }
 

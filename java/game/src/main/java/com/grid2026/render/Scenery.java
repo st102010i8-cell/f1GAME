@@ -374,6 +374,7 @@ final class Scenery {
                 double a = k / 16.0 * Math.PI * 2 + Math.random() * 0.3, r = T.rad + 900 + Math.random() * 1900;
                 Three.Obj3D sp = Three.sprite(CLOUD_MATS.get(k % CLOUD_MATS.size()));
                 Three.userData(sp, "cloud", 1);
+                Mirror.mark(sp); // 後照鏡不畫雲與遠山（3.3）
                 sp.getPosition().set(T.cx + Math.cos(a) * r, T.havg + 520 + Math.random() * 520, T.cz + Math.sin(a) * r);
                 double w = 650 + Math.random() * 650;
                 sp.getScale().set(w, w * 0.36, 1);
@@ -387,6 +388,7 @@ final class Scenery {
                 Three.Mesh h = add(g(Three.cone(520 + Math.random() * 380, 420 + Math.random() * 380, 6)), hm);
                 h.getPosition().set(T.cx + Math.cos(a) * r, T.havg + 90, T.cz + Math.sin(a) * r);
                 Three.userData(h, "q", 2);
+                Mirror.mark(h);
             }
         }
     }
@@ -432,6 +434,8 @@ final class Scenery {
                     col.copy(base).offsetHSL((Math.random() - .5) * 0.05, 0, (Math.random() - .5) * 0.08);
                     ic.setColorAt(i, col);
                 }
+                Mirror.mark(ic); // 後照鏡不畫樹（3.3）
+                Mirror.mark(it);
                 addInst(ic);
                 addInst(it);
             }
@@ -473,6 +477,7 @@ final class Scenery {
             double a = k / 18.0 * Math.PI * 2, r = T.rad + 1600 + Math.random() * 700;
             Three.Mesh h = add(g(Three.cone(320 + Math.random() * 320, 160 + Math.random() * 300, 6)), hillMat);
             h.getPosition().set(T.cx + Math.cos(a) * r, T.havg + 60, T.cz + Math.sin(a) * r);
+            Mirror.mark(h);
         }
     }
 
