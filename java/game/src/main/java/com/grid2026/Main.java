@@ -256,6 +256,7 @@ public final class Main {
             Crowd.tick(dt, S, Game.state);
             draw();
         } else {
+            Game.formInputTick(); // 3.3.1：暖胎圈的「停太久」暫停條件、電腦帶跑時的接手
             if (Game.inRace() && !Game.paused() && (!simDrive || simFreeze)) {
                 if (!simFreeze) runPhysics(frameMs / 1000);
                 S = Game.session;
@@ -427,7 +428,9 @@ public final class Main {
                     .append(",\"gear\":").append(p.gear).append(",\"x\":").append(num(p.x)).append(",\"z\":").append(num(p.z)).append(",\"best\":").append(num(p.best))
                     .append(",\"lights\":").append(S.race.lightsOn).append(",\"seed\":").append((long) S.seed)
                     .append(",\"track\":\"").append(S.T.def.id).append('"')
-                    .append(",\"back\":").append(CameraRig.lookBack).append(",\"mirror\":").append(Mirror.debug()).append(",\"perf\":").append(Perf.debug());
+                    .append(",\"fa\":").append(num(p.fa)).append(",\"stall\":").append(num(S.race.form.stallT)).append(",\"stallLeft\":").append(num(S.race.form.stallLeft()))
+                    .append(",\"parkT\":").append(num(S.race.form.parkT))
+                    .append(",\"back\":").append(CameraRig.lookBack).append(",\"lb\":").append(LookBack.active()).append(",\"mirror\":").append(Mirror.debug()).append(",\"perf\":").append(Perf.debug());
         }
         return b.append('}').toString();
     }

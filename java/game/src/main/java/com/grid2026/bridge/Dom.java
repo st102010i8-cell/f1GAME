@@ -243,6 +243,10 @@ public final class Dom {
     @JSBody(script = "return document.hidden;")
     public static native boolean pageHidden();
 
+    /** 觸控事件（touchstart／touchend…）時螢幕上還有幾根手指；不是觸控事件傳回 -1（3.3.1）。 */
+    @JSBody(params = {"e"}, script = "return e&&e.touches?e.touches.length:-1;")
+    public static native int touchCount(Ev e);
+
     /** 觸控螢幕（粗指標）的裝置。 */
     @JSBody(script = "return matchMedia('(pointer: coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);")
     public static native boolean coarse();

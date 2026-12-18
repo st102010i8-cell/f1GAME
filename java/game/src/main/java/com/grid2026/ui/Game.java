@@ -696,6 +696,29 @@ public final class Game {
         toast(Engine.muted ? "引擎聲 關" : "引擎聲 開");
     }
 
+    /** 上一格有沒有在操作（油門、煞車、轉向；3.3.1 電腦帶跑時的接手判斷）。 */
+    private static boolean formInPrev;
+
+    /**
+     * 每格（物理之前，3.3.1）：
+     * <ul>
+     *   <li>告訴暖胎圈「玩家正在向後看、開著設定或選單」：這時停太久不累計；</li>
+     *   <li>電腦帶跑時，踩油門、煞車、轉向（鍵盤、觸控踏板、方向盤或左右鍵，任何一種「新按下」）都立刻接手——
+     *       不只靠 pointerdown／keydown 事件，手指早就放在控制項上、或事件漏收也一樣。</li>
+     * </ul>
+     */
+    public static void formInputTick() {
+        if (session == null || !inRace() || session.player == null) {
+            formInPrev = false;
+            return;
+        }
+        session.race.form.uiHold = com.grid2026.input.LookBack.active() || SettingsView.isOpen() || TouchEdit.on || paused();
+        RaceSession.Input i = session.input;
+        boolean act = i.thrK > 0 || i.thrT > 0.05 || i.brkK > 0 || i.brkT > 0.05 || i.left > 0 || i.right > 0 || i.tL > 0 || i.tR > 0 || Controls.wheelHeld();
+        if (act && !formInPrev && !paused() && !TouchEdit.on && session.formOn() && session.player.st.fa != 0) formTakeover();
+        formInPrev = act;
+    }
+
     /** 暖胎圈：把車交給玩家（點畫面、駕駛鍵或「接手」；原 formTakeover）。 */
     public static void formTakeover() {
         if (!inRace() || !session.formOn()) return;

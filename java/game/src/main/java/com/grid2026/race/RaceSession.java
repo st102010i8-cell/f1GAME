@@ -668,7 +668,7 @@ public final class RaceSession {
                     radio(a != 0 ? "飛行圈，過線開始計時" : "出維修道後自由暖胎，過線開始計時", "tt", 1);
                     break;
                 case Events.FORM_START:
-                    radio(a != 0 ? "暖胎圈：電腦帶跑，點一下畫面或按「接手」可以自己開" : "暖胎圈：跟著前車繞一圈，不可超車，回來停進自己的發車格", "form", 1);
+                    radio(a != 0 ? "暖胎圈：電腦帶跑，踩油門、點一下畫面或按「接手」可以自己開" : "暖胎圈：跟著前車繞一圈，不可超車，回來停進自己的發車格", "form", 1);
                     break;
                 case Events.FORM_PARKED:
                     if (a == 0) {
@@ -684,8 +684,10 @@ public final class RaceSession {
                     radio("電腦幫你停進發車格", "form", 1);
                     break;
                 case Events.FORM_AUTO_LAP:
-                    ui.toast("停太久，交給電腦帶跑");
-                    radio("電腦帶你跑完暖胎圈，點一下畫面可以接手", "form", 1);
+                    // 3.3.1：講清楚原因與怎麼接手
+                    ui.toast("停太久，暫時交給電腦帶跑，踩油門可以接手");
+                    radio("停太久，暫時交給電腦帶跑，踩油門可以接手", "form", 1);
+                    ui.buzz(30, 40, 30);
                     break;
                 case Events.FORM_NO_OT:
                     ui.toast("暖胎圈不可超車，請讓回原位");
