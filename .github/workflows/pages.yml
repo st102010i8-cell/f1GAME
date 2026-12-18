@@ -67,7 +67,12 @@ jobs:
                    classic/index.html classic/Grid2026.html classic/js/ai.js classic/js/physics.js next/index.html; do
             test -s "_site/$f" || { echo "缺少 _site/$f"; exit 1; }
           done
-          grep -q "3\.2\." _site/js/grid2026.js
+          # 版本號照 Page.java 的 VERSION（換版本時不必改這裡）
+          v=$(sed -n 's/.*VERSION = "\([^"]*\)".*/\1/p' java/game/src/main/java/com/grid2026/ui/Page.java | head -1)
+          echo "版本 $v"
+          test -n "$v"
+          grep -qF "$v" _site/js/grid2026.js
+          grep -qF "v$v" _site/Grid2026.html
           grep -q "VERSION='2\." _site/classic/js/core.js
           grep -q 'href="../"' _site/classic/index.html
           # index.html 只能載入檔案，不可有遊戲邏輯

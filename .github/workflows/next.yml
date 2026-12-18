@@ -96,7 +96,11 @@ jobs:
           done
           test -s _site/js/core-java.js || test -s _site/js/grid2026.js
           grep -q "VERSION='2\." _site/classic/js/core.js
-          grep -q "3\.2\." _site/next/js/grid2026.js
+          # 版本號照 java 分支 Page.java 的 VERSION（換版本時不必改這裡）
+          v=$(sed -n 's/.*VERSION = "\([^"]*\)".*/\1/p' next-src/java/game/src/main/java/com/grid2026/ui/Page.java | head -1)
+          echo "預覽版本 $v"
+          test -n "$v"
+          grep -qF "$v" _site/next/js/grid2026.js
           # index.html 只能載入檔案，不可有遊戲邏輯
           test "$(grep -c '<script' _site/next/index.html)" = 3
 
