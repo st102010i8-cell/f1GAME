@@ -416,7 +416,9 @@ public final class Race {
         c.uFa = c.fa != 0;
         env(c, live, h);
         c.ev = 0;
+        core.revOk = form.on && c.fa == 0 && form.revZone(c); // 3.3.1：只有回發車格對正時能倒車
         core.physics(c);
+        core.revOk = false;
         ran = true;
         ev.add(Events.PEV, k, c.ev, 0);
         if (live) timing.advance(k, prevS);

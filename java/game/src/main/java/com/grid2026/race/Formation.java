@@ -14,7 +14,8 @@ import static com.grid2026.util.JsMath.wrapPi;
  *
  * <p>每台車依發車順序離開格子，跟著前車以一般圈速約 55% 繞一圈、不可超車；回到起跑直道後移到自己的縱列、停進自己的格子。
  * 全部停好 2.5 秒後暖胎圈結束（一切歸零，車放回格子正中央），紅燈接手。玩家可以自己開（停不進格子時有提示、可按住煞車倒車對正、
- * 30 秒後交給電腦停車）、或交給電腦帶跑（點畫面接手）。
+ * 30 秒後交給電腦停車）、或交給電腦帶跑（點畫面接手）。自己開時在路上停太久（15 秒；還在發車格上 30 秒）會先倒數 5 秒，
+ * 再暫時交給電腦帶跑，踩油門、煞車、轉向或點畫面就能接手（3.3.1）。
  */
 public final class Formation {
     public static final double FORM_PARK_S = 2.0, FORM_PARK_D = 1.8, FORM_STOP_V = 1.5, FORM_CREEP = 40;
@@ -32,6 +33,14 @@ public final class Formation {
     public double t, allT = -1, parkT = -1, stallT, stuckT, otT;
     public boolean otWarn;
     public int wrong = -1, cue;
+    /**
+     * 3.3.1：畫面這一側每格寫入——玩家正在向後看、打開設定或選單（暫停時物理本來就停住）。這時「停太久」不累計。
+     */
+    public boolean uiHold;
+    /** 停太久交給電腦帶跑的秒數：路上 15 秒；還在發車格上 30 秒（前車出發後才開始算）；最後 5 秒倒數。 */
+    public static final double STALL_ROAD = 15, STALL_GRID = 30, STALL_WARN = 5;
+    /** 這一次停車要等多久（{@link #STALL_ROAD} 或 {@link #STALL_GRID}）。 */
+    public double stallLim = STALL_ROAD;
 
     Formation(Race race) {
         this.r = race;
@@ -49,6 +58,7 @@ public final class Formation {
         allT = -1;
         parkT = -1;
         stallT = 0;
+        stallLim = STALL_ROAD;
         stuckT = 0;
         otWarn = false;
         otT = 0;
@@ -231,13 +241,19 @@ public final class Formation {
                 c.fa = 2;
                 r.ev.add(Events.FORM_AUTO_PARK, k, 0, 0);
             }
-            // 在路上停太久：電腦帶跑（後面的車不能一直等）
+            // 在路上停太久：電腦帶跑（後面的車不能一直等）。3.3.1：正在按油門／煞車／轉向就重新計算；
+            // 向後看、打開設定或選單、還在發車格上而前車還沒出發時不累計；最後 5 秒畫面上倒數（踩油門或轉向取消）
             if (parkT < 0 && Math.abs(c.v) < 1) {
-                stallT += h;
-                if (stallT > 15) {
-                    c.fa = 1;
-                    stallT = 0;
-                    r.ev.add(Events.FORM_AUTO_LAP, k, 0, 0);
+                boolean grid = onGrid(c);
+                stallLim = grid ? STALL_GRID : STALL_ROAD;
+                if (busy(c)) stallT = 0;
+                else if (!uiHold && !(grid && aheadWaiting(c))) {
+                    stallT += h;
+                    if (stallT > stallLim) {
+                        c.fa = 1;
+                        stallT = 0;
+                        r.ev.add(Events.FORM_AUTO_LAP, k, 0, 0);
+                    }
                 }
             } else stallT = 0;
             // 不可超車：跑到發車順位在前的車前面，提示讓回去
@@ -268,6 +284,48 @@ public final class Formation {
                 r.world.formGlideHome(c);
             }
         }
+    }
+
+    /** 玩家正在操作：油門、煞車或轉向（3.3.1）。 */
+    private static boolean busy(CarState c) {
+        return Math.max(c.thrK, Math.max(c.thrRamp, c.thrT)) > 0.05 || Math.max(c.brkK, c.brkT) > 0.05 || Math.abs(c.steerD) > 0.05
+                || c.steerTOn && Math.abs(c.steerT) > 0.05;
+    }
+
+    /** 從自己的發車格出發的距離（公尺，暖胎圈開始時是 0）。 */
+    private double moved(CarState c) {
+        return r.tl() - rem(c);
+    }
+
+    /** 還在自己的發車格上（還沒開出去 8 公尺）。 */
+    private boolean onGrid(CarState c) {
+        return moved(c) < 8;
+    }
+
+    /** 發車順序在前一位的車還沒出發（還沒離開格子 10 公尺）；桿位前面沒有車，不用等。 */
+    private boolean aheadWaiting(CarState c) {
+        for (int q = 0; q < r.n; q++) {
+            CarState o = r.car(q);
+            if (o.gp == c.gp - 1) return moved(o) < 10;
+        }
+        return false;
+    }
+
+    /**
+     * 回到起跑直道、在自己的發車格或開過頭（最多整個發車區再多 40 公尺）：停住時按住煞車可以倒車對正（3.3.1；其他時候不會倒車）。
+     * 近一點的（40 公尺內、或停在格子旁邊）由 {@link #creep} 直接沿直線退回。
+     */
+    boolean revZone(CarState c) {
+        if (parkT < 0 || c.fParked || c.gOn) return false;
+        double rem = rem(c);
+        return rem < FORM_PARK_S && rem > -(r.n * Race.GRID_GAP + FORM_CREEP);
+    }
+
+    /** 再幾秒交給電腦帶跑（倒數最後 5 秒時才有，其他時候 -1；3.3.1）。 */
+    public double stallLeft() {
+        if (!on || stallT <= 0) return -1;
+        double left = stallLim - stallT;
+        return left <= STALL_WARN ? Math.max(0, left) : -1;
     }
 
     /** 玩家接手電腦帶跑（點畫面、按駕駛鍵或「接手」）。 */

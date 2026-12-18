@@ -200,7 +200,7 @@ public final class Rules {
         if (c.ap == AP_IN && pos(c.pitT)) vt = 0;
         double e = vt - v;
         double thr = e > 0.3 ? clamp(e * 0.35, 0.15, 1) : 0, brk = e < -0.3 ? clamp(-e * 0.22, 0.1, 1) : 0;
-        if (vt == 0) { // 停住時不踩煞車（踩著會變倒車），坡道駐車會讓車停住
+        if (vt == 0) { // 停住時不踩煞車，坡道駐車會讓車停住（3.3.1 起玩家的車按煞車本來就不會倒車）
             thr = 0;
             brk = v > 0.7 ? Math.max(brk, 0.6) : 0;
         }

@@ -297,8 +297,11 @@ public final class Hud {
         if (F.allT >= 0) st = "全部就位 · 準備起跑";
         else if (c.fParked) st = "已停妥 · 等待其他車（" + parkedCount(S) + "/" + S.cars.size() + "）";
         else if (c.gOn || c.fa == 2) st = "電腦停車中";
-        else if (c.fa != 0) st = "電腦帶跑中 · 點一下畫面接手";
-        else if (F.otWarn) {
+        else if (c.fa != 0) st = "電腦帶跑中 · 踩油門或點畫面接手";
+        else if (F.stallLeft >= 0) {
+            st = "再 " + (int) Math.ceil(F.stallLeft) + " 秒交給電腦帶跑 · 踩油門繼續自己開";
+            warn = true;
+        } else if (F.otWarn) {
             st = "不可超車 · 請讓回原位";
             warn = true;
         } else if (F.parkT >= 0) st = "停進 P" + (c.gp + 1) + " 發車格 · 看上方提示";
@@ -310,6 +313,10 @@ public final class Hud {
             $("formSt").getClassList().toggle("warn", warn);
             $("formSt").setHidden(false);
         }
+        // 3.3.1：倒數開始時震動一下提醒
+        boolean cd = c.fa == 0 && F.stallLeft >= 0;
+        if (cd && !stallCd) Game.buzz(30, 40, 30);
+        stallCd = cd;
         boolean take = c.fa != 0 && !c.fParked && !c.gOn;
         if ($("formTake").isHidden() == take) $("formTake").setHidden(!take);
     }
@@ -325,9 +332,12 @@ public final class Hud {
         lastCue = "";
     }
 
+    /** 「停太久」倒數中（3.3.1）。 */
+    private static boolean stallCd;
+
     /** 暖胎圈的狀態（原 FORM 鏡像）。 */
     private static final class Formation {
-        final double allT, parkT;
+        final double allT, parkT, stallLeft;
         final int wrong, cue;
         final boolean otWarn;
 
@@ -335,6 +345,7 @@ public final class Hud {
             com.grid2026.race.Formation f = S.race.form;
             allT = f.allT;
             parkT = f.parkT;
+            stallLeft = f.stallLeft();
             wrong = (int) f.wrong;
             cue = (int) f.cue;
             otWarn = f.otWarn;
@@ -363,6 +374,11 @@ public final class Hud {
                 t = "已停妥";
                 sub = P + " · 等待其他車就位（" + n + "/" + S.cars.size() + "）";
                 k = "ok";
+            } else if (c.fa == 0 && F.stallLeft >= 0) {
+                // 3.3.1：停太久，倒數 5 秒後暫時交給電腦帶跑
+                t = "再 " + (int) Math.ceil(F.stallLeft) + " 秒交給電腦帶跑";
+                sub = "踩油門繼續自己開";
+                k = "warn";
             } else if (c.gOn || c.fa == 2) {
                 t = "電腦停進 " + P + " 發車格";
                 d = rem;
