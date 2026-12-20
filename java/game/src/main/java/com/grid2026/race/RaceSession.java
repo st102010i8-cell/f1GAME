@@ -188,7 +188,16 @@ public final class RaceSession {
         player = null;
         // 參賽名單：每個車隊兩台
         List<int[]> list = new ArrayList<>();
-        for (int ti = 0; ti < Team.ALL.length; ti++) for (int k = 0; k < Team.ALL[ti].nums.length; k++) list.add(new int[] {ti, k});
+        // 3.4：出賽車數 10 台時，電腦車裡最慢的一隊（不是玩家的車隊）不出賽；計時賽只有自己一台，不受影響
+        int skipTeam = -1;
+        if (Options.cars == 10 && !Options.tt()) {
+            for (int ti = 0; ti < Team.ALL.length; ti++)
+                if (ti != Options.team && (skipTeam < 0 || Team.ALL[ti].pace < Team.ALL[skipTeam].pace)) skipTeam = ti;
+        }
+        for (int ti = 0; ti < Team.ALL.length; ti++) {
+            if (ti == skipTeam) continue;
+            for (int k = 0; k < Team.ALL[ti].nums.length; k++) list.add(new int[] {ti, k});
+        }
         {
             // 測試用（效能量測）：網址加 ?grid=20 時把參賽名單重複到 20 台（11–30 台）；平常不會用到
             String gq = Js.query("grid");

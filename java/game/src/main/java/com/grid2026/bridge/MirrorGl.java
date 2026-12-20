@@ -36,10 +36,10 @@ public final class MirrorGl {
             + "rt:new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:true,stencilBuffer:false}),"
             + "cam:new THREE.PerspectiveCamera(50,w/h,0.3,7000),scene:new THREE.Scene(),ocam:new THREE.OrthographicCamera(-1,1,1,-1,-1,1)};"
             + "M.rt.texture.encoding=THREE.sRGBEncoding;M.rt.texture.generateMipmaps=false;M.cam.layers.set(0);"
-            + "M.mat=new THREE.ShaderMaterial({uniforms:{map:{value:M.rt.texture},px:{value:new THREE.Vector2(300,104)},rad:{value:10}},depthTest:false,depthWrite:false,"
+            + "M.mat=new THREE.ShaderMaterial({uniforms:{map:{value:M.rt.texture},px:{value:new THREE.Vector2(300,104)},rad:{value:10},alpha:{value:1}},depthTest:false,depthWrite:false,transparent:true,"
             + "vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}',"
-            + "fragmentShader:'uniform sampler2D map;uniform vec2 px;uniform float rad;varying vec2 vUv;void main(){vec2 p=vUv*px;vec2 q=min(p,px-p);"
-            + "if(q.x<rad&&q.y<rad&&length(vec2(rad)-q)>rad)discard;vec4 c=texture2D(map,vec2(1.0-vUv.x,vUv.y));gl_FragColor=vec4(c.rgb,1.0);}'});"
+            + "fragmentShader:'uniform sampler2D map;uniform vec2 px;uniform float rad;uniform float alpha;varying vec2 vUv;void main(){vec2 p=vUv*px;vec2 q=min(p,px-p);"
+            + "if(q.x<rad&&q.y<rad&&length(vec2(rad)-q)>rad)discard;vec4 c=texture2D(map,vec2(1.0-vUv.x,vUv.y));gl_FragColor=vec4(c.rgb,alpha);}'});"
             + "var qd=new THREE.Mesh(new THREE.PlaneGeometry(2,2),M.mat);qd.frustumCulled=false;M.scene.add(qd);M.scene.matrixAutoUpdate=false;qd.matrixAutoUpdate=false;return M;")
     public static native JSObject init(int w, int h);
 
@@ -65,15 +65,15 @@ public final class MirrorGl {
     public static native int renderTarget(JSObject M, Three.Renderer r, Three.Scene scene);
 
     /**
-     * 上方後視畫面：在畫面上 (x, y, w, h)（CSS px，y 從上面算）畫後照鏡的內容，圓角半徑 rad（CSS px）。
+     * 上方後視畫面：在畫面上 (x, y, w, h)（CSS px，y 從上面算）畫後照鏡的內容，圓角半徑 rad（CSS px），不透明度 al（3.4：0.6–1）。
      * 畫完把 viewport、scissor 還原成整個畫布。
      */
-    @JSBody(params = {"M", "r", "x", "y", "w", "h", "rad"}, script = "r.getSize(M.sz);var W=M.sz.x,H=M.sz.y,yb=H-y-h;if(w<2||h<2)return;"
+    @JSBody(params = {"M", "r", "x", "y", "w", "h", "rad", "al"}, script = "r.getSize(M.sz);var W=M.sz.x,H=M.sz.y,yb=H-y-h;if(w<2||h<2)return;"
             + "var ac=r.autoClear,sh=r.shadowMap.autoUpdate;r.autoClear=false;r.shadowMap.autoUpdate=false;"
-            + "var pr=r.getPixelRatio();M.mat.uniforms.px.value.set(w*pr,h*pr);M.mat.uniforms.rad.value=rad*pr;"
+            + "var pr=r.getPixelRatio();M.mat.uniforms.px.value.set(w*pr,h*pr);M.mat.uniforms.rad.value=rad*pr;M.mat.uniforms.alpha.value=al;"
             + "r.setScissorTest(true);r.setScissor(x,yb,w,h);r.setViewport(x,yb,w,h);r.render(M.scene,M.ocam);"
             + "r.setScissorTest(false);r.setScissor(0,0,W,H);r.setViewport(0,0,W,H);r.autoClear=ac;r.shadowMap.autoUpdate=sh;")
-    public static native void overlay(JSObject M, Three.Renderer r, double x, double y, double w, double h, double rad);
+    public static native void overlay(JSObject M, Three.Renderer r, double x, double y, double w, double h, double rad, double al);
 
     /**
      * 駕駛艙的一面鏡片：鏡框後面（朝駕駛那一面）一塊 w × h 的平面，貼後照鏡畫面的一段：

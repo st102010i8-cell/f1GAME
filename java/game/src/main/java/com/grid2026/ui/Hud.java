@@ -57,8 +57,11 @@ public final class Hud {
     /** 計時塔的列、儀表刻度、點擊事件（啟動時一次）。 */
     public static void init() {
         Dom.El rows = $("rows");
-        rowEls = new Dom.El[10];
-        for (int k = 0; k < 10; k++) {
+        // 3.4：列數＝全部參賽車（六個車隊各兩台＝12 列；原本固定 10 列，第 11、12 名不會顯示）
+        int nr = 0;
+        for (com.grid2026.car.Team t : com.grid2026.car.Team.ALL) nr += t.nums.length;
+        rowEls = new Dom.El[nr];
+        for (int k = 0; k < nr; k++) {
             Dom.El r = Dom.create("div");
             r.setClassName("trow");
             r.setInnerHTML("<span class=\"p\"></span><span class=\"chip\"></span><span class=\"code\"></span><span class=\"gap\"></span>");

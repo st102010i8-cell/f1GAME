@@ -226,7 +226,7 @@ public final class TouchLayout {
         double W = Dom.width(), H = Dom.height();
         for (String id : TC_HUD) {
             Dom.El el = $(id);
-            if (el == null) continue;
+            if (el == null || MirrorBox.ID.equals(id)) continue; // 後照鏡的框由 MirrorBox 放（3.4：大小、位置、透明度）
             JSObject l = item(L, id);
             Dom.Style st = el.getStyle();
             boolean act = tch || HUD_ALWAYS.contains(id);
@@ -249,6 +249,7 @@ public final class TouchLayout {
                 for (String p : new String[] {"left", "top", "right", "bottom", "transform", "transform-origin", "width", "height"}) st.setProperty(p, "");
             }
         }
+        MirrorBox.apply();
     }
 
     /** 安全區（瀏海、圓角、Home 指示條以內；原 safeBox）：左、上、右、下。 */

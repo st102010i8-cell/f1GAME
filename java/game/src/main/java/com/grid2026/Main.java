@@ -58,6 +58,8 @@ public final class Main {
         Settings.load();
         Options.load();
         Page.build();
+        Dom.watchViewport(); // 3.4：--vvh＝實際看得到的畫面高度（全螢幕面板用）
+        com.grid2026.input.MirrorBox.migrate(); // 3.4：3.3 拖曳過的後照鏡位置換成新的設定欄位（位置不變）
         Loader.init();
         Gfx.init();
         Effects.init();
@@ -123,6 +125,17 @@ public final class Main {
     }
 
     /** 比賽進行中每格（鏡頭更新之後）：後照鏡與「後方」標籤。 */
+    private static boolean ovWas;
+
+    /** 3.4：設定、暫停、排行榜、成績打開時 body 加上 ovOpen（左下角的版本號收起來，不疊在內容上）。 */
+    private static void ovTick() {
+        boolean on = !Dom.byId("settings").isHidden() || !Dom.byId("pause").isHidden() || !Dom.byId("lb").isHidden() || !Dom.byId("results").isHidden();
+        if (on != ovWas) {
+            ovWas = on;
+            Dom.body().getClassList().toggle("ovOpen", on);
+        }
+    }
+
     private static void mirrorTick(RaceSession.Car p, double dt) {
         Mirror.frame(Game.session.cars, p, Options.camMode, CameraRig.lookBack, dt);
         Mirror.tag(CameraRig.lookBack);
@@ -217,6 +230,7 @@ public final class Main {
         Perf.renderScaleCheck();
         // 向後看（3.3）：只在比賽進行中；其他時候「後方」標籤收起
         CameraRig.lookBack = Game.inRace() && !Game.paused() && "race".equals(Game.state) && LookBack.active();
+        ovTick();
         if (!CameraRig.lookBack) Mirror.tag(false);
         if (!Game.inRace()) Mirror.idle();
         if (Game.inRace() && !Game.paused() && !Loader.hold() || "tracks".equals(Game.state) && TrackPreview.steady() && !Flow.animating())
@@ -294,6 +308,12 @@ public final class Main {
                     Gfx.sunFollow(Game.track.cx, Game.track.havg, Game.track.cz);
                 }
                 Engine.tick(now, null, 0, false, Crowd.level("race".equals(Game.state) && !Game.paused()), menuish, Dom.shown(Dom.byId("revBtn")));
+                if (Game.inRace() && Game.paused() && S != null && S.player != null && com.grid2026.ui.SettingsView.peeking()) {
+                    // 3.4：暫停中在設定畫面調整後照鏡：比賽畫面停住，上方後視畫面照新的大小、位置、透明度畫出來
+                    Mirror.preview = true;
+                    Mirror.frame(S.cars, S.player, Options.camMode, false, dt);
+                    Mirror.preview = false;
+                }
             }
             draw();
         }
@@ -317,6 +337,7 @@ public final class Main {
             return "";
         }
         if ("crowd".equals(a)) return Crowd.stats(); // 測試用：看台與觀眾統計
+        if (a.startsWith("gridcheck")) return gridCheck(a); // 測試用（3.4）：每條賽道 12 台車的發車格與維修區車位
         if (S == null || S.player == null) return "";
         if ("track".equals(a)) {
             TrackData T = S.T;
@@ -329,6 +350,18 @@ public final class Main {
                 p.append(sep).append(prof[i]);
             }
             return "{\"n\":" + T.n + ",\"ds\":" + T.ds + ",\"x\":[" + x + "],\"z\":[" + z + "],\"p\":[" + p + "]}";
+        }
+        if (a.startsWith("gridcam")) { // 測試用（3.4）：攝影機固定在發車格斜上方看整個發車區（"gridcam,off" 還原）
+            if (a.endsWith("off")) {
+                CameraRig.testCam = null;
+                return "";
+            }
+            TrackData T = S.T;
+            double g = S.gridLine(), n = S.cars.size(), mid = g - 15 - (n - 1) * com.grid2026.race.Race.GRID_GAP / 2;
+            TrackData.At c = T.at(mid, 0, new TrackData.At()), e = T.at(g - 15 - (n - 1) * com.grid2026.race.Race.GRID_GAP - 25, 0, new TrackData.At());
+            double side = T.hasPit ? -T.pitSide : 1, ox = Math.cos(c.h) * side, oz = -Math.sin(c.h) * side; // 維修區的另一側
+            CameraRig.testCam = new double[] {e.x + ox * 28, c.y + 34, e.z + oz * 28, c.x, c.y, c.z};
+            return "";
         }
         if ("freeze".equals(a)) { // 測試用：物理停住、畫面照常
             simDrive = true;
@@ -412,6 +445,46 @@ public final class Main {
         for (int k = 0; k < n && Game.session == S; k++) S.step(PHYS_DT);
         com.grid2026.car.CarState c = S.player.st;
         return c.s + "," + c.d + "," + c.v + "," + c.h + "," + c.x + "," + c.z + "," + c.laps + "," + c.lastLap + "," + c.best + "," + c.idx + "," + S.race.raceT;
+    }
+
+    /**
+     * 測試用（3.4）："gridcheck,n[,k]"：建出第 k 條賽道（或全部），回傳 JSON：n 台車的每一格（s、橫向位置、該處曲率半徑、
+     * 路面半寬、離護牆的距離）、最後一格離前一個彎的距離，以及維修道（起點、長度、進出段）與每個車隊車位的相對位置。
+     */
+    private static String gridCheck(String a) {
+        String[] f = com.grid2026.util.Str.split(a, ',');
+        int n = f.length > 1 ? (int) JsMath.parse(f[1]) : 12, only = f.length > 2 ? (int) JsMath.parse(f[2]) : -1;
+        StringBuilder b = new StringBuilder("[");
+        for (int t = 0; t < com.grid2026.track.TrackDefs.ALL.length; t++) {
+            if (only >= 0 && t != only) continue;
+            com.grid2026.track.TrackDef def = com.grid2026.track.TrackDefs.ALL[t];
+            TrackData T = com.grid2026.track.TrackBuilder.build(def);
+            double g = f.length > 3 ? JsMath.parse(f[3]) : Double.isNaN(def.grid) ? 0 : def.grid, sd = Math.min(3, T.hw - 2);
+            double minR = 1e9, minRoom = 1e9;
+            for (int k = 0; k < n; k++) {
+                double ss = T.wrapS(g - 15 - k * com.grid2026.race.Race.GRID_GAP), dd = (k % 2 != 0 ? -1 : 1) * sd;
+                for (double q = -3.4; q <= 3.0; q += 0.5) {
+                    int i = (int) Math.floor(T.wrapS(ss + q) / T.ds) % T.n;
+                    double ks = Math.abs(T.ks[i]);
+                    if (ks > 1e-9) minR = Math.min(minR, 1 / ks);
+                    double room = (dd > 0 ? T.wl[i] : T.wr[i]) - Math.abs(dd) - 1.0; // 車寬一半約 1 m
+                    minRoom = Math.min(minRoom, room);
+                }
+            }
+            if (b.length() > 1) b.append(',');
+            // 第一個彎（曲率半徑小於 250 m）離發車格最前面一格多遠
+            double t1 = -1;
+            for (double q = g - 15; q < g + 600; q += T.ds) if (Math.abs(T.ks[(int) Math.floor(T.wrapS(q) / T.ds) % T.n]) > 1.0 / 250) {
+                t1 = q - (g - 15);
+                break;
+            }
+            b.append("{\"t1\":").append(num(Math.round(t1))).append(",\"id\":\"").append(def.id).append("\",\"grid\":").append(num(g)).append(",\"hw\":").append(num(T.hw)).append(",\"lastSlot\":").append(num(T.wrapS(g - 15 - (n - 1) * com.grid2026.race.Race.GRID_GAP)))
+                    .append(",\"minR\":").append(num(Math.round(minR))).append(",\"minRoom\":").append(num(Math.round(minRoom * 100) / 100.0))
+                    .append(",\"pitA\":").append(num(T.pitA)).append(",\"pitLen\":").append(num(T.pitLen)).append(",\"pitT\":").append(num(T.pitT)).append(",\"boxes\":[");
+            for (int k = 0; k < T.pitBoxes.length; k++) b.append(k > 0 ? "," : "").append(num(Math.round(T.pitRel(T.pitBoxes[k]) * 10) / 10.0));
+            b.append("]}");
+        }
+        return b.append(']').toString();
     }
 
     /** 給自動測試讀的狀態（JSON 字串）：畫面、比賽階段、時間、玩家的車。 */

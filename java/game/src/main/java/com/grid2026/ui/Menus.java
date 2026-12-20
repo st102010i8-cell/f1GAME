@@ -148,6 +148,10 @@ public final class Menus {
             Options.diff = JsMath.parse(v);
             renderDiff();
         });
+        segBind("optCars", v -> {
+            Options.cars = "10".equals(v) ? 10 : 12;
+            renderCars();
+        });
         segBind("optTod", v -> {
             Options.tod = v;
             Storage.set("grid26.tod", v);
@@ -163,6 +167,7 @@ public final class Menus {
         });
         renderForm();
         renderDiff();
+        renderCars();
         Dom.on(Dom.byId("tdTabInfo"), "click", e -> tdTab("info"), false);
         Dom.on(Dom.byId("tdTabSet"), "click", e -> tdTab("set"), false);
         // 方向鍵在兩個分頁之間切換（一般分頁列的鍵盤操作）
@@ -413,6 +418,15 @@ public final class Menus {
         segSync("optForm", Options.form);
         segSync("optLaps", String.valueOf(Options.laps));
         segSync("optDiff", Js.numStr(Options.diff));
+        segSync("optCars", String.valueOf(Options.cars));
+    }
+
+    /** 出賽車數（3.4）：說明文字、存檔。 */
+    static void renderCars() {
+        segSync("optCars", String.valueOf(Options.cars));
+        Dom.byId("carsNote").setTextContent(Options.cars == 12 ? "六個車隊各兩台。手機覺得卡可以改成 10 台。"
+                : "少掉電腦車裡最慢的一個車隊（不會是你的車隊），手機上比較順。");
+        Storage.set("grid26.cars", String.valueOf(Options.cars));
     }
 
     private static final double[] DIFF_K = {0.88, 0.92, 0.95, 0.975, 0.99, 1.005, 1.02};

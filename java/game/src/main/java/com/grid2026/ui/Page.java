@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "3.3.1";
+    public static final String VERSION = "3.4.0";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "#j26Ver{position:fixed;z-index:70;left:calc(8px + var(--sal));bottom:calc(4px + var(--sab));font:600 11px var(--f-mono);"
@@ -36,7 +36,26 @@ public final class Page {
             + "body.compact #tBack svg{width:15px;height:15px}\nbody.compact #tBack b{display:none}\n"
             // 配置編輯器的工具列也可以靠左、靠右（手機橫放時避開上方中間的後照鏡）
             + "#touchBar.tbl{left:calc(12px + var(--sal));transform:none}\n#touchBar.tbr{left:auto;right:calc(12px + var(--sar));transform:none}\n"
-            + "#touchBar.mid.tbl,#touchBar.mid.tbr{transform:translateY(-50%)}\n";
+            + "#touchBar.mid.tbl,#touchBar.mid.tbr{transform:translateY(-50%)}\n"
+            // 3.4：全螢幕的選單面板（設定、暫停、排行榜…）高度＝實際看得到的畫面（visualViewport，iOS 的網址列、工具列不算），
+            // 不用 inset:0（iOS 上可能比看得到的範圍高，最下面的內容藏在工具列後面、捲到底又彈回去）；高度含上下內距（border-box，
+            // 原本 content-box 時手機上的面板比畫面高 12 px）；捲到底不帶動整頁回彈
+            + ".ov{box-sizing:border-box;bottom:auto;height:100vh;height:100dvh;height:var(--vvh,100dvh);overscroll-behavior:contain}\n"
+            + "html,body{overscroll-behavior:none}\n"
+            // 設定每個分頁最後面留 24 px＋安全區的空白，最後一個區塊一定能捲到看得見、點得到
+            + "#settings [id^=pane-]::after{content:'';display:block;height:calc(24px + var(--sab))}\n"
+            // 手機的滑桿：上下滑仍然是捲動設定（原本 pan-x 時從滑桿開始往上滑會捲不動），左右拖才是調整數值
+            + "body.compact .ov input[type=range]{touch-action:pan-y}\n"
+            // 設定、暫停、排行榜、成績打開時，左下角的版本號收起來，不會疊在內容上
+            + "body.ovOpen #j26Ver{display:none}\n"
+            // 3.4：暫停中調整後照鏡時，設定畫面只留後照鏡的選項，看得到比賽畫面上的後照鏡即時變化
+            + "body.mirPeek #settings{background:transparent!important}\n"
+            + "body.mirPeek #settings .set{visibility:hidden}\n"
+            + "body.mirPeek #settings .set .mir{visibility:visible;background:rgba(11,16,22,.82);border-radius:8px;padding-left:8px;padding-right:8px}\n"
+            + "body.mirPeek #pause{visibility:hidden}\n"
+            // 3.4：六個車隊：平板／電腦的選車隊清單在不高的畫面上收緊一點（引擎聲說明在右邊的面板仍然看得到），六張卡片一次看得完
+            + "@media (max-height:940px){body:not(.compact) #menu .team .tv{display:none}body:not(.compact) #menu .teams{gap:6px}"
+            + "body:not(.compact) #menu .team{padding-top:6px;padding-bottom:6px}}\n";
 
     /** 放進字型、樣式、標記（啟動時一次）。 */
     public static void build() {

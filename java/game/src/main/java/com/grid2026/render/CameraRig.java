@@ -211,7 +211,19 @@ public final class CameraRig {
     }
 
     /** 鏡頭跟著玩家的車（原 updateCamera）。 */
+    /** 測試用（3.4）：截發車格全景時固定的攝影機（位置 x,y,z、看向 x,y,z），null = 照常。 */
+    public static double[] testCam;
+
     public static void update(TrackData T, RaceSession.Car p, int camMode, double dt) {
+        if (testCam != null) {
+            Three.Camera c = Gfx.camera;
+            c.getPosition().set(testCam[0], testCam[1], testCam[2]);
+            c.getUp().set(0, 1, 0);
+            c.lookAt(testCam[3], testCam[4], testCam[5]);
+            c.setFov(50);
+            c.updateProjectionMatrix();
+            return;
+        }
         if (lookBack) {
             backView(T, p, camMode);
             return;

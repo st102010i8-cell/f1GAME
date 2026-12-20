@@ -45,6 +45,10 @@ public final class Js {
     @JSBody(params = {"o", "k", "v"}, script = "o[k]=v;")
     public static native void set(JSObject o, String k, double v);
 
+    /** 刪掉物件的一個欄位（3.4）。 */
+    @JSBody(params = {"o", "k"}, script = "if(o)delete o[k];")
+    public static native void del(JSObject o, String k);
+
     @JSBody(params = {"o", "k", "v"}, script = "o[k]=v;")
     public static native void set(JSObject o, String k, String v);
 
