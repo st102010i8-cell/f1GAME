@@ -27,6 +27,9 @@ public final class Options {
     public static String tod = "auto";
     /** 視角：0 追尾、1 駕駛艙、2 車頂。 */
     public static int camMode = 0;
+    /** 3.4：正賽的出賽車數：12（六個車隊）或 10（手機較順；少掉電腦車裡最慢的一隊，不會是自己的車隊）。存在 grid26.cars。 */
+    public static int cars = 12;
+
     /** 可選的難度（電腦車速度倍率）。 */
     public static final double[] DIFFS = {0.88, 0.92, 0.95, 0.975, 0.99, 1.005, 1.02};
 
@@ -51,6 +54,8 @@ public final class Options {
         if ("pit".equals(ts) || "fly".equals(ts)) ttStart = ts;
         String td = Storage.get("grid26.tod");
         if ("auto".equals(td) || "day".equals(td) || "night".equals(td)) tod = td;
+        double cn = JsMath.parse(Storage.get("grid26.cars"));
+        if (cn == 10 || cn == 12) cars = (int) cn;
         double cm = JsMath.parse(Storage.get("grid26.cam"));
         camMode = cm >= 0 && cm <= 2 && cm == Math.floor(cm) ? (int) cm : 0;
     }

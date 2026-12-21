@@ -148,6 +148,10 @@ public final class Menus {
             Options.diff = JsMath.parse(v);
             renderDiff();
         });
+        segBind("optCars", v -> {
+            Options.cars = "10".equals(v) ? 10 : 12;
+            renderCars();
+        });
         segBind("optTod", v -> {
             Options.tod = v;
             Storage.set("grid26.tod", v);
@@ -163,6 +167,7 @@ public final class Menus {
         });
         renderForm();
         renderDiff();
+        renderCars();
         Dom.on(Dom.byId("tdTabInfo"), "click", e -> tdTab("info"), false);
         Dom.on(Dom.byId("tdTabSet"), "click", e -> tdTab("set"), false);
         // 方向鍵在兩個分頁之間切換（一般分頁列的鍵盤操作）
@@ -413,6 +418,15 @@ public final class Menus {
         segSync("optForm", Options.form);
         segSync("optLaps", String.valueOf(Options.laps));
         segSync("optDiff", Js.numStr(Options.diff));
+        segSync("optCars", String.valueOf(Options.cars));
+    }
+
+    /** 出賽車數（3.4）：說明文字、存檔。 */
+    static void renderCars() {
+        segSync("optCars", String.valueOf(Options.cars));
+        Dom.byId("carsNote").setTextContent(Options.cars == 12 ? "六個車隊各兩台。手機覺得卡可以改成 10 台。"
+                : "少掉電腦車裡最慢的一個車隊（不會是你的車隊），手機上比較順。");
+        Storage.set("grid26.cars", String.valueOf(Options.cars));
     }
 
     private static final double[] DIFF_K = {0.88, 0.92, 0.95, 0.975, 0.99, 1.005, 1.02};
@@ -428,8 +442,8 @@ public final class Menus {
 
     /** 暖胎圈三個選項的說明（原 FORM_NOTE）。 */
     static String formNote(String f) {
-        return "self".equals(f) ? "從發車格出發，自己開一圈暖胎圈（約一般圈速的 55%），跟著前車不可超車，左右擺動車身可以加快暖胎；回到起跑直道停進自己的發車格，全部停好才開始五盞紅燈。"
-                : "auto".equals(f) ? "電腦幫你開完整圈暖胎圈並停進發車格，你只要看；途中點一下畫面或按「接手」就可以自己開。" : "skip".equals(f) ? "直接從發車格起跑（和以前一樣）。" : "";
+        return "self".equals(f) ? "從發車格出發，自己開一圈暖胎圈（約一般圈速的 55%），跟著前車不可超車，左右擺動車身可以加快暖胎；回到起跑直道停進自己的發車格，全部停好才開始五盞紅燈。在路上停太久（15 秒）會先倒數 5 秒、再暫時交給電腦帶跑，踩油門就能接手。"
+                : "auto".equals(f) ? "電腦幫你開完整圈暖胎圈並停進發車格，你只要看；途中踩油門、點一下畫面或按「接手」就可以自己開。" : "skip".equals(f) ? "直接從發車格起跑（和以前一樣）。" : "";
     }
 
     static void renderForm() {

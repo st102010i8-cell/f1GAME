@@ -243,6 +243,26 @@ public final class Dom {
     @JSBody(script = "return document.hidden;")
     public static native boolean pageHidden();
 
+    /**
+     * 3.4：把實際看得到的畫面高度（visualViewport.height，扣掉 iOS 的網址列與工具列）寫進 CSS 變數 --vvh，
+     * 畫面大小改變、轉方向時跟著更新。全螢幕面板（.ov）用它當高度。
+     */
+    @JSBody(script = "var f=function(){var v=window.visualViewport,h=v&&v.height>0?v.height:innerHeight;document.documentElement.style.setProperty('--vvh',Math.round(h)+'px')};"
+            + "f();if(window.visualViewport)visualViewport.addEventListener('resize',f);addEventListener('resize',f);addEventListener('orientationchange',function(){setTimeout(f,250)});")
+    public static native void watchViewport();
+
+    /**
+     * 3.4：在會捲動的容器 box 裡把 el 捲進畫面：底部看得到；太高時改成讓頂端（扣掉 top 像素的固定標題列）看得到。
+     */
+    @JSBody(params = {"el", "box", "top"}, script = "if(!el||!box)return;var a=box.getBoundingClientRect(),b=el.getBoundingClientRect(),vh=window.visualViewport?visualViewport.height:innerHeight,"
+            + "bot=Math.min(a.bottom,vh)-12,up=a.top+top+6,d=0;if(b.bottom>bot)d=b.bottom-bot;if(b.top-d<up)d=b.top-up;if(Math.abs(d)<1)return;"
+            + "try{box.scrollBy({top:d,behavior:'smooth'})}catch(e){box.scrollTop+=d}")
+    public static native void revealIn(El el, El box, double top);
+
+    /** 觸控事件（touchstart／touchend…）時螢幕上還有幾根手指；不是觸控事件傳回 -1（3.3.1）。 */
+    @JSBody(params = {"e"}, script = "return e&&e.touches?e.touches.length:-1;")
+    public static native int touchCount(Ev e);
+
     /** 觸控螢幕（粗指標）的裝置。 */
     @JSBody(script = "return matchMedia('(pointer: coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);")
     public static native boolean coarse();

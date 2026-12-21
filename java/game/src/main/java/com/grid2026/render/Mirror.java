@@ -108,6 +108,12 @@ public final class Mirror {
      * 比賽進行中每格（畫面之前）：決定這一格畫哪一種後照鏡、更新攝影機。不在比賽進行中的格子不要呼叫，
      * {@link #beforeDraw} 會把後照鏡收起來。
      */
+    /**
+     * 3.4：暫停中在設定畫面調整後照鏡（大小、位置、透明度）時的即時預覽：一律畫上方後視畫面（不管視角、紅燈或提示）。
+     * 由主迴圈在預覽期間每格設成 true、呼叫 {@link #frame}。
+     */
+    public static boolean preview;
+
     public static void frame(java.util.List<com.grid2026.race.RaceSession.Car> all, com.grid2026.race.RaceSession.Car p, int camMode, boolean lookBack, double dt) {
         cars = all;
         player = p;
@@ -117,11 +123,11 @@ public final class Mirror {
         boolean on = !"off".equals(m) && !lookBack && me != null;
         if ((blockT -= dt) <= 0) {
             blockT = 0.25;
-            // 倒數紅燈、起跑提示（離合器）出現時不顯示上方後視畫面，不會蓋到它們
-            blocked = Dom.shown($("startl")) || Dom.shown($("launchTip"));
+            // 倒數紅燈、起跑提示（離合器）、暖胎圈的上方提示（回發車格、停太久倒數）出現時不顯示上方後視畫面，不會蓋到它們
+            blocked = Dom.shown($("startl")) || Dom.shown($("launchTip")) || Dom.shown($("gridCue")); // 3.3.1：暖胎圈的上方提示也一樣
         }
-        side = on && "auto".equals(m) && camMode == 1;
-        top = on && !side && !blocked;
+        side = on && "auto".equals(m) && camMode == 1 && !preview;
+        top = on && !side && (!blocked || preview);
         want = side || top;
         if (want) {
             ensure(me);
@@ -275,7 +281,7 @@ public final class Mirror {
 
     /** 主畫面畫完之後：上方後視畫面。 */
     public static void afterDraw() {
-        if (top && want && rw > 1) MirrorGl.overlay(M, Gfx.renderer, rx, ry, rw, rh, rrad);
+        if (top && want && rw > 1) MirrorGl.overlay(M, Gfx.renderer, rx, ry, rw, rh, rrad, com.grid2026.input.MirrorBox.alpha());
         want = top = side = false; // 下一格重新決定（不在比賽進行中的格子就不畫）
     }
 

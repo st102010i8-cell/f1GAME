@@ -514,7 +514,7 @@ public final class Game {
 
     /**
      * 開始一場比賽（上場、再跑一次、重新開始、暫停換賽道、教學；原 flowRace）：全部在黑幕後面準備好——
-     * 清理場景、建立賽道、10 台車一台一格、排位與起跑、編譯材質、先畫一次——黑幕淡出之前物理不跑。
+     * 清理場景、建立賽道、12 台車（3.4 起六個車隊；比賽設定可改成 10 台）一台一格、排位與起跑、編譯材質、先畫一次——黑幕淡出之前物理不跑。
      * 從選賽道畫面出發時：選單淡出、空拍鏡頭轉向起跑線往下飛，黑幕蓋住後半段。after 在比賽擺好、第一格之前執行。
      */
     public static void startRace(Runnable after) {
@@ -694,6 +694,29 @@ public final class Game {
     public static void toggleMute() {
         Engine.setMuted(!Engine.muted);
         toast(Engine.muted ? "引擎聲 關" : "引擎聲 開");
+    }
+
+    /** 上一格有沒有在操作（油門、煞車、轉向；3.3.1 電腦帶跑時的接手判斷）。 */
+    private static boolean formInPrev;
+
+    /**
+     * 每格（物理之前，3.3.1）：
+     * <ul>
+     *   <li>告訴暖胎圈「玩家正在向後看、開著設定或選單」：這時停太久不累計；</li>
+     *   <li>電腦帶跑時，踩油門、煞車、轉向（鍵盤、觸控踏板、方向盤或左右鍵，任何一種「新按下」）都立刻接手——
+     *       不只靠 pointerdown／keydown 事件，手指早就放在控制項上、或事件漏收也一樣。</li>
+     * </ul>
+     */
+    public static void formInputTick() {
+        if (session == null || !inRace() || session.player == null) {
+            formInPrev = false;
+            return;
+        }
+        session.race.form.uiHold = com.grid2026.input.LookBack.active() || SettingsView.isOpen() || TouchEdit.on || paused();
+        RaceSession.Input i = session.input;
+        boolean act = i.thrK > 0 || i.thrT > 0.05 || i.brkK > 0 || i.brkT > 0.05 || i.left > 0 || i.right > 0 || i.tL > 0 || i.tR > 0 || Controls.wheelHeld();
+        if (act && !formInPrev && !paused() && !TouchEdit.on && session.formOn() && session.player.st.fa != 0) formTakeover();
+        formInPrev = act;
     }
 
     /** 暖胎圈：把車交給玩家（點畫面、駕駛鍵或「接手」；原 formTakeover）。 */

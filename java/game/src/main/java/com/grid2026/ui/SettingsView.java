@@ -67,6 +67,7 @@ public final class SettingsView {
 
     public static void close() {
         capA = null;
+        Dom.body().getClassList().remove("mirPeek");
         Dom.byId("settings").setHidden(true);
     }
 
@@ -218,7 +219,16 @@ public final class SettingsView {
         d.setInnerHTML("<summary>" + title + "<span class=\"cnt\">" + cnt + " 項</span></summary><div class=\"gbody\"></div>");
         Dom.El body = Dom.child(d, 1);
         for (Dom.El x : nodes) if (x != null) body.appendChild(x);
-        Dom.on(d, "toggle", e -> GRP_OPEN.put(id, d.isOpen()), false);
+        Dom.on(d, "toggle", e -> {
+            GRP_OPEN.put(id, d.isOpen());
+            // 3.4：展開後自動捲到讓展開的內容看得到（手機上最下面的區塊展開時常常在畫面外）
+            if (d.isOpen()) Js.timeout(() -> {
+                Dom.El ov = Dom.byId("settings"), tabs = Dom.query("#settings .tabs");
+                // 手機上分頁列固定在上面（sticky），要扣掉它的高度
+                double th = tabs != null && Dom.body().getClassList().contains("compact") ? tabs.getOffsetHeight() : 0;
+                Dom.revealIn(d, ov, th);
+            }, 30);
+        }, false);
         pane.appendChild(d);
     }
 
@@ -294,6 +304,98 @@ public final class SettingsView {
         return "<div class=\"srow\"><div class=\"lbl\">後照鏡</div>" + seg("sMirror", mirrorMode(), new String[][] {{"off", "關閉"}, {"auto", "自動"}, {"top", "畫面上方"}})
                 + "<p><b>自動</b> 駕駛艙視角看車上的左右後照鏡，追尾與車頂視角在畫面上方顯示寬幅後視畫面 · <b>畫面上方</b> 所有視角都在上方顯示後視畫面（可在「調整觸控配置」拖曳、縮放）。"
                 + "鏡中左右與真的後照鏡相同：從左後方超車的車出現在鏡子左邊。只在比賽與計時賽中出現；低畫質每 2 格更新一次，FPS 不足時會先降低後照鏡解析度。</p></div>";
+    }
+
+    // ================= 3.4：後照鏡大小、位置、透明度 =================
+    private static final double[] MIR_PRE = {0.75, 1.0, 1.3};
+    private static final String[] MIR_PRE_K = {"s", "m", "l"};
+
+    private static String mirProf() {
+        return Dom.body().getClassList().contains("compact") ? "手機" : "平板／電腦";
+    }
+
+    private static String mirPreset(double v) {
+        for (int i = 0; i < MIR_PRE.length; i++) if (Math.abs(v - MIR_PRE[i]) < 0.001) return MIR_PRE_K[i];
+        return "";
+    }
+
+    private static String rowMirrorSize() {
+        double v = com.grid2026.input.MirrorBox.size();
+        return "<div class=\"srow mir\"><div class=\"lbl\">後照鏡大小（" + mirProf() + "） <b id=\"mirSzV\">" + Math.round(v * 100) + "%</b></div>"
+                + seg("sMirSz", mirPreset(v), new String[][] {{"s", "小"}, {"m", "中"}, {"l", "大"}})
+                + "<input type=\"range\" id=\"sMirSzR\" min=\"0.5\" max=\"1.5\" step=\"0.05\" value=\"" + Js.numStr(v) + "\" aria-label=\"後照鏡大小微調\">"
+                + "<p>畫面上方的後視畫面。手機 100% 約畫面寬的 18%、平板 300 px；手機與平板分開記錄。比賽中暫停後在這裡調整，畫面會即時預覽。</p></div>";
+    }
+
+    private static String rowMirrorPos() {
+        return "<div class=\"srow mir\"><div class=\"lbl\">後照鏡位置（" + mirProf() + "）</div>"
+                + seg("sMirPos", com.grid2026.input.MirrorBox.pos(), new String[][] {{"top", "上方置中"}, {"tl", "左上"}, {"tr", "右上"}, {"custom", "自訂"}})
+                + "<p>上方置中在無線電訊息下方；左上在名次表右邊；右上在計時面板左邊。<b>自訂</b>：到「調整觸控配置」拖曳後照鏡（拖過就自動變成自訂）。</p>"
+                + "<button class=\"btn sec\" id=\"mirReset\" type=\"button\" style=\"margin-top:8px\">重設後照鏡位置</button></div>";
+    }
+
+    private static String rowMirrorAlpha() {
+        double a = com.grid2026.input.MirrorBox.alpha();
+        return "<div class=\"srow mir\"><div class=\"lbl\">後照鏡透明度 <b id=\"mirAV\">" + Math.round(a * 100) + "%</b></div>"
+                + "<input type=\"range\" id=\"sMirA\" min=\"0.6\" max=\"1\" step=\"0.05\" value=\"" + Js.numStr(a) + "\" aria-label=\"後照鏡透明度\">"
+                + "<p>100% 完全不透明；調低可以透過後視畫面看到後面的賽道。</p></div>";
+    }
+
+    private static int peekTimer = -1;
+
+    /** 暫停中調整後照鏡：設定畫面先淡出 1.6 秒（只留後照鏡的選項），看得到比賽畫面上的後照鏡即時變化。 */
+    private static void peek() {
+        if (!Game.inRace() || !Game.paused()) return;
+        Dom.body().getClassList().add("mirPeek");
+        if (peekTimer >= 0) Dom.clearTimeout(peekTimer);
+        peekTimer = Js.timeout(() -> {
+            peekTimer = -1;
+            Dom.body().getClassList().remove("mirPeek");
+        }, 1600);
+    }
+
+    /** 正在預覽後照鏡（主迴圈這段時間在暫停的比賽畫面上畫後照鏡）。 */
+    public static boolean peeking() {
+        return Dom.body().getClassList().contains("mirPeek");
+    }
+
+    private static void bindMirrorAdj() {
+        bindSeg("sMirSz", v -> {
+            for (int i = 0; i < MIR_PRE_K.length; i++) if (MIR_PRE_K[i].equals(v)) com.grid2026.input.MirrorBox.setSize(MIR_PRE[i]);
+            peek();
+        });
+        onIn("sMirSzR", e -> {
+            double v = Js.parseFloat(Dom.byId("sMirSzR").getValue());
+            com.grid2026.input.MirrorBox.setSize(v);
+            Dom.byId("mirSzV").setTextContent(Math.round(v * 100) + "%");
+            String pk = mirPreset(v);
+            Dom.El sg = Dom.byId("sMirSz");
+            for (int i = 0; i < sg.getChildElementCount(); i++) Dom.child(sg, i).setAttribute("aria-pressed", String.valueOf(Dom.child(sg, i).getAttribute("data-v").equals(pk)));
+            peek();
+        });
+        bindSeg("sMirPos", v -> {
+            if ("custom".equals(v)) { // 自訂：打開觸控配置編輯器、選好後照鏡
+                Js.timeout(() -> {
+                    TouchEdit.open();
+                    TouchEdit.select(com.grid2026.input.MirrorBox.ID);
+                }, 0);
+                return;
+            }
+            com.grid2026.input.MirrorBox.setPos(v);
+            peek();
+        });
+        onIn("sMirA", e -> {
+            double v = Js.parseFloat(Dom.byId("sMirA").getValue());
+            com.grid2026.input.MirrorBox.setAlpha(v);
+            Dom.byId("mirAV").setTextContent(Math.round(v * 100) + "%");
+            peek();
+        });
+        Dom.El r = Dom.byId("mirReset");
+        if (r != null) Dom.on(r, "click", e -> {
+            com.grid2026.input.MirrorBox.reset();
+            render();
+            peek();
+        }, false);
     }
 
     private static String rowLookBack() {
@@ -498,7 +600,7 @@ public final class SettingsView {
                     + "<div class=\"srow\"><div class=\"lbl\">直道模式（主動空力）</div>" + seg("sAero", Settings.a("aero"), new String[][] {{"manual", "手動"}, {"auto", "自動"}})
                     + "<p>只在直道模式區可用，踩煞車會自動收翼。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">煞車優先（防誤觸）</div>" + seg("sGuard", off("guard") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
-                    + "<p>觸控煞車超過 15% 時切斷油門，避免兩指誤觸。</p></div>" + rowMirror() + rowLookBack());
+                    + "<p>觸控煞車超過 15% 時切斷油門，避免兩指誤觸。</p></div>" + rowMirror() + rowMirrorSize() + rowMirrorPos() + rowMirrorAlpha() + rowLookBack());
             bindSeg("sLine", v -> Js.set(A, "line", v));
             bindSeg("sLineStyle", v -> {
                 Js.set(A, "lineStyle", v);
@@ -511,7 +613,8 @@ public final class SettingsView {
             bindSeg("sAutoPit", v -> Js.set(A, "autoPit", "on".equals(v)));
             bindSeg("sMirror", v -> Js.set(A, "mirror", v));
             bindSeg("sLookBack", v -> Js.set(A, "lookBack", v));
-            groupRows(Dom.byId("pane-aids"), "ai", new Object[][] {grp("駕駛輔助", new int[] {0, 1, 4, 5, 6}, true), grp("後照鏡與向後看", new int[] {7, 8}, true),
+            bindMirrorAdj();
+            groupRows(Dom.byId("pane-aids"), "ai", new Object[][] {grp("駕駛輔助", new int[] {0, 1, 4, 5, 6}, true), grp("後照鏡與向後看", new int[] {7, 8, 9, 10, 11}, true),
                     grp("起跑與進站", new int[] {2, 3}, false)});
             return;
         }

@@ -282,6 +282,29 @@ public final class CarModel {
                     c.fillRect(0, h * 0.7, w * 0.6, h * 0.02);
                     break;
                 }
+                case "wave": {
+                    // 3.4：從車頭到尾翼的斜向波浪色帶（兩側對稱，車頭低、往後慢慢爬到車背）＋一條細的伴隨線
+                    for (int side = 0; side < 2; side++) {
+                        for (int band = 0; band < 2; band++) {
+                            double half = band == 0 ? 0.022 : 0.006, off = band == 0 ? 0 : 0.05;
+                            c.beginPath();
+                            int N = 48;
+                            for (int i = 0; i <= N; i++) {
+                                double tt = i / (double) N, uc = 0.215 - 0.15 * tt + 0.022 * Math.sin(tt * Math.PI * 5) + off;
+                                double u = side == 0 ? 0.25 - uc - half : 0.25 + uc + half;
+                                if (i == 0) c.moveTo(w * u, h * tt);
+                                else c.lineTo(w * u, h * tt);
+                            }
+                            for (int i = N; i >= 0; i--) {
+                                double tt = i / (double) N, uc = 0.215 - 0.15 * tt + 0.022 * Math.sin(tt * Math.PI * 5) + off;
+                                double u = side == 0 ? 0.25 - uc + half : 0.25 + uc - half;
+                                c.lineTo(w * u, h * tt);
+                            }
+                            c.fill();
+                        }
+                    }
+                    break;
+                }
                 case "fade": {
                     Canvas2D.Gradient gr = c.createLinearGradient(0, 0, 0, h);
                     gr.addColorStop(0, "rgba(0,0,0,0)");

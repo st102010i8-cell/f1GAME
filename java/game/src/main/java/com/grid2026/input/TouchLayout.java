@@ -160,7 +160,7 @@ public final class TouchLayout {
 
     /**
      * 向後看按鈕（3.3）沒有自訂位置時：手機放在方向盤右上角的上方（離合器的預設位置在方向盤左上方），
-     * 平板／電腦放在「視角」按鈕上方（右邊是離合器的預設位置）；之後的防重疊照常處理。
+     * 平板／電腦放在「視角」按鈕上方（右邊是離合器的預設位置）；離左邊緣至少 24 px（3.3.1）；之後的防重疊照常處理。
      */
     private static void backDefault(JSObject L) {
         if (item(L, "tBack") != null) return;
@@ -184,10 +184,16 @@ public final class TouchLayout {
             st.setProperty("left", ((R[0] + R[2]) / 2 - b.getOffsetWidth() / 2.0) + "px");
             st.setProperty("top", (R[1] - GAP - 2 - b.getOffsetHeight()) + "px");
         }
+        // 3.3.1：離螢幕左邊緣至少 24 px（也不進安全區），避免被瀏覽器的邊緣返回手勢吃掉觸控
+        double minL = Math.max(BACK_EDGE, safeBox()[0]), l = Dom.cssNum(b, "left");
+        if (!Double.isNaN(l) && l < minL) st.setProperty("left", minL + "px");
         st.setProperty("right", "auto");
         st.setProperty("bottom", "auto");
         st.setProperty("transform", "");
     }
+
+    /** 向後看按鈕的預設位置離螢幕左邊緣至少這麼多（CSS px；3.3.1）。 */
+    static final double BACK_EDGE = 24;
 
     private static double fitC(double c, double h, double lo, double hi) {
         h += FIT_AIR;
@@ -220,7 +226,7 @@ public final class TouchLayout {
         double W = Dom.width(), H = Dom.height();
         for (String id : TC_HUD) {
             Dom.El el = $(id);
-            if (el == null) continue;
+            if (el == null || MirrorBox.ID.equals(id)) continue; // 後照鏡的框由 MirrorBox 放（3.4：大小、位置、透明度）
             JSObject l = item(L, id);
             Dom.Style st = el.getStyle();
             boolean act = tch || HUD_ALWAYS.contains(id);
@@ -243,6 +249,7 @@ public final class TouchLayout {
                 for (String p : new String[] {"left", "top", "right", "bottom", "transform", "transform-origin", "width", "height"}) st.setProperty(p, "");
             }
         }
+        MirrorBox.apply();
     }
 
     /** 安全區（瀏海、圓角、Home 指示條以內；原 safeBox）：左、上、右、下。 */

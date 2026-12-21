@@ -33,7 +33,8 @@ public final class TrackDefs {
                 8, "park", 0.0, 0.0, false, new TrackDef.Bank[]{},
                 new TrackDef.Narrow[]{},
                 "島上的半永久賽道，牆很近，最後減速彎一碰就撞牆。"),
-        new TrackDef("gb-1948", -1.0, "Silverstone", "銀石", "英國", 5.891, 18, 3, 7.5, 0.0, 30,
+        // 3.4：發車格往前移 30 m（12 台車時最後兩排原本會落在 Club 彎的彎道裡；第一個彎仍在桿位前 360 m）
+        new TrackDef("gb-1948", -1.0, "Silverstone", "銀石", "英國", 5.891, 18, 3, 7.5, 30.0, 30,
                 17, "green", 0.0, 0.0, false, new TrackDef.Bank[]{},
                 new TrackDef.Narrow[]{},
                 "高速連續彎多，考驗下壓力設定與連續換向。"),

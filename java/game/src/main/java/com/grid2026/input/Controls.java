@@ -42,13 +42,36 @@ public final class Controls {
             RaceSession.Input i = in();
             i.thrK = i.brkK = i.left = i.right = i.ot = 0;
             i.clutchK = 0;
-            LookBack.releaseAll();
-            releasePads();
+            releaseAll();
             if (Game.inRace() && Game.session.race.raceT > 0 && !Game.paused()) Game.pause(true);
         }, false);
+        // 3.3.1：切到背景、換方向、視窗寬度改變（旋轉、分割畫面）時一律放開，不會卡住
         Dom.onCapture(Dom.document(), "visibilitychange", e -> {
-            if (Dom.pageHidden()) releasePads();
+            if (Dom.pageHidden()) releaseAll();
         }, false);
+        Dom.onCapture(Dom.window(), "orientationchange", e -> releaseAll(), false);
+        Dom.onCapture(Dom.window(), "resize", e -> {
+            double w = Dom.width();
+            if (w != lastW) { // 只有高度改變（網址列收合）不算，手指還按著的不放開
+                lastW = w;
+                releaseAll();
+            }
+        }, false);
+        // 3.3.1 保險：螢幕上已經沒有任何手指（瀏覽器漏送某根手指的 pointerup／pointercancel 也一樣），所有觸控控制項一律放開
+        Dom.onCapture(Dom.window(), "touchend touchcancel", e -> {
+            if (Dom.touchCount(e) == 0) releaseNoFinger();
+        }, true);
+        Dom.onCapture(Dom.window(), "pointerdown", e -> {
+            if (!"mouse".equals(e.getPointerType())) downs.add(e.getPointerId());
+        }, true);
+        Dom.onCapture(Dom.window(), "pointerup pointercancel", e -> {
+            if ("mouse".equals(e.getPointerType())) return;
+            downs.remove((Integer) e.getPointerId());
+            if (downs.isEmpty()) Js.timeout(() -> {
+                if (downs.isEmpty()) releaseNoFinger();
+            }, 0);
+        }, true);
+        lastW = Dom.width();
         touch();
         // 開車時不要選取文字、長按選單、縮放捲動
         Dom.onCapture(Dom.document(), "contextmenu selectstart gesturestart gesturechange dragstart", e -> {
@@ -226,8 +249,17 @@ public final class Controls {
         }
 
         void take(Dom.Ev e) {
-            if (id >= 0) return;
-            id = e.getPointerId();
+            int pid = e.getPointerId();
+            if (id >= 0) {
+                if (id == pid) { // 同一根手指重複送來的 pointerdown
+                    move.handle(e);
+                    return;
+                }
+                // 3.3.1：舊的手指漏收 pointerup／pointercancel（iPad 邊緣手勢、系統彈窗……）：先放開舊的，再接新的手指，
+                // 不然 id 一直 >= 0，之後的按壓都被忽略，按鈕卡在按下的狀態
+                fin();
+            }
+            id = pid;
             Dom.capturePointer(el, id);
             el.getClassList().add("on");
             move.handle(e);
@@ -248,6 +280,28 @@ public final class Controls {
         for (Pad p : pads) p.fin();
     }
 
+    /** 失焦、切到背景、換方向：觸控控制項、鍵盤與觸控的向後看全部放開（3.3.1）。 */
+    public static void releaseAll() {
+        LookBack.releaseAll();
+        releasePads();
+        downs.clear();
+        for (Dom.El el : taps) el.getClassList().remove("on");
+    }
+
+    /** 螢幕上已經沒有手指：觸控的控制項與向後看放開（鍵盤按著的不動；3.3.1）。 */
+    private static void releaseNoFinger() {
+        downs.clear();
+        releasePads();
+        LookBack.release(1);
+        for (Dom.El el : taps) el.getClassList().remove("on");
+    }
+
+    /** 按下中的觸控 pointer（不含滑鼠；3.3.1 的保險用）。 */
+    private static final java.util.List<Integer> downs = new java.util.ArrayList<>();
+    /** 一般按鈕（升降檔、X、OT、視角）：放開保險時一起把亮著的樣式拿掉。 */
+    private static final java.util.List<Dom.El> taps = new java.util.ArrayList<>();
+    private static double lastW;
+
     private static double clamp(double v, double a, double b) {
         return v < a ? a : v > b ? b : v;
     }
@@ -265,6 +319,7 @@ public final class Controls {
     private static void tap(String id, Runnable down) {
         Dom.El el = Dom.byId(id);
         if (el == null) return;
+        taps.add(el);
         Dom.on(el, "pointerdown", e -> {
             if (TouchEdit.on) return;
             e.preventDefault();
@@ -275,6 +330,11 @@ public final class Controls {
         Dom.on(el, "pointerup pointercancel pointerleave", e -> {
             if (!TouchEdit.on) el.getClassList().remove("on");
         }, false);
+    }
+
+    /** 觸控方向盤正被握著（3.3.1：電腦帶跑時的接手判斷）。 */
+    public static boolean wheelHeld() {
+        return wHeld;
     }
 
     /** 方向盤可轉的最大角度（弧度）。 */

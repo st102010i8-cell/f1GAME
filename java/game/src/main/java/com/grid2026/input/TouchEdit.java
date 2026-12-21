@@ -75,9 +75,11 @@ public final class TouchEdit {
         $("tbSel").setTextContent(id != null ? TouchLayout.NAME.get(id) + " 大小" : "尚未選取項目");
         $("tbProf").setTextContent("touchLayoutM".equals(TouchLayout.key()) ? "手機配置" : "平板／電腦配置");
         Dom.El sz = $("tbSize");
-        sz.setValue(String.valueOf(l != null ? scale(l) : 1));
+        boolean mir = MirrorBox.ID.equals(id); // 後照鏡的大小就是設定裡的「後照鏡大小」（3.4）
+        double sv = mir ? MirrorBox.size() : l != null ? scale(l) : 1;
+        sz.setValue(String.valueOf(sv));
         Js.set(sz, "disabled", id == null);
-        $("tbVal").setTextContent(l != null ? Math.round(scale(l) * 100) + "%" : "—");
+        $("tbVal").setTextContent(mir || l != null ? Math.round(sv * 100) + "%" : "—");
         drawLabels();
     }
 
@@ -140,6 +142,16 @@ public final class TouchEdit {
     /** 調整選取項目的大小（原 tcSize）。 */
     private static void size(double v) {
         if (sel == null) return;
+        if (MirrorBox.ID.equals(sel)) { // 後照鏡：50%–150%，與設定畫面的「後照鏡大小」同一個值
+            double s = clamp(Math.round(v * 100) / 100.0, MirrorBox.MIN, MirrorBox.MAX);
+            MirrorBox.setSize(s);
+            $("tbSize").setValue(String.valueOf(s));
+            $("tbVal").setTextContent(Math.round(s * 100) + "%");
+            JSObject l = item(sel);
+            if (l != null) fit(sel, l);
+            TouchLayout.apply();
+            return;
+        }
         JSObject l = item(sel);
         if (l == null) return;
         double s = clamp(Math.round(v * 100) / 100.0, 0.5, 1.8);
@@ -187,28 +199,41 @@ public final class TouchEdit {
             Dom.El tb = $("touchBar");
             double bw = tb.getOffsetWidth(), bh = tb.getOffsetHeight();
             double[] sb = TouchLayout.safeBox();
-            double[] xs = {(W - bw) / 2, sb[0] + 12, sb[2] - 12 - bw}, ys = {sb[1] + 12, sb[3] - 12 - bh, (H - bh) / 2};
-            int nx = W - bw > 160 ? 3 : 1;
-            double[] cost = new double[9];
-            for (int k = 0; k < 9; k++) {
+            // 3.4：多一排「後照鏡正下方」：手機上每個位置都會蓋到東西，原本常常選上方中間把後照鏡整個蓋住、點不到
+            double mirB = -1;
+            for (int n = 0; n < ids.size(); n++) if (MirrorBox.ID.equals(ids.get(n)) && qs.get(n)[1] < H / 3) mirB = qs.get(n)[3] + 8;
+            double[] xs = {(W - bw) / 2, sb[0] + 12, sb[2] - 12 - bw}, ys = {sb[1] + 12, sb[3] - 12 - bh, (H - bh) / 2, mirB};
+            int nx = W - bw > 160 ? 3 : 1, nk = 12;
+            double[] cost = new double[nk];
+            for (int k = 0; k < nk; k++) {
                 cost[k] = Double.POSITIVE_INFINITY;
-                if (k % 3 >= nx) continue;
+                if (k % 3 >= nx || ys[k / 3] < 0 || ys[k / 3] + bh > sb[3]) continue;
                 double[] q = {xs[k % 3], ys[k / 3], xs[k % 3] + bw, ys[k / 3] + bh};
-                double c = (k % 3) * 0.5; // 一樣好時置中優先
-                for (int n = 0; n < ids.size(); n++) c += ov(q, qs.get(n)) * (ids.get(n).equals(sel) ? 5 : 1);
+                double c = (k % 3) * 0.5 + (k / 3 == 3 ? 1 : 0); // 一樣好時置中、靠邊優先
+                for (int n = 0; n < ids.size(); n++) {
+                    double[] r = qs.get(n);
+                    double o = ov(q, r), ar = Math.max(1, (r[2] - r[0]) * (r[3] - r[1]));
+                    // 3.4：除了蓋到的面積，也看蓋掉「幾成」：小的項目（例如手機上方的後照鏡）整個被蓋住就點不到
+                    c += o * (ids.get(n).equals(sel) ? 5 : 1) + o / ar * 2500;
+                }
                 cost[k] = c;
             }
-            int cur = (tb.getClassList().contains("bot") ? 1 : tb.getClassList().contains("mid") ? 2 : 0) * 3 + (tb.getClassList().contains("tbl") ? 1 : tb.getClassList().contains("tbr") ? 2 : 0);
+            int row = tb.getClassList().contains("bot") ? 1 : tb.getClassList().contains("mid") ? 2 : tb.getClassList().contains("umir") ? 3 : 0;
+            int cur = row * 3 + (tb.getClassList().contains("tbl") ? 1 : tb.getClassList().contains("tbr") ? 2 : 0);
             if (cur % 3 >= nx) cur -= cur % 3;
+            if (Double.isInfinite(cost[cur])) cur = 0;
             int best = cur;
-            for (int k = 0; k < 9; k++) if (cost[k] < cost[best]) best = k;
+            for (int k = 0; k < nk; k++) if (cost[k] < cost[best]) best = k;
             if (barFresh || best != cur && cost[best] < cost[cur] * 0.7 - 400) {
                 tb.getClassList().toggle("bot", best / 3 == 1);
                 tb.getClassList().toggle("mid", best / 3 == 2);
+                tb.getClassList().toggle("umir", best / 3 == 3);
                 tb.getClassList().toggle("tbl", best % 3 == 1);
                 tb.getClassList().toggle("tbr", best % 3 == 2);
+                tb.getStyle().setProperty("top", best / 3 == 3 ? Js.fixed(ys[3], 1) + "px" : "");
             }
-            barFresh = false;
+            // 工具列第一次量的時候還沒顯示（寬高 0）：下次再當作剛打開重新挑
+            barFresh = bw == 0;
         }
         double[] bar = new double[4];
         Dom.rect($("touchBar"), bar);
@@ -299,6 +324,7 @@ public final class TouchEdit {
                     Js.set(l, "h", el.getOffsetHeight());
                 }
             }
+            if (MirrorBox.ID.equals(id)) MirrorBox.editGrab(l); // 拖曳後照鏡：位置變成「自訂」（與設定畫面同步）
             Js.set(TouchLayout.lay(), id, l);
             g[0] = e.getClientX() - Js.num(l, "cx") * W;
             g[1] = e.getClientY() - Js.num(l, "cy") * H;

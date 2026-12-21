@@ -10,7 +10,7 @@ public final class Team {
     /** 三字代碼、全名、名次、積分。 */
     public final String code, name;
     public final int rank, pts;
-    /** 主色、輔色（CSS 色碼）、塗裝圖樣（band、chevron、split、stripe、fade）。 */
+    /** 主色、輔色（CSS 色碼）、塗裝圖樣（band、chevron、split、stripe、fade、wave）。 */
     public final String base, acc, pat;
     /** 動力倍率、抓地倍率、電腦車速度倍率。 */
     public final double power, grip, pace;
@@ -38,7 +38,7 @@ public final class Team {
         this.tilt = tilt;
     }
 
-    /** 五支車隊，依積分排序（編號 0–4）。 */
+    /** 六支車隊（編號 0–5）。前五支依積分排序；第 6 支 Solenne Racing（3.4 加入）積分第 5 名，但編號放在最後，舊存檔的編號不變。 */
     public static final Team[] ALL = {
         new Team("HLD", "Halden Works", 1, 652, "#1f5a3d", "#d1a64b", "band", 1.000, 1.000, 0.972, new int[]{3, 14},
                 new String[]{"Kade Ostrander", "Mika Rautio"}, "整體最強，動力與抓地兼備"),
@@ -48,7 +48,11 @@ public final class Team {
                 new String[]{"Luka Brennan", "Yusei Mori"}, "直線速度快，高速彎較吃力"),
         new Team("VRG", "Varga Motorsport", 4, 398, "#b9d531", "#22252b", "stripe", 0.982, 0.994, 0.953, new int[]{11, 33},
                 new String[]{"Teo Lindqvist", "Ravi Anand"}, "煞車與入彎穩定"),
-        new Team("TSR", "Tessaro GP", 5, 114, "#8b6a48", "#f1ece1", "fade", 0.972, 0.976, 0.930, new int[]{17, 40},
+        // 3.4：Tessaro GP 的名次改成第 6 名（只改顯示的名次，編號與資料不變）
+        new Team("TSR", "Tessaro GP", 6, 114, "#8b6a48", "#f1ece1", "fade", 0.972, 0.976, 0.930, new int[]{17, 40},
                 new String[]{"Noah Fairweather", "Ilya Petrov"}, "中段班，需要你把它開快"),
+        // 3.4：第 6 支車隊（編號 5，一定要放在最後；前 5 支的順序就是舊存檔的車隊編號）
+        new Team("SOL", "Solenne Racing", 5, 236, "#13294b", "#ff7a1a", "wave", 0.978, 0.990, 0.946, new int[]{5, 22},
+                new String[]{"Aiden Calloway", "Ren Takahara"}, "高速彎穩定，低速彎出彎稍慢"),
     };
 }

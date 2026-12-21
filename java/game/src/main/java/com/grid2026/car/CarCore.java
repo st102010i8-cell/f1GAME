@@ -28,6 +28,11 @@ public final class CarCore {
 
     private final TrackData tr;
     private final TrackData.Pos tq = new TrackData.Pos();
+    /**
+     * 3.3.1：玩家的車這一步可不可以「停住時按住煞車＝倒車」。只有暖胎圈回到自己的發車格、需要倒車對正時才由 {@link
+     * com.grid2026.race.Race} 設成 true（每一步算完就清掉）；一般行駛、暖胎圈途中、正賽中按煞車都不會倒車。電腦車照舊。
+     */
+    public boolean revOk;
     private final double[] tyT = new double[4], tyW = new double[4];
 
     public CarCore(TrackData track) {
@@ -236,7 +241,9 @@ public final class CarCore {
         boolean reversing = false;
         if (truthy(brk)) {
             if (v > 0.5) Fb = brk * mu * 1.05 * gN * Phy.M * biasEff;
-            else if (thr < 0.05 && (racing || live && c.formOn && !c.uFa)) reversing = true;
+            else if (thr < 0.05 && (c.me ? revOk : racing || live && c.formOn && !c.uFa)) reversing = true;
+            // 3.3.1：玩家的車往後滑（打滑轉向、坡道、倒車對正後離開格子）時按煞車＝正常煞車，停住就停住，不會變成倒車
+            else if (c.me && v < -0.5) Fb = brk * mu * 1.05 * gN * Phy.M * biasEff;
         }
         // brake temperature: heated by the braking power, cooled by the air flow
         if (Double.isNaN(c.bT)) c.bT = 300;

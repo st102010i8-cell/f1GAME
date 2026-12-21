@@ -188,7 +188,16 @@ public final class RaceSession {
         player = null;
         // 參賽名單：每個車隊兩台
         List<int[]> list = new ArrayList<>();
-        for (int ti = 0; ti < Team.ALL.length; ti++) for (int k = 0; k < Team.ALL[ti].nums.length; k++) list.add(new int[] {ti, k});
+        // 3.4：出賽車數 10 台時，電腦車裡最慢的一隊（不是玩家的車隊）不出賽；計時賽只有自己一台，不受影響
+        int skipTeam = -1;
+        if (Options.cars == 10 && !Options.tt()) {
+            for (int ti = 0; ti < Team.ALL.length; ti++)
+                if (ti != Options.team && (skipTeam < 0 || Team.ALL[ti].pace < Team.ALL[skipTeam].pace)) skipTeam = ti;
+        }
+        for (int ti = 0; ti < Team.ALL.length; ti++) {
+            if (ti == skipTeam) continue;
+            for (int k = 0; k < Team.ALL[ti].nums.length; k++) list.add(new int[] {ti, k});
+        }
         {
             // 測試用（效能量測）：網址加 ?grid=20 時把參賽名單重複到 20 台（11–30 台）；平常不會用到
             String gq = Js.query("grid");
@@ -668,7 +677,7 @@ public final class RaceSession {
                     radio(a != 0 ? "飛行圈，過線開始計時" : "出維修道後自由暖胎，過線開始計時", "tt", 1);
                     break;
                 case Events.FORM_START:
-                    radio(a != 0 ? "暖胎圈：電腦帶跑，點一下畫面或按「接手」可以自己開" : "暖胎圈：跟著前車繞一圈，不可超車，回來停進自己的發車格", "form", 1);
+                    radio(a != 0 ? "暖胎圈：電腦帶跑，踩油門、點一下畫面或按「接手」可以自己開" : "暖胎圈：跟著前車繞一圈，不可超車，回來停進自己的發車格", "form", 1);
                     break;
                 case Events.FORM_PARKED:
                     if (a == 0) {
@@ -684,8 +693,10 @@ public final class RaceSession {
                     radio("電腦幫你停進發車格", "form", 1);
                     break;
                 case Events.FORM_AUTO_LAP:
-                    ui.toast("停太久，交給電腦帶跑");
-                    radio("電腦帶你跑完暖胎圈，點一下畫面可以接手", "form", 1);
+                    // 3.3.1：講清楚原因與怎麼接手
+                    ui.toast("停太久，暫時交給電腦帶跑，踩油門可以接手");
+                    radio("停太久，暫時交給電腦帶跑，踩油門可以接手", "form", 1);
+                    ui.buzz(30, 40, 30);
                     break;
                 case Events.FORM_NO_OT:
                     ui.toast("暖胎圈不可超車，請讓回原位");
