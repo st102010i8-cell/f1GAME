@@ -374,7 +374,23 @@ public final class Main {
             CameraRig.poseHold = true; // 3.5：車身姿態也停住
             return "";
         }
-        if (a.startsWith("carcam")) return carCam(S, a); // 測試用（3.5）：攝影機對著某台車（"carcam,k,side|front|rear|top"）
+        if (a.startsWith("film,")) { // 測試用（3.5.1）："film,k,n"：自動駕駛跑 n 步、更新車身姿態、追尾跟拍第 k 台車並立刻畫一張（連續截圖用）
+            String[] f = com.grid2026.util.Str.split(a, ',');
+            int k = (int) JsMath.parse(f[1]), n = (int) JsMath.parse(f[2]);
+            simDrive = true;
+            for (int i = 0; i < n && Game.session == S; i++) {
+                autoInput(S);
+                S.step(PHYS_DT);
+            }
+            CameraRig.syncModels(S.cars, 1, Options.camMode, n * PHYS_DT);
+            carCam(S, "carcam," + k + ",chase");
+            Gfx.sunFollow(S.cars.get(k).rx, S.cars.get(k).ry, S.cars.get(k).rz);
+            CameraRig.update(S.T, S.player, Options.camMode, n * PHYS_DT);
+            draw();
+            com.grid2026.car.CarState c = S.world.cars[k];
+            return num(c.s) + "," + num(c.d) + "," + num(c.v) + "," + num(S.cars.get(k).visRoll);
+        }
+        if (a.startsWith("carcam")) return carCam(S, a); // 測試用（3.5）：攝影機對著某台車（"carcam,k,side|front|rear|chase|top"）
         if ("intrude".equals(a)) return com.grid2026.render.TrackScene.landscapeCheck(); // 測試用（3.5）：景物有沒有伸進護牆以內
         if ("vis".equals(a)) { // 測試用（3.5）：每台車的車身姿態（點頭、側傾）與位置
             StringBuilder b = new StringBuilder("[");
@@ -551,6 +567,9 @@ public final class Main {
                 break;
             case "rear":
                 cam = new double[] {x - fx * 13 + lx * 1.5, y + 2.6, z - fz * 13 + lz * 1.5, x + fx * 8, y + 0.5, z + fz * 8};
+                break;
+            case "chase": // 3.5.1：追尾視角（跟著車頭方向，看電腦車過彎順不順）
+                cam = new double[] {x - fx * 7.5, y + 2.4, z - fz * 7.5, x + fx * 6, y + 0.6, z + fz * 6};
                 break;
             case "top":
                 cam = new double[] {x - fx * 6 + lx * 9, y + 9, z - fz * 6 + lz * 9, x + fx * 4, y, z + fz * 4};

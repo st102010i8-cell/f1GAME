@@ -298,7 +298,7 @@ public final class CameraRig {
         c.visA += (a - c.visA) * ka;
         double lat = v * (Double.isNaN(s.yaw) ? 0 : clamp(s.yaw, -2, 2));
         c.visLat += (lat - c.visLat) * ka;
-        double pT = clamp(-c.visA * 0.00095, -0.014, 0.028), rT = clamp(c.visLat * 0.0017, -0.032, 0.032);
+        double pT = clamp(-c.visA * 0.00095, -0.014, 0.028), rT = clamp(c.visLat * 0.0008, -0.032, 0.032); // 3.5.1：yaw 是真的偏航角速度，側向加速度 40 m/s² 左右才到 1.8 度
         double kb = Math.min(1, dt * 9);
         c.visPitch += (pT - c.visPitch) * kb;
         c.visRoll += (rT - c.visRoll) * kb;
@@ -347,6 +347,10 @@ public final class CameraRig {
             c.rh = ok ? c.ph + angDiff(s.h, c.ph) * t : s.h;
             c.rpitch = ok ? lerp(c.ppitch, pitch, t) : pitch;
             c.rroll = ok ? lerp(c.proll, roll, t) : roll;
+            if (!c.me && ok && fxWorld != null) { // 3.5.1：被撞開的位移在約 0.1 秒內滑過去
+                c.rx -= lerp(c.pshX, fxWorld.fx(ci, 3), t);
+                c.rz -= lerp(c.pshZ, fxWorld.fx(ci, 4), t);
+            }
             g.getPosition().set(c.rx, c.ry, c.rz);
             double slide = !c.me ? body(c, s, ci, dt) : 0;
             g.getRotation().set(c.rpitch, c.rh + slide, c.rroll, "YXZ");
