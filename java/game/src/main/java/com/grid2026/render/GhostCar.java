@@ -42,7 +42,8 @@ public final class GhostCar {
         dispose();
         if (S == null || !S.ghostMode() || !enabled()) return;
         if (geo == null) {
-            CarModel m = CarModel.make(Team.ALL[0], Team.ALL[0].nums[0]);
+            CarModel m = CarModel.make(Team.ALL[0], Team.ALL[0].nums[0], false);
+            m.setLevel(1);
             geo = Three.flatten(m.group);
             m.dispose();
         }

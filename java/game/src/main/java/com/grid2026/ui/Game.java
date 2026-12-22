@@ -562,8 +562,9 @@ public final class Game {
             for (int j = 0; j < Team.ALL[ti].nums.length; j++) {
                 final Team t = Team.ALL[ti];
                 final int key = ti * 2 + j, num = t.nums[j];
+                final boolean own = ti == Options.team;
                 st.add("賽車 " + (++k) + " / " + n, () -> {
-                    pool.put(key, CarModel.make(t, num));
+                    pool.put(key, CarModel.make(t, num, own));
                 });
             }
         st.add("排位與起跑", () -> {

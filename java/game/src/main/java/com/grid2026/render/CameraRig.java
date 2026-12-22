@@ -5,10 +5,7 @@ import com.grid2026.car.CarState;
 import com.grid2026.car.Phy;
 import com.grid2026.race.RaceSession;
 import com.grid2026.track.TrackData;
-import com.grid2026.util.FloatList;
-import com.grid2026.util.IntList;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -18,7 +15,7 @@ import java.util.List;
  *   <li>追尾視角：鏡頭以時間為基準的指數延遲（1 − e^(−k·dt)）轉到車後，不是每格固定比例，所以 30、45、60 FPS 動起來一樣；
  *       鏡頭不會穿過護欄，也不會穿過維修道牆跑到另一邊（在賽道座標裡拉回來）。</li>
  *   <li>駕駛艙視角：眼睛在駕駛的位置、方向盤後面，跟著車一起傾斜（傾斜彎道上防護環留在畫面同一處）；
- *       眼前 0.3 m 內的小零件藏起來，改畫一塊暗色的腳艙。</li>
+ *       車身換成駕駛艙版（後照鏡與防護環在看得到、不擋路的位置）。</li>
  *   <li>車頂視角：在進氣口上方。</li>
  *   <li>每台車畫在最後兩個物理狀態之間（physAlpha）：位置、高度、方向、俯仰、側傾；一下跳超過 15 m（重置、發車格）時直接畫新位置。</li>
  * </ul>
@@ -29,9 +26,8 @@ public final class CameraRig {
 
     /** 視角名稱（切換時的提示）。 */
     public static final String[] CAM_NAME = {"追尾視角", "第一人稱 · 駕駛艙", "車頂視角"};
-    /** 駕駛艙：眼睛、注視點、方向盤（駕駛艙視角時與平常）的位置，以及「太近」的距離。 */
-    static final double[] CP_EYE = {0, 0.875, 0.28}, CP_AHEAD = {0, 0.8, 30}, CP_SW = {0, 0.715, 0.753}, CP_SW0 = {0, 0.755, 0.64};
-    static final double CP_NEAR = 0.3;
+    /** 駕駛艙：眼睛、注視點、方向盤（駕駛艙視角時與平常）的位置。 */
+    static final double[] CP_EYE = {0, 0.875, 0.28}, CP_AHEAD = {0, 0.8, 30}, CP_SW = {0, 0.720, 0.690}, CP_SW0 = {0, 0.755, 0.64};
 
     private static RaceSession.Car chaseCar;
     private static double chaseYaw, chaseY;
@@ -61,88 +57,10 @@ public final class CameraRig {
     }
 
     // ================= 駕駛艙 =================
-    /** 眼前 0.3 m 內、在視野裡的小零件（駕駛艙開口、邊框…；原 cockpitParts）。單體殼與防護環從旁邊框住視野，不算。 */
-    static List<Three.Obj3D> cockpitParts(CarModel m) {
-        if (m.cpNear != null) return m.cpNear;
-        Three.Obj3D g = m.group;
-        Three.Matrix4 inv = Three.matrix4(), mt = Three.matrix4();
-        Three.Vec3 v = Three.vec3(0, 0, 0);
-        List<Three.Obj3D> out = new ArrayList<>();
-        g.updateMatrixWorld(true);
-        inv.copy(g.getMatrixWorld()).invert();
-        g.traverse(o -> {
-            if (!o.isMeshObject() || skip(m, o)) return;
-            mt.multiplyMatrices(inv, o.getMatrixWorld());
-            Three.Attr pa = ((Three.Mesh) o).getGeometry().getAttribute("position");
-            for (int i = 0, n = pa.getCount(); i < n; i++) {
-                v.fromBufferAttribute(pa, i).applyMatrix4(mt);
-                double x = v.getX() - CP_EYE[0], y = v.getY() - CP_EYE[1], z = v.getZ() - CP_EYE[2];
-                if (z > 0 && Math.sqrt(x * x + y * y + z * z) < CP_NEAR && Math.abs(x) < 2.2 * z && Math.abs(y) < 0.9 * z) {
-                    out.add(o);
-                    break;
-                }
-            }
-        });
-        return m.cpNear = out;
-    }
-
-    private static boolean skip(CarModel m, Three.Obj3D o) {
-        if (o == m.body || o == m.halo || o == m.col) return true;
-        for (Three.Obj3D q = o; q != null && q != m.group; q = q.getParent()) if (q == m.head || q == m.swT) return true;
-        return false;
-    }
-
-    /** 駕駛艙開口藏起來後，在方向盤下方單體殼上 6 mm 畫一塊暗色的腳艙（原 cockpitWell）。 */
-    static Three.Mesh cockpitWell(CarModel m) {
-        if (m.cpWell != null) return m.cpWell;
-        Three.Obj3D g = m.group;
-        double cx = 0, cz = 0.6975, rx = 0.15, rz = 0.1325;
-        int S = 24, RINGS = 3;
-        g.updateMatrixWorld(true);
-        Three.Matrix4 inv = Three.matrix4().copy(g.getMatrixWorld()).invert();
-        FloatList pos = new FloatList();
-        IntList idx = new IntList();
-        pos.add3(cx, yAt(m, inv, cx, cz), cz);
-        for (int r = 1; r <= RINGS; r++)
-            for (int k = 0; k < S; k++) {
-                double a = (double) k / S * Math.PI * 2, x = cx + Math.cos(a) * rx * r / RINGS, z = cz + Math.sin(a) * rz * r / RINGS;
-                pos.add3(x, yAt(m, inv, x, z), z);
-            }
-        for (int k = 0; k < S; k++) idx.add3(0, 1 + (k + 1) % S, 1 + k);
-        for (int r = 1; r < RINGS; r++)
-            for (int k = 0; k < S; k++) {
-                int a = 1 + (r - 1) * S + k, b = 1 + (r - 1) * S + (k + 1) % S, c = 1 + r * S + k, d = 1 + r * S + (k + 1) % S;
-                idx.add3(a, b, c);
-                idx.add3(b, d, c);
-            }
-        Three.Geometry geo = Three.geometry();
-        geo.setAttribute("position", Three.attrCopy(pos.raw(), pos.size(), 3));
-        Three.index(geo, idx.raw(), idx.size());
-        geo.computeVertexNormals();
-        Three.Material mat = Three.basic(com.grid2026.bridge.Params.of().hex("color", 0x07090c).i("side", Three.DOUBLE_SIDE).get());
-        Three.Mesh w = Three.mesh(geo, mat);
-        w.setVisible(false);
-        g.add(w);
-        m.ownGeo.add(geo);
-        m.ownMat.add(mat);
-        return m.cpWell = w;
-    }
-
-    private static double yAt(CarModel m, Three.Matrix4 inv, double x, double z) {
-        Three.Vec3 wp = Three.vec3(x, 2, z).applyMatrix4(m.group.getMatrixWorld());
-        Three.Vec3 dn = Three.vec3(0, -1, 0).transformDirection(m.group.getMatrixWorld());
-        double y = Three.rayY(m.body, wp.getX(), wp.getY(), wp.getZ(), dn.getX(), dn.getY(), dn.getZ(), inv);
-        return Double.isNaN(y) ? 0.74 : y + 0.006;
-    }
-
-    /** 駕駛艙視角開關（原 cockpitView）。 */
+    /** 駕駛艙視角開關：車身換成駕駛艙版（見 {@link CarModel#setCockpit}），頭盔藏起來，方向盤移到眼前。 */
     public static void cockpitView(CarModel m, boolean on) {
         if (m.cpOn == on) return;
-        m.cpOn = on;
-        m.head.setVisible(!on);
-        m.col.setVisible(!on);
-        for (Three.Obj3D o : cockpitParts(m)) o.setVisible(!on);
-        cockpitWell(m).setVisible(on);
+        m.setCockpit(on);
         double[] p = on ? CP_SW : CP_SW0;
         m.swT.getPosition().set(p[0], p[1], p[2]);
     }
@@ -332,6 +250,7 @@ public final class CameraRig {
     public static void syncModels(List<RaceSession.Car> cars, double alpha, int camMode, double dt) {
         Three.Vec3 cpos = Gfx.camera.getPosition();
         double camx = cpos.getX(), camz = cpos.getZ();
+        CarModel.envSky();
         int ci = -1;
         for (RaceSession.Car c : cars) {
             ci++;
@@ -358,12 +277,16 @@ public final class CameraRig {
             else {
                 if (c.model.swT.isVisible()) c.model.swT.setVisible(false); // 別人的方向盤看不到
                 double dx = c.rx - camx, dz = c.rz - camz;
-                int far = dx * dx + dz * dz > 55 * 55 ? 1 : 0;
+                double d2 = dx * dx + dz * dz;
+                // 三級細節：16 m（高畫質的近處最細，10 m）、55 m；換回較細的一級要再近一點，不會在邊界上來回跳
+                double nr = Gfx.lv == 2 ? 10 : 16;
+                int far = d2 > (c.lodFar >= 2 ? 52 * 52 : 55 * 55) ? 2 : d2 > (c.lodFar >= 1 ? (nr - 1.5) * (nr - 1.5) : nr * nr) ? 1 : 0;
                 if (far != c.lodFar) {
                     c.lodFar = far;
-                    for (Three.Obj3D o : c.model.lod) o.setVisible(far == 0);
+                    c.model.setLevel(far);
                 }
             }
+            c.model.setTyre((int) s.tyComp);
             c.model.setAero(s.aero);
             c.wheelRot += s.v * dt / 0.36;
             for (Three.Obj3D w : c.model.wheels) w.getRotation().setX(c.wheelRot);

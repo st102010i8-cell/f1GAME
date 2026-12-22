@@ -251,7 +251,7 @@ public final class RaceSession {
             Team t = Team.ALL[ti];
             boolean isMe = e == me;
             CarModel model = pool != null ? pool.remove(ti * 2 + k) : null;
-            if (model == null) model = CarModel.make(t, t.nums[k]);
+            if (model == null) model = CarModel.make(t, t.nums[k], ti == list.get(me)[0]);
             scene.add(model.group);
             Car c = new Car(t, ti, k, isMe ? pname : t.drivers[k], isMe ? pname : t.code, isMe, model);
             cars.add(c);

@@ -415,6 +415,7 @@ public final class Garage {
         if (G == null) return;
         String t = Settings.u("tyre");
         G.band.getColor().set(Tyres.COL[Tyres.index(t)]);
+        G.bandTyre.getColor().copy(G.band.getColor()).convertSRGBToLinear();
         G.tyre = t;
     }
 
@@ -733,6 +734,7 @@ public final class Garage {
             Perf.afterDraw();
             return;
         }
+        CarModel.envRoom();
         Gfx.renderer.render(G.scene, Gfx.camera);
         Perf.afterDraw();
     }

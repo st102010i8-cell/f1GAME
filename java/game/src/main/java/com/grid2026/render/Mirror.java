@@ -53,7 +53,7 @@ public final class Mirror {
     private static java.util.List<com.grid2026.race.RaceSession.Car> cars;
     private static com.grid2026.race.RaceSession.Car player;
     /**
-     * 後照鏡裡：超過 CAR_FAR 的車不畫；超過 CAR_BARE 只畫單體殼；超過 CAR_LOD 只畫車身塗裝與輪胎
+     * 後照鏡裡：超過 CAR_FAR 的車不畫；超過 CAR_BARE 只畫車身；超過 CAR_LOD 藏起小零件（清單見 {@link CarModel#mirrorLite}）
      * （後照鏡解析度低，遠一點的小零件看不出來，省繪製次數）。
      */
     private static final double CAR_FAR = 140, CAR_BARE = 45, CAR_LOD = 14;
@@ -224,32 +224,9 @@ public final class Mirror {
             if (c == player) continue;
             double dx = c.rx - player.rx, dz = c.rz - player.rz, d2 = dx * dx + dz * dz;
             if (d2 > CAR_FAR * CAR_FAR) hide(c.model.group);
-            else if (d2 > CAR_BARE * CAR_BARE) for (Three.Obj3D o : bare(c.model)) hide(o);
-            else if (d2 > CAR_LOD * CAR_LOD) for (Three.Obj3D o : lite(c.model)) hide(o);
+            else if (d2 > CAR_BARE * CAR_BARE) for (Three.Obj3D o : c.model.mirrorBare) hide(o);
+            else if (d2 > CAR_LOD * CAR_LOD) for (Three.Obj3D o : c.model.mirrorLite) hide(o);
         }
-    }
-
-    /** 中距離的車在後照鏡裡藏起來的零件：車身塗裝（與單體殼同材質）和輪胎以外的網格。 */
-    private static java.util.List<Three.Obj3D> lite(CarModel m) {
-        if (m.mirrorLite != null) return m.mirrorLite;
-        java.util.List<Three.Obj3D> out = new java.util.ArrayList<>();
-        Three.Material paint = m.body != null ? m.body.getMaterial() : null;
-        m.group.traverse(o -> {
-            if (!o.isMeshObject() || o == m.body) return;
-            Three.Material mt = ((Three.Mesh) o).getMaterial();
-            if (mt != paint && mt != CarModel.rubber && Three.userNum(o, "mirrorGlass") != 1) out.add(o);
-        });
-        return m.mirrorLite = out;
-    }
-
-    /** 很遠的車在後照鏡裡藏起來的零件：單體殼以外的全部網格。 */
-    private static java.util.List<Three.Obj3D> bare(CarModel m) {
-        if (m.mirrorBare != null) return m.mirrorBare;
-        java.util.List<Three.Obj3D> out = new java.util.ArrayList<>();
-        m.group.traverse(o -> {
-            if (o.isMeshObject() && o != m.body && Three.userNum(o, "mirrorGlass") != 1) out.add(o);
-        });
-        return m.mirrorBare = out;
     }
 
     private static final java.util.List<Three.Obj3D> hidden = new java.util.ArrayList<>();
