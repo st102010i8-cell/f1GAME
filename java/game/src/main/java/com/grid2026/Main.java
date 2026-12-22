@@ -163,6 +163,7 @@ public final class Main {
             return;
         }
         while (physAcc >= PHYS_DT && steps < PHYS_MAX) {
+            if (simAutoRT && S.player != null) autoInput(S);
             S.step(PHYS_DT);
             physAcc -= PHYS_DT;
             steps++;
@@ -351,6 +352,9 @@ public final class Main {
             }
             return "{\"n\":" + T.n + ",\"ds\":" + T.ds + ",\"x\":[" + x + "],\"z\":[" + z + "],\"p\":[" + p + "]}";
         }
+        if ("aistats".equals(a)) return S.world.driverStats(); // 測試用（3.5）：電腦車的超車、失誤、出賽道、碰撞統計
+        if ("scenestats".equals(a)) return com.grid2026.bridge.Three.sceneStats(Gfx.renderer, Gfx.scene); // 測試用（3.5）：貼圖記憶體、網格數
+        if (a.startsWith("viewcam")) return viewCam(S, a); // 測試用（3.5）：固定位置的對照截圖
         if (a.startsWith("gridcam")) { // 測試用（3.4）：攝影機固定在發車格斜上方看整個發車區（"gridcam,off" 還原）
             if (a.endsWith("off")) {
                 CameraRig.testCam = null;
@@ -366,7 +370,23 @@ public final class Main {
         if ("freeze".equals(a)) { // 測試用：物理停住、畫面照常
             simDrive = true;
             simFreeze = true;
+            simAutoRT = false;
+            CameraRig.poseHold = true; // 3.5：車身姿態也停住
             return "";
+        }
+        if (a.startsWith("carcam")) return carCam(S, a); // 測試用（3.5）：攝影機對著某台車（"carcam,k,side|front|rear|top"）
+        if ("intrude".equals(a)) return com.grid2026.render.TrackScene.landscapeCheck(); // 測試用（3.5）：景物有沒有伸進護牆以內
+        if ("vis".equals(a)) { // 測試用（3.5）：每台車的車身姿態（點頭、側傾）與位置
+            StringBuilder b = new StringBuilder("[");
+            for (int k = 0; k < S.cars.size(); k++) {
+                RaceSession.Car c = S.cars.get(k);
+                com.grid2026.car.CarState st = S.world.cars[k];
+                if (k > 0) b.append(',');
+                b.append("{\"k\":").append(k).append(",\"me\":").append(st.me).append(",\"v\":").append(num(st.v)).append(",\"a\":").append(num(c.visA)).append(",\"lat\":")
+                        .append(num(c.visLat)).append(",\"pitch\":").append(num(c.visPitch)).append(",\"roll\":").append(num(c.visRoll)).append(",\"prog\":")
+                        .append(num(S.world.progress(st))).append(",\"d\":").append(num(st.d)).append(",\"s\":").append(num(st.s)).append('}');
+            }
+            return b.append(']').toString();
         }
         if (a.startsWith("place,")) { // 測試用：第 k 台車放到玩家後方 back 公尺、左方 side 公尺（負數 = 右方），方向與玩家相同
             String[] f = com.grid2026.util.Str.split(a, ',');
@@ -390,6 +410,7 @@ public final class Main {
         if ("release".equals(a)) { // 測試用：畫面迴圈重新接手物理（截圖前）
             simDrive = false;
             simFreeze = false;
+            CameraRig.poseHold = false;
             resetClock();
             return "";
         }
@@ -411,6 +432,40 @@ public final class Main {
             int n = (int) JsMath.parse(a.substring(5));
             TrackData T = S.T;
             for (int k = 0; k < n && Game.session == S; k++) {
+                autoInput(S);
+                S.step(PHYS_DT);
+            }
+            return sim("cars");
+        }
+        if ("autort".equals(a)) { // 測試用（3.5）：畫面迴圈即時跑物理，玩家的車由自動駕駛開（截電腦車車身動態的圖）
+            simDrive = false;
+            simFreeze = false;
+            simAutoRT = true;
+            CameraRig.poseHold = false;
+            resetClock();
+            return "";
+        }
+        String[] f = com.grid2026.util.Str.split(a, ',');
+        simDrive = true;
+        RaceSession.Input in = S.input;
+        in.thrK = JsMath.parse(f[0]);
+        in.brkK = JsMath.parse(f[1]);
+        in.steerT = JsMath.parse(f[2]);
+        in.steerTOn = "1".equals(f[3]);
+        int n = (int) JsMath.parse(f[4]);
+        for (int k = 0; k < n && Game.session == S; k++) S.step(PHYS_DT);
+        com.grid2026.car.CarState c = S.player.st;
+        return c.s + "," + c.d + "," + c.v + "," + c.h + "," + c.x + "," + c.z + "," + c.laps + "," + c.lastLap + "," + c.best + "," + c.idx + "," + S.race.raceT;
+    }
+
+    /** 測試用（3.5）：即時跑物理時由自動駕駛開玩家的車。 */
+    private static boolean simAutoRT;
+
+    /** 測試用自動駕駛的一步：追蹤賽車線、依速度曲線踩油門與煞車。 */
+    private static void autoInput(RaceSession S) {
+        TrackData T = S.T;
+        {
+            {
                 com.grid2026.car.CarState c = S.player.st;
                 double[] prof = S.world.prof[S.player.ti];
                 int i = c.idx;
@@ -430,21 +485,8 @@ public final class Main {
                 in.brkK = c.v > vt + 1.5 ? 1 : 0;
                 in.steerT = Math.max(-1, Math.min(1, ang * 2.2));
                 in.steerTOn = true;
-                S.step(PHYS_DT);
             }
-            return sim("cars");
         }
-        String[] f = com.grid2026.util.Str.split(a, ',');
-        simDrive = true;
-        RaceSession.Input in = S.input;
-        in.thrK = JsMath.parse(f[0]);
-        in.brkK = JsMath.parse(f[1]);
-        in.steerT = JsMath.parse(f[2]);
-        in.steerTOn = "1".equals(f[3]);
-        int n = (int) JsMath.parse(f[4]);
-        for (int k = 0; k < n && Game.session == S; k++) S.step(PHYS_DT);
-        com.grid2026.car.CarState c = S.player.st;
-        return c.s + "," + c.d + "," + c.v + "," + c.h + "," + c.x + "," + c.z + "," + c.laps + "," + c.lastLap + "," + c.best + "," + c.idx + "," + S.race.raceT;
     }
 
     /**
@@ -485,6 +527,104 @@ public final class Main {
             b.append("]}");
         }
         return b.append(']').toString();
+    }
+
+    /**
+     * 測試用（3.5）："viewcam,kind"：攝影機放到由賽道資料決定的固定位置（修改前後一樣），kind =
+     * straight（最長直道的中段）、brake（降速最多的煞車區前）、corner（最慢的彎道前）；"viewcam,off" 還原。傳回位置的 s。
+     */
+    /** 測試用（3.5）：攝影機對著第 k 台車：側面、前方斜角、後方、上方。 */
+    private static String carCam(RaceSession S, String a) {
+        String[] f = com.grid2026.util.Str.split(a, ',');
+        if (f.length < 3) {
+            CameraRig.testCam = null;
+            return "";
+        }
+        int k = (int) JsMath.parse(f[1]);
+        if (k < 0 || k >= S.cars.size()) return "";
+        RaceSession.Car c = S.cars.get(k);
+        double fx = Math.sin(c.rh), fz = Math.cos(c.rh), lx = fz, lz = -fx, x = c.rx, y = c.ry, z = c.rz;
+        double[] cam;
+        switch (f[2]) {
+            case "front":
+                cam = new double[] {x + fx * 7 + lx * 3.2, y + 1.0, z + fz * 7 + lz * 3.2, x, y + 0.35, z};
+                break;
+            case "rear":
+                cam = new double[] {x - fx * 13 + lx * 1.5, y + 2.6, z - fz * 13 + lz * 1.5, x + fx * 8, y + 0.5, z + fz * 8};
+                break;
+            case "top":
+                cam = new double[] {x - fx * 6 + lx * 9, y + 9, z - fz * 6 + lz * 9, x + fx * 4, y, z + fz * 4};
+                break;
+            default:
+                cam = new double[] {x + lx * 6.5 + fx * 0.5, y + 0.75, z + lz * 6.5 + fz * 0.5, x, y + 0.35, z};
+                break;
+        }
+        CameraRig.testCam = cam;
+        return "";
+    }
+
+    private static String viewCam(RaceSession S, String a) {
+        if (a.endsWith("off")) {
+            CameraRig.testCam = null;
+            return "";
+        }
+        TrackData T = S.T;
+        int N = T.n;
+        double DS = T.ds;
+        double[] P = S.world.prof[0];
+        String kind = a.length() > 8 ? a.substring(8) : "straight";
+        double sCam, sLook, hCam, dCam = 0;
+        if ("straight".equals(kind)) {
+            int best = 0, bl = 0, run = 0, st = 0;
+            for (int c = 0; c < 2 * N; c++) {
+                int i = c % N;
+                if (Math.abs(T.ks[i]) < 1.0 / 900) {
+                    if (run == 0) st = c;
+                    run++;
+                    if (run > bl && run <= N) {
+                        bl = run;
+                        best = st;
+                    }
+                } else run = 0;
+            }
+            double mid = (best + bl / 2.0) * DS;
+            sCam = mid - 25;
+            sLook = mid + 40;
+            hCam = 2.4;
+        } else {
+            // 降速最多的地方：往前 250 m 內的最低速度與目前速度的差
+            int bi = 0;
+            double bd = -1;
+            int w = (int) Math.round(250 / DS);
+            for (int i = 0; i < N; i++) {
+                double mn = 1e9;
+                for (int q = 1; q <= w; q += 2) mn = Math.min(mn, P[(i + q) % N]);
+                double dd = P[i] - mn;
+                if (dd > bd) {
+                    bd = dd;
+                    bi = i;
+                }
+            }
+            int apex = bi;
+            double mv = 1e9;
+            for (int q = 0; q <= w; q++) if (P[(bi + q) % N] < mv) {
+                mv = P[(bi + q) % N];
+                apex = (bi + q) % N;
+            }
+            if ("brake".equals(kind)) {
+                sCam = bi * DS - 15;
+                sLook = apex * DS;
+                hCam = 2.2;
+            } else {
+                sCam = apex * DS - 45;
+                sLook = apex * DS + 15;
+                hCam = 3.2;
+            }
+            dCam = T.lerpS(T.line, sCam);
+        }
+        TrackData.At c = T.at(T.wrapS(sCam), dCam, new TrackData.At()), l = T.at(T.wrapS(sLook), T.lerpS(T.line, T.wrapS(sLook)), new TrackData.At());
+        CameraRig.testCam = new double[] {c.x, T.groundY(T.wrapS(sCam), dCam) + hCam, c.z, l.x, T.groundY(T.wrapS(sLook), T.lerpS(T.line, T.wrapS(sLook))) + 0.8, l.z};
+        return "{\"s\":" + num(T.wrapS(sCam)) + ",\"look\":" + num(T.wrapS(sLook)) + "}";
     }
 
     /** 給自動測試讀的狀態（JSON 字串）：畫面、比賽階段、時間、玩家的車。 */

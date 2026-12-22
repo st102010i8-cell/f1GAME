@@ -10,7 +10,7 @@ import com.grid2026.track.TrackData;
  * 輪胎煙與排氣管回火（移植自原 js/graphics.js）。
  *
  * <ul>
- * <li>輪胎煙：48 個柔邊點的循環池；起步轉速過高時兩個後輪冒煙，高畫質時重煞加大轉向或開出路面也會冒（只有玩家的車）。
+ * <li>輪胎煙：96 個柔邊點的循環池（3.5 起電腦車鎖死也會冒）；起步轉速過高時兩個後輪冒煙，高畫質時重煞加大轉向或開出路面也會冒（只有玩家的車）。
  * 數量依畫質（低畫質沒有煙、中畫質一半）。</li>
  * <li>回火：引擎聲發出回火聲時，車尾亮一下 0.09 秒的橘色光（只在高畫質）。</li>
  * </ul>
@@ -19,7 +19,7 @@ public final class Effects {
     private Effects() {
     }
 
-    private static final int SM_N = 48;
+    private static final int SM_N = 96; // 3.5：電腦車鎖死也會冒煙，池子加大
     private static final float[] smPos = new float[SM_N * 3], smCol = new float[SM_N * 4];
     private static final double[] life = new double[SM_N], vx = new double[SM_N], vy = new double[SM_N], vz = new double[SM_N];
     private static int smNext = 0;

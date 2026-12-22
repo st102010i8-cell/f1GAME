@@ -76,6 +76,8 @@ public final class RaceSession {
         /** 遠距離細節是否藏起來（-1 = 還沒決定）。 */
         public int lodFar = -1;
         public int lastPos;
+        /** 3.5：電腦車的車身動態（畫面用）：上一格的速度、平滑後的縱向／側向加速度、車身俯仰與側傾、震動、晃動的時間。 */
+        public double visV = Double.NaN, visA, visLat, visPitch, visRoll, visT, visSmoke;
 
         Car(Team team, int ti, int k, String name, String code, boolean me, CarModel model) {
             this.team = team;
@@ -231,6 +233,8 @@ public final class RaceSession {
         }
         double[] in = io.clone();
         int n = race.grid(in, io);
+        com.grid2026.render.CameraRig.fxWorld = world; // 3.5：電腦車的車身動態（畫面）讀這場比賽的提示
+        com.grid2026.render.CameraRig.fxTrack = T;
         buf = new double[Math.max(1, n) * CarState.SLOT];
         TrackData.At at = new TrackData.At();
         String pname = Settings.playerName();

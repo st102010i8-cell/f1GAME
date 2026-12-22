@@ -44,6 +44,8 @@ public final class Race {
 
     // ---- 這場比賽的設定（開始時由 JS 傳入） ----
     public boolean modeRace, tt, tut, autoPit = true, ttFly, aiPhys;
+    /** 這場比賽的對手強度（3.5：電腦車手的個性與失誤率依它調整）。 */
+    public double diff = 0.975;
     public int laps = 3, formMode;
     public double ttRec = Double.NaN, otdet = -1, gridLine, hw = 7, pitL0, pitL1, pitMid, t1s = 400, seed;
     private final double[] rrs = new double[1];
@@ -99,6 +101,7 @@ public final class Race {
         seed = in[0];
         int ne = (int) in[1], me = (int) in[2];
         double diff = in[3];
+        this.diff = diff;
         modeRace = in[4] != 0;
         gridLine = in[5];
         hw = in[6];
@@ -192,6 +195,7 @@ public final class Race {
             c.estT = 0;
             c.lapsDown = 0;
         }
+        world.initDrivers(diff); // 3.5：電腦車手的個性（同一個種子結果相同）
         CarState c = player();
         raceT = tt ? 0 : -1;
         if (tt && c != null) {
