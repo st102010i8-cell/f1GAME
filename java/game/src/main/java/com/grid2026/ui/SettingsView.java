@@ -319,7 +319,7 @@ public final class SettingsView {
 
     private static String rowPodium() {
         return "<div class=\"srow\"><div class=\"lbl\">頒獎典禮</div>" + seg("sPod", or(Settings.a("podium"), "full"), new String[][] {{"full", "完整"}, {"short", "精簡"}, {"off", "關閉"}})
-                + "<p>正賽結束後、結算表之前播放。<b>完整</b> 約 18 秒（第四名以後約 10 秒） · <b>精簡</b> 約 6 秒 · 右上角「略過」、Enter 或 Esc 直接看結算表，結算表可以重看。系統開啟「減少動態效果」時鏡頭固定、紙片變少。</p></div>";
+                + "<p>正賽結束後、結算表之前播放。<b>完整</b> 約 25 秒（第四名以後約 15 秒） · <b>精簡</b> 約 8 秒 · <b>關閉</b> 不播放，結算時前三名直接站在頒獎台上 · 右上角「略過」、Enter 或 Esc 直接看結算表，結算表可以重看。系統開啟「減少動態效果」時鏡頭固定、紙片變少。</p></div>";
     }
 
     private static String rowSteerMode() {

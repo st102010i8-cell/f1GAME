@@ -303,6 +303,13 @@ public final class Main {
             Engine.tick(now, null, 0, false, 0);
             return;
         }
+        if (Podium.rest() && !Loader.covered()) { // 4.0.0-alpha.5：結算畫面用頒獎台當背景：不跑物理、不畫賽道，最多 30 FPS
+            if (Podium.restFrame(uiDt)) {
+                Engine.tick(now, null, 0, false, 0);
+                Snap.afterDraw(); // 換賽道時的交叉淡化要這一格的畫面
+            }
+            return;
+        }
         if (Loader.covered()) return; // 黑幕完全蓋住：不畫，這一格給載入工作
         boolean menuish = Game.onMenu() || "tracks".equals(Game.state);
         boolean gar = Game.onMenu() && Garage.ready(), tp = "tracks".equals(Game.state) && TrackPreview.active();

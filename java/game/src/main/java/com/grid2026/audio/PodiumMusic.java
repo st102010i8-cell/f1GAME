@@ -12,7 +12,7 @@ import java.util.List;
  * 加上歡呼聲、口哨、開瓶聲與香檳噴灑聲。接在 {@link Engine} 的總音量後面，所以跟著音量設定與靜音鍵。
  *
  * <p>樂譜先依時間表（{@link PodiumCue}）排好：進行曲剛好在冠軍舉盃的那一刻結束、接號角。每格只把接下來 0.25 秒的音符送進音訊時鐘，
- * 切到背景（音訊時鐘停住）回來會接著播。{@link #stop} 在 0.3 秒內淡出，然後停掉並拆掉所有節點。
+ * 切到背景（音訊時鐘停住）回來會接著播。典禮放慢後（4.0.0-alpha.5）進行曲與慶祝段多了幾個小節（新的樂句），速度不變、不是把音樂放慢。{@link #stop} 在 0.3 秒內淡出，然後停掉並拆掉所有節點。
  */
 public final class PodiumMusic {
     private PodiumMusic() {
@@ -48,6 +48,9 @@ public final class PodiumMusic {
     /** 進行曲（降 B 大調，四小節一輪）：旋律 {拍, 長度, 音高}。 */
     private static final double[][] MARCH = {{0, 1.5, 65}, {1.5, .5, 65}, {2, 1, 70}, {3, 1, 74}, {4, 1.5, 72}, {5.5, .5, 70}, {6, 2, 67}, {8, 1.5, 63}, {9.5, .5, 67}, {10, 1, 70}, {11, 1, 75}, {12, 2, 74}, {14, 1, 72}, {15, 1, 69}};
     private static final int[][] MARCH_CH = {{46, 58, 62, 65}, {43, 58, 62, 67}, {51, 58, 63, 67}, {41, 57, 60, 65}};
+    /** 進行曲的第二段（前面多出來的小節用）：平行小調開始、往上爬。 */
+    private static final double[][] MARCH2 = {{0, 1.5, 67}, {1.5, .5, 67}, {2, 1, 70}, {3, 1, 74}, {4, 1, 75}, {5, .5, 74}, {5.5, .5, 72}, {6, 2, 70}, {8, 1.5, 69}, {9.5, .5, 70}, {10, 1, 72}, {11, 1, 77}, {12, 2, 74}, {14, 2, 70}};
+    private static final int[][] MARCH2_CH = {{43, 58, 62, 67}, {51, 58, 63, 67}, {41, 57, 60, 65}, {46, 58, 62, 65}};
     /** 號角與慶祝段（四小節一輪）。 */
     private static final double[][] JOY = {{0, .75, 70}, {.75, .25, 70}, {1, 1, 74}, {2, 1.5, 77}, {3.5, .5, 75}, {4, 1, 75}, {5, .5, 74}, {5.5, .5, 72}, {6, 2, 79}, {8, .75, 77}, {8.75, .25, 77}, {9, 1, 74}, {10, 1, 70},
             {11, 1, 74}, {12, 1.5, 72}, {13.5, .5, 74}, {14, 2, 77}};
@@ -61,10 +64,14 @@ public final class PodiumMusic {
             double b = (hit - s) / bars / 4; // 一拍幾秒：剛好整數小節
             for (int m = 0; m < bars; m++) {
                 double t0 = s + m * 4 * b;
-                int[] ch = MARCH_CH[m % 4];
+                // 最後四小節一定是第一段（結尾停在屬和弦，舉盃時解決）；前面多出來的是第二段的最後幾小節
+                int left = bars - m, bar = left <= 4 ? 4 - left : ((4 - (left - 4) % 4) % 4);
+                if (bars < 4) bar = m == bars - 1 ? 3 : m;
+                boolean second = left > 4;
+                int[] ch = second ? MARCH2_CH[bar] : MARCH_CH[bar];
                 boolean last = m == bars - 1;
                 double lv = 0.62 + 0.3 * m / Math.max(1, bars - 1);
-                for (double[] n : MARCH) if ((int) (n[0] / 4) == m % 4 && !(last && n[0] % 4 >= 2)) add(BRASS, t0 + n[0] % 4 * b, n[1] * b * 0.92, n[2], lv);
+                for (double[] n : second ? MARCH2 : MARCH) if ((int) (n[0] / 4) == bar && !(last && n[0] % 4 >= 2)) add(BRASS, t0 + n[0] % 4 * b, n[1] * b * 0.92, n[2], lv);
                 for (int q = 0; q < 4; q++) {
                     add(BASS, t0 + q * b, b * 0.8, q % 2 == 0 ? ch[0] : ch[0] - 5, 0.7);
                     if (q % 2 == 1) for (int j = 1; j < 4; j++) add(BRASS, t0 + q * b, b * 0.35, ch[j], 0.2);

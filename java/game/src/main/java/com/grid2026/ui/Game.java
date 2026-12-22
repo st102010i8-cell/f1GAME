@@ -299,6 +299,7 @@ public final class Game {
 
     /** 清掉比賽（原 clearRace）。 */
     static void clearRace() {
+        Podium.leave();
         Tutorial.end();
         if (session != null) {
             session.quit();
@@ -555,6 +556,7 @@ public final class Game {
                 .add("清理場景", () -> {
                     TrackPreview.leave(true);
                     Garage.leave();
+                    Podium.leave(); // 4.0.0-alpha.5：結算背景的頒獎台這時才釋放
                     if (session != null) session.quit();
                     session = null;
                     com.grid2026.input.Pad.resumed();
@@ -661,6 +663,7 @@ public final class Game {
     static void results(Standings r) {
         state = "results";
         applyTouchVisibility();
+        com.grid2026.input.Pad.block();
         Screens.showResults(r);
     }
 

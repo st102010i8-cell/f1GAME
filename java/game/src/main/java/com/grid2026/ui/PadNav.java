@@ -114,7 +114,7 @@ public final class PadNav {
         double y = Pad.raw[3], x = Pad.raw[2];
         if (Pad.standard() && Math.abs(y) > 0.2) {
             Dom.El sc = cur == null ? null : Dom.scroller(cur);
-            if (sc == null) sc = Dom.scroller(Dom.byId(layer));
+            if (sc == null) sc = Dom.scroller("results".equals(layer) ? Dom.byId("resBody") : Dom.byId(layer));
             if (sc != null) Dom.scrollBy(sc, y * Math.abs(y) * 1100 * dt);
         }
         if (Pad.standard() && Math.abs(x) > 0.2 && "menu".equals(layer)) {

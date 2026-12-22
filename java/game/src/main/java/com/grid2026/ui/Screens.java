@@ -205,7 +205,7 @@ public final class Screens {
         StringBuilder b = new StringBuilder();
         for (int k = 0; k < R.rows.size(); k++) {
             Standings.Row c = R.rows.get(k);
-            b.append("<tr class=\"").append(c.me ? "me" : "").append("\"><td>").append(k + 1).append("</td><td>#").append(c.num).append(' ').append(esc(c.name)).append("</td><td>").append(esc(c.team.name))
+            b.append("<tr class=\"").append(c.me ? "me" : "").append("\"><td>").append(k + 1).append("</td><td>#").append(c.num).append(' ').append(esc(c.name)).append("<small class=\"tmS\">").append(esc(c.team.name)).append("</small></td><td>").append(esc(c.team.name))
                     .append("</td><td class=\"r\">").append(c.gap).append(c.pen != 0 ? " <small>(+" + Standings.num(c.pen) + "s)</small>" : "").append("</td><td class=\"r\">").append(Fmt.lap(c.best))
                     .append(c.fastest ? " ◆" : "").append("</td></tr>");
         }
