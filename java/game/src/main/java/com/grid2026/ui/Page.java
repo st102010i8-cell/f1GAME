@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "3.5.1";
+    public static final String VERSION = "3.5.2";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "#j26Ver{position:fixed;z-index:70;left:calc(8px + var(--sal));bottom:calc(4px + var(--sab));font:600 11px var(--f-mono);"
@@ -48,6 +48,12 @@ public final class Page {
             + "body.compact .ov input[type=range]{touch-action:pan-y}\n"
             // 設定、暫停、排行榜、成績打開時，左下角的版本號收起來，不會疊在內容上
             + "body.ovOpen #j26Ver{display:none}\n"
+            // 3.5.2：選單也顯示效能資訊時的位置：桌面與平板在下方中央（車隊、賽道清單在左、說明在右），手機、較窄的畫面與設定、暫停、結算只留一行放在最上緣。
+            // 用 !important 蓋過玩家擺的比賽中位置（那個位置照樣保留）
+            + "#perfHud.pm{left:50%!important;right:auto!important;top:auto!important;bottom:calc(6px + var(--sab))!important;transform:translateX(-50%)!important}\n"
+            + "body.compact #perfHud.pm,body.ovOpen #perfHud.pm{top:calc(1px + var(--sat))!important;bottom:auto!important;padding:0 6px;border:0;background:rgba(11,16,22,.55)}\n"
+            + "body.compact #perfHud.pm canvas,body.ovOpen #perfHud.pm canvas{display:none}\nbody.compact #perfHud.pm #perfTxt,body.ovOpen #perfHud.pm #perfTxt{height:1.35em;overflow:hidden}\n"
+            + "@media (max-width:1100px){#perfHud.pm{top:calc(1px + var(--sat))!important;bottom:auto!important;padding:0 6px;border:0}#perfHud.pm canvas{display:none}#perfHud.pm #perfTxt{height:1.35em;overflow:hidden}}\n"
             // 3.4：暫停中調整後照鏡時，設定畫面只留後照鏡的選項，看得到比賽畫面上的後照鏡即時變化
             + "body.mirPeek #settings{background:transparent!important}\n"
             + "body.mirPeek #settings .set{visibility:hidden}\n"
@@ -62,10 +68,10 @@ public final class Page {
         Dom.title("Grid 2026 方程式賽車");
         Dom.linkCss("https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap");
         Dom.injectCss("g26style", StyleSheet.css());
-        Dom.injectCss("g26java", EXTRA);
+        Dom.injectCss("g26java", EXTRA + Fail.CSS);
         // 載入畫面（原 index.html 的 #veil）放最前面：開機時第一個畫面就蓋著
         Dom.appendHtml(Dom.body(), "<div id=\"veil\" role=\"status\" aria-live=\"polite\"><div class=\"spin\" aria-hidden=\"true\"></div>"
-                + "<div id=\"veilT\">載入中…</div><div class=\"vBar\" aria-hidden=\"true\"><i id=\"veilP\"></i></div><div id=\"veilS\" aria-hidden=\"true\"></div></div>");
+                + "<div id=\"veilT\">載入中…</div><div class=\"vBar\" aria-hidden=\"true\"><i id=\"veilP\"></i></div><div id=\"veilS\" aria-hidden=\"true\"></div>" + Fail.veilHtml() + "</div>" + Fail.lostHtml()); // 3.5.2：出錯時的畫面
         Dom.appendHtml(Dom.body(), Markup.race());
         Dom.appendHtml(Dom.body(), Markup.screens());
         // 3.3：上方後視畫面的框、「後方」標籤（比賽畫面），向後看按鈕（觸控）
@@ -79,8 +85,14 @@ public final class Page {
         // 經典版的連結：新版在網站根目錄時是 classic/，預覽版在 /next/ 底下時是 ../classic/
         {
             Dom.El ed = Dom.byId("edSwitch");
-            if (ed != null && Dom.pathHas("/next/")) ed.setAttribute("href", "../classic/");
+            if (ed != null) ed.setAttribute("href", classicHref());
         }
         Dom.appendHtml(Dom.body(), "<div id=\"j26Ver\">v " + VERSION + "</div>");
+        Fail.install();
+    }
+
+    /** 經典版的網址：新版在網站根目錄時是 classic/，預覽版在 /next/ 底下時是 ../classic/。 */
+    static String classicHref() {
+        return Dom.pathHas("/next/") ? "../classic/" : "classic/";
     }
 }

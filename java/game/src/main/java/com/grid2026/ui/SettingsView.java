@@ -81,12 +81,8 @@ public final class SettingsView {
     }
 
     /** 設定畫面右上角的 FPS 與畫質（原 main.js 每半秒寫一次）。 */
-    public static void stat(double fps) {
-        if (isOpen()) Dom.byId("setStat").setTextContent((long) JsMath(fps) + " FPS | " + Gfx.qualityName());
-    }
-
-    private static double JsMath(double v) {
-        return com.grid2026.util.JsMath.round(v);
+    public static void stat(String fps) {
+        if (isOpen()) Dom.byId("setStat").setTextContent(fps + " FPS | " + Gfx.qualityName());
     }
 
     // ================= 按鍵擷取（原 input.js 開頭） =================
@@ -276,7 +272,9 @@ public final class SettingsView {
 
     private static String rowPerf() {
         return "<div class=\"srow\"><div class=\"lbl\">顯示效能資訊</div>" + seg("sPerf", Settings.ab("perf") ? "on" : "off", new String[][] {{"off", "關閉"}, {"on", "開啟"}})
-                + "<p>在畫面左側顯示 FPS、平均與最長的每格耗時、每格的 JS 耗時、近 4 秒的每格耗時圖（紅線是 33 毫秒）與超過 33 毫秒的格數，以及繪製呼叫數、三角形數、解析度倍率（比賽中另有物理每秒步數）。選單、車庫、選賽道與比賽都會顯示。</p></div>";
+                + "<p>比賽與計時賽進行中，在畫面左側（可在「調整觸控配置」移動）顯示 FPS、平均與最長的每格耗時、每格的 JS 耗時、近 4 秒的每格耗時圖（紅線是 33 毫秒）與超過 33 毫秒的格數，以及物理每秒步數、繪製呼叫數、三角形數、解析度倍率。選單、設定、暫停與結算不顯示。</p></div>"
+                + "<div class=\"srow\"><div class=\"lbl\">選單也顯示效能資訊</div>" + seg("sPerfM", Settings.ab("perfMenu") ? "on" : "off", new String[][] {{"off", "關閉"}, {"on", "開啟"}})
+                + "<p>要先打開「顯示效能資訊」。選車隊、選賽道時放在畫面下方中央，手機與設定、暫停、結算畫面改成最上緣的一行，不會蓋住車隊與賽道清單，也不會擋到點擊。</p></div>";
     }
 
     private static String rowShow() {
@@ -430,10 +428,8 @@ public final class SettingsView {
         bindSeg("sGear", v -> Js.set(A, "gearbox", v));
         bindSeg("sLine", v -> Js.set(A, "line", v));
         bindSeg("sFps", v -> Js.set(A, "fps", Js.parseFloat(v)));
-        bindSeg("sPerf", v -> {
-            Js.set(A, "perf", "on".equals(v));
-            if (!"on".equals(v)) Dom.byId("perfHud").setHidden(true);
-        });
+        bindSeg("sPerf", v -> Js.set(A, "perf", "on".equals(v)));
+        bindSeg("sPerfM", v -> Js.set(A, "perfMenu", "on".equals(v)));
         bindSeg("sMute", v -> {
             Engine.setMuted("off".equals(v));
             Menus.renderEngBtn();

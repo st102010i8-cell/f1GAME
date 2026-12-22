@@ -104,6 +104,33 @@ public final class Js {
     @JSBody(params = {"o"}, script = "return String(o);")
     public static native String asString(JSObject o);
 
+    /**
+     * 3.5.2：這個瀏覽器現在能不能取得 WebGL（webgl2 或 webgl；用暫時的畫布試，不碰 #gl），試完立刻放掉那個繪圖環境。
+     */
+    @JSBody(script = "try{var c=document.createElement('canvas');c.width=c.height=1;var g=c.getContext('webgl2')||c.getContext('webgl')||c.getContext('experimental-webgl');"
+            + "if(!g)return false;var x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();return true}catch(e){return false}")
+    public static native boolean webglOk();
+
+    /** 3.5.2：從 JavaScript 丟出一個錯誤（測試用：確認 Java 這邊接得到）。 */
+    @JSBody(params = {"m"}, script = "throw new Error(m);")
+    public static native void throwError(String m);
+
+    @JSBody(params = {"e"}, script = "return e&&e.stack?String(e.stack):'';")
+    private static native String stackOf(JSObject e);
+
+    /** 3.5.2：Java 接到的錯誤在 JavaScript 那邊的呼叫堆疊（沒有時是空字串）。 */
+    public static String stack(Throwable e) {
+        try {
+            JSObject o = org.teavm.jso.JSExceptions.getJSException(e);
+            return o == null ? "" : stackOf(o);
+        } catch (Throwable x) {
+            return "";
+        }
+    }
+
+    @JSBody(script = "return navigator.userAgent;")
+    public static native String userAgent();
+
     /** o[k] === false（原版的 「!==false」 判斷：沒有這個欄位時當成開啟）。 */
     @JSBody(params = {"o", "k"}, script = "return o[k]===false;")
     public static native boolean isFalse(JSObject o, String k);

@@ -24,6 +24,7 @@ import com.grid2026.ui.Game;
 import com.grid2026.ui.Hud;
 import com.grid2026.ui.Loader;
 import com.grid2026.ui.Page;
+import com.grid2026.ui.Fail;
 import com.grid2026.ui.Flow;
 import com.grid2026.ui.Menus;
 import com.grid2026.ui.Snap;
@@ -59,36 +60,59 @@ public final class Main {
         Options.load();
         Page.build();
         Dom.watchViewport(); // 3.4：--vvh＝實際看得到的畫面高度（全螢幕面板用）
-        com.grid2026.input.MirrorBox.migrate(); // 3.4：3.3 拖曳過的後照鏡位置換成新的設定欄位（位置不變）
         Loader.init();
+        // 3.5.2：先試能不能取得 WebGL；沒有、或後面任何一步出錯，都在載入黑幕裡顯示錯誤畫面（原本會一直轉圈）
+        if (Fail.simNoGl() || !Js.webglOk()) {
+            Fail.noWebgl();
+            return;
+        }
+        try {
+            start();
+        } catch (Throwable e) {
+            Fail.boot(stage, e);
+        }
+    }
+
+    /** 啟動做到哪裡（出錯時顯示）。 */
+    private static String stage = "";
+
+    private static void start() {
+        stage = "建立 3D 渲染器";
+        com.grid2026.input.MirrorBox.migrate(); // 3.4：3.3 拖曳過的後照鏡位置換成新的設定欄位（位置不變）
+        Fail.simInit();
         Gfx.init();
+        Fail.watchContext(); // 3.5.2：3D 畫面中途中斷時暫停並提示
+        stage = "特效、聲音與畫質";
         Effects.init();
         Engine.onPop = Effects::pop;
         Gfx.applyQuality(Settings.a("gfx"));
+        stage = "儀表與操作";
         Hud.init();
         Controls.install();
+        stage = "選單";
         Game.install();
         Settings.onSave = Game::applyTouchVisibility;
         java.util.Arrays.fill(rafGaps, Double.POSITIVE_INFINITY);
         Js.globalFn("G26J", Main::status);
         Js.globalFnArg("G26Jsim", Main::sim);
+        stage = "載入步驟";
         // 開機的載入步驟（原 flowBoot）：字型（最多等 1.2 秒）、賽道、編譯材質、先畫一次，然後黑幕淡出到選單
         double t0 = Js.now();
         Js.fontLoad(FONT);
         Loader.boot(new Loader.Steps()
-                .add("字型", () -> Js.fontReady(FONT) || Js.now() - t0 > 1200)
+                .opt("字型", () -> Js.fontReady(FONT) || Js.now() - t0 > 1200)
                 .add("賽道", Game::ensureTrack)
                 .add("編譯材質", () -> {
                     tracksCam(Game.track);
                     Gfx.renderer.compile(Gfx.scene, Gfx.camera);
                 })
-                .add(null, () -> {
+                .hid("第一次繪製", () -> {
                     tracksCam(Game.track);
                     Three.warmRender(Gfx.renderer, Gfx.scene, Gfx.camera);
                 })
                 .add("車庫", (Loader.Step) Game::bootGarage)
-                .add(null, (Loader.Step) Game::bootGarageStep)
-                .add(null, Game::bootMenu), null);
+                .hid("車庫的車", (Loader.Step) Game::bootGarageStep)
+                .hid("進入選單", Game::bootMenu), null);
         Game.bootUi();
         last = Js.now();
         Js.raf(Main::frame);
@@ -218,8 +242,17 @@ public final class Main {
                 capPhase = 0;
             }
         }
+        if (Fail.lost()) { // 3D 畫面中斷中：整個停住，恢復後接著跑
+            last = now;
+            return;
+        }
         double t0 = Js.now(), fMs = Math.min(250, now - last);
-        frameBody(now);
+        try {
+            frameBody(now);
+        } catch (RuntimeException | Error e) {
+            if (!Loader.active()) throw e; // 遊戲中的錯誤照舊（寫在 console，下一格繼續）
+            Loader.crash(null, e, null); // 載入期間：不會一直轉圈
+        }
         Perf.frame(now, fMs, Js.now() - t0);
     }
 
@@ -453,6 +486,12 @@ public final class Main {
             }
             return sim("cars");
         }
+        if (a.startsWith("autoset,")) {
+            String[] f = com.grid2026.util.Str.split(a, ',');
+            autoK = JsMath.parse(f[1]);
+            autoM = JsMath.parse(f[2]);
+            return "";
+        }
         if ("autort".equals(a)) { // 測試用（3.5）：畫面迴圈即時跑物理，玩家的車由自動駕駛開（截電腦車車身動態的圖）
             simDrive = false;
             simFreeze = false;
@@ -474,6 +513,9 @@ public final class Main {
         return c.s + "," + c.d + "," + c.v + "," + c.h + "," + c.x + "," + c.z + "," + c.laps + "," + c.lastLap + "," + c.best + "," + c.idx + "," + S.race.raceT;
     }
 
+    /** 測試用（3.5.2）：自動駕駛的速度倍率與離路邊的距離（"autoset,0.8,2.6" = 保守：不壓出賽道界線，計時賽的圈才有效）。 */
+    private static double autoK = 1, autoM = 0;
+
     /** 測試用（3.5）：即時跑物理時由自動駕駛開玩家的車。 */
     private static boolean simAutoRT;
 
@@ -487,13 +529,15 @@ public final class Main {
                 int i = c.idx;
                 double L = 8 + Math.max(0, c.v) * 0.5;
                 int j = (int) ((i + Math.round(L / T.ds)) % T.n);
-                double tx = T.px[j] + T.nx[j] * T.line[j], tz = T.pz[j] + T.nz[j] * T.line[j];
+                double ld = T.line[j], mm = Math.max(0, T.hwa[j] - autoM);
+                if (autoM > 0) ld = Math.max(-mm, Math.min(mm, ld));
+                double tx = T.px[j] + T.nx[j] * ld, tz = T.pz[j] + T.nz[j] * ld;
                 double ang = Math.atan2(tx - c.x, tz - c.z) - c.h;
                 while (ang > Math.PI) ang -= 2 * Math.PI;
                 while (ang < -Math.PI) ang += 2 * Math.PI;
                 double vt = 1e9;
                 for (int q = 0; q <= 90; q++) {
-                    double pp = prof[(i + q) % T.n];
+                    double pp = prof[(i + q) % T.n] * autoK;
                     vt = Math.min(vt, Math.sqrt(pp * pp + 2 * 18 * q * T.ds));
                 }
                 RaceSession.Input in = S.input;

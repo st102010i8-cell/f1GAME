@@ -317,13 +317,18 @@ public final class Game {
             if (!Dom.byId("results").isHidden()) Flow.anim(cResults, 0, 0, 0, m ? 0.25 : 0.2, 0, null);
             if (!Dom.byId("pause").isHidden()) Flow.anim(cPause, 0, 0, 0, m ? 0.25 : 0.2, 0, null);
             Snap.crossfade(() -> {
-                clearRace();
-                Garage.leave();
-                state = "tracks";
-                MobileFlow.mstep = 2;
-                ensureTrack();
-                TrackPreview.prepare();
-                TrackPreview.enter();
+                try {
+                    clearRace();
+                    Garage.leave();
+                    state = "tracks";
+                    MobileFlow.mstep = 2;
+                    ensureTrack();
+                    TrackPreview.prepare();
+                    TrackPreview.enter();
+                } catch (Throwable e) { // 3.5.2：不會卡在換畫面中（按鈕都沒反應）
+                    Loader.crash("選賽道畫面", e, () -> backToMenu(null));
+                    return;
+                }
                 Dom.byId("trackScreen").setHidden(false);
                 applyTouchVisibility();
                 Flow.anim(cTracks, 1, 0, 0, m ? 0.35 : 0.2, 0, () -> {
@@ -394,7 +399,7 @@ public final class Game {
             return;
         }
         Loader.load("載入車庫…", new Loader.Steps()
-                .add(null, () -> {
+                .hid("離開目前畫面", () -> {
                     TrackPreview.leave(false);
                     clearRace();
                     state = "menu";
@@ -408,9 +413,25 @@ public final class Game {
                     applyTouchVisibility();
                 })
                 .add("車庫", (Loader.Step) Garage::build)
-                .add(null, (Loader.Step) Garage::buildStep)
-                .add("賽道預覽", Game::ensureTrack)
-                .add(null, () -> Garage.enter(false, 0)), false, null);
+                .hid("車庫的車", (Loader.Step) Garage::buildStep)
+                .opt("賽道預覽", Game::ensureTrack)
+                .hid("進入車庫", () -> Garage.enter(false, 0)), false, null);
+    }
+
+    /** 3.5.2：進比賽（或換畫面）失敗後「回主選單」：丟掉做到一半的車與比賽，在黑幕後重建車庫。 */
+    private static void backToMenu(Map<Integer, CarModel> pool) {
+        if (pool != null) {
+            for (CarModel m : pool.values()) m.dispose();
+            pool.clear();
+        }
+        try {
+            clearRace();
+        } catch (Throwable e) {
+            Js.warn("[fail] " + e);
+            session = null;
+        }
+        Dom.byId("trackScreen").setHidden(true);
+        toTeams(false);
     }
 
     /**
@@ -446,8 +467,8 @@ public final class Game {
         if (Flow.nav || !Garage.ready()) return;
         Loader.load("套用畫質…", new Loader.Steps()
                 .add("車庫", (Loader.Step) Garage::rebuild)
-                .add(null, (Loader.Step) Garage::buildStep)
-                .add(null, () -> Garage.enter(false, 0)), false, null);
+                .hid("車庫的車", (Loader.Step) Garage::buildStep)
+                .hid("進入車庫", () -> Garage.enter(false, 0)), false, null);
     }
 
     // ================= 開機 =================
@@ -483,17 +504,8 @@ public final class Game {
     }
 
     // ================= 每格的畫面雜項 =================
-    private static double fpsL, fpsAvg = 60, fpsShown;
-
-    /** 每格（原 frameBody 開頭）：設定畫面的 FPS、輪胎面板與版本標籤顯示與否、手機分步、引導。 */
+    /** 每格（原 frameBody 開頭）：輪胎面板與版本標籤顯示與否、手機分步、引導。 */
     public static void frameUi(double now, double frameMs) {
-        double d = now - fpsL;
-        fpsL = now;
-        if (d > 0 && d < 2000) fpsAvg += (1000 / d - fpsAvg) * 0.08;
-        if (now - fpsShown > 500) {
-            fpsShown = now;
-            SettingsView.stat(fpsAvg);
-        }
         {
             boolean th = !"race".equals(state) && !com.grid2026.input.TouchEdit.on;
             Dom.El te = Dom.byId("tyreHud");
@@ -569,7 +581,7 @@ public final class Game {
         Loader.load("載入賽道…", st, true, () -> {
             Main.resetPhysics();
             Main.resetClock();
-        }, delay, dur);
+        }, delay, dur, () -> backToMenu(pool));
     }
 
     /** 新的一場比賽（原 startRaceNow）；pool 是先做好的車（沒有的話當場做）。 */
@@ -809,7 +821,10 @@ public final class Game {
         }, true);
         // 瀏覽器只允許在使用者操作中啟動聲音
         Dom.onCapture(Dom.window(), "pointerdown keydown touchend", e -> Engine.wake(), true);
-        Dom.onCapture(Dom.document(), "visibilitychange", e -> Engine.pageHidden(Dom.pageHidden()), false);
+        Dom.onCapture(Dom.document(), "visibilitychange", e -> {
+            Engine.pageHidden(Dom.pageHidden());
+            Perf.restart(); // 3.5.2：背景的時間不算進 FPS
+        }, false);
     }
 
     /** 比賽階段名稱（測試與除錯用）。 */

@@ -15,9 +15,10 @@
 - 後照鏡（座艙看車上的左右鏡、其他視角在畫面上方顯示寬幅後視畫面，可關閉）與「向後看」（預設 B 鍵、觸控 ↶ 按鈕，按住或按一下切換）
 - 電腦車（3.5.0）：每位車手有自己的攻擊性、穩定度、煞車點與起步反應（同一個種子結果相同）；吸尾流、直道末端超車、超不過會退回、防守只換一次線並留一個車寬；看得到煞車點頭、過彎側傾、前輪轉向、壓路緣震動與鎖死冒煙。3.5.1 修正過彎斜著平移、出彎後往旁邊漂的問題：車頭朝實際行進的方向，貼著賽車線過彎
 - 賽道路面與造景（3.5.0）：柏油材質與每條賽道的色調、煞車痕與胎痕、凸起的路緣石、遠處不消失的白線、彩繪緩衝區與卵石碎石區；各賽道的地平線剪影與特色景物（阿爾卑斯雪山、斯帕森林、鈴鹿摩天輪、摩納哥港口與遊艇、新加坡夜景天際線、贊德沃特沙丘…），全部是程式產生的原創造型
+- 啟動或載入失敗時（例如瀏覽器沒有 WebGL）會說明原因並提供重試，不會一直轉圈；遊戲中途 3D 畫面中斷時自動暫停，恢復後接著跑（3.5.2）
 - 鍵盤與觸控操作、新手教學、畫質分級、全螢幕（iPhone 可加入主畫面）
 
-目前版本：**v3.5.1**（更新紀錄見 [CHANGELOG.md](CHANGELOG.md)）
+目前版本：**v3.5.2**（更新紀錄見 [CHANGELOG.md](CHANGELOG.md)）
 
 ### 新版與經典版
 
@@ -42,7 +43,7 @@
 
 | 鍵 | 內容與格式 | 新版 3.x | 經典版 2.x |
 | --- | --- | --- | --- |
-| `grid26.settings` | JSON：`keys`（動作 → 兩個按鍵碼）、`assist`（輔助、音量 `vol`、操作方式 `steerMode`、畫質、賽車線…）、`setup`（車輛調校、輪胎）、`touchLayout`（平板）／`touchLayoutM`（手機）自訂觸控按鍵位置 `{cx,cy,s,w,h}`。3.3.0 新增 `assist.mirror`（`off`／`auto`／`top`）、`assist.lookBack`（`hold`／`toggle`）、`keys.lookBack`、觸控位置的 `tBack`（向後看按鈕）與 `rMirror`（上方後視畫面）。3.4.0 新增 `assist.mirrorSize`／`mirrorPos`／`mirrorAlpha`（平板／電腦）與 `mirrorSizeM`／`mirrorPosM`／`mirrorAlphaM`（手機）：後照鏡大小 `0.5`–`1.5`、位置 `top`／`tl`／`tr`／`custom`、透明度 `0.6`–`1`；經典版不認得但會原樣保留 | 讀寫 | 讀寫 |
+| `grid26.settings` | JSON：`keys`（動作 → 兩個按鍵碼）、`assist`（輔助、音量 `vol`、操作方式 `steerMode`、畫質、賽車線…）、`setup`（車輛調校、輪胎）、`touchLayout`（平板）／`touchLayoutM`（手機）自訂觸控按鍵位置 `{cx,cy,s,w,h}`。3.3.0 新增 `assist.mirror`（`off`／`auto`／`top`）、`assist.lookBack`（`hold`／`toggle`）、`keys.lookBack`、觸控位置的 `tBack`（向後看按鈕）與 `rMirror`（上方後視畫面）。3.4.0 新增 `assist.mirrorSize`／`mirrorPos`／`mirrorAlpha`（平板／電腦）與 `mirrorSizeM`／`mirrorPosM`／`mirrorAlphaM`（手機）：後照鏡大小 `0.5`–`1.5`、位置 `top`／`tl`／`tr`／`custom`、透明度 `0.6`–`1`。3.5.2 新增 `assist.perfMenu`（選單也顯示效能資訊）；經典版不認得但會原樣保留 | 讀寫 | 讀寫 |
 | `grid26.name` | 車手名稱字串（最多 16 字，空白顯示「玩家1」） | 讀寫 | 讀寫 |
 | `grid26.team` | 車隊編號 `0`–`5`（`5`＝Solenne Racing，3.4.0 起；經典版只認得 `0`–`4`，讀到 `5` 時用它自己的預設車隊） | 讀寫 | 讀寫 |
 | `grid26.track` | 上次的賽道 id（例如 `jp-1962`） | 讀寫 | 讀寫 |
