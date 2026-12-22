@@ -128,7 +128,7 @@ public final class Perf {
         }
         boolean want = Settings.ab("perf");
         boolean play = Game.inRace() && !Game.paused() && !SettingsView.isOpen() && !Dom.body().getClassList().contains("ovOpen");
-        boolean vis = want && (play || Settings.ab("perfMenu"));
+        boolean vis = want && (play || Settings.ab("perfMenu")) && !Podium.busy(); // 3.7：頒獎典禮不顯示
         if (el.getClassList().contains("pm") == play) {
             el.getClassList().toggle("pm", !play);
             lastW = -1;

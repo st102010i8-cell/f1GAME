@@ -2,7 +2,7 @@
 
 《Grid 2026》整個改寫成 Java 17，用 TeaVM 0.13 編譯成網頁執行。3.2.0 起這一版就是網站首頁（`https://st102010i8-cell.github.io/f1GAME/`）；經典版 2.x（純 JavaScript）保留在 `/classic/`，兩版存檔共用。
 
-目前版本：**3.6.0**（計時賽的幽靈車；3.5.2：啟動與載入失敗的錯誤畫面、3D 中斷處理、效能資訊框與 FPS 數字；3.5.1：修正電腦車過彎不順與出彎後偏移；3.5.0：電腦車的個性與車身動態、賽道路面材質與貼花、各賽道的周邊造景；五個改寫階段在 3.2.0 全部完成）。畫面左下角顯示版本。
+目前版本：**3.7.0**（正賽結束後的頒獎典禮；3.6.0：計時賽的幽靈車；3.5.2：啟動與載入失敗的錯誤畫面、3D 中斷處理、效能資訊框與 FPS 數字；3.5.1：修正電腦車過彎不順與出彎後偏移；3.5.0：電腦車的個性與車身動態、賽道路面材質與貼花、各賽道的周邊造景；五個改寫階段在 3.2.0 全部完成）。畫面左下角顯示版本。
 
 規格參考：v2.22.1（repo 的 `classic/`）。外觀、數值、手感、功能照原版；註解裡的「原 xxx.js」是指 `classic/js/` 裡對應的檔案。
 
@@ -35,10 +35,10 @@
 | `energy` | ERS 模式與 Overtake 功率（`Ers`） |
 | `ai` | 賽車線與速度曲線（`RacingLine`）、電腦車與碰撞（`World`）、電腦車手的個性與行為（`Drivers`：煞車點、走線、跟車吸尾流、超車與放棄、防守、OT／ERS、輪胎磨耗、失誤、起步反應、統計；3.5.0） |
 | `race` | 比賽流程狀態機（`Race`）、計時（`Timing`）、判罰（`Rules`）、暖胎圈（`Formation`）、事件（`Events`）、比賽設定（`Options`）、一場比賽的畫面端（`RaceSession`：建車、每一步的輸入、無線電與提示文字） |
-| `render` | 渲染器與畫質（`Gfx`）、賽道場景（`TrackScene`）、賽道旁的看板／號誌架／距離牌／建築／雲（`Scenery`）、路面材質與貼花（`Surface`：柏油、路緣石、碎石、煞車痕、街道補丁、彩繪緩衝區；3.5.0）、樹木／地平線剪影／各賽道特色景物／崗亭與攝影塔（`Landscape`；3.5.0）、看台與觀眾（`Crowd`）、夜間照明（`Night`）、賽車線顯示（`RacingLineView`）、路面上的發車格與暖胎圈的格框／箭頭（`GridMarks`）、輪胎煙與回火（`Effects`）、車的模型（`CarModel`）、車庫佈景與房間（`GarageSet`、`GarageRoom`）、維修人員（`Crew`）、鏡頭（`CameraRig`：追尾、駕駛艙、車頂） |
-| `ui` | 樣式與標記（`StyleSheet`、`Markup`、`Page`）、HUD（`Hud`：名次塔、轉速、輪胎、ERS、小地圖、無線電、提示、紅燈、暖胎圈提示）、選單（`Menus`：選車隊、選賽道、比賽設定）、設定畫面（`SettingsView`：各分頁、按鍵、設定代碼匯出與套用）、暫停／結算（`Screens`）、選車畫面的 3D 車庫（`Garage`）、選賽道畫面的 3D 空拍（`TrackPreview`）與聚光燈引導（`Guide`）、新手教學（`Tutorial`）、轉場與載入黑幕（`Flow`、`Snap`、`Loader`）、手機分步選單（`MobileFlow`）、全螢幕（`Fullscreen`）、效能面板與動態解析度（`Perf`）、計時賽排行榜視窗（`LbView`）、遊戲流程（`Game`） |
+| `render` | 渲染器與畫質（`Gfx`）、賽道場景（`TrackScene`）、賽道旁的看板／號誌架／距離牌／建築／雲（`Scenery`）、路面材質與貼花（`Surface`：柏油、路緣石、碎石、煞車痕、街道補丁、彩繪緩衝區；3.5.0）、樹木／地平線剪影／各賽道特色景物／崗亭與攝影塔（`Landscape`；3.5.0）、看台與觀眾（`Crowd`）、夜間照明（`Night`）、賽車線顯示（`RacingLineView`）、路面上的發車格與暖胎圈的格框／箭頭（`GridMarks`）、輪胎煙與回火（`Effects`）、車的模型（`CarModel`）、車庫佈景與房間（`GarageSet`、`GarageRoom`）、人物的共用骨架與手腳 IK（`Human`）、維修人員（`Crew`）、頒獎典禮（`PodiumCue` 時間表、`PodiumWalk` 走路的落腳點、`PodiumPeople` 車手與頒獎人員、`PodiumScene` 場景與鏡頭；3.7.0）、鏡頭（`CameraRig`：追尾、駕駛艙、車頂） |
+| `ui` | 樣式與標記（`StyleSheet`、`Markup`、`Page`）、HUD（`Hud`：名次塔、轉速、輪胎、ERS、小地圖、無線電、提示、紅燈、暖胎圈提示）、選單（`Menus`：選車隊、選賽道、比賽設定）、設定畫面（`SettingsView`：各分頁、按鍵、設定代碼匯出與套用）、暫停／結算（`Screens`）、選車畫面的 3D 車庫（`Garage`）、選賽道畫面的 3D 空拍（`TrackPreview`）與聚光燈引導（`Guide`）、新手教學（`Tutorial`）、轉場與載入黑幕（`Flow`、`Snap`、`Loader`）、手機分步選單（`MobileFlow`）、全螢幕（`Fullscreen`）、效能面板與動態解析度（`Perf`）、計時賽排行榜視窗（`LbView`）、比賽結果的快照（`Standings`，結算表與頒獎典禮共用；3.7.0）、頒獎典禮的流程與字幕（`Podium`；3.7.0）、遊戲流程（`Game`） |
 | `input` | 鍵盤（照設定的按鍵對應）與觸控（踏板、方向盤三種模式、按鈕）（`Controls`）、觸控按鍵位置（`TouchLayout`）、觸控配置編輯器（`TouchEdit`） |
-| `audio` | 引擎聲（五個車隊各自的聲音）、換檔與回火聲、觀眾聲（`Engine`） |
+| `audio` | 引擎聲（五個車隊各自的聲音）、換檔與回火聲、觀眾聲（`Engine`）、頒獎典禮的音樂與歡呼（`PodiumMusic`，全部即時合成；3.7.0） |
 | `save` | 設定（`Settings`，`grid26.settings`）、幽靈車（`GhostStore`，`grid26.ghost.*`，3.6.0）與計時賽排行榜（`Leaderboard`，`grid26.lb.*`、`grid26.tt.*`、`grid26.bench.*`） |
 | `util` | 數學（`JsMath`）、亂數（`Rng`）、時間格式（`Fmt`）、不用正規表示式的字串工具（`Str`）、陣列工具 |
 
@@ -68,10 +68,10 @@ java/
 │       ├── energy/   Ers
 │       ├── ai/       Drivers、RacingLine、World
 │       ├── race/     Events、Formation、Ghost、Options、Race、RaceSession、Rules、Timing
-│       ├── render/   CameraRig、CarModel、Crew、Crowd、Effects、GarageRoom、GarageSet、Gfx、GhostCar、GridMarks、Landscape、Night、RacingLineView、Scenery、Surface、TrackScene
-│       ├── ui/       Fail、Flow、Fullscreen、Game、Garage、Guide、Hud、LbView、Loader、Markup、Menus、MobileFlow、Page、Perf、Screens、SettingsView、Snap、StyleSheet、TrackPreview、Tutorial
+│       ├── render/   CameraRig、CarModel、Crew、Crowd、Effects、GarageRoom、GarageSet、Gfx、GhostCar、GridMarks、Human、Landscape、Night、PodiumCue、PodiumPeople、PodiumScene、PodiumWalk、RacingLineView、Scenery、Surface、TrackScene
+│       ├── ui/       Fail、Flow、Fullscreen、Game、Garage、Guide、Hud、LbView、Loader、Markup、Menus、MobileFlow、Page、Perf、Podium、Screens、SettingsView、Snap、Standings、StyleSheet、TrackPreview、Tutorial
 │       ├── input/    Controls、TouchEdit、TouchLayout
-│       ├── audio/    Engine
+│       ├── audio/    Engine、PodiumMusic
 │       ├── save/     GhostStore、Leaderboard、Settings
 │       └── util/     CellMap、DoubleList、FloatList、Fmt、IntList、JsMath、Rng、Str
 ├── web/                          ← 建置：把 game 編譯成網頁
@@ -111,8 +111,9 @@ cd java/web/build/site && python3 -m http.server 8000
 | --- | --- |
 | `?seed=N` | 指定亂數種子：同一個種子、同一組設定跑出相同的比賽 |
 | `G26J()` | 主控台輸入，回傳目前狀態（版本、畫面、比賽階段、玩家車速度與位置、圈數、紅燈、種子；3.3.1 起另有暖胎圈的 `fa`、`stall`、`stallLeft`、`parkT` 與向後看 `lb`），測試用 |
-| `G26Jsim(…)` | 測試用，一般遊玩不會用到：`'hold'` 停住畫面迴圈的物理、`'release'` 交還給畫面迴圈；`'track'` 傳回賽車線座標與速度曲線；`'油門,煞車,方向盤,按住,步數'` 用指定輸入推進物理並傳回位置、車速、圈數與圈速；`'auto,步數'` 由測試用自動駕駛（追蹤賽車線）開玩家的車；`'cars'` 傳回每台車的名次格、圈數、完賽、位置、罰時、離自己發車格的距離；`'freeze'` 物理停住、畫面照常（截圖用）；`'place,k,後方,側邊'` 把第 k 台車放到玩家後方／側邊（公尺，側邊正數＝左）；`'gridcheck,n[,k]'` 每條賽道 n 台車的發車格與維修區車位檢查；`'gridcam'`／`'gridcam,off'` 攝影機固定在發車區上方（截圖用）。3.5.0 新增：`'viewcam,straight|brake|corner'`／`'viewcam,off'` 固定的對照位置（最長直道、降速最多的煞車區、彎道）；`'carcam,k,side|front|rear|chase|top'` 攝影機對著第 k 台車（`chase` 追尾，3.5.1）；`'film,k,n'` 自動駕駛跑 n 步、更新車身姿態、追尾跟拍第 k 台車並立刻畫一張（連續截圖用，3.5.1）；`'ghost'` 幽靈車狀態、`'ghost,on|off'` 切換（3.6.0）；`'autoset,倍率,公尺'` 自動駕駛的速度倍率與離路邊的距離（3.5.2；`0.8,2.6` 大多不會壓線）；`'vis'` 每台車的車身姿態（點頭、側傾）；`'autort'` 畫面迴圈即時跑物理、玩家由自動駕駛開；`'aistats'` 電腦車統計（名次變化、超車、放棄、防守、失誤、出界、碰撞、倒車、卡住）；`'scenestats'` 場景的貼圖記憶體、幾何與網格數；`'intrude'` 造景離護牆線的最小間距 |
+| `G26Jsim(…)` | 測試用，一般遊玩不會用到：`'hold'` 停住畫面迴圈的物理、`'release'` 交還給畫面迴圈；`'track'` 傳回賽車線座標與速度曲線；`'油門,煞車,方向盤,按住,步數'` 用指定輸入推進物理並傳回位置、車速、圈數與圈速；`'auto,步數'` 由測試用自動駕駛（追蹤賽車線）開玩家的車；`'cars'` 傳回每台車的名次格、圈數、完賽、位置、罰時、離自己發車格的距離；`'freeze'` 物理停住、畫面照常（截圖用）；`'place,k,後方,側邊'` 把第 k 台車放到玩家後方／側邊（公尺，側邊正數＝左）；`'gridcheck,n[,k]'` 每條賽道 n 台車的發車格與維修區車位檢查；`'gridcam'`／`'gridcam,off'` 攝影機固定在發車區上方（截圖用）。3.5.0 新增：`'viewcam,straight|brake|corner'`／`'viewcam,off'` 固定的對照位置（最長直道、降速最多的煞車區、彎道）；`'carcam,k,side|front|rear|chase|top'` 攝影機對著第 k 台車（`chase` 追尾，3.5.1）；`'film,k,n'` 自動駕駛跑 n 步、更新車身姿態、追尾跟拍第 k 台車並立刻畫一張（連續截圖用，3.5.1）；`'ghost'` 幽靈車狀態、`'ghost,on|off'` 切換（3.6.0）；`'pod'` 頒獎典禮狀態（階段、時間、建造毫秒、時間表、幾何／貼圖／著色器數量、聲音節點）、`'pod,seek,秒'`／`'pod,hold'`／`'pod,go'`／`'pod,skip'` 跳到、停住、繼續、略過，`'pod,max,起,迄'` 手與腳的最大誤差（3.7.0）；`'autoset,倍率,公尺'` 自動駕駛的速度倍率與離路邊的距離（3.5.2；`0.8,2.6` 大多不會壓線）；`'vis'` 每台車的車身姿態（點頭、側傾）；`'autort'` 畫面迴圈即時跑物理、玩家由自動駕駛開；`'aistats'` 電腦車統計（名次變化、超車、放棄、防守、失誤、出界、碰撞、倒車、卡住）；`'scenestats'` 場景的貼圖記憶體、幾何與網格數；`'intrude'` 造景離護牆線的最小間距 |
 | `?fail=…` | 測試用（3.5.2）：模擬啟動／載入失敗：`nogl` 沒有 WebGL、`init` 渲染器建立失敗、`track` 賽道步驟、`garage` 車庫步驟、`hang` 編譯材質一直沒完成、`font` 字型一直沒好、`race`／`racehang` 進比賽時出錯／逾時 |
+| `?podium=N`、`&pen=S` | 測試用（3.7.0）：正賽起跑約 4 秒後直接完賽，玩家第 N 名衝線；`pen` 加上 S 秒罰時。`?fail=podium` 模擬頒獎場景建立失敗（直接進結算表） |
 | `?grid=N`、`?dynres=0` | 測試用：正賽 N 台車（11–30）、關閉動態解析度（量效能用） |
 
 ## 部署
@@ -149,7 +150,8 @@ cd java/web/build/site && python3 -m http.server 8000
 | **3.5.0** | 電腦車：沿賽道移動＋車身動態（煞車點頭、加速後蹲、過彎側傾、前輪轉角、壓路緣震動、出彎小甩尾、鎖死冒煙）、每位車手的個性（攻擊性、穩定度、煞車點、走線、起步反應）、吸尾流與直道末端超車、超不過退回、防守只換一次線、輪胎舊了保守、依難度的小失誤；路面：碎石顆粒底圖＋大片色差（各畫質）、高畫質 Standard 材質＋法線、每條賽道的柏油色調、街道賽補丁與人孔蓋、煞車痕與出彎胎痕、凸起的路緣石、香腸路緣石、遠處不消失的白線、彩繪緩衝區、卵石碎石區、草地割痕與磨損；造景：三種樹＋遠處貼片、地平線剪影（阿爾卑斯雪山、森林、城市天際線與夜間窗戶、沙丘、海岸）、摩天輪與雲霄飛車、港口水面與遊艇、沙丘、崗亭、電視攝影塔 |
 | **3.5.1** | 電腦車過彎與出彎的修正：車頭朝實際行進方向、賽車線直接跟著走（離線距離用彈簧移動）、真的偏航角速度（前輪轉角與側傾不再頂在上限）、車速就是實際速度（圈速維持 3.5.0 的難度）、並排時限制靠近的速度、換線與被撞開連續移動、甩尾減半；暖胎圈同樣修正 |
 | **3.5.2** | 啟動與載入失敗的錯誤畫面（`Fail`：偵測 WebGL、步驟出錯與逾時、回主選單、經典版連結）、3D 畫面中斷時自動暫停與恢復、效能資訊框只在比賽中顯示（選單可另外打開）、設定畫面與效能框共用同一個 FPS 數字 |
-| **3.6.0**（這一版） | 計時賽的幽靈車：錄製與壓縮（`Ghost`，純 Java）、存檔與賽道版本（`GhostStore`）、半透明車（`GhostCar`）、小地圖與即時差距、設定、排行榜刪除、設定代碼匯出匯入 |
+| **3.6.0** | 計時賽的幽靈車：錄製與壓縮（`Ghost`，純 Java）、存檔與賽道版本（`GhostStore`）、半透明車（`GhostCar`）、小地圖與即時差距、設定、排行榜刪除、設定代碼匯出匯入 |
+| **3.7.0**（這一版） | 正賽結束後的頒獎典禮：獨立場景（`PodiumScene`）、車手與頒獎人員走路與握持（`PodiumPeople`、`PodiumWalk`，骨架從 `Crew` 抽成 `Human` 共用）、流程、字幕與略過（`Podium`）、結果快照（`Standings`）、合成音樂（`PodiumMusic`）、結算表「重看頒獎」、設定（完整／精簡／關閉） |
 
 ## TeaVM 0.13 的注意事項（不照做的話結果最後一位會與 JS 不同）
 

@@ -514,7 +514,7 @@ public final class Game {
             if (te.isHidden() != th) te.setHidden(th);
         }
         {
-            boolean h = "race".equals(state) || "results".equals(state) || !Dom.byId("menu").isHidden() || SettingsView.isOpen() || Dom.body().getClassList().contains("compact");
+            boolean h = "race".equals(state) || "results".equals(state) || "podium".equals(state) || !Dom.byId("menu").isHidden() || SettingsView.isOpen() || Dom.body().getClassList().contains("compact");
             Dom.El e = Dom.byId("verTag");
             if (e.isHidden() != h) e.setHidden(h);
         }
@@ -628,13 +628,32 @@ public final class Game {
         Dom.byId("tyreHud").setHidden(!on);
     }
 
-    /** 進入結算（原 showResults）。 */
+    /** 這場比賽的正式成績（進結算的那一刻固定下來；3.7）。 */
+    static Standings standings;
+
+    /** 比賽結束 3.5 秒後（原 showResults）：成績固定下來，先頒獎（3.7，可在設定關閉），再顯示結算表。 */
     static void showResults() {
         session.input.clear();
+        Controls.releasePads();
+        standings = new Standings(session);
+        state = "results"; // 黑幕淡入的這段時間：賽道畫面與車子照常
         hudShow(false);
+        applyTouchVisibility();
+        Podium.begin(session, standings);
+    }
+
+    /** 典禮開始（黑幕已經蓋滿）：結算表收起來，賽道不畫、物理不跑。 */
+    static void podiumOpen() {
+        state = "podium";
+        Screens.show(null);
+        applyTouchVisibility();
+    }
+
+    /** 結算表。 */
+    static void results(Standings r) {
         state = "results";
         applyTouchVisibility();
-        Screens.showResults(session);
+        Screens.showResults(r);
     }
 
     /** 暫停／繼續（原 racePause + screen）。 */
@@ -804,6 +823,7 @@ public final class Game {
         Screens.install();
         Guide.install();
         SettingsView.install();
+        Podium.install();
         Fullscreen.install();
         MobileFlow.install();
         Dom.onCapture(Dom.window(), "resize", e -> applyTouchVisibility(), false);

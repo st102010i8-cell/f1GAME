@@ -310,6 +310,37 @@ public final class Race {
         setPhase(PH_FINISH);
     }
 
+    /**
+     * 測試用（3.7）：玩家現在衝線、第 rank 名（1 起算），前面與後面的車給間隔固定的完賽時間，最後兩台沒完賽（推估）；
+     * 玩家另外罰 pen 秒。名次仍由 {@link Timing#results} 計算。
+     */
+    void testFinish(int rank, double pen) {
+        if (phase != PH_RACE || endTimer > 0) return;
+        world.loadAll();
+        double t0 = 84.2 * laps;
+        int[] ord = new int[n];
+        int at = Math.max(1, Math.min(n - 2, rank)) - 1, q = 0;
+        for (int p = 0; p < n; p++) {
+            if (p != at && q == pk) q++;
+            ord[p] = p == at ? pk : q++;
+        }
+        for (int p = 0; p < n; p++) {
+            CarState c = car(ord[p]);
+            c.best = 82.6 + p * 0.137;
+            c.penalty = p == at ? pen : 0;
+            if (p >= n - 2) {
+                c.laps = laps - 1;
+                continue;
+            }
+            c.finished = true;
+            c.laps = laps;
+            c.finishT = t0 + p * 1.7 + p * p * 0.113 + c.penalty;
+        }
+        raceT = t0 + n * 1.7 + n * n * 0.113;
+        world.storeAll();
+        playerFinished();
+    }
+
     private void toResults() {
         endTimer = -1;
         setPhase(PH_RESULTS);

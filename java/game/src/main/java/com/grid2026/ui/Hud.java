@@ -109,6 +109,13 @@ public final class Hud {
         radioQ.add(msg);
     }
 
+    /** 收掉無線電（頒獎典禮開始時；3.7）。 */
+    static void radioClear() {
+        radioQ.clear();
+        radioT = 0;
+        $("radio").getClassList().remove("on");
+    }
+
     /** 無線電與短提示共用上方中央：提示短暫佔用，無線電等它結束再繼續（原 tickRadio）。 */
     public static void tickRadio(double dt) {
         Dom.El R = $("radio");

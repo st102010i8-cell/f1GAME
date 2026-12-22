@@ -15,6 +15,7 @@ import com.grid2026.render.Gfx;
 import com.grid2026.render.Mirror;
 import com.grid2026.ui.Screens;
 import com.grid2026.ui.Perf;
+import com.grid2026.ui.Podium;
 import com.grid2026.render.RacingLineView;
 import com.grid2026.render.Effects;
 import com.grid2026.render.GridMarks;
@@ -154,7 +155,7 @@ public final class Main {
 
     /** 3.4：設定、暫停、排行榜、成績打開時 body 加上 ovOpen（左下角的版本號收起來，不疊在內容上）。 */
     private static void ovTick() {
-        boolean on = !Dom.byId("settings").isHidden() || !Dom.byId("pause").isHidden() || !Dom.byId("lb").isHidden() || !Dom.byId("results").isHidden();
+        boolean on = !Dom.byId("settings").isHidden() || !Dom.byId("pause").isHidden() || !Dom.byId("lb").isHidden() || !Dom.byId("results").isHidden() || Podium.on();
         if (on != ovWas) {
             ovWas = on;
             Dom.body().getClassList().toggle("ovOpen", on);
@@ -280,11 +281,18 @@ public final class Main {
         }
         if (now - Garage.dragT() > 2500) menuAng += dt;
         Game.frameUi(now, frameMs);
-        // 過場與性能條用實際的每格時間（最多 0.25 秒）
-        double uiDt = frameMs / 1000;
+        // 過場與性能條用實際的每格時間（最多 0.25 秒；resetClock 之後這一格的時間戳可能比較早，不可以是負的）
+        double uiDt = Math.max(0, frameMs / 1000);
         Loader.tick(uiDt);
         Flow.tick(uiDt);
         Menus.tick(uiDt);
+        Podium.tick(uiDt); // 3.7：頒獎典禮的黑幕與場景建造
+        if (Podium.on()) { // 典禮中：不跑物理、不畫賽道，引擎聲停著
+            Perf.dynResolution(frameMs, dt, vsyncMs);
+            Podium.frame(uiDt);
+            Engine.tick(now, null, 0, false, 0);
+            return;
+        }
         if (Loader.covered()) return; // 黑幕完全蓋住：不畫，這一格給載入工作
         boolean menuish = Game.onMenu() || "tracks".equals(Game.state);
         boolean gar = Game.onMenu() && Garage.ready(), tp = "tracks".equals(Game.state) && TrackPreview.active();
@@ -305,6 +313,7 @@ public final class Main {
             Crowd.tick(dt, S, Game.state);
             draw();
         } else {
+            if (Podium.testRank() > 0 && Game.inRace() && !Options.tt() && !S.tut && S.race.raceT > 4) S.testFinish(Podium.testRank(), Podium.testPen()); // 測試用（3.7）：?podium=N&pen=S
             Game.formInputTick(); // 3.3.1：暖胎圈的「停太久」暫停條件、電腦帶跑時的接手
             if (Game.inRace() && !Game.paused() && (!simDrive || simFreeze)) {
                 if (!simFreeze) runPhysics(frameMs / 1000);
@@ -374,6 +383,7 @@ public final class Main {
         }
         if ("crowd".equals(a)) return Crowd.stats(); // 測試用：看台與觀眾統計
         if (a.startsWith("gridcheck")) return gridCheck(a); // 測試用（3.4）：每條賽道 12 台車的發車格與維修區車位
+        if ("pod".equals(a) || a.startsWith("pod,")) return Podium.sim(com.grid2026.util.Str.split(a, ',')); // 測試用（3.7）
         if (S == null || S.player == null) return "";
         if ("track".equals(a)) {
             TrackData T = S.T;

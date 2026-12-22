@@ -144,6 +144,11 @@ public final class Gfx {
         camera.updateProjectionMatrix();
     }
 
+    /** 畫面的寬高比。 */
+    public static double aspect() {
+        return Dom.width() / Math.max(1.0, Dom.height());
+    }
+
     /** 畫質設定生效（原 graphics.js applyGfx 的渲染器部分）。 */
     public static void applyQuality(String q) {
         if ("low".equals(q)) {

@@ -282,6 +282,11 @@ public final class SettingsView {
                 + "<p>進入選車隊畫面時鐵捲門升起、燈光亮起、鏡頭推進並環繞；換車隊時舊車退出、新車開進。點一下畫面可跳過開場。選賽道畫面的空拍鏡頭會沿著賽道慢慢飛行；關閉時改成一個固定的俯瞰畫面，所有過場都改成 0.2 秒的淡入淡出。系統開啟「減少動態效果」時一律使用靜態畫面。</p></div>";
     }
 
+    private static String rowPodium() {
+        return "<div class=\"srow\"><div class=\"lbl\">頒獎典禮</div>" + seg("sPod", or(Settings.a("podium"), "full"), new String[][] {{"full", "完整"}, {"short", "精簡"}, {"off", "關閉"}})
+                + "<p>正賽結束後、結算表之前播放。<b>完整</b> 約 18 秒（第四名以後約 10 秒） · <b>精簡</b> 約 6 秒 · 右上角「略過」、Enter 或 Esc 直接看結算表，結算表可以重看。系統開啟「減少動態效果」時鏡頭固定、紙片變少。</p></div>";
+    }
+
     private static String rowSteerMode() {
         return "<div class=\"srow\"><div class=\"lbl\">觸控轉向模式</div>" + seg("sSteerMode", or(Settings.a("steerMode"), "drag"), new String[][] {{"drag", "左右滑動"}, {"rotate", "旋轉方向盤"}, {"buttons", "左右按鍵"}})
                 + "<p><b>滑動</b> 按住左右拖 · <b>旋轉</b> 繞中心轉 · <b>按鍵</b> 按住 ◀ 或 ▶（兩鍵可在「調整觸控配置」分開擺放、各自調大小）。</p></div>";
@@ -472,6 +477,7 @@ public final class SettingsView {
             Controls.applySteerMode();
         });
         bindSeg("sCpG", v -> Js.set(A, "cpGauge", v));
+        bindSeg("sPod", v -> Js.set(A, "podium", v));
         bindSeg("sShow", v -> {
             Js.set(A, "showcase", "on".equals(v));
             if (!"on".equals(v)) Garage.skip();
@@ -580,7 +586,7 @@ public final class SettingsView {
         if ("assist".equals(curTab)) {
             double steer = an("steer"), dead = an("dead");
             String deadS = n(Double.isNaN(dead) ? 10 : dead);
-            Dom.byId("pane-assist").setInnerHTML(rowVol() + rowGfx() + rowStands() + rowCrowdSnd() + rowFps() + rowPerf() + rowShow()
+            Dom.byId("pane-assist").setInnerHTML(rowVol() + rowGfx() + rowStands() + rowCrowdSnd() + rowFps() + rowPerf() + rowShow() + rowPodium()
                     + "<div class=\"srow\"><div class=\"lbl\">轉向靈敏度 <b id=\"steerV\">" + f2(steer) + "×</b></div><input type=\"range\" id=\"sSteer\" min=\"0.6\" max=\"1.4\" step=\"0.05\" value=\""
                     + Js.numStr(steer) + "\"></div>" + rowWeight()
                     + "<div class=\"srow\"><div class=\"lbl\">方向盤死區 <b id=\"deadV\">" + deadS + "%</b></div><input type=\"range\" id=\"sDead\" min=\"0\" max=\"25\" step=\"1\" value=\"" + deadS
@@ -593,8 +599,8 @@ public final class SettingsView {
                     + "</div>"
                     + "<div class=\"srow\"><div class=\"lbl\">觸控按鈕配置</div><button class=\"btn ghost\" id=\"editTouch\" type=\"button\">調整按鈕與儀表位置、大小</button><p>拖曳按鈕、儀表與地圖到順手的位置，並調整大小。</p></div>");
             bindAssistCtl();
-            groupRows(Dom.byId("pane-assist"), "as", new Object[][] {grp("畫面與音效", new int[] {0, 1, 2, 3, 4, 5, 6, 7}, true), grp("轉向手感", new int[] {8, 9, 10, 11}, false),
-                    grp("觸控操作", new int[] {12, 13, 14, 15}, false)}); // 編號是這一頁第幾列（rowPerf 是兩列）
+            groupRows(Dom.byId("pane-assist"), "as", new Object[][] {grp("畫面與音效", new int[] {0, 1, 2, 3, 4, 5, 6, 7, 8}, true), grp("轉向手感", new int[] {9, 10, 11, 12}, false),
+                    grp("觸控操作", new int[] {13, 14, 15, 16}, false)}); // 編號是這一頁第幾列（rowPerf 是兩列）
             return;
         }
         if ("aids".equals(curTab)) {

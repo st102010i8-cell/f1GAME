@@ -273,6 +273,7 @@ public final class RaceSession {
         r.laps = Options.laps;
         r.ttFly = "fly".equals(Options.ttStart);
         r.formMode = "self".equals(Options.form) ? 1 : "auto".equals(Options.form) ? 2 : 0;
+        if (r.modeRace && Js.query("podium") != null) r.formMode = 0; // 測試用（3.7）：?podium=N 不跑暖胎圈
         r.otdet = T.otdet;
         r.gridLine = gridLine();
         r.hw = T.hw;
@@ -611,6 +612,12 @@ public final class RaceSession {
     }
 
     /** 結算順序（原 raceResults）。 */
+    /** 測試用（3.7，?podium=N&pen=S）：比賽立刻結束，玩家衝線時第 rank 名、另外罰 pen 秒；3.5 秒後照正常流程結算。 */
+    public void testFinish(int rank, double pen) {
+        race.testFinish(rank, pen);
+        events();
+    }
+
     public List<Car> computeResults() {
         results.clear();
         int n = cars.size();

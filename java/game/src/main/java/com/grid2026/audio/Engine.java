@@ -129,7 +129,8 @@ public final class Engine {
         cg = gn(0);
         clfo = mk("sine");
         clg = gn(0);
-        cs.setBuffer(WebAudio.buffer(ac, cd));
+        crowdBuf = WebAudio.buffer(ac, cd);
+        cs.setBuffer(crowdBuf);
         cs.setLoop(true);
         cbp.setType("bandpass");
         cbp.getFrequency().setValue(850);
@@ -146,6 +147,22 @@ public final class Engine {
         cs.start(0);
         team = -1;
         WebAudio.expose(o1, o2, o3, g3, sh, f, g, gw, gm, cg);
+    }
+
+    /** 3.7：頒獎典禮的聲音（{@link PodiumMusic}）接在總音量後面；keep = 典禮進行中，沒有引擎聲也不暫停音訊時鐘。 */
+    static boolean keep;
+    private static WebAudio.Buffer crowdBuf;
+
+    static WebAudio.Ctx ctx() {
+        return ac;
+    }
+
+    static WebAudio.Gain out() {
+        return master;
+    }
+
+    static WebAudio.Buffer crowdNoise() {
+        return crowdBuf;
     }
 
     private static void setVoice(int k) {
@@ -303,7 +320,7 @@ public final class Engine {
         }
         prevThr = on ? thr : 0;
         // 一陣子沒有聲音要播（暫停、結算、選單）：暫停音訊時鐘，不留雜音、不耗電
-        if (on) {
+        if (on || keep) {
             audioIdle = 0;
             if ("suspended".equals(ac.getState()) && !com.grid2026.bridge.Dom.pageHidden()) WebAudio.resume(ac);
         } else {
