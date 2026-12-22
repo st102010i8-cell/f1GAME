@@ -465,7 +465,13 @@ public final class Hud {
         $("launchTip").setHidden(!on);
         $("launchArc").setAttribute("visibility", on ? "visible" : "hidden");
         if (on) $("launchTip").setInnerHTML(held ? "踩油門，把轉速停在<b>綠色區</b>，燈滅就放開"
-                : touchOn ? "彈射起步：按住<b>離合器</b>再踩油門" : "彈射起步：按住 " + keyHtml("aero") + " 再踩油門");
+                : com.grid2026.input.Pad.active() ? "彈射起步：按住 " + keyHtml("clutch") + " 再踩油門"
+                : touchOn && com.grid2026.input.Pad.touchHints() ? "彈射起步：按住<b>離合器</b>再踩油門" : "彈射起步：按住 " + keyHtml("aero") + " 再踩油門");
+    }
+
+    /** 換了操作裝置（鍵盤、觸控、手把）：提示重寫一次。 */
+    public static void hintsChanged() {
+        launchShown = -1;
     }
 
     /** 動作的按鍵（原 tK）。 */
@@ -475,6 +481,10 @@ public final class Hud {
     }
 
     static String keyHtml(String action) {
+        if (com.grid2026.input.Pad.active()) { // 4.0.0-alpha.5：正在用手把：顯示手把上的按鍵
+            String h = com.grid2026.input.Pad.hint(action);
+            if (h != null) return "<kbd>" + h + "</kbd>";
+        }
         org.teavm.jso.JSObject arr = Js.get(Js.get(Settings.s, "keys"), action);
         StringBuilder b = new StringBuilder();
         for (int i = 0; arr != null && i < Js.len(arr); i++) {

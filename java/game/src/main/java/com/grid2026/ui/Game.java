@@ -93,6 +93,11 @@ public final class Game {
         }
 
         @Override
+        public void bump() {
+            com.grid2026.input.Pad.bump();
+        }
+
+        @Override
         public void results() {
             showResults();
         }
@@ -552,6 +557,7 @@ public final class Game {
                     Garage.leave();
                     if (session != null) session.quit();
                     session = null;
+                    com.grid2026.input.Pad.resumed();
                     GhostCar.dispose();
                     hudShow(false);
                 })
@@ -664,7 +670,10 @@ public final class Game {
         Controls.releasePads();
         session.pause(on);
         Screens.show(on ? "pause" : null);
-        if (!on) Main.resetClock();
+        if (!on) {
+            com.grid2026.input.Pad.resumed();
+            Main.resetClock();
+        }
     }
 
     // ================= 動作 =================
@@ -753,7 +762,8 @@ public final class Game {
         }
         session.race.form.uiHold = com.grid2026.input.LookBack.active() || SettingsView.isOpen() || TouchEdit.on || paused();
         RaceSession.Input i = session.input;
-        boolean act = i.thrK > 0 || i.thrT > 0.05 || i.brkK > 0 || i.brkT > 0.05 || i.left > 0 || i.right > 0 || i.tL > 0 || i.tR > 0 || Controls.wheelHeld();
+        boolean act = i.thrK > 0 || i.thrT > 0.05 || i.brkK > 0 || i.brkT > 0.05 || i.left > 0 || i.right > 0 || i.tL > 0 || i.tR > 0 || Controls.wheelHeld()
+                || com.grid2026.input.Pad.active() && Math.abs(i.steerT) > 0.15;
         if (act && !formInPrev && !paused() && !TouchEdit.on && session.formOn() && session.player.st.fa != 0) formTakeover();
         formInPrev = act;
     }
@@ -783,7 +793,7 @@ public final class Game {
         boolean edit = TouchEdit.on;
         String t = Settings.a("touch");
         boolean want = "on".equals(t) || ("auto".equals(t) && Dom.coarse());
-        boolean on = edit || (want && inRace());
+        boolean on = edit || (want && inRace() && !com.grid2026.input.Pad.active()); // 4.0.0-alpha.5：用手把時收起來
         Dom.byId("touch").setHidden(!on);
         b.getClassList().toggle("touching", on);
         b.getClassList().toggle("tcEdit", edit);

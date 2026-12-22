@@ -42,6 +42,18 @@ public final class Guide {
         return on;
     }
 
+    /** 在第一步（手把的返回鍵這時是跳過）。 */
+    static boolean first() {
+        return i == 0;
+    }
+
+    /** 換了操作裝置：這一步的內容重寫（按鍵表）。 */
+    public static void refresh() {
+        if (!on) return;
+        render();
+        sig = "";
+    }
+
     // 推薦的第一場設定（按下按鈕才套用）
     private static final String REC_TYRE = "M", REC_GEARBOX = "auto", REC_LINE = "full", REC_FORM = "auto";
     private static final int REC_LAPS = 3;
@@ -173,7 +185,7 @@ public final class Guide {
             for (String[] ac : Settings.ACTIONS) if (ac[0].equals(a)) name = ac[1];
             b.append("<tr><th>").append(esc(name)).append("</th><td>").append(Hud.keyHtml(a)).append("</td></tr>");
         }
-        b.append("</tbody></table>\n  <p class=\"gdNote\">這是你目前的按鍵設定（含自訂），可在「設定 → 按鍵操作」修改。").append(manual() ? "" : "換檔目前是自動，不必按升降檔。").append("</p>");
+        b.append("</tbody></table>\n  <p class=\"gdNote\">這是你目前的按鍵設定（含自訂），可在「設定 → " + (com.grid2026.input.Pad.active() ? "手把" : "按鍵操作") + "」修改。").append(manual() ? "" : "換檔目前是自動，不必按升降檔。").append("</p>");
         return b.toString();
     }
 
@@ -287,10 +299,10 @@ public final class Guide {
                             : "<ul class=\"gdList\"><li><b>自己跑</b>：" + esc(Menus.formNote("self")) + "</li><li><b>電腦帶跑</b>：" + esc(Menus.formNote("auto")) + "</li><li><b>跳過</b>："
                             + esc(Menus.formNote("skip")) + "</li></ul>第一次建議<b>電腦帶跑</b>：輪胎會先暖好。"),
             new Step("操作方式", true, true, false, () -> mflow() ? new Dom.El[0] : els("openSet2"), null, () -> {
-                if (ctl == null) ctl = touchFirst() ? "touch" : "keys";
+                if (ctl == null) ctl = touchFirst() && !com.grid2026.input.Pad.active() ? "touch" : "keys";
                 boolean t = "touch".equals(ctl);
                 return "<div class=\"seg gdSeg\"><button type=\"button\" data-gd=\"ctl:touch\" aria-pressed=\"" + t + "\">觸控</button><button type=\"button\" data-gd=\"ctl:keys\" aria-pressed=\"" + !t
-                        + "\">鍵盤</button></div>" + (t ? touchHTML() : keysHTML());
+                        + "\">" + (com.grid2026.input.Pad.active() ? "手把" : "鍵盤") + "</button></div>" + (t ? touchHTML() : keysHTML());
             }),
             new Step("駕駛要點與 2026 規則", true, false, false, () -> new Dom.El[0], null, () -> {
                 StringBuilder E = new StringBuilder();

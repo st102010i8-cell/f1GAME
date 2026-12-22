@@ -59,13 +59,16 @@ public final class CarCore {
         this.tr = track;
     }
 
+    /** 玩家正在用手把（4.0.0-alpha.5）：轉向不再套觸控的死區與曲線，煞車優先（防誤觸）也不作用。 */
+    public boolean padIn;
+
     // ---- 操作 ----
     public void controls(CarState c) {
         boolean live = c.live;
         double dt = c.dt;
         double kt = c.thrK;
         c.thrRamp = c.ramp ? (truthy(kt) ? Math.min(1, c.thrRamp + dt * 3.5) : Math.max(0, c.thrRamp - dt * 6)) : kt;
-        double thr = live ? Math.max(c.thrRamp, (c.guard && c.brkT > 0.15) ? 0 : c.thrT) : 0;
+        double thr = live ? Math.max(c.thrRamp, (c.guard && c.brkT > 0.15 && !(padIn && c.me)) ? 0 : c.thrT) : 0;
         double kb = c.brkK;
         if (c.me) {
             brkR = brkRampOn ? (truthy(kb) ? Math.min(1, brkR + dt / 0.15) : Math.max(0, brkR - dt / 0.08)) : kb;
@@ -77,7 +80,7 @@ public final class CarCore {
         {
             double hs = clamp((Math.abs(c.v) * 3.6 - 80) / 220, 0, 1), W = c.weight;
             double st = c.steerTOn ? c.steerT : c.steerD;
-            if (c.steerTOn) {
+            if (c.steerTOn && !(padIn && c.me)) { // 手把已經用自己的死區與曲線算好
                 double dz = c.dead / 100 + 0.03 * hs, a = Math.abs(st);
                 st = a < dz ? 0 : Math.signum(st) * Math.pow((a - dz) / (1 - dz), 1 + 0.45 * hs); // wider, softer centre at speed
             }

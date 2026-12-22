@@ -49,6 +49,9 @@ public final class RaceSession {
 
         void buzz(int... pattern);
 
+        /** 玩家的車碰撞（手把震動用）。 */
+        void bump();
+
         /** 進入結算。 */
         void results();
 
@@ -699,6 +702,7 @@ public final class RaceSession {
                     break;
                 case Events.BUZZ:
                     ui.buzz(20);
+                    ui.bump();
                     break;
                 case Events.LAP_PB:
                     radio("個人最快圈 " + Fmt.lap(a), "pb", 2);

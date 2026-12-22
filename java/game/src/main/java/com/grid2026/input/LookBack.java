@@ -12,8 +12,8 @@ public final class LookBack {
     private LookBack() {
     }
 
-    /** 0 = 鍵盤、1 = 觸控按鈕。 */
-    private static final boolean[] held = new boolean[2];
+    /** 0 = 鍵盤、1 = 觸控按鈕、2 = 手把。 */
+    private static final boolean[] held = new boolean[3];
     private static boolean toggled;
 
     private static boolean toggleMode() {
@@ -34,17 +34,17 @@ public final class LookBack {
 
     /** 全部放開、切換狀態歸零（新比賽、離開比賽、暫停）。 */
     public static void reset() {
-        held[0] = held[1] = false;
+        held[0] = held[1] = held[2] = false;
         toggled = false;
     }
 
     /** 全部按住的放開（失焦、切到背景）；切換模式的狀態保留。 */
     public static void releaseAll() {
-        held[0] = held[1] = false;
+        held[0] = held[1] = held[2] = false;
     }
 
     /** 現在是不是在看後面。 */
     public static boolean active() {
-        return toggleMode() ? toggled : held[0] || held[1];
+        return toggleMode() ? toggled : held[0] || held[1] || held[2];
     }
 }

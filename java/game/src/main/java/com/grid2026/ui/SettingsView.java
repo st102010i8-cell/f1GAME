@@ -30,7 +30,7 @@ public final class SettingsView {
     private SettingsView() {
     }
 
-    private static final String[] TABS = {"quick", "keys", "assist", "setup", "aids"};
+    private static final String[] TABS = {"quick", "keys", "pad", "assist", "setup", "aids"};
     private static String curTab = "quick";
     /** 從哪個畫面打開（"menu"、"trackScreen"、"pause"）。 */
     private static String from;
@@ -67,11 +67,26 @@ public final class SettingsView {
 
     public static void close() {
         capA = null;
+        PadTab.cancel();
         Dom.body().getClassList().remove("mirPeek");
         Dom.byId("settings").setHidden(true);
     }
 
+    static String tabName() {
+        return curTab;
+    }
+
+    /** 往左／往右一個分頁（手把的 LB／RB）。 */
+    static void stepTab(int d) {
+        for (int i = 0; i < TABS.length; i++) if (TABS[i].equals(curTab)) {
+            tab(TABS[(i + d + TABS.length) % TABS.length]);
+            return;
+        }
+    }
+
     private static void tab(String t) {
+        PadTab.cancel();
+        capA = null;
         curTab = t;
         for (String x : TABS) {
             Dom.byId("tab-" + x).setAttribute("aria-selected", String.valueOf(x.equals(t)));
@@ -88,7 +103,12 @@ public final class SettingsView {
     // ================= 按鍵擷取（原 input.js 開頭） =================
     /** 等待按鍵時吃掉這個按鍵；傳回 true 表示已處理。 */
     public static boolean captureKey(Dom.Ev e) {
-        if (capA == null) return false;
+        if (capA == null) {
+            if (!"Escape".equals(e.getCode()) || !PadTab.cancel()) return false; // 正在等手把按鍵：Esc 取消
+            e.preventDefault();
+            render();
+            return true;
+        }
         e.preventDefault();
         e.stopPropagation();
         if ("Escape".equals(e.getCode())) {
@@ -215,8 +235,10 @@ public final class SettingsView {
         d.setInnerHTML("<summary>" + title + "<span class=\"cnt\">" + cnt + " 項</span></summary><div class=\"gbody\"></div>");
         Dom.El body = Dom.child(d, 1);
         for (Dom.El x : nodes) if (x != null) body.appendChild(x);
+        double born = Js.now();
         Dom.on(d, "toggle", e -> {
             GRP_OPEN.put(id, d.isOpen());
+            if (Js.now() - born < 150) return; // 重畫時預設展開也會送出這個事件：不是玩家點的，不要捲動
             // 3.4：展開後自動捲到讓展開的內容看得到（手機上最下面的區塊展開時常常在畫面外）
             if (d.isOpen()) Js.timeout(() -> {
                 Dom.El ov = Dom.byId("settings"), tabs = Dom.query("#settings .tabs");
@@ -241,6 +263,19 @@ public final class SettingsView {
             for (int i : idx) l.add(i < rows.size() ? rows.get(i) : null);
             grpWrap(pane, key, g, (String) groups[g][0], l, (Boolean) groups[g][2]);
         }
+    }
+
+    /** 「手把」分頁：即時測試留在最上面，其他分成兩組。 */
+    private static void groupPad(Dom.El p) {
+        List<Dom.El> map = new ArrayList<>(), feel = new ArrayList<>();
+        boolean end = false;
+        for (int i = 1; i < p.getChildElementCount(); i++) {
+            Dom.El c = Dom.child(p, i);
+            (end ? feel : map).add(c);
+            if ("padMapEnd".equals(c.getId())) end = true;
+        }
+        grpWrap(p, "pd", 0, "按鍵對應", map, true);
+        grpWrap(p, "pd", 1, "手感與震動", feel, true);
     }
 
     private static Object[] grp(String t, int[] idx, boolean def) {
@@ -530,6 +565,13 @@ public final class SettingsView {
                 Js.set(A, "lineStyle", v);
                 Screens.renderPause();
             });
+            return;
+        }
+        if ("pad".equals(curTab)) {
+            Dom.El p = Dom.byId("pane-pad");
+            p.setInnerHTML(PadTab.html());
+            PadTab.bind();
+            groupPad(p);
             return;
         }
         if ("keys".equals(curTab)) {

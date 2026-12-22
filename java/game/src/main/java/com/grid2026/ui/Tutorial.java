@@ -102,7 +102,15 @@ public final class Tutorial {
     private static String saveMode, saveTtStart;
 
     private static boolean touch() {
-        return !Dom.byId("touch").isHidden();
+        return com.grid2026.input.Pad.touchHints();
+    }
+
+    /** 換了操作裝置：目前這一步的說明與亮框改成那個裝置的（4.0.0-alpha.5）。 */
+    public static void refresh() {
+        if (tut == null || tut.i < 0 || Dom.byId("tut").isHidden()) return;
+        Step s = STEPS.get(tut.i);
+        Dom.byId("tutB").setInnerHTML(s.body());
+        hi(s.hi());
     }
 
     private static String tK(String a) {
