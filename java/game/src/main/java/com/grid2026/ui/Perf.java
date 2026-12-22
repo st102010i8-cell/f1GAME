@@ -11,7 +11,8 @@ import com.grid2026.save.Settings;
 /**
  * 效能面板與動態解析度（移植自原 js/main.js 的 PERF、perfTick、perfFrame、dynResolution）。
  *
- * <p>效能面板（設定「顯示效能資訊」，每個畫面都會顯示）：每秒畫面數、平均與最長的一格（兩格之間的時間）、
+ * <p>效能面板（設定「顯示效能資訊」）：比賽與計時賽進行中顯示；選單、設定、暫停、結算要另外打開「選單也顯示效能資訊」（3.5.2），
+ * 那時放在不蓋住車隊與賽道清單的地方。數字每半秒算一次，面板關著也照算（設定畫面右上角用同一個數字）。內容：每秒畫面數、平均與最長的一格（兩格之間的時間）、
  * 每格主執行緒時間（JS：遊戲邏輯加上交給 GPU 的時間）、近 4 秒的畫面時間圖（33 ms 那條線）、
  * 超過 33 ms 的格數（圖裡的與打開面板以來的累計）、比賽時每秒物理步數、繪製次數、三角形數、解析度。
  *
@@ -29,7 +30,8 @@ public final class Perf {
     private static int calls, tris;
     private static int n, steps, spikes, ri;
     private static double t0, msSum, maxAcc, jsSum, jsMaxAcc, gT, lastW = -1;
-    private static boolean on;
+    /** on = 設定打開；has = 面板已經寫過完整內容；skip = 下一格不列入統計。 */
+    private static boolean on, has, skip;
     private static final float[] ring = new float[RING], ringJ = new float[RING];
 
     // 動態解析度
@@ -104,8 +106,53 @@ public final class Perf {
         dynT = 0;
     }
 
+    /** 從背景分頁切回來、3D 中斷恢復：重新開始算，停住的時間不算進去（3.5.2）。 */
+    public static void restart() {
+        t0 = 0;
+        skip = true;
+    }
+
+    /** 每秒畫面數（設定畫面與效能面板用同一個數字、同一種寫法）；剛開始還沒有數字時是「—」。 */
+    public static String fpsText() {
+        return fps > 0 ? Js.fixed(fps, 0) : "—";
+    }
+
+    /**
+     * 效能面板現在要不要顯示、放哪裡（3.5.2）：比賽進行中放在玩家擺的位置（沒擺過 = 左側中間）；
+     * 其他畫面預設不顯示，打開「選單也顯示效能資訊」時加上 pm 這個 class（固定放中間下方或最上緣，見 Page 的樣式）。配置編輯器裡由編輯器決定。
+     */
+    private static void place(Dom.El el) {
+        if (com.grid2026.input.TouchEdit.on) {
+            if (el.getClassList().contains("pm")) el.getClassList().remove("pm");
+            return;
+        }
+        boolean want = Settings.ab("perf");
+        boolean play = Game.inRace() && !Game.paused() && !SettingsView.isOpen() && !Dom.body().getClassList().contains("ovOpen");
+        boolean vis = want && (play || Settings.ab("perfMenu")) && !Podium.busy(); // 3.7：頒獎典禮不顯示
+        if (el.getClassList().contains("pm") == play) {
+            el.getClassList().toggle("pm", !play);
+            lastW = -1;
+            if (vis && !el.isHidden()) TouchLayout.applyHud();
+        }
+        if (el.isHidden() == vis) {
+            el.setHidden(!vis);
+            if (vis) {
+                if (!has) Dom.byId("perfTxt").setTextContent(fpsText() + " FPS");
+                TouchLayout.applyHud();
+            }
+        }
+    }
+
     /** 每格一開始（原 perfTick）：每半秒算一次平均，更新面板文字。 */
     public static void tick(double now, double frameMs) {
+        place(Dom.byId("perfHud"));
+        if (t0 == 0) { // 第一格、或剛從背景回來：從現在開始算
+            t0 = now;
+            n = 0;
+            msSum = maxAcc = jsSum = jsMaxAcc = 0;
+            steps = 0;
+            return;
+        }
         n++;
         msSum += frameMs;
         if (frameMs > maxAcc) maxAcc = frameMs;
@@ -124,6 +171,7 @@ public final class Perf {
         jsMaxAcc = 0;
         steps = 0;
         t0 = now;
+        SettingsView.stat(fpsText());
         Dom.El el = Dom.byId("perfHud");
         boolean want = Settings.ab("perf");
         if (want != on) {
@@ -132,12 +180,12 @@ public final class Perf {
             java.util.Arrays.fill(ring, 0);
             java.util.Arrays.fill(ringJ, 0);
         }
-        if (on) {
-            if (el.isHidden()) el.setHidden(false);
+        if (on && !el.isHidden()) {
+            has = true;
             int win = 0;
             for (float f : ring) if (f > SPIKE) win++;
             boolean race = "race".equals(Game.state) || "results".equals(Game.state);
-            Dom.byId("perfTxt").setTextContent(Js.fixed(fps, 0) + " FPS · 平均 " + Js.fixed(ms, 1) + " ms · 最長 " + Js.fixed(max, 1) + " ms\n"
+            Dom.byId("perfTxt").setTextContent(fpsText() + " FPS · 平均 " + Js.fixed(ms, 1) + " ms · 最長 " + Js.fixed(max, 1) + " ms\n"
                     + "JS " + Js.fixed(js, 1) + " ms（最長 " + Js.fixed(jsMax, 1) + "）· 超過 33 ms：近 4 秒 " + win + " 格 · 累計 " + spikes + " 格\n"
                     + (race ? "物理 " + Js.fixed(stepsPerSec, 0) + " 步/秒 · " : "") + "繪製 " + calls + " 次 · " + Js.fixed(tris / 1000.0, 0) + "k 三角形 · 解析度 " + Js.fixed(ratio, 2) + "x");
             // 寬度跟著數字變：變了就重新放進畫面（存好的位置靠邊時）
@@ -146,20 +194,24 @@ public final class Perf {
                 lastW = w;
                 TouchLayout.applyHud();
             }
-        } else if (!el.isHidden() && !com.grid2026.input.TouchEdit.on) el.setHidden(true); // 配置編輯器裡以虛線框顯示
+        }
     }
 
     /** 畫完一格之後（原 perfFrame）：這格的時間進環狀緩衝，面板打開時每秒最多重畫 10 次圖。 */
     public static void frame(double now, double frameMs, double jsMs) {
         jsSum += jsMs;
         if (jsMs > jsMaxAcc) jsMaxAcc = jsMs;
+        if (skip) { // 剛從背景回來的那一格（包含停住的時間）不進圖
+            skip = false;
+            return;
+        }
         if (!on) return;
         int i = ri;
         ring[i] = (float) frameMs;
         ringJ[i] = (float) jsMs;
         ri = (i + 1) % RING;
         if (frameMs > SPIKE) spikes++;
-        if (now - gT < 100) return;
+        if (now - gT < 100 || Dom.byId("perfHud").isHidden()) return;
         gT = now;
         Dom.El cv = Dom.byId("perfGraph");
         Canvas2D.Ctx c = Canvas2D.ctx(cv);

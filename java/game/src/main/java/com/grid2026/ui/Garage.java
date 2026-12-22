@@ -130,6 +130,7 @@ public final class Garage {
         if (built) return true;
         if (G.cars.size() < Team.ALL.length) {
             G.makeCar(G.cars.size());
+            Loader.alive(); // 做好一台車 = 有進展，載入逾時重新計時（3.5.2）
             return false;
         }
         Three.Camera wc = Three.perspective(100, 1.4, 0.2, 80);

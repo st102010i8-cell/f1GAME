@@ -16,6 +16,10 @@ public final class Storage {
     @JSBody(params = {"k", "v"}, script = "try{localStorage.setItem(k,v)}catch(e){}")
     public static native void set(String k, String v);
 
+    /** 3.6：寫入並回報成不成功（空間不足時 false；原本的內容與其他 key 都不動）。 */
+    @JSBody(params = {"k", "v"}, script = "try{localStorage.setItem(k,v);return true}catch(e){return false}")
+    public static native boolean trySet(String k, String v);
+
     @JSBody(params = {"k"}, script = "try{localStorage.removeItem(k)}catch(e){}")
     public static native void remove(String k);
 }

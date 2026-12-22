@@ -104,6 +104,33 @@ public final class Js {
     @JSBody(params = {"o"}, script = "return String(o);")
     public static native String asString(JSObject o);
 
+    /**
+     * 3.5.2：這個瀏覽器現在能不能取得 WebGL（webgl2 或 webgl；用暫時的畫布試，不碰 #gl），試完立刻放掉那個繪圖環境。
+     */
+    @JSBody(script = "try{var c=document.createElement('canvas');c.width=c.height=1;var g=c.getContext('webgl2')||c.getContext('webgl')||c.getContext('experimental-webgl');"
+            + "if(!g)return false;var x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();return true}catch(e){return false}")
+    public static native boolean webglOk();
+
+    /** 3.5.2：從 JavaScript 丟出一個錯誤（測試用：確認 Java 這邊接得到）。 */
+    @JSBody(params = {"m"}, script = "throw new Error(m);")
+    public static native void throwError(String m);
+
+    @JSBody(params = {"e"}, script = "return e&&e.stack?String(e.stack):'';")
+    private static native String stackOf(JSObject e);
+
+    /** 3.5.2：Java 接到的錯誤在 JavaScript 那邊的呼叫堆疊（沒有時是空字串）。 */
+    public static String stack(Throwable e) {
+        try {
+            JSObject o = org.teavm.jso.JSExceptions.getJSException(e);
+            return o == null ? "" : stackOf(o);
+        } catch (Throwable x) {
+            return "";
+        }
+    }
+
+    @JSBody(script = "return navigator.userAgent;")
+    public static native String userAgent();
+
     /** o[k] === false（原版的 「!==false」 判斷：沒有這個欄位時當成開啟）。 */
     @JSBody(params = {"o", "k"}, script = "return o[k]===false;")
     public static native boolean isFalse(JSObject o, String k);
@@ -201,9 +228,13 @@ public final class Js {
     public static native String secText(JSObject o);
 
     /** 設定代碼（原 cfgCode）：grid26.settings 的輔助、調校、按鍵、觸控版面與車手名稱，JSON 再 base64，前面加 G26.。 */
-    @JSBody(params = {"st", "name"}, script = "return 'G26.'+btoa(unescape(encodeURIComponent(JSON.stringify({v:1,assist:st.assist,setup:st.setup,keys:st.keys,"
-            + "touchLayout:st.touchLayout||null,touchLayoutM:st.touchLayoutM||null,name:name||''}))));")
-    public static native String cfgCode(JSObject st, String name);
+    @JSBody(params = {"st", "name", "gh"}, script = "return 'G26.'+btoa(unescape(encodeURIComponent(JSON.stringify({v:1,assist:st.assist,setup:st.setup,keys:st.keys,"
+            + "touchLayout:st.touchLayout||null,touchLayoutM:st.touchLayoutM||null,name:name||'',ghosts:gh||undefined}))));")
+    public static native String cfgCode(JSObject st, String name, JSObject gh);
+
+    /** 3.6：設定代碼裡的幽靈車（賽道 id → 存檔原文；沒有時 null）。 */
+    @JSBody(params = {"txt"}, script = "try{var o=JSON.parse(decodeURIComponent(escape(atob(String(txt).trim().replace(/^G26\\./,'')))));return o&&o.ghosts||null}catch(e){return null}")
+    public static native JSObject cfgGhosts(String txt);
 
     /**
      * 套用設定代碼（原 cfgApply）：成功時寫回 grid26.settings（保留存檔裡其他欄位、按鍵合併）與 grid26.name，傳回 true。

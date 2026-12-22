@@ -866,6 +866,42 @@ public final class Three {
             + "return JSON.stringify({texMB:Math.round(bytes/1048576*10)/10,textures:nt,gpuTextures:mi.textures,geometries:mi.geometries,meshes:meshes});")
     public static native String sceneStats(Renderer r, Scene sc);
 
+    /**
+     * 3.6：把一個物件底下所有看得到的不透明網格合成一個幾何（座標相對於這個物件；只留位置與法線）。
+     */
+    @JSBody(params = {"root"}, script = "root.updateMatrixWorld(true);var inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),parts=[],nv=0;"
+            + "root.traverse(function(o){if(!o.isMesh||o.isInstancedMesh)return;for(var q=o;q&&q!==root;q=q.parent)if(!q.visible)return;var m=Array.isArray(o.material)?o.material[0]:o.material;if(m.transparent)return;"
+            + "var g=o.geometry.clone();g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld));if(g.index){var n=g.toNonIndexed();g.dispose();g=n}"
+            + "if(!g.attributes.normal)g.computeVertexNormals();nv+=g.attributes.position.count;parts.push(g)});"
+            + "var pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),k=0;parts.forEach(function(g){var c=g.attributes.position.count;pos.set(g.attributes.position.array.subarray(0,c*3),k*3);"
+            + "nor.set(g.attributes.normal.array.subarray(0,c*3),k*3);k+=c;g.dispose()});var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));"
+            + "geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.computeBoundingSphere();return geo;")
+    public static native Geometry flatten(Obj3D root);
+
+    // ================= 頒獎典禮（3.7） =================
+    /** 物件自己座標裡的點 (x, y, z) → 世界座標（用目前的 matrixWorld）。 */
+    @JSBody(params = {"o", "x", "y", "z", "out"}, script = "var v=new THREE.Vector3(x,y,z).applyMatrix4(o.matrixWorld);out[0]=v.x;out[1]=v.y;out[2]=v.z;")
+    public static native void worldPoint(Obj3D o, double x, double y, double z, @JSByRef double[] out);
+
+    /** 讓物件的 +y 朝著單位向量 (x, y, z)。 */
+    @JSBody(params = {"o", "x", "y", "z"}, script = "o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(x,y,z));")
+    public static native void quatUp(Obj3D o, double x, double y, double z);
+
+    /** 用一張球形光澤圖上色的材質（獎盃的金屬光澤，不需要環境貼圖）。 */
+    @JSBody(params = {"p"}, script = "return new THREE.MeshMatcapMaterial(p);")
+    public static native Material matcap(JSObject p);
+
+    /** 數字的 uniform。 */
+    @JSBody(params = {"v"}, script = "return {value:v};")
+    public static native JSObject uniformF(double v);
+
+    @JSBody(params = {"u", "v"}, script = "u.value=v;")
+    public static native void setUniform(JSObject u, double v);
+
+    /** 渲染器目前佔用的幾何與貼圖數（"幾何,貼圖,著色器程式"；檢查有沒有釋放乾淨）。 */
+    @JSBody(params = {"r"}, script = "var m=r.info.memory;return m.geometries+','+m.textures+','+r.info.programs.length;")
+    public static native String memory(Renderer r);
+
     /** 二維向量（材質的 normalScale 等；3.5）。 */
     @JSBody(params = {"x", "y"}, script = "return new THREE.Vector2(x,y);")
     public static native JSObject vec2(double x, double y);

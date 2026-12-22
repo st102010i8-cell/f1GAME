@@ -3,6 +3,7 @@ package com.grid2026.ui;
 import com.grid2026.bridge.Dom;
 import com.grid2026.car.Team;
 import com.grid2026.race.Options;
+import com.grid2026.save.GhostStore;
 import com.grid2026.save.Leaderboard;
 import com.grid2026.save.Settings;
 import com.grid2026.track.TrackData;
@@ -130,6 +131,39 @@ public final class LbView {
                 + (!bench.isEmpty() ? "；灰色是基準成績" : "") + "；Java／JS 標出成績是哪一版跑出來的（含版本號）。";
         else note = !bench.isEmpty() ? "還沒有成績。灰色是依這條賽道算出來的基準成績，跑一圈計時賽就會上榜。" : "跑一圈計時賽就會上榜；選過這條賽道後也會列出基準成績。";
         Dom.byId("lbNote").setTextContent(note);
+        ghostAsk = false;
+        ghostRow();
+    }
+
+    /** 3.6：這條賽道的幽靈車（圈速、車手、刪除）；刪除要再按一次確認。 */
+    private static boolean ghostAsk;
+
+    private static void ghostRow() {
+        Dom.El g = Dom.byId("lbGhost");
+        GhostStore.Info f = "all".equals(filter) ? null : GhostStore.info(filter, loaded());
+        g.setHidden(f == null);
+        if (f == null) return;
+        String txt = "幽靈車 <b>" + Fmt.lap(f.lap) + "</b> · " + Screens.esc(f.name) + (f.old ? "（賽道改過，不會播放）" : f.pb ? "" : "（還不是個人最佳）");
+        g.setInnerHTML(ghostAsk ? "<span>確定刪除這條賽道的幽靈車（" + Fmt.lap(f.lap) + "）？排行榜成績不受影響。</span><span><button class=\"mini-btn del\" id=\"lbGhYes\" type=\"button\">刪除</button>"
+                + "<button class=\"mini-btn\" id=\"lbGhNo\" type=\"button\">取消</button></span>" : "<span>" + txt + "</span><span><button class=\"mini-btn del\" id=\"lbGhDel\" type=\"button\">刪除幽靈車</button></span>");
+        if (!ghostAsk) {
+            Dom.on(Dom.byId("lbGhDel"), "click", e -> {
+                ghostAsk = true;
+                ghostRow();
+            }, false);
+            return;
+        }
+        String id = filter;
+        Dom.on(Dom.byId("lbGhYes"), "click", e -> {
+            GhostStore.remove(id);
+            if (Game.session != null && Game.session.T.def.id.equals(id)) Game.session.ghost = null; // 正在跑這條：這一刻起就沒有幽靈車
+            ghostAsk = false;
+            ghostRow();
+        }, false);
+        Dom.on(Dom.byId("lbGhNo"), "click", e -> {
+            ghostAsk = false;
+            ghostRow();
+        }, false);
     }
 
     /** 新版／經典版標記（原 lbCoreTag），加上跑出成績的版本號：Java 版寫了 ver 的顯示「Java 3.2.0」，經典版顯示「JS v2」。 */

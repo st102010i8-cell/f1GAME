@@ -19,10 +19,14 @@ public final class WebAudio {
         void setValueAtTime(double v, double t);
 
         void cancelScheduledValues(double t);
+
+        void linearRampToValueAtTime(double v, double t);
     }
 
     public interface Node extends JSObject {
         void connect(JSObject dst);
+
+        void disconnect();
     }
 
     public interface Osc extends Node {
@@ -33,6 +37,10 @@ public final class WebAudio {
         Param getFrequency();
 
         void start();
+
+        void start(double when);
+
+        void stop(double when);
     }
 
     public interface Gain extends Node {
@@ -65,6 +73,8 @@ public final class WebAudio {
         void setLoop(boolean v);
 
         void start(double when);
+
+        void start(double when, double offset, double dur);
     }
 
     public interface Ctx extends JSObject {
@@ -104,6 +114,10 @@ public final class WebAudio {
     /** 波形整形曲線（Float32Array 複製一份）。 */
     @JSBody(params = {"s", "c"}, script = "s.curve=new Float32Array(c);")
     public static native void curve(Shaper s, @JSByRef float[] c);
+
+    /** 立刻停掉並拆開（已經停的不算錯）。 */
+    @JSBody(params = {"n"}, script = "try{n.stop()}catch(e){}try{n.disconnect()}catch(e){}")
+    public static native void stopNow(Node n);
 
     /** 單聲道緩衝區，內容從 Java 陣列複製。 */
     @JSBody(params = {"ac", "data"}, script = "var b=ac.createBuffer(1,data.length,ac.sampleRate);b.getChannelData(0).set(data);return b;")

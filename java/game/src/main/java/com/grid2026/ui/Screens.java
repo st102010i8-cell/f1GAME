@@ -10,7 +10,6 @@ import com.grid2026.track.TrackDef;
 import com.grid2026.track.TrackDefs;
 import com.grid2026.util.Fmt;
 
-import java.util.List;
 
 /**
  * 畫面切換、暫停選單、結算畫面與按鈕（原 js/screens.js 的 screen、showResults、ttSwitchRender、openPause、
@@ -194,39 +193,25 @@ public final class Screens {
     }
 
     // ================= 結算 =================
-    /** 正式成績（原 showResults）。 */
-    public static void showResults(RaceSession S) {
-        List<RaceSession.Car> order = S.computeResults();
-        if (order.isEmpty()) return;
-        RaceSession.Car player = S.player;
-        double win = order.get(0).st.estT;
-        TrackDef tr = TrackDefs.ALL[Options.track];
-        int me = order.indexOf(player);
-        int fk = S.race.timing.fastestK;
-        RaceSession.Car fastest = fk >= 0 && fk < S.cars.size() ? S.cars.get(fk) : null;
-        Dom.byId("resTrack").setTextContent("正式成績 · " + tr.name + " · " + Options.laps + " 圈");
-        Dom.byId("resTitle").setTextContent("P" + (me + 1) + (player.st.penalty != 0 ? " · +" + num(player.st.penalty) + "s 罰時" : ""));
-        {
-            double gap = player.st.estT - win, tm = player.st.best;
-            Dom.byId("resSum").setInnerHTML("<div><span>名次</span><b>P" + (me + 1) + "</b></div><div><span>我的最快圈</span><b class=\"" + (fastest == player ? "purple" : "") + "\">"
-                    + Fmt.lap(tm) + "</b></div><div><span>與冠軍差距</span><b>" + (me == 0 ? "冠軍" : player.st.lapsDown != 0 ? "+" + num(player.st.lapsDown) + " 圈"
-                    : "+" + com.grid2026.bridge.Js.fixed(gap, 3) + "s") + "</b></div>");
-        }
+    /** 正式成績（原 showResults）；3.7 起用固定下來的一份（{@link Standings}，和頒獎典禮相同）。 */
+    static void showResults(Standings R) {
+        if (R.rows.isEmpty() || R.me < 0) return;
+        Standings.Row me = R.rows.get(R.me);
+        String pos = "P" + (R.me + 1);
+        Dom.byId("resTrack").setTextContent("正式成績 · " + R.track.name + " · " + R.laps + " 圈");
+        Dom.byId("resTitle").setTextContent(pos + (me.pen != 0 ? " · +" + Standings.num(me.pen) + "s 罰時" : ""));
+        Dom.byId("resSum").setInnerHTML("<div><span>名次</span><b>" + pos + "</b></div><div><span>我的最快圈</span><b class=\"" + (me.fastest ? "purple" : "") + "\">" + Fmt.lap(me.best)
+                + "</b></div><div><span>與冠軍差距</span><b>" + (R.me == 0 ? "冠軍" : me.finished ? me.gap : me.gap.substring(0, me.gap.length() - 1)) + "</b></div>");
         StringBuilder b = new StringBuilder();
-        for (int k = 0; k < order.size(); k++) {
-            RaceSession.Car c = order.get(k);
-            b.append("<tr class=\"").append(c.me ? "me" : "").append("\"><td>").append(k + 1).append("</td><td>#").append(c.num).append(' ').append(esc(c.name))
-                    .append("</td><td>").append(esc(c.team.name)).append("</td><td class=\"r\">")
-                    .append(k == 0 ? Fmt.lap(c.st.estT) : (c.st.lapsDown != 0 ? "+" + num(c.st.lapsDown) + " 圈" : "+" + com.grid2026.bridge.Js.fixed(c.st.estT - win, 3) + "s"))
-                    .append(c.st.finished ? "" : "*").append(c.st.penalty != 0 ? " <small>(+" + num(c.st.penalty) + "s)</small>" : "")
-                    .append("</td><td class=\"r\">").append(Fmt.lap(c.st.best)).append(fastest == c ? " ◆" : "").append("</td></tr>");
+        for (int k = 0; k < R.rows.size(); k++) {
+            Standings.Row c = R.rows.get(k);
+            b.append("<tr class=\"").append(c.me ? "me" : "").append("\"><td>").append(k + 1).append("</td><td>#").append(c.num).append(' ').append(esc(c.name)).append("</td><td>").append(esc(c.team.name))
+                    .append("</td><td class=\"r\">").append(c.gap).append(c.pen != 0 ? " <small>(+" + Standings.num(c.pen) + "s)</small>" : "").append("</td><td class=\"r\">").append(Fmt.lap(c.best))
+                    .append(c.fastest ? " ◆" : "").append("</td></tr>");
         }
         Dom.byId("resBody").setInnerHTML(b.toString());
+        Dom.byId("resPod").setHidden(Game.session == null || !Podium.allowed(Game.session, R));
         show("results");
-    }
-
-    private static String num(double v) {
-        return v == Math.floor(v) ? String.valueOf((long) v) : String.valueOf(v);
     }
 
     /** 玩家名稱（給其他畫面用）。 */

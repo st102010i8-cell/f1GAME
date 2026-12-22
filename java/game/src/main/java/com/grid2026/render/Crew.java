@@ -4,6 +4,9 @@ import com.grid2026.bridge.Js;
 import com.grid2026.bridge.Params;
 import com.grid2026.bridge.Three;
 import com.grid2026.car.Team;
+import com.grid2026.render.Human.Part;
+import com.grid2026.render.Human.Pose;
+import com.grid2026.render.Human.Rig;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,10 +24,9 @@ import org.teavm.jso.JSObject;
  * 身體轉向是一個彈簧，停下來時上半身晃一下。開場：大家站在後面，燈亮了才走到位置。換車隊：四個輪胎手站起來、
  * 兩台車交換時退到兩邊，新車停好再走回去蹲下；千斤頂手、技師和工程師不動（工程師桌那位一開始就坐著）。
  * 低畫質：全部直接擺好（不走路），車動時只把手收回。閒置時（中／高、允許動畫）：呼吸、偶爾轉頭看看，一個人在擦前翼。
- * 每格不配置新物件。高畫質時人和他們拿的東西會投影。
+ * 每格不配置新物件。高畫質時人和他們拿的東西會投影。骨架、姿勢、身體零件與手臂 IK 在 {@link Human}（3.7 起與頒獎典禮共用）。
  */
 final class Crew {
-    private static final double UP = 0.28, LO = 0.27; // 上臂、前臂（到手的骨頭）
     private static final double VMAX = 1.25, ACC = 2.0, DEC = 1.6, STRIDE = 0.72; // 走路：最高速度、加速／減速（m/s²）、每步幾公尺
     private static final double KNEEL = 0.4, RISE = 0.3, ASIDE = 2.5; // 工作姿勢進出（秒）；輪胎手退到 |x| = 2.5 m
     private static final String[] SKIN = {"#e6bf9f", "#c08b68", "#8b5b3d", "#f0d0b5", "#a8714f", "#6c4430", "#d8a885", "#b6805f"};
@@ -97,52 +99,6 @@ final class Crew {
         DEF = l.toArray(new Def[0]);
     }
 
-    // ================= 姿勢：都是數字，兩個姿勢用線性內插混合；手是人自己座標裡的 IK 目標 =================
-    private static final class Pose {
-        double h = 0.965, lean = 0.04, side, twist, hy, hp = 0.05, lh = 0.02, lk = 0.04, la = -0.02, rh = -0.03, rk = 0.05, ra = -0.02, lz = 0.05, rz = 0.05;
-        double[] L = {0.25, 0.86, 0.02}, R = {-0.25, 0.86, 0.02}, Lp = {1, -0.2, -0.6}, Rp = {-1, -0.2, -0.6};
-
-        Pose mix(Pose a, Pose b, double k) {
-            h = a.h + (b.h - a.h) * k;
-            lean = a.lean + (b.lean - a.lean) * k;
-            side = a.side + (b.side - a.side) * k;
-            twist = a.twist + (b.twist - a.twist) * k;
-            hy = a.hy + (b.hy - a.hy) * k;
-            hp = a.hp + (b.hp - a.hp) * k;
-            lh = a.lh + (b.lh - a.lh) * k;
-            lk = a.lk + (b.lk - a.lk) * k;
-            la = a.la + (b.la - a.la) * k;
-            rh = a.rh + (b.rh - a.rh) * k;
-            rk = a.rk + (b.rk - a.rk) * k;
-            ra = a.ra + (b.ra - a.ra) * k;
-            lz = a.lz + (b.lz - a.lz) * k;
-            rz = a.rz + (b.rz - a.rz) * k;
-            lerp3(L, a.L, b.L, k);
-            lerp3(R, a.R, b.R, k);
-            lerp3(Lp, a.Lp, b.Lp, k);
-            lerp3(Rp, a.Rp, b.Rp, k);
-            return this;
-        }
-
-        Pose copy(Pose a) {
-            return mix(a, a, 0);
-        }
-    }
-
-    private static final Pose STAND = new Pose();
-
-    private static void lerp3(double[] o, double[] a, double[] b, double k) {
-        o[0] = a[0] + (b[0] - a[0]) * k;
-        o[1] = a[1] + (b[1] - a[1]) * k;
-        o[2] = a[2] + (b[2] - a[2]) * k;
-    }
-
-    private static void set3(double[] o, double x, double y, double z) {
-        o[0] = x;
-        o[1] = y;
-        o[2] = z;
-    }
-
     /** 世界座標的點 → 這個人自己的座標（x = 他的左邊、z = 前方）。 */
     private static double[] localInto(Def d, double x, double y, double z, double[] o) {
         double c = Math.cos(d.yaw), s = Math.sin(d.yaw), dx = x - d.x, dz = z - d.z;
@@ -168,8 +124,8 @@ final class Crew {
         p.ra = -0.75;
         p.lz = 0.14;
         p.rz = 0.04;
-        set3(p.Lp, 1, -0.8, -0.2);
-        set3(p.Rp, -1, -0.8, -0.2);
+        Human.set3(p.Lp, 1, -0.8, -0.2);
+        Human.set3(p.Rp, -1, -0.8, -0.2);
     }
 
     /** 工作姿勢與「準備」姿勢（車在動時輪胎手把手收回來）。 */
@@ -187,8 +143,8 @@ final class Crew {
                 Q.lean = 0.12;
                 Q.hy = 0;
                 Q.hp = 0.12;
-                set3(Q.L, 0.17, 0.6, 0.42);
-                set3(Q.R, 0.01, 0.58, 0.38);
+                Human.set3(Q.L, 0.17, 0.6, 0.42);
+                Human.set3(Q.R, 0.01, 0.58, 0.38);
                 return new Pose[] {P, Q};
             }
             case "jack":
@@ -201,10 +157,10 @@ final class Crew {
                 P.rh = 0.12;
                 P.rk = 0.52;
                 P.ra = -0.36;
-                set3(P.L, 0.13, 0.72, 0.56);
-                set3(P.R, -0.13, 0.72, 0.56);
-                set3(P.Lp, 1, -0.6, -0.3);
-                set3(P.Rp, -1, -0.6, -0.3);
+                Human.set3(P.L, 0.13, 0.72, 0.56);
+                Human.set3(P.R, -0.13, 0.72, 0.56);
+                Human.set3(P.Lp, 1, -0.6, -0.3);
+                Human.set3(P.Rp, -1, -0.6, -0.3);
                 break;
             case "laptop": {
                 double y = d.bench ? 1.11 : 1.0;
@@ -213,8 +169,8 @@ final class Crew {
                 P.hp = 0.5;
                 localInto(d, d.cart[0] + 0.04, y, d.cart[1] - 0.07, P.R);
                 localInto(d, d.cart[0] + 0.24, y + 0.05, d.cart[1] + 0.22, P.L);
-                set3(P.Lp, 1, -0.4, -0.6);
-                set3(P.Rp, -1, -0.4, -0.6);
+                Human.set3(P.Lp, 1, -0.4, -0.6);
+                Human.set3(P.Rp, -1, -0.4, -0.6);
                 break;
             }
             case "seat": // 坐在桌前：大腿平放在椅子上、小腿往下伸到桌子底下，手在鍵盤和滑鼠上
@@ -232,148 +188,19 @@ final class Crew {
                 P.rz = 0.07;
                 localInto(d, -10.13, 0.84, -6.92, P.L);
                 localInto(d, -10.14, 0.83, -7.31, P.R);
-                set3(P.Lp, 1, -0.5, -0.4);
-                set3(P.Rp, -1, -0.5, -0.4);
+                Human.set3(P.Lp, 1, -0.5, -0.4);
+                Human.set3(P.Rp, -1, -0.5, -0.4);
                 break;
             default:
                 P.lean = 0.03;
                 P.hy = 0;
                 P.hp = 0.42;
-                set3(P.L, 0.13, 1.1, 0.3);
-                set3(P.R, -0.13, 1.1, 0.3);
-                set3(P.Lp, 1, -0.8, -0.3);
-                set3(P.Rp, -1, -0.8, -0.3);
+                Human.set3(P.L, 0.13, 1.1, 0.3);
+                Human.set3(P.R, -0.13, 1.1, 0.3);
+                Human.set3(P.Lp, 1, -0.8, -0.3);
+                Human.set3(P.Rp, -1, -0.8, -0.3);
         }
         return new Pose[] {P, P};
-    }
-
-    /** 步態相位 ph 的走路姿勢，擺幅乘上 amp（0 = 站著、1 = 完整步幅）。 */
-    private static Pose walkInto(Pose o, double ph, double amp) {
-        Pose S = STAND;
-        double s = Math.sin(ph) * amp, c = Math.cos(ph);
-        o.copy(S);
-        o.h = S.h + amp * (-0.01 + 0.014 * Math.cos(2 * ph));
-        o.lean = S.lean + 0.04 * amp;
-        o.hp = S.hp + 0.03 * amp;
-        o.lh = -0.42 * s;
-        o.rh = 0.42 * s;
-        o.lk = S.lk + amp * (0.06 + 0.6 * Math.max(0, c));
-        o.rk = S.rk + amp * (0.05 + 0.6 * Math.max(0, -c));
-        o.la = S.la + 0.1 * s + 0.12 * amp;
-        o.ra = S.ra - 0.1 * s + 0.12 * amp;
-        o.lz = 0.04;
-        o.rz = 0.04;
-        o.L[2] = S.L[2] + (-0.16 * s - 0.02 * amp);
-        o.R[2] = S.R[2] + (0.16 * s - 0.02 * amp);
-        o.L[0] = S.L[0] - 0.01 * amp;
-        o.R[0] = S.R[0] + 0.01 * amp;
-        o.Lp[1] = S.Lp[1] + 0.2 * amp;
-        o.Lp[2] = S.Lp[2] - 0.4 * amp;
-        o.Rp[1] = S.Rp[1] + 0.2 * amp;
-        o.Rp[2] = S.Rp[2] - 0.4 * amp;
-        return o;
-    }
-
-    // ================= 骨架 =================
-    private static final class Rig {
-        final Three.Obj3D root = Three.obj3d(), hips = Three.obj3d(), torso = Three.obj3d(), neck = Three.obj3d(), head = Three.obj3d();
-        final Three.Obj3D shL = Three.obj3d(), elL = Three.obj3d(), hdL = Three.obj3d(), hpL = Three.obj3d(), knL = Three.obj3d(), ftL = Three.obj3d();
-        final Three.Obj3D shR = Three.obj3d(), elR = Three.obj3d(), hdR = Three.obj3d(), hpR = Three.obj3d(), knR = Three.obj3d(), ftR = Three.obj3d();
-
-        Rig() {
-            root.add(hips);
-            hips.add(torso);
-            torso.add(neck);
-            neck.add(head);
-            torso.getPosition().setY(0.05);
-            neck.getPosition().setY(0.52);
-            arm(shL, elL, hdL, hpL, knL, ftL, 1);
-            arm(shR, elR, hdR, hpR, knR, ftR, -1);
-        }
-
-        private void arm(Three.Obj3D sh, Three.Obj3D el, Three.Obj3D hd, Three.Obj3D hp, Three.Obj3D kn, Three.Obj3D ft, int s) {
-            sh.getPosition().set(s * 0.215, 0.47, 0);
-            el.getPosition().setY(-UP);
-            hd.getPosition().setY(-LO);
-            torso.add(sh);
-            sh.add(el);
-            el.add(hd);
-            hp.getPosition().set(s * 0.1, 0, 0);
-            kn.getPosition().setY(-0.44);
-            ft.getPosition().setY(-0.44);
-            hips.add(hp);
-            hp.add(kn);
-            kn.add(ft);
-        }
-
-        Three.Obj3D bone(String n) {
-            switch (n) {
-                case "head": return head;
-                case "torso": return torso;
-                case "hips": return hips;
-                case "shL": return shL;
-                case "elL": return elL;
-                case "hdL": return hdL;
-                case "hpL": return hpL;
-                case "knL": return knL;
-                case "ftL": return ftL;
-                case "shR": return shR;
-                case "elR": return elR;
-                case "hdR": return hdR;
-                case "hpR": return hpR;
-                case "knR": return knR;
-                default: return ftR;
-            }
-        }
-    }
-
-    /** 身體零件：[網格類別, 骨頭, 位置, 縮放, x 轉角]。 */
-    private static final class Part {
-        final String key, bone;
-        final double px, py, pz, sx, sy, sz, rx;
-
-        Part(String key, String bone, double px, double py, double pz, double sx, double sy, double sz, double rx) {
-            this.key = key;
-            this.bone = bone;
-            this.px = px;
-            this.py = py;
-            this.pz = pz;
-            this.sx = sx;
-            this.sy = sy;
-            this.sz = sz;
-            this.rx = rx;
-        }
-    }
-
-    private static final List<Part> BODY = new ArrayList<>(), HELM = new ArrayList<>(), CAP = new ArrayList<>(), PHONES = new ArrayList<>();
-
-    private static void p(List<Part> l, String key, String bone, double px, double py, double pz, double sx, double sy, double sz) {
-        l.add(new Part(key, bone, px, py, pz, sx, sy, sz, 0));
-    }
-
-    static {
-        p(BODY, "skin", "head", 0, 0.13, 0.01, 0.1, 0.118, 0.108);
-        p(BODY, "shirt", "torso", 0, 0.27, 0, 0.4, 0.5, 0.23);
-        p(BODY, "acc", "torso", 0, 0.39, 0, 0.41, 0.06, 0.24);
-        p(BODY, "pants", "hips", 0, 0.02, 0, 0.34, 0.2, 0.21);
-        for (String n : new String[] {"L", "R"}) {
-            p(BODY, "acc", "sh" + n, 0, -0.14, 0, 0.1, 0.29, 0.11);
-            p(BODY, "acc", "el" + n, 0, -0.13, 0, 0.088, 0.26, 0.092);
-            p(BODY, "glove", "hd" + n, 0, -0.05, 0.008, 0.09, 0.11, 0.065);
-            p(BODY, "pants", "hp" + n, 0, -0.21, 0, 0.155, 0.45, 0.165);
-            p(BODY, "pants", "kn" + n, 0, -0.21, 0, 0.125, 0.44, 0.135);
-            p(BODY, "shoe", "ft" + n, 0, -0.05, 0.06, 0.115, 0.09, 0.27);
-        }
-        p(HELM, "dome", "head", 0, 0.14, 0, 0.135, 0.145, 0.148);
-        p(HELM, "visor", "head", 0, 0.112, 0.118, 0.2, 0.075, 0.06);
-        p(HELM, "acc", "head", 0, 0.24, 0.01, 0.035, 0.06, 0.25);
-        p(CAP, "cap", "head", 0, 0.155, 0.006, 0.113, 0.088, 0.12);
-        CAP.add(new Part("brim", "head", 0, 0.162, 0.128, 0.17, 0.016, 0.1, -0.12));
-        p(PHONES, "phones", "head", 0.118, 0.13, 0, 0.05, 0.1, 0.09);
-        p(PHONES, "phones", "head", -0.118, 0.13, 0, 0.05, 0.1, 0.09);
-        p(PHONES, "phones", "head", 0, 0.262, 0, 0.21, 0.025, 0.04);
-        p(PHONES, "phones", "head", 0.11, 0.21, 0, 0.025, 0.1, 0.035);
-        p(PHONES, "phones", "head", -0.11, 0.21, 0, 0.025, 0.1, 0.035);
     }
 
     private static final class Turn {
@@ -457,9 +284,9 @@ final class Crew {
             if (d.wipe) m.Wp = new Pose();
             group.add(m.rig.root);
             C.list.add(m);
-            List<Part> parts = new ArrayList<>(BODY);
-            parts.addAll("helm".equals(d.hat) ? HELM : CAP);
-            if (d.phones) parts.addAll(PHONES);
+            List<Part> parts = new ArrayList<>(Human.BODY);
+            parts.addAll("helm".equals(d.hat) ? Human.HELM : Human.CAP);
+            if (d.phones) parts.addAll(Human.PHONES);
             for (Part pt : parts) {
                 String g = "skin".equals(pt.key) || "dome".equals(pt.key) || "cap".equals(pt.key) ? pt.key : "kit";
                 Slots s = slots.computeIfAbsent(g, k -> new Slots());
@@ -732,7 +559,7 @@ final class Crew {
         }
         Pose st = "kneel".equals(d.pose) && ready > 0 ? m.B.mix(work, m.ready, ready) : work;
         double amp = clamp(m.v / 0.9, 0, 1);
-        walkInto(m.Wk, m.ph, amp);
+        Human.walkInto(m.Wk, m.ph, amp);
         double k = ezIO3(m.stK);
         P.mix(m.Wk, st, k);
         double br = 0;
@@ -759,127 +586,10 @@ final class Crew {
             P.lean += s;
             P.h -= Math.abs(s) * 0.08;
         }
-        apply(m, P, br);
+        ik.apply(m.rig, m.x, 0, m.z, m.yaw, P, br);
     }
 
-    // ---- 雙骨手臂 IK（在軀幹座標裡算） ----
-    private final double[] tT = new double[3], tP = new double[3], q1 = new double[4], q2 = new double[4], q3 = new double[4];
-    private final double[] Rm = new double[9];
-
-    /** 姿勢套到骨架上，手臂用 IK，最後更新整副骨架的世界矩陣。 */
-    private void apply(Man m, Pose P, double br) {
-        Rig R = m.rig;
-        R.root.getPosition().set(m.x, 0, m.z);
-        R.root.getRotation().setY(m.yaw);
-        double hipY = P.h + 0.004 * br, lean = P.lean + 0.014 * br;
-        R.hips.getPosition().setY(hipY);
-        R.torso.getRotation().set(lean, P.twist, P.side, "YXZ");
-        R.head.getRotation().set(P.hp, P.hy, 0, "YXZ");
-        R.hpL.getRotation().set(P.lh, 0, P.lz, "XYZ");
-        R.knL.getRotation().setX(P.lk);
-        R.ftL.getRotation().setX(P.la);
-        R.hpR.getRotation().set(P.rh, 0, -P.rz, "XYZ");
-        R.knR.getRotation().setX(P.rk);
-        R.ftR.getRotation().setX(P.ra);
-        double shY = 0.47 + 0.005 * br;
-        R.shL.getPosition().setY(shY);
-        R.shR.getPosition().setY(shY);
-        // 人的座標 → 軀幹座標：p' = Rᵀ (p − (0, 臀部高 + 0.05, 0))，R 是軀幹的轉動（YXZ）
-        double a = Math.cos(lean), b = Math.sin(lean), c = Math.cos(P.twist), d = Math.sin(P.twist), e = Math.cos(P.side), f = Math.sin(P.side);
-        double ce = c * e, cf = c * f, de = d * e, df = d * f;
-        // 欄（column）0、1、2
-        Rm[0] = ce + df * b;
-        Rm[1] = a * f;
-        Rm[2] = cf * b - de;
-        Rm[3] = de * b - cf;
-        Rm[4] = a * e;
-        Rm[5] = df + ce * b;
-        Rm[6] = a * d;
-        Rm[7] = -b;
-        Rm[8] = a * c;
-        double oy = hipY + 0.05;
-        arm(R.shL, R.elL, P.L, P.Lp, 0.215, shY, oy);
-        arm(R.shR, R.elR, P.R, P.Rp, -0.215, shY, oy);
-        R.root.updateMatrixWorld(true);
-    }
-
-    private void toTorso(double[] p, double oy, double[] out, boolean dir) {
-        double x = p[0], y = dir ? p[1] : p[1] - oy, z = p[2];
-        out[0] = Rm[0] * x + Rm[1] * y + Rm[2] * z;
-        out[1] = Rm[3] * x + Rm[4] * y + Rm[5] * z;
-        out[2] = Rm[6] * x + Rm[7] * y + Rm[8] * z;
-        if (dir) {
-            double l = Math.sqrt(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
-            if (l > 0) {
-                out[0] /= l;
-                out[1] /= l;
-                out[2] /= l;
-            }
-        }
-    }
-
-    /** 從 (0, −1, 0) 轉到單位向量 (x, y, z) 的四元數（同 three.js 的 setFromUnitVectors）。 */
-    private static void fromDown(double x, double y, double z, double[] q) {
-        double r = -y + 1, qx, qy, qz, qw;
-        if (r < 2.220446049250313e-16) {
-            qx = 0;
-            qy = 0;
-            qz = -1;
-            qw = 0;
-        } else {
-            qx = -z;
-            qy = 0;
-            qz = x;
-            qw = r;
-        }
-        double l = Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw);
-        q[0] = qx / l;
-        q[1] = qy / l;
-        q[2] = qz / l;
-        q[3] = qw / l;
-    }
-
-    private void arm(Three.Obj3D sh, Three.Obj3D el, double[] t, double[] p, double sx, double sy, double oy) {
-        toTorso(t, oy, tT, false);
-        toTorso(p, oy, tP, true);
-        double ux = tT[0] - sx, uy = tT[1] - sy, uz = tT[2], dd = Math.sqrt(ux * ux + uy * uy + uz * uz);
-        if (dd > 0) {
-            ux /= dd;
-            uy /= dd;
-            uz /= dd;
-        }
-        dd = clamp(dd, 0.08, UP + LO - 0.002);
-        double ca = clamp((UP * UP + dd * dd - LO * LO) / (2 * UP * dd), -1, 1), sa = Math.sqrt(1 - ca * ca);
-        double pd = tP[0] * ux + tP[1] * uy + tP[2] * uz;
-        double wx = tP[0] - ux * pd, wy = tP[1] - uy * pd, wz = tP[2] - uz * pd;
-        if (wx * wx + wy * wy + wz * wz < 1e-6) {
-            wx = -ux * uz;
-            wy = -uy * uz;
-            wz = -1 - uz * uz;
-        }
-        double wl = Math.sqrt(wx * wx + wy * wy + wz * wz);
-        wx /= wl;
-        wy /= wl;
-        wz /= wl;
-        double ex = ux * ca + wx * sa, ey = uy * ca + wy * sa, ez = uz * ca + wz * sa; // 上臂方向
-        fromDown(ex, ey, ez, q1);
-        sh.getQuaternion().set(q1[0], q1[1], q1[2], q1[3]);
-        // 前臂方向
-        double fx = ux * dd - ex * UP, fy = uy * dd - ey * UP, fz = uz * dd - ez * UP, fl = Math.sqrt(fx * fx + fy * fy + fz * fz);
-        if (fl > 0) {
-            fx /= fl;
-            fy /= fl;
-            fz /= fl;
-        }
-        fromDown(fx, fy, fz, q2);
-        // 手肘 = 上臂的反轉 × 前臂
-        double ax = -q1[0], ay = -q1[1], az = -q1[2], aw = q1[3], bx = q2[0], by = q2[1], bz = q2[2], bw = q2[3];
-        q3[0] = ax * bw + aw * bx + ay * bz - az * by;
-        q3[1] = ay * bw + aw * by + az * bx - ax * bz;
-        q3[2] = az * bw + aw * bz + ax * by - ay * bx;
-        q3[3] = aw * bw - ax * bx - ay * by - az * bz;
-        el.getQuaternion().set(q3[0], q3[1], q3[2], q3[3]);
-    }
+    private final Human.Ik ik = new Human.Ik();
 
     private void upload() {
         for (Slots s : slotList) Three.instFromParts(s.im, s.objs, s.locals);

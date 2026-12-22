@@ -81,12 +81,8 @@ public final class SettingsView {
     }
 
     /** 設定畫面右上角的 FPS 與畫質（原 main.js 每半秒寫一次）。 */
-    public static void stat(double fps) {
-        if (isOpen()) Dom.byId("setStat").setTextContent((long) JsMath(fps) + " FPS | " + Gfx.qualityName());
-    }
-
-    private static double JsMath(double v) {
-        return com.grid2026.util.JsMath.round(v);
+    public static void stat(String fps) {
+        if (isOpen()) Dom.byId("setStat").setTextContent(fps + " FPS | " + Gfx.qualityName());
     }
 
     // ================= 按鍵擷取（原 input.js 開頭） =================
@@ -276,12 +272,19 @@ public final class SettingsView {
 
     private static String rowPerf() {
         return "<div class=\"srow\"><div class=\"lbl\">顯示效能資訊</div>" + seg("sPerf", Settings.ab("perf") ? "on" : "off", new String[][] {{"off", "關閉"}, {"on", "開啟"}})
-                + "<p>在畫面左側顯示 FPS、平均與最長的每格耗時、每格的 JS 耗時、近 4 秒的每格耗時圖（紅線是 33 毫秒）與超過 33 毫秒的格數，以及繪製呼叫數、三角形數、解析度倍率（比賽中另有物理每秒步數）。選單、車庫、選賽道與比賽都會顯示。</p></div>";
+                + "<p>比賽與計時賽進行中，在畫面左側（可在「調整觸控配置」移動）顯示 FPS、平均與最長的每格耗時、每格的 JS 耗時、近 4 秒的每格耗時圖（紅線是 33 毫秒）與超過 33 毫秒的格數，以及物理每秒步數、繪製呼叫數、三角形數、解析度倍率。選單、設定、暫停與結算不顯示。</p></div>"
+                + "<div class=\"srow\"><div class=\"lbl\">選單也顯示效能資訊</div>" + seg("sPerfM", Settings.ab("perfMenu") ? "on" : "off", new String[][] {{"off", "關閉"}, {"on", "開啟"}})
+                + "<p>要先打開「顯示效能資訊」。選車隊、選賽道時放在畫面下方中央，手機與設定、暫停、結算畫面改成最上緣的一行，不會蓋住車隊與賽道清單，也不會擋到點擊。</p></div>";
     }
 
     private static String rowShow() {
         return "<div class=\"srow\"><div class=\"lbl\">選車展示動畫</div>" + seg("sShow", off("showcase") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關（靜態車庫）"}})
                 + "<p>進入選車隊畫面時鐵捲門升起、燈光亮起、鏡頭推進並環繞；換車隊時舊車退出、新車開進。點一下畫面可跳過開場。選賽道畫面的空拍鏡頭會沿著賽道慢慢飛行；關閉時改成一個固定的俯瞰畫面，所有過場都改成 0.2 秒的淡入淡出。系統開啟「減少動態效果」時一律使用靜態畫面。</p></div>";
+    }
+
+    private static String rowPodium() {
+        return "<div class=\"srow\"><div class=\"lbl\">頒獎典禮</div>" + seg("sPod", or(Settings.a("podium"), "full"), new String[][] {{"full", "完整"}, {"short", "精簡"}, {"off", "關閉"}})
+                + "<p>正賽結束後、結算表之前播放。<b>完整</b> 約 18 秒（第四名以後約 10 秒） · <b>精簡</b> 約 6 秒 · 右上角「略過」、Enter 或 Esc 直接看結算表，結算表可以重看。系統開啟「減少動態效果」時鏡頭固定、紙片變少。</p></div>";
     }
 
     private static String rowSteerMode() {
@@ -409,6 +412,15 @@ public final class SettingsView {
         return "off".equals(m) || "top".equals(m) ? m : "auto";
     }
 
+    /** 3.6：計時賽的幽靈車：開關、透明度。 */
+    private static String rowGhost() {
+        int op = (int) Math.round(com.grid2026.render.GhostCar.opacity() * 100);
+        return "<div class=\"srow\"><div class=\"lbl\">幽靈車（計時賽）</div>" + seg("sGhost", off("ghost") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
+                + "<p>半透明的車重播這條賽道你最快的一圈，跟你同時過線出發，計時面板顯示即時差距（領先綠、落後紅）。沒有碰撞，不影響圈速。每條賽道存一圈，刷新個人最佳時換掉；在排行榜可以刪除。</p></div>"
+                + "<div class=\"srow\"><div class=\"lbl\">幽靈車透明度 <b id=\"ghV\">" + op + "%</b></div><input type=\"range\" id=\"sGhostOp\" min=\"15\" max=\"80\" step=\"5\" value=\"" + op
+                + "\"><p>數字越大越清楚；離你的車很近時會自動變得更透明。</p></div>";
+    }
+
     private static String rowLine() {
         return "<div class=\"srow\"><div class=\"lbl\">賽車線顯示</div>" + seg("sLine", or(Settings.a("line"), "full"), new String[][] {{"full", "完整顯示"}, {"corner", "僅限彎道"}, {"off", "關閉"}})
                 + "<p><b>綠</b> 全油門 · <b>黃</b> 準備煞車 · <b>紅</b> 立刻重煞；按 L 切換。</p></div>";
@@ -430,10 +442,8 @@ public final class SettingsView {
         bindSeg("sGear", v -> Js.set(A, "gearbox", v));
         bindSeg("sLine", v -> Js.set(A, "line", v));
         bindSeg("sFps", v -> Js.set(A, "fps", Js.parseFloat(v)));
-        bindSeg("sPerf", v -> {
-            Js.set(A, "perf", "on".equals(v));
-            if (!"on".equals(v)) Dom.byId("perfHud").setHidden(true);
-        });
+        bindSeg("sPerf", v -> Js.set(A, "perf", "on".equals(v)));
+        bindSeg("sPerfM", v -> Js.set(A, "perfMenu", "on".equals(v)));
         bindSeg("sMute", v -> {
             Engine.setMuted("off".equals(v));
             Menus.renderEngBtn();
@@ -467,6 +477,7 @@ public final class SettingsView {
             Controls.applySteerMode();
         });
         bindSeg("sCpG", v -> Js.set(A, "cpGauge", v));
+        bindSeg("sPod", v -> Js.set(A, "podium", v));
         bindSeg("sShow", v -> {
             Js.set(A, "showcase", "on".equals(v));
             if (!"on".equals(v)) Garage.skip();
@@ -527,11 +538,11 @@ public final class SettingsView {
                 b.append("</div>");
             }
             b.append("<div class=\"row2\" style=\"margin-top:14px\"><button class=\"btn ghost\" id=\"resetKeys\" type=\"button\">恢復預設按鍵</button></div>")
-                    .append("<div class=\"srow\" style=\"margin-top:18px\"><div class=\"lbl\">設定備份</div><p>設定存在這個瀏覽器；換裝置或無痕視窗時用代碼還原。</p><div class=\"row2\"><button class=\"btn\" id=\"cfgCopy\" type=\"button\">⧉ 複製設定代碼</button><button class=\"btn ghost\" id=\"cfgUse\" type=\"button\">⇩ 套用下方代碼</button></div><textarea id=\"cfgBox\" rows=\"3\" placeholder=\"把設定代碼貼在這裡，再按「套用下方代碼」\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\"></textarea><p class=\"note\" id=\"cfgMsg\" style=\"margin-top:6px\"></p></div>");
+                    .append("<div class=\"srow\" style=\"margin-top:18px\"><div class=\"lbl\">設定備份</div><p>設定存在這個瀏覽器；換裝置或無痕視窗時用代碼還原。代碼也包含各賽道的幽靈車（所以會比較長）。</p><div class=\"row2\"><button class=\"btn\" id=\"cfgCopy\" type=\"button\">⧉ 複製設定代碼</button><button class=\"btn ghost\" id=\"cfgUse\" type=\"button\">⇩ 套用下方代碼</button></div><textarea id=\"cfgBox\" rows=\"3\" placeholder=\"把設定代碼貼在這裡，再按「套用下方代碼」\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\"></textarea><p class=\"note\" id=\"cfgMsg\" style=\"margin-top:6px\"></p></div>");
             Dom.El p = Dom.byId("pane-keys");
             p.setInnerHTML(b.toString());
             Dom.on(Dom.byId("cfgCopy"), "click", e -> {
-                String code = Js.cfgCode(Settings.s, Storage.get("grid26.name"));
+                String code = Js.cfgCode(Settings.s, Storage.get("grid26.name"), com.grid2026.save.GhostStore.all()); // 3.6：包含各賽道的幽靈車
                 Dom.El bx = Dom.byId("cfgBox");
                 bx.setValue(code);
                 bx.focus();
@@ -539,9 +550,12 @@ public final class SettingsView {
                 Js.copyText(code, () -> Dom.byId("cfgMsg").setTextContent("已複製到剪貼簿，貼到備忘錄保存即可。"), () -> Dom.byId("cfgMsg").setTextContent("代碼已放在上面的框裡，請全選後複製。"));
             }, false);
             Dom.on(Dom.byId("cfgUse"), "click", e -> {
-                if (Js.cfgApply(Dom.byId("cfgBox").getValue())) {
-                    Dom.byId("cfgMsg").setTextContent("已套用，重新載入中…");
-                    Js.timeout(Js::reload, 400);
+                String code = Dom.byId("cfgBox").getValue();
+                if (Js.cfgApply(code)) {
+                    int[] g = com.grid2026.save.GhostStore.restore(Js.cfgGhosts(code));
+                    Dom.byId("cfgMsg").setTextContent("已套用" + (g[0] > 0 ? "，匯入 " + g[0] + " 條賽道的幽靈車" : "") + (g[2] > 0 ? "，" + g[2] + " 條保留這台裝置比較快的" : "")
+                            + (g[1] > 0 ? "，" + g[1] + " 條因為存檔空間不足沒有匯入" : "") + "，重新載入中…");
+                    Js.timeout(Js::reload, g[1] > 0 ? 2500 : 700);
                 } else Dom.byId("cfgMsg").setTextContent("這不是有效的設定代碼。");
             }, false);
             JSObject kb = Dom.queryAll(p, ".keyb");
@@ -572,7 +586,7 @@ public final class SettingsView {
         if ("assist".equals(curTab)) {
             double steer = an("steer"), dead = an("dead");
             String deadS = n(Double.isNaN(dead) ? 10 : dead);
-            Dom.byId("pane-assist").setInnerHTML(rowVol() + rowGfx() + rowStands() + rowCrowdSnd() + rowFps() + rowPerf() + rowShow()
+            Dom.byId("pane-assist").setInnerHTML(rowVol() + rowGfx() + rowStands() + rowCrowdSnd() + rowFps() + rowPerf() + rowShow() + rowPodium()
                     + "<div class=\"srow\"><div class=\"lbl\">轉向靈敏度 <b id=\"steerV\">" + f2(steer) + "×</b></div><input type=\"range\" id=\"sSteer\" min=\"0.6\" max=\"1.4\" step=\"0.05\" value=\""
                     + Js.numStr(steer) + "\"></div>" + rowWeight()
                     + "<div class=\"srow\"><div class=\"lbl\">方向盤死區 <b id=\"deadV\">" + deadS + "%</b></div><input type=\"range\" id=\"sDead\" min=\"0\" max=\"25\" step=\"1\" value=\"" + deadS
@@ -585,8 +599,8 @@ public final class SettingsView {
                     + "</div>"
                     + "<div class=\"srow\"><div class=\"lbl\">觸控按鈕配置</div><button class=\"btn ghost\" id=\"editTouch\" type=\"button\">調整按鈕與儀表位置、大小</button><p>拖曳按鈕、儀表與地圖到順手的位置，並調整大小。</p></div>");
             bindAssistCtl();
-            groupRows(Dom.byId("pane-assist"), "as", new Object[][] {grp("畫面與音效", new int[] {0, 1, 2, 3, 4, 5, 6}, true), grp("轉向手感", new int[] {7, 8, 9, 10}, false),
-                    grp("觸控操作", new int[] {11, 12, 13, 14}, false)});
+            groupRows(Dom.byId("pane-assist"), "as", new Object[][] {grp("畫面與音效", new int[] {0, 1, 2, 3, 4, 5, 6, 7, 8}, true), grp("轉向手感", new int[] {9, 10, 11, 12}, false),
+                    grp("觸控操作", new int[] {13, 14, 15, 16}, false)}); // 編號是這一頁第幾列（rowPerf 是兩列）
             return;
         }
         if ("aids".equals(curTab)) {
@@ -600,7 +614,7 @@ public final class SettingsView {
                     + "<div class=\"srow\"><div class=\"lbl\">直道模式（主動空力）</div>" + seg("sAero", Settings.a("aero"), new String[][] {{"manual", "手動"}, {"auto", "自動"}})
                     + "<p>只在直道模式區可用，踩煞車會自動收翼。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">煞車優先（防誤觸）</div>" + seg("sGuard", off("guard") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
-                    + "<p>觸控煞車超過 15% 時切斷油門，避免兩指誤觸。</p></div>" + rowMirror() + rowMirrorSize() + rowMirrorPos() + rowMirrorAlpha() + rowLookBack());
+                    + "<p>觸控煞車超過 15% 時切斷油門，避免兩指誤觸。</p></div>" + rowMirror() + rowMirrorSize() + rowMirrorPos() + rowMirrorAlpha() + rowLookBack() + rowGhost());
             bindSeg("sLine", v -> Js.set(A, "line", v));
             bindSeg("sLineStyle", v -> {
                 Js.set(A, "lineStyle", v);
@@ -613,9 +627,16 @@ public final class SettingsView {
             bindSeg("sAutoPit", v -> Js.set(A, "autoPit", "on".equals(v)));
             bindSeg("sMirror", v -> Js.set(A, "mirror", v));
             bindSeg("sLookBack", v -> Js.set(A, "lookBack", v));
+            bindSeg("sGhost", v -> Js.set(A, "ghost", "on".equals(v)));
+            onIn("sGhostOp", e -> {
+                double v = Js.parseFloat(Dom.byId("sGhostOp").getValue());
+                Js.set(A, "ghostOp", v);
+                Dom.byId("ghV").setTextContent(Math.round(v) + "%");
+                Settings.save();
+            });
             bindMirrorAdj();
             groupRows(Dom.byId("pane-aids"), "ai", new Object[][] {grp("駕駛輔助", new int[] {0, 1, 4, 5, 6}, true), grp("後照鏡與向後看", new int[] {7, 8, 9, 10, 11}, true),
-                    grp("起跑與進站", new int[] {2, 3}, false)});
+                    grp("計時賽幽靈車", new int[] {12, 13}, true), grp("起跑與進站", new int[] {2, 3}, false)});
             return;
         }
         // 車輛調校

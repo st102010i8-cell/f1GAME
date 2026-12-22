@@ -66,6 +66,13 @@ public final class Leaderboard {
         return k;
     }
 
+    /** 這位車手在這條賽道排行榜上的最快圈（沒有是 NaN）。 */
+    public static double bestOf(String id, String name) {
+        double b = Double.NaN;
+        for (Row r : load(id)) if (name.equals(r.name) && (Double.isNaN(b) || r.t < b)) b = r.t; // NaN 要明確判斷（TeaVM 的 !(NaN <= x) 是 false）
+        return b;
+    }
+
     private static String orArr(String v) {
         return v == null || v.isEmpty() ? "[]" : v;
     }
@@ -87,7 +94,7 @@ public final class Leaderboard {
      * 賽道形狀簽章（原 geoSig = [hw, JSON.stringify(narrow||[]), JSON.stringify(bank||[]), grid||0, GEO_REV[id]||0].join('|')）。
      * 照原版逐字列出，基準成績的快取兩個版本才能共用；改了賽道形狀時要同時改這裡與原版的 GEO_REV。
      */
-    static String geoSig(String id) {
+    public static String geoSig(String id) {
         switch (id) {
             case "park": return "8|[]|[]|0|0";
             case "at-1969": return "7.5|[]|[]|0|1";
