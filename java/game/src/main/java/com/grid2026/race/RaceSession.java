@@ -78,6 +78,8 @@ public final class RaceSession {
         public int lastPos;
         /** 3.5：電腦車的車身動態（畫面用）：上一格的速度、平滑後的縱向／側向加速度、車身俯仰與側傾、震動、晃動的時間。 */
         public double visV = Double.NaN, visA, visLat, visPitch, visRoll, visT, visSmoke;
+        /** 3.5.1：上一步「被推開還沒畫出來的位移」（內插用，見 World.fx 的 3、4）。 */
+        public double pshX, pshZ;
 
         Car(Team team, int ti, int k, String name, String code, boolean me, CarModel model) {
             this.team = team;
@@ -452,12 +454,15 @@ public final class RaceSession {
     /** 一個固定時間步（原 simStep）：記下上一步的姿態、寫入輸入、跑一步、處理事件。 */
     public void step(double h) {
         if (player == null) return;
-        for (Car c : cars) {
+        for (int q = 0; q < cars.size(); q++) {
+            Car c = cars.get(q);
             CarState s = c.st;
             c.px = s.x;
             c.py = s.y;
             c.pz = s.z;
             c.ph = s.h;
+            c.pshX = world.fx(q, 3);
+            c.pshZ = world.fx(q, 4);
             c.ppitch = nz(s.pitch);
             c.proll = nz(s.roll);
             c.hasPrev = true;

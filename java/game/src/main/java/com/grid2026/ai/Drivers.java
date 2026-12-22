@@ -113,7 +113,7 @@ final class Drivers {
             aggr[k] = clamp(0.2 + 0.55 * rnd(k) + 0.2 * team, 0, 1);
             stab[k] = clamp(0.3 + 0.4 * rnd(k) + 0.3 * dk + 0.1 * team, 0, 1);
             brake[k] = rnd(k) * 2 - 1;
-            lineA[k] = 0.12 + 0.38 * rnd(k);
+            lineA[k] = 0.12 + 0.3 * rnd(k); // 3.5.1：車會真的走到這條線上，最多 0.42 m
             linePh[k] = rnd(k) * 6.283;
             // 起步反應：穩定度低的反應差異大（原本的反應時間再加減一點）
             c.react = Math.max(0.12, c.react + (rnd(k) - 0.5) * 0.1 * (1.2 - stab[k]));
@@ -330,7 +330,7 @@ final class Drivers {
     }
 
     double offAllow(int k) {
-        return ready() && misT[k] > 0 ? (misKind[k] == 2 ? 1.9 : 1.2) : 0;
+        return ready() && misT[k] > 0 ? (misKind[k] == 2 ? 1.2 : 1.0) : 0; // 3.5.1：車會真的走到目標位置，1.2 = 兩輪在草地上
     }
 
     /** 畫面提示：出彎大油門時偶爾甩一下尾（穩定度低的多一點）。 */
@@ -342,9 +342,9 @@ final class Drivers {
             double t = 0.7 - slideT[k], env = t < 0.15 ? t / 0.15 : Math.max(0, slideT[k] / 0.55);
             fxSlide[k] = slideAmp[k] * env;
             if (slideT[k] <= 0) fxSlide[k] = 0;
-        } else if (accel > 3 && Math.abs(ks) > 1.0 / 200 && c.v > 12 && c.v < 45 && rnd(k) < dt * 0.25 * (1.2 - stab[k])) {
+        } else if (accel > 3 && Math.abs(ks) > 1.0 / 200 && c.v > 12 && c.v < 45 && rnd(k) < dt * 0.12 * (1.2 - stab[k])) {
             slideT[k] = 0.7;
-            slideAmp[k] = (ks > 0 ? -1 : 1) * (0.04 + 0.05 * (1 - stab[k]));
+            slideAmp[k] = (ks > 0 ? -1 : 1) * (0.02 + 0.025 * (1 - stab[k])); // 3.5.1：幅度減半（最多約 2.5 度）、次數約一半
         }
         if (fxLock[k] > 0) fxLock[k] -= dt;
         if (fxHit[k] > 0) fxHit[k] -= dt;

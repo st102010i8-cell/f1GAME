@@ -29,6 +29,10 @@ import com.grid2026.util.Rng;
  */
 public final class World {
     public static final double CAR_L = 5.5, CAR_W = 2.0, CON_E = 0.1, CON_MAXP = 1.5;
+    /** 3.5.1：並排時車身之間最少留的橫向空隙（m）與開始留意旁邊的車的縱向距離（車長以外，m）。 */
+    private static final double SIDE_GAP = 0.5, SIDE_LON = 1.5;
+    /** 3.5.1：需要停止橫移時的最大減速（m/s²），與目標速度修正的比例（見 {@link #paceK}）。 */
+    private static final double LAT_A = 60, PACE_B = 0.58;
     public static final double T1_HOLD = 80, FOL_LOOK = 30, FOL_G0 = 1.5, FOL_T = 0.22;
     /** 走物理的電腦車：速度曲線打折（速度曲線假設完美的線與抓地極限），見 原 js/ai.js AI_PHYS_PACE。 */
     public static final double AI_PHYS_PACE = 0.95;
@@ -67,6 +71,15 @@ public final class World {
     private int[] byGp = new int[0];
     private double[] prevS = new double[0];
     private boolean[] queued = new boolean[0];
+    /**
+     * 3.5.1：每台電腦車相對於賽車線的橫向速度（m/s，換線、讓車、被推開都經過它，所以橫向移動是連續的），
+     * 與失誤時允許超出路面的量（失誤結束後每秒收 1.5 公尺，不會一下子被拉回路面）。
+     */
+    private double[] offV = new double[0], allowV = new double[0];
+    /** 3.5.1：碰撞把電腦車推開的位移還有多少沒有畫出來（世界座標 m，約 0.1 秒內收掉）：碰撞計算不變，畫面上是滑開而不是跳一下。 */
+    private double[] shX = new double[0], shZ = new double[0];
+    /** {@link #paceK} 的結果，與它是哪一條賽車線算的。 */
+    private double[] paceV = new double[0], paceRef;
 
     // ---- 3.5：電腦車手的個性與行為（見 {@link Drivers}） ----
     final Drivers drv = new Drivers(this);
@@ -74,6 +87,10 @@ public final class World {
     /** 開賽時（車放上發車格之後）：每台電腦車手的個性（難度 diff）。 */
     public void initDrivers(double diff) {
         drv.init(diff);
+        java.util.Arrays.fill(offV, 0);
+        java.util.Arrays.fill(allowV, 0);
+        java.util.Arrays.fill(shX, 0);
+        java.util.Arrays.fill(shZ, 0);
     }
 
     /** 測試用：這場比賽的名次變動、超車、失誤、出賽道、碰撞等統計（JSON）。 */
@@ -81,8 +98,9 @@ public final class World {
         return drv.stats();
     }
 
-    /** 給畫面用的提示：kind 0 = 鎖死冒煙（剩餘秒數）、1 = 甩尾（弧度，帶正負號）、2 = 被撞晃動（剩餘秒數）。 */
+    /** 給畫面用的提示：kind 0 = 鎖死冒煙（剩餘秒數）、1 = 甩尾（弧度，帶正負號）、2 = 被撞晃動（剩餘秒數）、3／4 = 被推開還沒畫出來的位移 x／z（m）。 */
     public double fx(int k, int kind) {
+        if (kind >= 3) return k < 0 || k >= n || k >= shX.length ? 0 : kind == 3 ? shX[k] : shZ[k];
         if (!drv.ready() || k < 0 || k >= drv.n) return 0;
         return kind == 0 ? drv.fxLock[k] : kind == 1 ? drv.fxSlide[k] : drv.fxHit[k];
     }
@@ -105,6 +123,10 @@ public final class World {
             cars = c2;
             prevS = new double[count];
             queued = new boolean[count];
+            offV = new double[count];
+            allowV = new double[count];
+            shX = new double[count];
+            shZ = new double[count];
         }
         n = count;
     }
@@ -171,13 +193,22 @@ public final class World {
     }
 
     double aiBase(CarState c) {
-        return holdColumn(c) ? c.col : tr.lerpS(line, c.s);
+        return holdColumn(c) ? c.col : lineAt(c.s);
+    }
+
+    /** 3.5.1：賽車線的橫向位置，取樣點之間用 Catmull-Rom 平滑內插（直線內插在急彎裡每過一個取樣點方向就折一下，車頭會抖）。 */
+    double lineAt(double s) {
+        int N = tr.n;
+        double f = tr.wrapS(s) / tr.ds, fl = Math.floor(f), t = f - fl;
+        int i = ((int) fl) % N;
+        double a = line[(i - 1 + N) % N], b = line[i], c = line[(i + 1) % N], d = line[(i + 2) % N];
+        return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
     }
 
     // ================= 電腦車：沿賽道移動（原版模型，原 js/ai.js updateAI） =================
     public void updateAI(int k, double dt) {
         CarState c = cars[k];
-        double[] P = prof[c.ti];
+        double[] P = prof[c.ti], K = paceK();
         double prevSv = c.s, prevD = c.d;
         boolean racing = raceT > or(c.react, 0);
         int N = tr.n;
@@ -185,22 +216,25 @@ public final class World {
         int i = (int) (Math.floor(c.s / DS) % N);
         int look = (int) ((i + jsRound(Math.max(c.v, 10) * 0.25 / DS)) % N);
         boolean hold = holdColumn(c);
-        double base = hold ? c.col : tr.lerpS(line, c.s);
+        double base = hold ? c.col : lineAt(c.s);
         double pc = progress(c), lookD = Math.max(FOL_LOOK, c.v * 0.6 + 10), dPlan = Double.isNaN(c.dT) ? c.d : c.dT;
         // 3.5：煞車點早晚（晚煞車的看比較後面的目標速度、煞得比較用力）、輪胎磨耗、失誤
-        double ksH = tr.lerpS(ks, c.s), vNext = P[look] * c.skill;
-        double target = Math.min(tr.lerpS(P, tr.wrapS(c.s - drv.brakeShift(k))), P[look]) * c.skill * drv.wearK(k);
+        double ksH = tr.lerpS(ks, c.s), vNext = P[look] * K[look] * c.skill;
+        double sB = tr.wrapS(c.s - drv.brakeShift(k));
+        double target = Math.min(tr.lerpS(P, sB) * tr.lerpS(K, sB), P[look] * K[look]) * c.skill * drv.wearK(k);
         if (racing) target *= drv.mistake(k, c, vNext, ksH, pc, dt);
         int zi = tr.zoneAt(c.s);
         c.xmode = zi >= 0 && c.v > 30;
         int fo = -1;
-        double fg = Double.POSITIVE_INFINITY;
+        double fg = Double.POSITIVE_INFINITY, lnC = lineAt(c.s);
         for (int q = 0; q < n; q++) {
             CarState o = cars[q];
             if (o == c || Math.abs(o.y - c.y) > 2.5) continue;
             double g = progress(o) - pc;
             if (g <= 0 || g > lookD + CAR_L || g >= fg) continue;
-            if (Math.abs(o.d - c.d) < CAR_W + 0.4 || (g < CAR_L + 12 && Math.abs(o.d - dPlan) < CAR_W + 0.4)) {
+            // 3.5.1：彎道裡前車的橫向位置本來就不同，另外比較兩台車各自離賽車線的偏移（是不是走在同一條路線上）
+            double lnO = lineAt(o.s);
+            if (Math.abs(o.d - c.d) < CAR_W + 0.4 || (!hold && Math.abs(o.d - lnO - (c.d - lnC)) < CAR_W + 0.2) || (g < CAR_L + 12 && Math.abs(o.d - dPlan) < CAR_W + 0.4)) {
                 fg = g;
                 fo = q;
             }
@@ -238,35 +272,78 @@ public final class World {
         }
         drv.slideStep(k, c, (c.v - v) / Math.max(dt, 1e-4), ksH, dt);
         drv.wearStep(k, c, dt);
-        c.s = tr.wrapS(c.s + c.v * dt);
-        double hwd = tr.hwAt(c.s), allow = drv.offAllow(k);
+        // 3.5.1：車速是車子實際走的路：沿賽道的分量 ÷ 這個橫向位置的弧長比例（彎道內側短、外側長）
+        double rel = Math.atan2(c.dvel, Math.max(c.v, 3)), base0 = base;
+        tr.at(c.s - 2, c.d, tmp);
+        double gx = tmp.x, gz = tmp.z;
+        tr.at(c.s + 2, c.d, tmp);
+        double scale = clamp(JsMath.hypot(tmp.x - gx, tmp.z - gz) / 4, 0.5, 1.8);
+        c.s = tr.wrapS(c.s + c.v * Math.cos(rel) / scale * dt);
+        double hwd = tr.hwAt(c.s), al = drv.offAllow(k);
+        allowV[k] = al > allowV[k] ? al : Math.max(al, allowV[k] - 1.5 * dt);
+        double allow = allowV[k];
         boolean holdNow = holdColumn(c);
+        if (holdNow != hold) base0 = lineAt(prevSv);
+        double base1 = holdNow ? c.col : lineAt(c.s);
         // 3.5：每台車的過彎線有一點不一樣；失誤時往外側跑寬（最多兩輪壓出路面）
-        double dT = (holdNow ? c.col : tr.lerpS(line, c.s) + drv.lineVar(k, c, ksH) + drv.misOff(k)) + c.lane;
+        double dT = (holdNow ? c.col : lineAt(c.s) + drv.lineVar(k, c, ksH) + drv.misOff(k)) + c.lane;
         if (startPhase(c) && racing && !holdNow && blockedAcross(c, dT, pc)) dT = c.d;
         dT = keepClear(c, dT, pc, dt);
         dT = clamp(dT, -(hwd - 1.1 + allow), hwd - 1.1 + allow);
         c.dT = dT;
-        c.d += (dT - c.d) * (1 - Math.exp(-dt * 1.4 * Math.min(1, c.v / 14)));
+        // 3.5.1：賽車線本身直接跟著走（不落後），只有「離賽車線的距離」用臨界阻尼的彈簧慢慢移到目標（換線、讓車、個人走線）
+        double off = prevD - base0, offT = dT - base1, om = 2.2 * Math.min(1, c.v / 14);
+        double acc = clamp(om * om * (offT - off) - 2 * om * offV[k], -6, 6);
+        offV[k] = clamp(offV[k] + acc * dt, -3.5, 3.5);
+        c.d = sideLimit(c, prevD, base1 + off + offV[k] * dt, hwd - 0.9 + allow, pc, dt);
+        offV[k] = clamp((c.d - base1 - off) / dt, -3.5, 3.5); // 被旁邊的車擋住時記下實際的橫向速度，放開後接著走，不會突然彈開
         if (truthy(c.dv)) {
             c.d += c.dv * dt;
             c.dv *= Math.exp(-dt * 5);
             if (Math.abs(c.dv) < 0.02) c.dv = 0;
         }
-        c.d = clamp(c.d, -(hwd - 0.9 + allow), hwd - 0.9 + allow);
+        c.d = clamp(c.d, -(hwd - 0.8 + allow), hwd - 0.8 + allow);
         c.dvel = (c.d - prevD) / dt;
-        tr.at(c.s, c.d, tmp);
-        double ph = c.h;
-        c.x = tmp.x;
-        c.z = tmp.z;
-        double dh = wrapPi(tmp.h - ph);
-        c.h = ph + dh * (1 - Math.exp(-dt * 12));
-        c.yaw = dh / Math.max(dt, 1e-4);
-        c.idx = tmp.i;
+        steerHead(c, dt);
         core.rideHeight(c, dt);
         c.aero += ((c.xmode ? 1 : 0) - c.aero) * Math.min(1, dt * 5);
         c.idx = i;
         adv(k, prevSv);
+    }
+
+    /**
+     * 3.5.1：目標速度的修正，讓圈速（難度）和 3.5.0 一樣。3.5.0 以前電腦車的位置是「車速 × 時間」直接加在中心線上，在彎道內側實際上比車速慢；
+     * 現在車速就是實際速度，不修正的話每圈會快 1–3.5%。修正量依「賽車線走一公尺中心線，實際走幾公尺」計算；3.5.0 的車沒有真的走在賽車線上
+     * （落後約 4 公尺），所以只套用 {@link #PACE_B} 的比例：18 條賽道單獨跑圈與 3.5.0 的差距都在 1% 以內（難度 0.88、0.975、1.02）。
+     */
+    private double[] paceK() {
+        if (paceRef == line) return paceV;
+        paceRef = line;
+        int N = tr.n;
+        double[] v = new double[N];
+        for (int i = 0; i < N; i++) {
+            int a = (i - 1 + N) % N, b = (i + 1) % N;
+            tr.at(a * tr.ds, line[a], tmp2);
+            double ax = tmp2.x, az = tmp2.z;
+            tr.at(b * tr.ds, line[b], tmp2);
+            v[i] = 1 + PACE_B * (clamp(JsMath.hypot(tmp2.x - ax, tmp2.z - az) / (2 * tr.ds), 0.5, 1.8) - 1);
+        }
+        return paceV = v;
+    }
+
+    /**
+     * 3.5.1：把 (s, d) 換成世界座標，車頭朝實際行進的方向（賽道方向加上橫向移動的角度，低速時收掉）；
+     * yaw 是真的偏航角速度（這一步轉了多少），畫面用它算前輪轉角與側傾。
+     */
+    private void steerHead(CarState c, double dt) {
+        tr.at(c.s, c.d, tmp);
+        c.x = tmp.x;
+        c.z = tmp.z;
+        c.idx = tmp.i;
+        double ph = c.h, h = tmp.h + Math.atan2(c.dvel, Math.max(c.v, 3)) * Math.min(1, c.v / 8);
+        double dh = wrapPi(h - ph) * (1 - Math.exp(-dt * 30));
+        c.h = ph + dh;
+        c.yaw += (dh / Math.max(dt, 1e-4) - c.yaw) * Math.min(1, dt * 15);
     }
 
     /** 被前車擋住：移到旁邊沒有車的車道（離賽道中央近的一側先），與前車並排而不是排在後面（原 js/ai.js）。 */
@@ -331,6 +408,30 @@ public final class World {
             if ((dT - c.phD) * c.phS < 0) dT = c.phD;
         }
         return dT;
+    }
+
+    /**
+     * 3.5.1：這一步橫向最多可以移到哪裡（從 d0 往 d1）。並排（或車頭剛到旁邊那台車的車尾）時，離旁邊的車越近、靠過去的速度越慢，
+     * 剩 SIDE_GAP 時不再靠近，已經太近時慢慢讓開；離路邊（edge）也一樣。賽車線在彎道裡往旁邊移時，兩台車會一起移，不會擠在一起。
+     * 需要停下來時，橫向速度每秒最多減 LAT_A，不會一步之內突然停住。
+     */
+    private double sideLimit(CarState c, double d0, double d1, double edge, double pc, double dt) {
+        for (int e = -1; e <= 1; e += 2) d1 = approach(d0, d1, e, edge - e * d0, 8, 3, c.dvel, dt);
+        for (int q = 0; q < n; q++) {
+            CarState o = cars[q];
+            if (o == c || Math.abs(o.y - c.y) > 2.5) continue;
+            double g = Math.abs(progress(o) - pc), od = o.d - d0;
+            if (g > CAR_L + SIDE_LON || (g > CAR_L - 0.5 && Math.abs(od) < CAR_W * 0.8)) continue; // 正前方、正後方的車由跟車處理
+            d1 = approach(d0, d1, od < 0 ? -1 : 1, Math.abs(od) - CAR_W - SIDE_GAP, 5, 1.5, c.dvel, dt);
+        }
+        return d1;
+    }
+
+    /** 往 sd 那一側還剩 free 公尺：靠近的速度最多 free × rate，已經超過時以最多 back m/s 退回。 */
+    private static double approach(double d0, double d1, double sd, double free, double rate, double back, double v, double dt) {
+        double most = free > 0 ? free * (1 - Math.exp(-dt * rate)) : Math.max(free * 4, -back) * dt;
+        most = Math.max(most, (sd * v - LAT_A * dt) * dt);
+        return sd * (d1 - d0) > most ? d0 + sd * most : d1;
     }
 
     // ================= 電腦車：走車輛物理（原 js/ai.js updateAIPhys／aiFlush） =================
@@ -489,7 +590,12 @@ public final class World {
 
     /** 一步的全部電腦車（原 js/main.js simStep 與 formation.js formStep 中的電腦車部分）。 */
     public void aiStep(double dt) {
-        for (int k = 0; k < n; k++) queued[k] = false;
+        double sh = Math.exp(-dt * 14);
+        for (int k = 0; k < n; k++) {
+            queued[k] = false;
+            shX[k] *= sh;
+            shZ[k] *= sh;
+        }
         boolean any = false;
         for (int k = 0; k < n; k++) {
             CarState c = cars[k];
@@ -538,14 +644,20 @@ public final class World {
         satNz = mz;
     }
 
+    /** 碰撞用的方向：走物理的車是車頭方向；沿賽道移動的車是賽道方向（3.5.1 起車頭含橫向移動的角度，不能再當成賽道方向）。 */
+    private double frameH(CarState c) {
+        return phys(c) ? c.h : tr.at(c.s, c.d, tmp2).h;
+    }
+
     void carVel(CarState c) {
-        double f = Math.sin(c.h), g = Math.cos(c.h), l = phys(c) ? 0 : or(c.dvel, 0);
-        cvx = c.v * f + l * g;
-        cvz = c.v * g - l * f;
+        double fh = frameH(c), f = Math.sin(fh), g = Math.cos(fh), l = phys(c) ? 0 : or(c.dvel, 0);
+        double v = phys(c) ? c.v : c.v * Math.cos(Math.atan2(l, Math.max(c.v, 3)));
+        cvx = v * f + l * g;
+        cvz = v * g - l * f;
     }
 
     void addVel(CarState c, double jx, double jz) {
-        double f = Math.sin(c.h), g = Math.cos(c.h), lon = jx * f + jz * g, lat = jx * g - jz * f;
+        double fh = frameH(c), f = Math.sin(fh), g = Math.cos(fh), lon = jx * f + jz * g, lat = jx * g - jz * f;
         if (phys(c)) c.v += lon;
         else {
             c.v = Math.max(0, c.v + lon);
@@ -562,10 +674,12 @@ public final class World {
             c.z += mz;
             core.locate(c);
         } else {
-            double f = Math.sin(c.h), g = Math.cos(c.h), hw = tr.hwAt(c.s) - 0.9;
+            double fh = frameH(c), f = Math.sin(fh), g = Math.cos(fh), hw = Math.max(tr.hwAt(c.s) - 0.9, Math.abs(c.d)); // 已經在外面的車（失誤、讓車）不會被一下子拉回來
             c.s = tr.wrapS(c.s + mx * f + mz * g);
             c.d = clamp(c.d + mx * g - mz * f, -hw, hw);
             tr.at(c.s, c.d, tmp);
+            shX[k] = clamp(shX[k] + tmp.x - c.x, -1.5, 1.5);
+            shZ[k] = clamp(shZ[k] + tmp.z - c.z, -1.5, 1.5);
             c.x = tmp.x;
             c.z = tmp.z;
         }
@@ -801,14 +915,7 @@ public final class World {
         }
         c.d = clamp(c.d, -(hwd - 0.9), hwd - 0.9);
         c.dvel = (c.d - prevD) / dt;
-        tr.at(c.s, c.d, tmp);
-        double ph = c.h;
-        c.x = tmp.x;
-        c.z = tmp.z;
-        double dh = wrapPi(tmp.h - ph);
-        c.h = ph + dh * (1 - Math.exp(-dt * 12));
-        c.yaw = dh / Math.max(dt, 1e-4);
-        c.idx = tmp.i;
+        steerHead(c, dt);
         core.rideHeight(c, dt);
         c.xmode = false;
         c.otActive = false;
