@@ -152,6 +152,7 @@ final class Scenery {
         extras(def, th);
         // ---- 樹木、建築、遠山 ----
         scenery(def, th);
+        Landscape.build(T, def, th); // 3.5：樹木、地平線剪影、特色景物、崗亭與攝影塔
     }
 
     private static double gantryOff(double s0, int side) {
@@ -326,8 +327,8 @@ final class Scenery {
         }
         // 彎道外側的碎石區
         {
-            Three.Texture tg = tex(Gfx.canvasTex(128, 128, (c, w, h) -> Gfx.noise(c, w, h, "#c8b48c", 0.16, 5200), true));
-            Three.Material gm = keep(Three.lambert(Params.of().o("map", tg).i("side", Three.DOUBLE_SIDE).get()));
+            // 3.5：卵石顆粒的貼圖（中／高畫質 Standard，高畫質有法線）
+            Three.Material gm = keep(Surface.gravelMat("#c8b48c"));
             Three.Mesh a = lay(add(ribbon(i -> HW + 1.7, i -> Math.min(T.wl[i] - 1.6, HW + 16), 0.025, 6, gOn(1), 6, 2), gm), "gravel");
             Three.Mesh b = lay(add(ribbon(i -> -Math.min(T.wr[i] - 1.6, HW + 16), i -> -HW - 1.7, 0.025, 6, gOn(-1), 6, 2), gm), "gravel");
             Three.userData(a, "q", 2);
@@ -381,15 +382,7 @@ final class Scenery {
                 Three.userData(sp, "q", 2);
                 TrackScene.group.add(sp);
             }
-            Three.Color hc = Three.color(th.hill).lerp(Three.color(th.fog), 0.45);
-            Three.Material hm = keep(Three.lambert(Params.of().o("color", hc).get()));
-            for (int k = 0; k < 14; k++) {
-                double a = (k + 0.5) / 14 * Math.PI * 2, r = T.rad + 2500 + Math.random() * 500;
-                Three.Mesh h = add(g(Three.cone(520 + Math.random() * 380, 420 + Math.random() * 380, 6)), hm);
-                h.getPosition().set(T.cx + Math.cos(a) * r, T.havg + 90, T.cz + Math.sin(a) * r);
-                Three.userData(h, "q", 2);
-                Mirror.mark(h);
-            }
+            // 3.5：第二層遠山（六角錐）改由 Landscape 的地平線剪影（一圈貼圖、淡進霧裡）取代
         }
     }
 
@@ -404,42 +397,7 @@ final class Scenery {
     }
 
     private static void scenery(TrackDef def, TrackScene.Theme th) {
-        {
-            List<double[]> pts = new ArrayList<>();
-            int tries = 0, want = th.trees;
-            while (pts.size() < want && tries < want * 25) {
-                tries++;
-                double a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * (T.rad + 420);
-                double x = T.cx + Math.cos(a) * r, z = T.cz + Math.sin(a) * r;
-                double d = T.trackDist(x, z, 60);
-                if (d > Math.min(def.wall, 24) + 14 && !crowdBlocks(x, z, 7)) pts.add(new double[]{x, z, 0.7 + Math.random() * 0.8});
-            }
-            if (!pts.isEmpty()) {
-                Three.Geometry cone = Three.cone(4, 11, 7);
-                cone.translate(0, 9, 0);
-                Three.Geometry trunk = Three.cylinder(0.5, 0.6, 4, 5);
-                trunk.translate(0, 2, 0);
-                Three.Instanced ic = inst(cone, Three.lambert(Params.of().hex("color", 0xffffff).get()), pts.size());
-                Three.Instanced it = inst(trunk, Three.lambert(Params.of().hex("color", 0x5b4532).get()), pts.size());
-                Three.Obj3D o = Three.obj3d();
-                Three.Color col = Three.color(0xffffff), base = Three.color(th.tree);
-                for (int i = 0; i < pts.size(); i++) {
-                    double[] q = pts.get(i);
-                    o.getPosition().set(q[0], meshGroundY(q[0], q[1]) - 0.15, q[1]);
-                    o.getScale().set(q[2], q[2], q[2]);
-                    o.getRotation().setY(Math.random() * 6);
-                    o.updateMatrix();
-                    ic.setMatrixAt(i, o.getMatrix());
-                    it.setMatrixAt(i, o.getMatrix());
-                    col.copy(base).offsetHSL((Math.random() - .5) * 0.05, 0, (Math.random() - .5) * 0.08);
-                    ic.setColorAt(i, col);
-                }
-                Mirror.mark(ic); // 後照鏡不畫樹（3.3）
-                Mirror.mark(it);
-                addInst(ic);
-                addInst(it);
-            }
-        }
+        // 3.5：樹木改由 Landscape 產生（三種樹型、近處立體、遠處貼片）
         if (th.bld > 0) {
             List<double[]> bp = new ArrayList<>();
             int t2 = 0;
@@ -472,16 +430,21 @@ final class Scenery {
                 addInst(im);
             }
         }
+        // 3.5：近一點的丘陵改成圓頂（原本六角錐看起來像帳篷）；更遠的山由 Landscape 的地平線剪影負責
         Three.Material hillMat = keep(Three.lambert(Params.of().hex("color", th.hill).get()));
+        Three.Geometry dome = g(Three.spherePart(1, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2));
         for (int k = 0; k < 18; k++) {
-            double a = k / 18.0 * Math.PI * 2, r = T.rad + 1600 + Math.random() * 700;
-            Three.Mesh h = add(g(Three.cone(320 + Math.random() * 320, 160 + Math.random() * 300, 6)), hillMat);
-            h.getPosition().set(T.cx + Math.cos(a) * r, T.havg + 60, T.cz + Math.sin(a) * r);
+            double a = k / 18.0 * Math.PI * 2, r = T.rad + 1600 + Math.random() * 700, rw = 420 + Math.random() * 420, hh = 70 + Math.random() * 120;
+            Three.Mesh h = add(dome, hillMat);
+            h.getScale().set(rw, hh, rw * (0.7 + Math.random() * 0.5));
+            h.getRotation().setY(Math.random() * 6);
+            h.getPosition().set(T.cx + Math.cos(a) * r, T.havg - hh * 0.3, T.cz + Math.sin(a) * r);
             Mirror.mark(h);
         }
     }
 
     private static void addInst(Three.Instanced im) {
+        im.setFrustumCulled(false); // 3.5：r128 的 InstancedMesh 用原始幾何（在原點）判斷在不在畫面裡，建築會整批消失
         INST.add(im);
         INST_FULL.add(im.getCount());
         TrackScene.group.add(im);

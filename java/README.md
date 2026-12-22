@@ -2,7 +2,7 @@
 
 《Grid 2026》整個改寫成 Java 17，用 TeaVM 0.13 編譯成網頁執行。3.2.0 起這一版就是網站首頁（`https://st102010i8-cell.github.io/f1GAME/`）；經典版 2.x（純 JavaScript）保留在 `/classic/`，兩版存檔共用。
 
-目前版本：**3.4.0**（第 6 支車隊 Solenne Racing、正賽 12 台車、後照鏡可調大小位置透明度、手機設定頁捲動修正；五個改寫階段在 3.2.0 全部完成）。畫面左下角顯示版本。
+目前版本：**3.5.0**（電腦車的個性與車身動態、賽道路面材質與貼花、各賽道的周邊造景；五個改寫階段在 3.2.0 全部完成）。畫面左下角顯示版本。
 
 規格參考：v2.22.1（repo 的 `classic/`）。外觀、數值、手感、功能照原版；註解裡的「原 xxx.js」是指 `classic/js/` 裡對應的檔案。
 
@@ -33,9 +33,9 @@
 | `car` | 車隊（`Team`）、一台車的狀態（`CarState`，173 個欄位）、車輛物理（`CarCore`、`Phy`） |
 | `tyre` | 輪胎配方：抓地、磨耗、溫度、顏色、HUD 文字（`Tyres`） |
 | `energy` | ERS 模式與 Overtake 功率（`Ers`） |
-| `ai` | 賽車線與速度曲線（`RacingLine`）、電腦車與碰撞（`World`） |
+| `ai` | 賽車線與速度曲線（`RacingLine`）、電腦車與碰撞（`World`）、電腦車手的個性與行為（`Drivers`：煞車點、走線、跟車吸尾流、超車與放棄、防守、OT／ERS、輪胎磨耗、失誤、起步反應、統計；3.5.0） |
 | `race` | 比賽流程狀態機（`Race`）、計時（`Timing`）、判罰（`Rules`）、暖胎圈（`Formation`）、事件（`Events`）、比賽設定（`Options`）、一場比賽的畫面端（`RaceSession`：建車、每一步的輸入、無線電與提示文字） |
-| `render` | 渲染器與畫質（`Gfx`）、賽道場景（`TrackScene`）、賽道旁的看板／號誌架／距離牌／樹木／建築／雲（`Scenery`）、看台與觀眾（`Crowd`）、夜間照明（`Night`）、賽車線顯示（`RacingLineView`）、路面上的發車格與暖胎圈的格框／箭頭（`GridMarks`）、輪胎煙與回火（`Effects`）、車的模型（`CarModel`）、車庫佈景與房間（`GarageSet`、`GarageRoom`）、維修人員（`Crew`）、鏡頭（`CameraRig`：追尾、駕駛艙、車頂） |
+| `render` | 渲染器與畫質（`Gfx`）、賽道場景（`TrackScene`）、賽道旁的看板／號誌架／距離牌／建築／雲（`Scenery`）、路面材質與貼花（`Surface`：柏油、路緣石、碎石、煞車痕、街道補丁、彩繪緩衝區；3.5.0）、樹木／地平線剪影／各賽道特色景物／崗亭與攝影塔（`Landscape`；3.5.0）、看台與觀眾（`Crowd`）、夜間照明（`Night`）、賽車線顯示（`RacingLineView`）、路面上的發車格與暖胎圈的格框／箭頭（`GridMarks`）、輪胎煙與回火（`Effects`）、車的模型（`CarModel`）、車庫佈景與房間（`GarageSet`、`GarageRoom`）、維修人員（`Crew`）、鏡頭（`CameraRig`：追尾、駕駛艙、車頂） |
 | `ui` | 樣式與標記（`StyleSheet`、`Markup`、`Page`）、HUD（`Hud`：名次塔、轉速、輪胎、ERS、小地圖、無線電、提示、紅燈、暖胎圈提示）、選單（`Menus`：選車隊、選賽道、比賽設定）、設定畫面（`SettingsView`：各分頁、按鍵、設定代碼匯出與套用）、暫停／結算（`Screens`）、選車畫面的 3D 車庫（`Garage`）、選賽道畫面的 3D 空拍（`TrackPreview`）與聚光燈引導（`Guide`）、新手教學（`Tutorial`）、轉場與載入黑幕（`Flow`、`Snap`、`Loader`）、手機分步選單（`MobileFlow`）、全螢幕（`Fullscreen`）、效能面板與動態解析度（`Perf`）、計時賽排行榜視窗（`LbView`）、遊戲流程（`Game`） |
 | `input` | 鍵盤（照設定的按鍵對應）與觸控（踏板、方向盤三種模式、按鈕）（`Controls`）、觸控按鍵位置（`TouchLayout`）、觸控配置編輯器（`TouchEdit`） |
 | `audio` | 引擎聲（五個車隊各自的聲音）、換檔與回火聲、觀眾聲（`Engine`） |
@@ -66,9 +66,9 @@ java/
 │       ├── car/      CarCore、CarState、Phy、Team
 │       ├── tyre/     Tyres
 │       ├── energy/   Ers
-│       ├── ai/       RacingLine、World
+│       ├── ai/       Drivers、RacingLine、World
 │       ├── race/     Events、Formation、Options、Race、RaceSession、Rules、Timing
-│       ├── render/   CameraRig、CarModel、Crew、Crowd、Effects、GarageRoom、GarageSet、Gfx、GridMarks、Night、RacingLineView、Scenery、TrackScene
+│       ├── render/   CameraRig、CarModel、Crew、Crowd、Effects、GarageRoom、GarageSet、Gfx、GridMarks、Landscape、Night、RacingLineView、Scenery、Surface、TrackScene
 │       ├── ui/       Flow、Fullscreen、Game、Garage、Guide、Hud、LbView、Loader、Markup、Menus、MobileFlow、Page、Perf、Screens、SettingsView、Snap、StyleSheet、TrackPreview、Tutorial
 │       ├── input/    Controls、TouchEdit、TouchLayout
 │       ├── audio/    Engine
@@ -111,7 +111,7 @@ cd java/web/build/site && python3 -m http.server 8000
 | --- | --- |
 | `?seed=N` | 指定亂數種子：同一個種子、同一組設定跑出相同的比賽 |
 | `G26J()` | 主控台輸入，回傳目前狀態（版本、畫面、比賽階段、玩家車速度與位置、圈數、紅燈、種子；3.3.1 起另有暖胎圈的 `fa`、`stall`、`stallLeft`、`parkT` 與向後看 `lb`），測試用 |
-| `G26Jsim(…)` | 測試用，一般遊玩不會用到：`'hold'` 停住畫面迴圈的物理、`'release'` 交還給畫面迴圈；`'track'` 傳回賽車線座標與速度曲線；`'油門,煞車,方向盤,按住,步數'` 用指定輸入推進物理並傳回位置、車速、圈數與圈速；`'auto,步數'` 由測試用自動駕駛（追蹤賽車線）開玩家的車；`'cars'` 傳回每台車的名次格、圈數、完賽、位置、罰時、離自己發車格的距離；`'freeze'` 物理停住、畫面照常（截圖用）；`'place,k,後方,側邊'` 把第 k 台車放到玩家後方／側邊（公尺，側邊正數＝左）；`'gridcheck,n[,k]'` 每條賽道 n 台車的發車格與維修區車位檢查；`'gridcam'`／`'gridcam,off'` 攝影機固定在發車區上方（截圖用） |
+| `G26Jsim(…)` | 測試用，一般遊玩不會用到：`'hold'` 停住畫面迴圈的物理、`'release'` 交還給畫面迴圈；`'track'` 傳回賽車線座標與速度曲線；`'油門,煞車,方向盤,按住,步數'` 用指定輸入推進物理並傳回位置、車速、圈數與圈速；`'auto,步數'` 由測試用自動駕駛（追蹤賽車線）開玩家的車；`'cars'` 傳回每台車的名次格、圈數、完賽、位置、罰時、離自己發車格的距離；`'freeze'` 物理停住、畫面照常（截圖用）；`'place,k,後方,側邊'` 把第 k 台車放到玩家後方／側邊（公尺，側邊正數＝左）；`'gridcheck,n[,k]'` 每條賽道 n 台車的發車格與維修區車位檢查；`'gridcam'`／`'gridcam,off'` 攝影機固定在發車區上方（截圖用）。3.5.0 新增：`'viewcam,straight|brake|corner'`／`'viewcam,off'` 固定的對照位置（最長直道、降速最多的煞車區、彎道）；`'carcam,k,side|front|rear|top'` 攝影機對著第 k 台車；`'vis'` 每台車的車身姿態（點頭、側傾）；`'autort'` 畫面迴圈即時跑物理、玩家由自動駕駛開；`'aistats'` 電腦車統計（名次變化、超車、放棄、防守、失誤、出界、碰撞、倒車、卡住）；`'scenestats'` 場景的貼圖記憶體、幾何與網格數；`'intrude'` 造景離護牆線的最小間距 |
 | `?grid=N`、`?dynres=0` | 測試用：正賽 N 台車（11–30）、關閉動態解析度（量效能用） |
 
 ## 部署
@@ -144,7 +144,8 @@ cd java/web/build/site && python3 -m http.server 8000
 | **3.2.0**（第 5 階段） | 各車隊引擎聲、設定匯出入、v2 存檔相容檢查、效能、檔案大小與載入時間、網站首頁換成 Java 版、v2 放在 /classic/、排行榜記錄版本號、全部賽道正賽／計時賽／暖胎圈測試 |
 | **3.3.0** | 後照鏡（後方攝影機＋低解析度畫面：座艙左右鏡、畫面上方寬幅後視畫面，左右翻轉、省效能的繪製範圍）、向後看（B 鍵／觸控按鈕，按住或切換）、版面編輯器可調整後照鏡與向後看按鈕、維修區車庫合併繪製 |
 | **3.3.1** | 觸控按鈕不會卡住（漏收放開事件、沒有手指、切到背景、轉方向都放開）、暖胎圈停太久先倒數 5 秒且看後面／在發車格等前車／操作中不累計、被接手後任何操作立刻接手、按煞車只在回發車格對正時倒車 |
-| **3.4.0**（這一版） | 第 6 支車隊 Solenne Racing（wave 塗裝、新的引擎聲、車庫與維修區）、正賽 12 台車（比賽設定可改 10 台）、銀石發車格前移 30 m、後照鏡大小／位置／透明度設定與暫停中即時預覽、手機設定頁捲動與版本號、配置編輯器工具列避開後照鏡 |
+| **3.4.0** | 第 6 支車隊 Solenne Racing（wave 塗裝、新的引擎聲、車庫與維修區）、正賽 12 台車（比賽設定可改 10 台）、銀石發車格前移 30 m、後照鏡大小／位置／透明度設定與暫停中即時預覽、手機設定頁捲動與版本號、配置編輯器工具列避開後照鏡 |
+| **3.5.0**（這一版） | 電腦車：沿賽道移動＋車身動態（煞車點頭、加速後蹲、過彎側傾、前輪轉角、壓路緣震動、出彎小甩尾、鎖死冒煙）、每位車手的個性（攻擊性、穩定度、煞車點、走線、起步反應）、吸尾流與直道末端超車、超不過退回、防守只換一次線、輪胎舊了保守、依難度的小失誤；路面：碎石顆粒底圖＋大片色差（各畫質）、高畫質 Standard 材質＋法線、每條賽道的柏油色調、街道賽補丁與人孔蓋、煞車痕與出彎胎痕、凸起的路緣石、香腸路緣石、遠處不消失的白線、彩繪緩衝區、卵石碎石區、草地割痕與磨損；造景：三種樹＋遠處貼片、地平線剪影（阿爾卑斯雪山、森林、城市天際線與夜間窗戶、沙丘、海岸）、摩天輪與雲霄飛車、港口水面與遊艇、沙丘、崗亭、電視攝影塔 |
 
 ## TeaVM 0.13 的注意事項（不照做的話結果最後一位會與 JS 不同）
 

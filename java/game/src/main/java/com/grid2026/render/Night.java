@@ -143,6 +143,7 @@ public final class Night {
         if (TrackScene.runMat != null) TrackScene.runMat.getColor().setHex(n ? 0x8b909a : 0xffffff);
         if (n) textures();
         for (Three.Instanced m : Scenery.INST) Three.nightBuilding(m, n, texWin);
+        Landscape.night(n); // 3.5：地平線剪影
         if (n && set == null) set = build(T); // 燈柱需要這條賽道的中心線
         if (set != null) {
             set.setVisible(n);

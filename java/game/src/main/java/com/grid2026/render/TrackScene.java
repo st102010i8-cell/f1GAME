@@ -175,6 +175,107 @@ public final class TrackScene {
         return geo(pos, uv, idx, true);
     }
 
+    /** 測試用（3.5）：Landscape 的景物離護牆線的間距。 */
+    public static String landscapeCheck() {
+        return T == null ? "{}" : Landscape.check(T);
+    }
+
+    /** 3.5：一欄寬的帶子（每列兩個點）加上 lat 屬性：每個點往帶子外側的水平單位向量（白線加寬用）。 */
+    static Three.Geometry latAttr(Three.Geometry g) {
+        Three.Attr p = g.getAttribute("position");
+        int n = p.getCount();
+        float[] lat = new float[n * 3];
+        for (int v = 0; v + 1 < n; v += 2) {
+            double dx = p.getX(v + 1) - p.getX(v), dz = p.getZ(v + 1) - p.getZ(v), l = Math.sqrt(dx * dx + dz * dz);
+            if (l < 1e-6) continue;
+            dx /= l;
+            dz /= l;
+            lat[v * 3] = (float) -dx;
+            lat[v * 3 + 2] = (float) -dz;
+            lat[v * 3 + 3] = (float) dx;
+            lat[v * 3 + 5] = (float) dz;
+        }
+        g.setAttribute("lat", Three.attr(lat, 3));
+        return g;
+    }
+
+    /**
+     * 3.5：有橫向高度變化的帶子（凸起的路緣石）：從 f0 到 f1，第 q 個點在 fr[q]（0–1）的位置、高 ys[q]（離路面）；
+     * u 每 uLen 公尺重複，v 依橫向位置 0–1。
+     */
+    static Three.Geometry ribbonProfile(Off f0, Off f1, double[] fr, double[] ys, double uLen, On filter) {
+        int cols = fr.length - 1, W = cols + 1, v = 0, run = -1;
+        FloatList pos = new FloatList(NROW * 3 * W), uv = new FloatList(NROW * 2 * W);
+        IntList idx = new IntList(NROW * 6 * cols);
+        for (int c = 0; c < NROW; c++) {
+            int i = ROWI[c], j = (i + 1) % N;
+            double t = ROWT[c];
+            boolean on = filter == null || (filter.at(i) && (t == 0 || filter.at(j)));
+            if (on) {
+                if (run < 0) run = v;
+                double d0 = t != 0 ? lerp(f0.at(i), f0.at(j), t) : f0.at(i), d1 = t != 0 ? lerp(f1.at(i), f1.at(j), t) : f1.at(i);
+                double y = t != 0 ? T.surfY(i, t) : T.py[i], bk = t != 0 ? lerp(T.bk[i], T.bk[j], t) : T.bk[i];
+                double u = (c == NROW - 1 ? T.tl : (i + t) * DS) / uLen;
+                double px = T.px[i], pz = T.pz[i], nx = T.nx[i], nz = T.nz[i];
+                if (t != 0) {
+                    px = lerp(T.px[i], T.px[j], t);
+                    pz = lerp(T.pz[i], T.pz[j], t);
+                    nx = lerp(T.nx[i], T.nx[j], t);
+                    nz = lerp(T.nz[i], T.nz[j], t);
+                    double l = JsMath.hypot(nx, nz);
+                    if (l == 0 || Double.isNaN(l)) l = 1;
+                    nx /= l;
+                    nz /= l;
+                }
+                for (int q = 0; q <= cols; q++) {
+                    double d = d0 + (d1 - d0) * fr[q];
+                    pos.add3(px + nx * d, y + ys[q] + bankY(bk, d), pz + nz * d);
+                    uv.add2(u, fr[q]);
+                }
+                v += W;
+                if (v - run >= 2 * W) {
+                    int p = v - 2 * W;
+                    for (int q = 0; q < cols; q++) {
+                        int a = p + q, b = p + W + q;
+                        idx.add3(a, b, a + 1);
+                        idx.add3(a + 1, b, b + 1);
+                    }
+                }
+            } else run = -1;
+        }
+        return geo(pos, uv, idx, true);
+    }
+
+    /** 3.5：沿賽道距離 s 的橫向位置。 */
+    interface Lat {
+        double at(double s);
+    }
+
+    /**
+     * 3.5：s0 到 s1 之間的一段帶子（煞車痕、胎痕等貼花），橫向從 da(s) 到 db(s)，離路面 yo；u 從 u0 到 u1、v 從 0 到 1。
+     * 頂點加進 pos／uv／idx（很多段合成一個幾何、一次繪製）。
+     */
+    static void strip(FloatList pos, FloatList uv, IntList idx, double s0, double s1, Lat da, Lat db, double yo, double u0, double u1) {
+        double len = s1 - s0;
+        int M = Math.max(2, (int) Math.ceil(len / 1.5));
+        TrackData.At at = new TrackData.At();
+        int base = pos.size() / 3;
+        for (int m = 0; m <= M; m++) {
+            double sv = s0 + len * m / M, ws = T.wrapS(sv), a = da.at(sv), b = db.at(sv), u = u0 + (u1 - u0) * m / M;
+            T.at(ws, a, at);
+            pos.add3(at.x, T.groundY(ws, a) + yo, at.z);
+            uv.add2(u, 0);
+            T.at(ws, b, at);
+            pos.add3(at.x, T.groundY(ws, b) + yo, at.z);
+            uv.add2(u, 1);
+            if (m > 0) {
+                int p = base + (m - 1) * 2;
+                idx.add3(p, p + 2, p + 1);
+                idx.add3(p + 1, p + 2, p + 3);
+            }
+        }
+    }
+
     /** 由頂點、貼圖座標、索引建幾何，算法線（computeNormals）。 */
     static Three.Geometry geo(FloatList pos, FloatList uv, IntList idx, boolean computeNormals) {
         Three.Geometry g = Three.geometry();
@@ -290,6 +391,7 @@ public final class TrackScene {
         layered.clear();
         gantryLamps.clear();
         Scenery.dispose();
+        Landscape.dispose();
         Crowd.dispose();
         RacingLineView.dispose();
         GridMarks.dispose();
@@ -313,12 +415,21 @@ public final class TrackScene {
         Gfx.skyHor.setRGB(th.hor[0], th.hor[1], th.hor[2]);
         Gfx.scene.getFog().getColor().setHex(th.fog);
         Gfx.sky.getPosition().set(t.cx, t.havg, t.cz);
-        Three.Texture texGround = tex(Gfx.canvasTex(256, 256, (c, w, h) -> {
-            Gfx.noise(c, w, h, th.ground, 0.18, 12000);
-            c.setGlobalAlpha(.07);
-            for (int i = 0; i < w; i += 32) {
-                c.setFillStyle(i % 64 != 0 ? "#fff" : "#000");
-                c.fillRect(i, 0, 32, h);
+        // 3.5：草地的割草條紋更清楚（兩種深淺交錯）、加上大片的顏色變化；中／高畫質 512
+        int gr = Gfx.lv >= 1 ? 512 : 256;
+        Three.Texture texGround = tex(Gfx.canvasTex(gr, gr, (c, w, h) -> {
+            Gfx.noise(c, w, h, th.ground, 0.18, gr * gr / 5);
+            c.setGlobalAlpha(.11);
+            for (int i = 0; i < w; i += w / 8) {
+                c.setFillStyle(i % (w / 4) != 0 ? "#fff" : "#000");
+                c.fillRect(i, 0, w / 8.0, h);
+            }
+            c.setGlobalAlpha(.05);
+            for (int k = 0; k < 14; k++) {
+                c.setFillStyle(k % 2 != 0 ? "#3a2e10" : "#d8e6a0");
+                c.beginPath();
+                c.ellipse(Math.random() * w, Math.random() * h, w * (0.08 + Math.random() * 0.12), h * (0.05 + Math.random() * 0.1), Math.random() * 3, 0, 7);
+                c.fill();
             }
         }, true));
         Three.Texture texRun = tex(Gfx.canvasTex(256, 256, (c, w, h) -> Gfx.noise(c, w, h, th.run, 0.09, 9000), true));
@@ -331,24 +442,31 @@ public final class TrackScene {
         lay(add(ribbon(i -> -T.wr[i] - 0.25, i -> -T.hwa[i] + 0.5, 0.0, 14, i -> T.tgr[i] == 0, 14, 2), rm), "runoff");
         infield();
         // 路面、膠痕、白線、路緣石、護牆
-        Three.Material roadMat = keep(Three.lambert(Params.of().o("map", Gfx.texAsphalt).i("side", DSIDE).get()));
-        lay(add(ribbon(i -> -T.hwa[i], i -> T.hwa[i], 0.03, 8, null, 8, 2), roadMat), "road");
+        // 3.5：碎石顆粒底圖＋頂點顏色的大片色差、每條賽道色調不同；高畫質 Standard＋法線
+        Three.Material roadMat = keep(Surface.road(def, true)), pitRoad = keep(Surface.road(def, false));
+        lay(add(Surface.macroColors(ribbon(i -> -T.hwa[i], i -> T.hwa[i], 0.03, 8, null, 8, 2)), roadMat), "road");
         add(ribbon(i -> T.line[i] - 1.7, i -> T.line[i] + 1.7, 0.055, 16, null, 0, 3),
                 keep(Three.basic(Params.of().o("map", Gfx.texRubber).b("transparent", true).b("depthWrite", false).i("side", DSIDE).get())));
         Three.Material lineMat = keep(Three.basic(Params.of().hex("color", 0xf0f0f0).i("side", DSIDE).get()));
-        add(ribbon(i -> T.hwa[i] - 0.45, i -> T.hwa[i] - 0.2, 0.065, 10, null, 0, 1), lineMat);
-        add(ribbon(i -> -T.hwa[i] + 0.2, i -> -T.hwa[i] + 0.45, 0.065, 10, null, 0, 1), lineMat);
+        // 3.5：路邊白線用自己的材質：遠處依距離加寬（手機上至少約 1 個像素）、稍微往柏油的顏色混，不會細到消失或閃爍
+        Three.Material edgeMat = keep(Three.basic(Params.of().hex("color", 0xf0f0f0).i("side", DSIDE).get()));
+        Three.lineWiden(edgeMat, 0.0024);
+        add(latAttr(ribbon(i -> T.hwa[i] - 0.45, i -> T.hwa[i] - 0.2, 0.065, 10, null, 0, 1)), edgeMat);
+        add(latAttr(ribbon(i -> -T.hwa[i] + 0.2, i -> -T.hwa[i] + 0.45, 0.065, 10, null, 0, 1)), edgeMat);
         On kerbOn = i -> Math.abs(T.ks[i]) > 1.0 / 260;
-        Three.Material kerbMat = keep(Three.lambert(Params.of().o("map", Gfx.texKerb).i("side", DSIDE).get()));
-        lay(add(ribbon(i -> T.hwa[i], i -> Math.min(T.hwa[i] + 1.3, T.wl[i] - 0.2), 0.075, 3, kerbOn, 0, 1), kerbMat), "kerb");
-        lay(add(ribbon(i -> -Math.min(T.hwa[i] + 1.3, T.wr[i] - 0.2), i -> -T.hwa[i], 0.075, 3, kerbOn, 0, 1), kerbMat), "kerb");
+        // 3.5：凸起的路緣石（內側斜面、頂面、外側斜面）
+        Three.Material kerbMat = keep(Surface.kerb());
+        double[] kfr = Surface.KERB_FR, ky = Surface.KERB_Y, kfrR = {0, 1 - kfr[2], 1 - kfr[1], 1}, kyR = {ky[3], ky[2], ky[1], ky[0]};
+        lay(add(ribbonProfile(i -> T.hwa[i], i -> Math.min(T.hwa[i] + 1.3, T.wl[i] - 0.2), kfr, ky, 3, kerbOn), kerbMat), "kerb");
+        lay(add(ribbonProfile(i -> -Math.min(T.hwa[i] + 1.3, T.wr[i] - 0.2), i -> -T.hwa[i], kfrR, kyR, 3, kerbOn), kerbMat), "kerb");
         Three.Material wallMat = keep(Three.lambert(Params.of().hex("color", "city".equals(def.theme) ? 0xb9c1c8 : 0x2f3a46).i("side", DSIDE).get()));
         lay(add(wallGeo(1), wallMat), "wall");
         lay(add(wallGeo(-1), wallMat), "wall");
         castle(def);
         pillars();
         lines(lineMat);
-        pit(roadMat, lineMat);
+        Surface.decals(T, def, def.theme); // 3.5：煞車痕、出彎胎痕、街道補丁、香腸路緣石、彩繪緩衝區、草地磨損
+        pit(pitRoad, lineMat);
         Scenery.build(def, th);
         Gfx.scene.getFog().setNear(Math.max(500, t.rad * 0.6));
         Gfx.scene.getFog().setFar(t.rad * 2 + 2400);

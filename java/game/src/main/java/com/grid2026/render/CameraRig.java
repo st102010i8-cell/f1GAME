@@ -275,10 +275,66 @@ public final class CameraRig {
     }
 
     /** 每台車畫在最後兩個物理狀態之間（原 syncModels）。 */
+    /** 3.5：電腦車的畫面提示（鎖死、甩尾、被撞）從這裡讀；路緣石的位置用賽道資料判斷。開賽時設定。 */
+    public static com.grid2026.ai.World fxWorld;
+    public static TrackData fxTrack;
+
+    /**
+     * 3.5：電腦車的車身動態（只在畫面上，不影響車的位置與比賽結果）：
+     * 煞車時車頭下沉、加速時車尾下沉、過彎往外側傾（彈簧阻尼地跟上），壓路緣石時輕微震動，被撞後晃一下，
+     * 鎖死時前輪冒煙（沿用 {@link Effects}）。傳回整台車的偏航偏移（出彎甩尾、被撞晃動）。
+     */
+    /** 測試用（3.5）：畫面停住時保持車身姿態（截煞車點頭、過彎側傾的圖）。 */
+    public static boolean poseHold;
+
+    private static double body(RaceSession.Car c, CarState s, int k, double dt) {
+        Three.Obj3D sp = c.model.sprung;
+        if (sp == null || poseHold) return 0;
+        double v = Double.isNaN(s.v) ? 0 : s.v;
+        if (Double.isNaN(c.visV) || dt <= 1e-4) c.visV = v;
+        double a = dt > 1e-4 ? clamp((v - c.visV) / dt, -60, 25) : 0;
+        c.visV = v;
+        double ka = Math.min(1, dt * 6);
+        c.visA += (a - c.visA) * ka;
+        double lat = v * (Double.isNaN(s.yaw) ? 0 : clamp(s.yaw, -2, 2));
+        c.visLat += (lat - c.visLat) * ka;
+        double pT = clamp(-c.visA * 0.00095, -0.014, 0.028), rT = clamp(c.visLat * 0.0017, -0.032, 0.032);
+        double kb = Math.min(1, dt * 9);
+        c.visPitch += (pT - c.visPitch) * kb;
+        c.visRoll += (rT - c.visRoll) * kb;
+        double vib = 0, vr = 0;
+        TrackData T = fxTrack;
+        if (T != null && v > 8) {
+            double hw = T.hwAt(s.s), ad = Math.abs(s.d) + 0.8; // 外側輪子
+            if (ad > hw && ad < hw + 1.5 && Math.abs(T.lerpS(T.ks, s.s)) > 1.0 / 260) {
+                vib = (Math.random() - 0.5) * 0.012;
+                vr = (Math.random() - 0.5) * 0.008;
+            }
+        }
+        com.grid2026.ai.World W = fxWorld;
+        double hit = W != null ? W.fx(k, 2) : 0, slide = W != null ? W.fx(k, 1) : 0, lock = W != null ? W.fx(k, 0) : 0;
+        c.visT += dt;
+        double wob = hit > 0 ? Math.sin(c.visT * 26) * 0.05 * Math.min(1, hit) : 0;
+        sp.getRotation().set(c.visPitch, wob * 0.3, c.visRoll + vr, "YXZ");
+        sp.getPosition().setY(vib);
+        if (lock > 0 && v > 10) { // 鎖死：前輪冒煙
+            c.visSmoke += dt * 30;
+            double fx = Math.sin(c.rh), fz = Math.cos(c.rh);
+            while (c.visSmoke >= 1) {
+                c.visSmoke -= 1;
+                double sd = Math.random() < 0.5 ? -0.8 : 0.8;
+                Effects.emitSmoke(c.rx + fx * 1.75 + fz * sd, c.ry + 0.25, c.rz + fz * 1.75 - fx * sd);
+            }
+        }
+        return slide + wob;
+    }
+
     public static void syncModels(List<RaceSession.Car> cars, double alpha, int camMode, double dt) {
         Three.Vec3 cpos = Gfx.camera.getPosition();
         double camx = cpos.getX(), camz = cpos.getZ();
+        int ci = -1;
         for (RaceSession.Car c : cars) {
+            ci++;
             CarState s = c.st;
             if (s == null) continue;
             Three.Obj3D g = c.model.group;
@@ -292,7 +348,8 @@ public final class CameraRig {
             c.rpitch = ok ? lerp(c.ppitch, pitch, t) : pitch;
             c.rroll = ok ? lerp(c.proll, roll, t) : roll;
             g.getPosition().set(c.rx, c.ry, c.rz);
-            g.getRotation().set(c.rpitch, c.rh, c.rroll, "YXZ");
+            double slide = !c.me ? body(c, s, ci, dt) : 0;
+            g.getRotation().set(c.rpitch, c.rh + slide, c.rroll, "YXZ");
             if (c.me) cockpitView(c.model, camMode == 1);
             else {
                 if (c.model.swT.isVisible()) c.model.swT.setVisible(false); // 別人的方向盤看不到
@@ -306,7 +363,8 @@ public final class CameraRig {
             c.model.setAero(s.aero);
             c.wheelRot += s.v * dt / 0.36;
             for (Three.Obj3D w : c.model.wheels) w.getRotation().setX(c.wheelRot);
-            double sa = c.me ? s.steer * 0.34 / (1 + Math.abs(s.v) / 24) : clamp(s.yaw * Phy.WB / Math.max(s.v, 5), -0.3, 0.3);
+            // 電腦車：前輪角度跟實際的轉向一致（偏航角速度換算），甩尾時反打
+            double sa = c.me ? s.steer * 0.34 / (1 + Math.abs(s.v) / 24) : clamp(s.yaw * Phy.WB / Math.max(s.v, 5) - slide * 2.2, -0.34, 0.34);
             for (Three.Obj3D st : c.model.steer) st.getRotation().setY(sa);
             c.model.sw.getRotation().setZ(-sa * 4.2);
         }

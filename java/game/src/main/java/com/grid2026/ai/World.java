@@ -41,7 +41,7 @@ public final class World {
         void cross(int k, double prevS);
     }
 
-    private final TrackData tr;
+    final TrackData tr;
     private final CarCore core;
     private final TrackData.At tmp = new TrackData.At();
     private final TrackData.At tmp2 = new TrackData.At();
@@ -67,6 +67,29 @@ public final class World {
     private int[] byGp = new int[0];
     private double[] prevS = new double[0];
     private boolean[] queued = new boolean[0];
+
+    // ---- 3.5：電腦車手的個性與行為（見 {@link Drivers}） ----
+    final Drivers drv = new Drivers(this);
+
+    /** 開賽時（車放上發車格之後）：每台電腦車手的個性（難度 diff）。 */
+    public void initDrivers(double diff) {
+        drv.init(diff);
+    }
+
+    /** 測試用：這場比賽的名次變動、超車、失誤、出賽道、碰撞等統計（JSON）。 */
+    public String driverStats() {
+        return drv.stats();
+    }
+
+    /** 給畫面用的提示：kind 0 = 鎖死冒煙（剩餘秒數）、1 = 甩尾（弧度，帶正負號）、2 = 被撞晃動（剩餘秒數）。 */
+    public double fx(int k, int kind) {
+        if (!drv.ready() || k < 0 || k >= drv.n) return 0;
+        return kind == 0 ? drv.fxLock[k] : kind == 1 ? drv.fxSlide[k] : drv.fxHit[k];
+    }
+
+    double trHw(double s) {
+        return tr.hwAt(s);
+    }
 
     public World(TrackData track, CarCore core) {
         this.tr = track;
@@ -163,13 +186,13 @@ public final class World {
         int look = (int) ((i + jsRound(Math.max(c.v, 10) * 0.25 / DS)) % N);
         boolean hold = holdColumn(c);
         double base = hold ? c.col : tr.lerpS(line, c.s);
-        double target = Math.min(tr.lerpS(P, c.s), P[look]) * c.skill;
-        double want = target;
+        double pc = progress(c), lookD = Math.max(FOL_LOOK, c.v * 0.6 + 10), dPlan = Double.isNaN(c.dT) ? c.d : c.dT;
+        // 3.5：煞車點早晚（晚煞車的看比較後面的目標速度、煞得比較用力）、輪胎磨耗、失誤
+        double ksH = tr.lerpS(ks, c.s), vNext = P[look] * c.skill;
+        double target = Math.min(tr.lerpS(P, tr.wrapS(c.s - drv.brakeShift(k))), P[look]) * c.skill * drv.wearK(k);
+        if (racing) target *= drv.mistake(k, c, vNext, ksH, pc, dt);
         int zi = tr.zoneAt(c.s);
         c.xmode = zi >= 0 && c.v > 30;
-        c.otActive = c.otAvail && zi >= 0;
-        if (c.otActive) target *= 1.015;
-        double pc = progress(c), lookD = Math.max(FOL_LOOK, c.v * 0.6 + 10), dPlan = Double.isNaN(c.dT) ? c.d : c.dT;
         int fo = -1;
         double fg = Double.POSITIVE_INFINITY;
         for (int q = 0; q < n; q++) {
@@ -182,6 +205,13 @@ public final class World {
                 fo = q;
             }
         }
+        // 尾流、OT（追擊或防守時用）
+        target *= drv.tow(k, c, fo, fg - CAR_L, ksH);
+        boolean attacking = drv.ready() && drv.atk[k] >= 0 || fo >= 0 && fg - CAR_L < Math.max(8, c.v);
+        boolean defending = drv.defend(k, c, base, pc, ksH, tr.hwAt(c.s));
+        c.otActive = c.otAvail && zi >= 0 && drv.useOT(k, attacking, defending);
+        if (c.otActive) target *= 1.015;
+        double want = target;
         if (fo >= 0) {
             CarState o = cars[fo];
             double gap = fg - CAR_L, safe = FOL_G0 + FOL_T * c.v, vAllow = Math.max(0, o.v + (gap - safe) * 1.5);
@@ -189,6 +219,7 @@ public final class World {
             if (gap < 1) c.v = Math.min(c.v, Math.max(0, o.v - (1 - gap) * 2));
         }
         pullOut(c, fo, fg, want, racing, hold, base, pc);
+        target = Math.min(target, drv.abortCheck(k, c, vNext, pc)); // 煞車點前還沒並排：放棄超車
         c.laneT -= dt;
         if (c.laneT <= 0) c.lane *= Math.pow(0.5, dt);
         if (!racing) target = 0;
@@ -197,21 +228,24 @@ public final class World {
         double ClA = c.xmode ? Phy.CLA_X : Phy.CLA_Z, CdA = c.xmode ? Phy.CDA_X : Phy.CDA_Z;
         double kk = 0.5 * Phy.RHO * ClA / Phy.M;
         if (v < target) {
-            double Pw = (Phy.ICE + Phy.ERS * Phy.ersTaper(v * 3.6, c.otActive) * 0.85) * c.teamPower;
+            double Pw = (Phy.ICE + Phy.ERS * Phy.ersTaper(v * 3.6, c.otActive) * drv.ersK(k, attacking)) * c.teamPower;
             double a = Math.min(Pw / Math.max(v, 4) / Phy.M, Phy.MU * c.teamGrip * (Phy.G + kk * v * v) * 0.62) - 0.5 * Phy.RHO * CdA * v * v / Phy.M
                     - Phy.G * tr.lerpS(gr, c.s);
             c.v = Math.min(target, v + Math.max(0, a) * dt * c.skill * (raceT < 6 && truthy(c.launchK) ? c.launchK : 1));
         } else {
-            double a = Phy.MU * c.teamGrip * (Phy.G + kk * v * v) + 0.5 * Phy.RHO * CdA * v * v / Phy.M;
+            double a = (Phy.MU * c.teamGrip * (Phy.G + kk * v * v) + 0.5 * Phy.RHO * CdA * v * v / Phy.M) * drv.brakeK(k);
             c.v = Math.max(target, v - a * dt);
         }
+        drv.slideStep(k, c, (c.v - v) / Math.max(dt, 1e-4), ksH, dt);
+        drv.wearStep(k, c, dt);
         c.s = tr.wrapS(c.s + c.v * dt);
-        double hwd = tr.hwAt(c.s);
+        double hwd = tr.hwAt(c.s), allow = drv.offAllow(k);
         boolean holdNow = holdColumn(c);
-        double dT = (holdNow ? c.col : tr.lerpS(line, c.s)) + c.lane;
+        // 3.5：每台車的過彎線有一點不一樣；失誤時往外側跑寬（最多兩輪壓出路面）
+        double dT = (holdNow ? c.col : tr.lerpS(line, c.s) + drv.lineVar(k, c, ksH) + drv.misOff(k)) + c.lane;
         if (startPhase(c) && racing && !holdNow && blockedAcross(c, dT, pc)) dT = c.d;
         dT = keepClear(c, dT, pc, dt);
-        dT = clamp(dT, -(hwd - 1.1), hwd - 1.1);
+        dT = clamp(dT, -(hwd - 1.1 + allow), hwd - 1.1 + allow);
         c.dT = dT;
         c.d += (dT - c.d) * (1 - Math.exp(-dt * 1.4 * Math.min(1, c.v / 14)));
         if (truthy(c.dv)) {
@@ -219,7 +253,7 @@ public final class World {
             c.dv *= Math.exp(-dt * 5);
             if (Math.abs(c.dv) < 0.02) c.dv = 0;
         }
-        c.d = clamp(c.d, -(hwd - 0.9), hwd - 0.9);
+        c.d = clamp(c.d, -(hwd - 0.9 + allow), hwd - 0.9 + allow);
         c.dvel = (c.d - prevD) / dt;
         tr.at(c.s, c.d, tmp);
         double ph = c.h;
@@ -249,6 +283,7 @@ public final class World {
             if (freeLane(c, fo, dd, hwc, pc)) {
                 c.lane = dd - base;
                 c.laneT = hold ? 1.2 : 2.5;
+                for (int q = 0; q < n; q++) if (cars[q] == c) drv.startAttack(q, foI);
                 break;
             }
         }
@@ -286,7 +321,9 @@ public final class World {
             if (Math.abs(g) > CAR_L + 1) continue;
             double od = o.d - c.d, sd = sign(od);
             if (sd == 0 || Double.isNaN(sd)) sd = 1;
-            if (sign(dT - c.d) == sd && Math.abs(dT - o.d) < CAR_W + 0.6) dT = o.d - sd * (CAR_W + 0.6);
+            // 3.5：並排過彎時多留一點（不把旁邊的車擠出賽道）
+            double room = CAR_W + (Math.abs(tr.lerpS(ks, c.s)) > 1.0 / 300 ? 1.0 : 0.6);
+            if (sign(dT - c.d) == sd && Math.abs(dT - o.d) < room) dT = o.d - sd * room;
         }
         // JS 的 undefined > 0 是 false；TeaVM 把 x > 0 編成 !(x <= 0)，遇到 NaN 會變 true，所以明確排除 NaN
         if (!Double.isNaN(c.phT) && c.phT > 0) {
@@ -465,6 +502,7 @@ public final class World {
             } else updateAI(k, dt);
         }
         if (any) flushPhys(dt);
+        if (!formOn) drv.statStep(dt);
     }
 
     // ================= 車與車碰撞（原 js/ai.js contactPredict／contactResolve） =================
@@ -616,7 +654,12 @@ public final class World {
                     double avx = cvx, avz = cvz;
                     carVel(B);
                     double vn = (cvx - avx) * nx + (cvz - avz) * nz;
-                    if (vn < 0) unClose(a, b, nx, nz, vn);
+                    if (vn < 0) {
+                        drv.contact(a, b, vn); // 3.5：碰撞統計、被撞的車晃一下
+                        drv.hit(a, vn);
+                        drv.hit(b, vn);
+                        unClose(a, b, nx, nz, vn);
+                    }
                     if (r >= 0) {
                         CarState R = cars[r], F = cars[r == a ? b : a];
                         if (R.v > F.v) R.v = F.v;

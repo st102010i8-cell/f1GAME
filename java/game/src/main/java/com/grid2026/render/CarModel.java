@@ -37,6 +37,11 @@ public final class CarModel {
     public List<Three.Obj3D> cpNear;
     /** 後照鏡裡中距離的車只畫車身塗裝與輪胎，其餘零件（第一次用到時列出，見 render/Mirror）。 */
     public List<Three.Obj3D> mirrorLite;
+    /**
+     * 3.5：懸吊以上的車身（輪子、輪子的直立件與地面陰影以外的全部零件）。電腦車用它做煞車點頭、加速蹲尾、過彎側傾、
+     * 壓路緣的震動；玩家的車不動它（手感與鏡頭不變）。
+     */
+    public Three.Obj3D sprung;
     /** 後照鏡用：很遠時藏起來的零件（{@link Mirror} 第一次用到時才建）。 */
     public List<Three.Obj3D> mirrorBare;
     public Three.Mesh cpWell;
@@ -471,6 +476,22 @@ public final class CarModel {
         m.group.traverse(o -> {
             if (o.isMeshObject() && ((Three.Mesh) o).getMaterial() != shadowMat) o.setCastShadow(true);
         });
+        // 3.5：車身放進一個可以俯仰、側傾的群組（以地面中心為軸，角度很小），輪子與陰影留在原地
+        m.sprung = Three.group();
+        List<Three.Obj3D> keep = new ArrayList<>();
+        for (Three.Obj3D w : m.wheels) keep.add(w.getParent());
+        List<Three.Obj3D> move = new ArrayList<>();
+        for (int k = 0, n = Three.childCount(m.group); k < n; k++) {
+            Three.Obj3D o = Three.childAt(m.group, k);
+            if (keep.contains(o)) continue;
+            if (o.isMeshObject() && ((Three.Mesh) o).getMaterial() == shadowMat) continue;
+            move.add(o);
+        }
+        for (Three.Obj3D o : move) {
+            m.group.remove(o);
+            m.sprung.add(o);
+        }
+        m.group.add(m.sprung);
         return m;
     }
 

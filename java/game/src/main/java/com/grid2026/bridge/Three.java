@@ -139,6 +139,9 @@ public final class Three {
 
         Color offsetHSL(double h, double s, double l);
 
+        /** 3.5：六位十六進位色碼（沒有 #）。 */
+        String getHexString();
+
         Color multiplyScalar(double s);
 
         Color add(Color c);
@@ -369,6 +372,9 @@ public final class Three {
         Geometry rotateZ(double a);
 
         Geometry translate(double x, double y, double z);
+
+        /** 3.5：縮放幾何（樹冠的形狀）。 */
+        Geometry scale(double x, double y, double z);
 
         Geometry applyMatrix4(Matrix4 m);
 
@@ -847,6 +853,35 @@ public final class Three {
             + ".replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=emissiveMapTexelToLinear(garTx).rgb;')};"
             + "m.customProgramCacheKey=function(){return 'garMix'+n};return m;")
     public static native Material mixMaterial(JSObject tex, @JSByRef float[] W);
+
+    /**
+     * 測試用（3.5）：場景用到的貼圖數與估計的 GPU 記憶體（寬×高×4 位元組，有 mipmap 再乘 4/3；MB）、幾何數、網格數。JSON。
+     */
+    @JSBody(params = {"r", "sc"}, script = "var seen=new Set(),bytes=0,nt=0,meshes=0,keys=['map','normalMap','roughnessMap','metalnessMap','emissiveMap','alphaMap','bumpMap','aoMap','lightMap','envMap'];"
+            + "function tx(t){if(!t||!t.isTexture||seen.has(t))return;seen.add(t);nt++;var im=t.image,w=im&&(im.width||im.videoWidth)||0,h=im&&(im.height||im.videoHeight)||0;"
+            + "if(t.isDataTexture&&im){w=im.width;h=im.height}var b=w*h*4;if(t.generateMipmaps!==false&&t.minFilter!==THREE.LinearFilter&&t.minFilter!==THREE.NearestFilter)b*=4/3;bytes+=b}"
+            + "function mat(m){keys.forEach(function(k){tx(m[k])});if(m.uniforms)for(var u in m.uniforms){var v=m.uniforms[u]&&m.uniforms[u].value;if(v&&v.isTexture)tx(v);if(Array.isArray(v))v.forEach(tx)}}"
+            + "sc.traverse(function(o){if(o.isMesh||o.isPoints||o.isSprite||o.isLine){meshes++;var ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(function(m){if(m)mat(m)})}});"
+            + "if(sc.background&&sc.background.isTexture)tx(sc.background);var mi=r.info.memory;"
+            + "return JSON.stringify({texMB:Math.round(bytes/1048576*10)/10,textures:nt,gpuTextures:mi.textures,geometries:mi.geometries,meshes:meshes});")
+    public static native String sceneStats(Renderer r, Scene sc);
+
+    /** 二維向量（材質的 normalScale 等；3.5）。 */
+    @JSBody(params = {"x", "y"}, script = "return new THREE.Vector2(x,y);")
+    public static native JSObject vec2(double x, double y);
+
+    /**
+     * 3.5：路邊白線在遠處不會細到消失或閃爍：頂點沿 lat 屬性（橫向單位向量，兩側相反）外推，讓線寬至少是 k × 距離
+     * （手機上約 1 個像素），變寬的部分顏色稍微往柏油的灰色混（至少保留 55% 的白），遠處不會變成一條粗白線。
+     */
+    @JSBody(params = {"m", "k"}, script = "m.onBeforeCompile=function(sh){sh.uniforms.lwK={value:k};"
+            + "sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\\nattribute vec3 lat;uniform float lwK;varying float vLw;')"
+            + ".replace('#include <begin_vertex>','#include <begin_vertex>\\nvec4 lwP=modelMatrix*vec4(transformed,1.0);float lwE=max(0.0,length(cameraPosition-lwP.xyz)*lwK-0.25);"
+            + "transformed+=lat*(lwE*0.5);vLw=0.25/(0.25+lwE);');"
+            + "sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\\nvarying float vLw;')"
+            + ".replace('#include <map_fragment>','#include <map_fragment>\\ndiffuseColor.rgb=mix(vec3(0.2,0.205,0.215),diffuseColor.rgb,clamp(0.55+vLw,0.0,1.0));')};"
+            + "m.customProgramCacheKey=function(){return 'lw'+k};")
+    public static native void lineWiden(Material m, double k);
 
     /** 場景裡每個材質的 map／emissiveMap 先上傳到 GPU，再加上 extra（陣列）裡的。 */
     @JSBody(params = {"r", "sc", "extra"}, script = "var seen=new Set();sc.traverse(function(o){var ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];"
