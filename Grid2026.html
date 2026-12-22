@@ -1,8 +1,13 @@
 <!doctype html>
 <!--
-  Grid 2026 · v4.0.0-alpha.2（單一檔案版，由 tools/build_single.py 從 Java 版網站產生）
+  Grid 2026 · v4.0.0-alpha.3（單一檔案版，由 tools/build_single.py 從 Java 版網站產生）
 
 版本規則：主版.功能.修正（大改版 +1.0.0，加功能 +0.1.0，修問題 +0.0.1）
+
+## 4.0.0-alpha.3（修正低畫質的駕駛艙視角）
+
+- 低畫質的駕駛艙視角多出一條防護環，擋住前方視線（4.0.0-alpha.1 換新車模型時造成）：粗一級的車身已經把防護環併進去，駕駛艙版本又多放了一個。現在三種畫質的駕駛艙都只有一個防護環（`render/CarBuild.java`）
+- 其他都沒有改；經典版 `/classic/` 沒有修改
 
 ## 4.0.0-alpha.2（更新檢查）
 
@@ -11572,7 +11577,7 @@ cgu_Game_bootUi = () => {
     $i = 0;
     while ($i < $vs.length) {
         var$3 = $vs[$i];
-        var$4 = "(v 4.0.0-alpha.2)";
+        var$4 = "(v 4.0.0-alpha.3)";
         var$3.textContent = var$4;
         $i = $i + 1 | 0;
     }
@@ -32490,11 +32495,8 @@ cgr_CarBuild_make = $this => {
     cgr_CarBuild_rear($this);
     cgr_CarBuild_suspension($this);
     cgr_CarBuild_cockpit($this);
-    if ($this.$d0 >= 2) {
-        cgr_CarBuild_halo($this, $this.$paint0, 0);
-        if ($this.$d0 == 2)
-            cgr_CarBuild_column($this, $this.$parts);
-    }
+    if ($this.$d0 == 2)
+        cgr_CarBuild_column($this, $this.$parts);
     if ($this.$d0 == 3) {
         cgr_CarBuild_flapsF($this, $this.$paint0, 0.0, 0.0);
         cgr_CarBuild_flapsR($this, $this.$paint0, 0.0, 0.0);
@@ -32518,6 +32520,8 @@ cgr_CarBuild_make = $this => {
     }
     $this.$paint0 = $base;
     $this.$parts = $base2;
+    if ($this.$d0 >= 2)
+        cgr_CarBuild_halo($this, $base, 0);
     cgr_CarBuild_details($this);
     cgr_CarBuild_mirrors($this, $this.$paint0, $this.$parts);
     $s.$body2 = cgr_CarMesh_build($this.$paint0);
@@ -54689,7 +54693,7 @@ cgs_Leaderboard_add = ($lt, $sec, $tyre) => {
         $tyre = $rt_s(462);
     $e["ty"] = $rt_ustr($tyre);
     $e["core"] = "java";
-    $e["ver"] = "4.0.0-alpha.2";
+    $e["ver"] = "4.0.0-alpha.3";
     $lt = jl_Math_max(Date.now(), cgs_Leaderboard_lastD + 1.0);
     cgs_Leaderboard_lastD = $lt;
     $e["d"] = $lt;
@@ -66622,7 +66626,7 @@ $rt_doubleArrayCls = $rt_arraycls($rt_doublecls);
 $rt_stringPool(["", ": ", "null", "false", "true", "0", "String is null", "String is empty", "String contains invalid digits: ", "String contains digits out of radix ", "The value is too big for integer type", "The value is too big for int type: ", "Illegal radix: ", "nogl", "啟動到「", "」時發生錯誤。請先重試；如果一直失敗，可以先改用經典版（設定與排行榜共用）。\n你的設定、存檔與排行榜都沒有被更動。", "步驟：", "遊戲啟動失敗", "無法啟動 3D 畫面", "這個瀏覽器現在沒有提供 WebGL（3D 繪圖），遊戲無法執行。可以試試：\n開啟瀏覽器設定裡的「硬體加速／圖形加速」後重新開啟瀏覽器、更新瀏覽器，\n或換一個瀏覽器、換一台裝置。", "WebGL：取得不到 webgl2 或 webgl", "建立 3D 渲染器",
 "init", "賽車檢視頁", "gfx", "特效、聲音與畫質", "儀表與操作", "選單", "載入步驟", "字型", "賽道", "編譯材質", "第一次繪製", "車庫", "車庫的車", "進入選單", "flat", "lineStyle", "race", "fps", "tracks", "results", "hold", "crowd", "gridcheck", "pod", "pod,", "track", ",", "{\"n\":", ",\"ds\":", ",\"x\":[", "],\"z\":[", "],\"p\":[", "]}", "aistats", "scenestats", "viewcam", "gridcam", "off", "freeze", "film,", "carcam,", ",chase", "carcam", "intrude", "vis", "[", "{\"k\":", ",\"me\":", ",\"v\":", ",\"a\":", ",\"lat\":", ",\"pitch\":", ",\"roll\":", ",\"prog\":",
 ",\"d\":", ",\"s\":", "place,", "{\"x\":", ",\"z\":", "release", "cars", "{\"phase\":", ",\"raceT\":", ",\"form\":", ",\"cars\":[", "{\"me\":", ",\"gp\":", ",\"laps\":", ",\"fin\":", ",\"x\":", ",\"h\":", ",\"pen\":", ",\"inPit\":", ",\"best\":", ",\"pitDone\":", ",\"rem\":", ",\"parked\":", "auto,", "ghost,", "on", "ghost", "autoset,", "autort", "1", "{\"tl\":", ",\"gs\":", ",\"has\":", ",\"lap\":", ",\"n\":", ",\"pb\":", ",\"vis\":", ",\"t\":", ",\"delta\":", ",\"last\":", "{\"t1\":", ",\"id\":\"", "\",\"grid\":",
-",\"hw\":", ",\"lastSlot\":", ",\"minR\":", ",\"minRoom\":", ",\"pitA\":", ",\"pitLen\":", ",\"pitT\":", ",\"boxes\":[", "top", "rear", "chase", "front", "straight", "brake", "{\"s\":", ",\"look\":", "{\"version\":\"", "4.0.0-alpha.2", "\",\"state\":\"", "\",\"phase\":\"", "none", "grid", "formation", "gridReturn", "lights", "finish", "menu", "\",\"paused\":", ",\"cam\":", ",\"team\":", ",\"mode\":\"", "\",\"lapsOpt\":", ",\"sel\":\"", ",\"simT\":", ",\"cars\":", ",\"gear\":", ",\"lights\":", ",\"seed\":", ",\"track\":\"",
+",\"hw\":", ",\"lastSlot\":", ",\"minR\":", ",\"minRoom\":", ",\"pitA\":", ",\"pitLen\":", ",\"pitT\":", ",\"boxes\":[", "top", "rear", "chase", "front", "straight", "brake", "{\"s\":", ",\"look\":", "{\"version\":\"", "4.0.0-alpha.3", "\",\"state\":\"", "\",\"phase\":\"", "none", "grid", "formation", "gridReturn", "lights", "finish", "menu", "\",\"paused\":", ",\"cam\":", ",\"team\":", ",\"mode\":\"", "\",\"lapsOpt\":", ",\"sel\":\"", ",\"simT\":", ",\"cars\":", ",\"gear\":", ",\"lights\":", ",\"seed\":", ",\"track\":\"",
 ",\"fa\":", ",\"stall\":", ",\"stallLeft\":", ",\"parkT\":", ",\"back\":", ",\"lb\":", ",\"mirror\":", ",\"perf\":", "{\"on\":", ",\"fps\":", ",\"ms\":", ",\"mirrorScale\":", ",\"scale\":", ",\"ratio\":", ",\"calls\":", ",\"tris\":", "lookBack", "KeyB", "assist", "setup", "keys", "玩家1", "throttle", "油門", "煞車", "left", "左轉", "right", "右轉", "shiftUp", "升檔", "shiftDown", "降檔", "aero", "直道模式 X / Z", "overtake", "Overtake 超車模式", "ersUp", "電能模式 往上", "ersDown", "電能模式 往下", "camera", "切換視角", "向後看", "line", "賽車線 完整／僅彎道／關閉",
 "reset", "回到賽道", "mute", "引擎聲開關", "fullscreen", "全螢幕", "pause", "暫停", "self", "auto", "skip", "tt", "pit", "fly", "day", "night", ":root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}\n/* Layout: full-bleed 3D circuit; pit-wall timing tower left, lap timing right, telemetry cluster bottom centre; menus are pit-board sheets over a live 3D backdrop */\n:root{\n  --night:#0b1016;\n  --panel:rgba(11,16,22,.84);\n  --panel-solid:#121a23;\n  --raise:#1a2330;\n  --rule:#26313d;\n  --ink:#e8edf3;\n  --dim:#8794a3;\n  --signal:#f2b33d;\n  --purple:#b45cff; "
 + "--green:#35d873; --yellow:#ffd23f; --red:#ff4141;\n  --f-display:\"Saira Condensed\",\"Arial Narrow\",\"PingFang TC\",\"Microsoft JhengHei\",sans-serif;\n  --f-body:\"PingFang TC\",\"Microsoft JhengHei\",\"Noto Sans TC\",system-ui,sans-serif;\n  --f-mono:\"IBM Plex Mono\",ui-monospace,Menlo,Consolas,monospace;\n  color-scheme:dark;\n}\n[hidden]{display:none!important}\nhtml,body{height:100%;margin:0;overflow:hidden;background:var(--night);color:var(--ink);font-family:var(--f-body)}\ncanvas#gl{position:fixed;inset:0;width:100%;heig"
@@ -66818,8 +66822,8 @@ $rt_stringPool(["", ": ", "null", "false", "true", "0", "String is null", "Strin
 + "gridCue.ok{border-color:#2fe06a}#gridCue.ok .gcRow{color:#2fe06a}\n#gridCue.warn{border-color:#ff9f1a}#gridCue.warn .gcRow{color:#ff9f1a}\n#gridCue.bad{border-color:#ff4b40}#gridCue.bad .gcRow{color:#ff6a60}\n/* phones: the banner takes the radio\'s place at the top while it is up (the toast moves below it) */\nbody.compact.gcOn #radio{visibility:hidden}body.compact.gcOn #toast{top:calc(var(--st) + 58px)}\nbody.compact #gridCue{top:var(--st);padding:5px 12px 6px;min-width:0;max-width:min(52vw,420px)}\nbody.compact"
 + " #gridCue .gcRow{font-size:16px;gap:8px}body.compact #gcD b{font-size:20px}body.compact #gcD::before{margin-right:8px}\nbody.compact #gcS{font-size:11px;margin-top:1px}\n", "<div id=\"veil\" role=\"status\" aria-live=\"polite\"><div class=\"spin\" aria-hidden=\"true\"></div><div id=\"veilT\">載入中…</div><div class=\"vBar\" aria-hidden=\"true\"><i id=\"veilP\"></i></div><div id=\"veilS\" aria-hidden=\"true\"></div>", "<div id=\"veilF\" hidden><p id=\"veilM\"></p><div class=\"fBtns\"><button class=\"btn\" type=\"button\" id=\"veilMenu\" hidden>回主選單</button><button class=\"btn\" type=\"button\" id=\"veilRetry\">重試</button><a class=\"mini-btn\" id=\"veilClassic\" href=\"classic/\" hidden>改用經典版</a></div><details id=\"veilD\"><summary>錯誤細節</summary><pre id=\"veilE\"></pre></details></div>",
 "</div>", "<div id=\"glLost\" role=\"alertdialog\" aria-labelledby=\"glLostT\" hidden><div class=\"spin\" id=\"glLostS\" aria-hidden=\"true\"></div><div id=\"glLostT\">3D 畫面中斷</div><p id=\"glLostM\"></p><div class=\"fBtns\"><button class=\"btn\" type=\"button\" id=\"glLostR\" hidden>重新載入頁面</button></div></div>", "<div id=\"pod\" hidden><div id=\"podT\"><b>頒獎典禮</b><span id=\"podTr\"></span></div><div id=\"podCap\" hidden></div><div id=\"podRow\" hidden></div><div id=\"podMe\" hidden></div><div id=\"podV\"></div><button class=\"mini-btn\" type=\"button\" id=\"podSkip\">略過</button></div>",
-"<div id=\"j26Ver\">v 4.0.0-alpha.2</div>", "<div id=\"upd\" role=\"status\" hidden><span id=\"updM\"></span><button type=\"button\" id=\"updGo\">立即更新</button><button type=\"button\" id=\"updX\" aria-label=\"先不更新\">✕</button></div>", "classic/", "../classic/", "第 ", " 步（「", "」之後）", " 步", "載入", "載入失敗", "」發生錯誤。", "」超過 15 秒沒有進展。", "請先重試；如果一直失敗，可以先改用經典版（設定與排行榜共用）。", "可以回主選單再試一次，或重新載入頁面。", "\n你的設定、存檔與排行榜都沒有被更動。", "（逾時）", "garage", "建立賽道", "測試：", "出錯", "hang", "racehang", "font", "[load] ", "：15 秒沒有完成，跳過", "（跳過）：",
-"(JavaScript) ", "[fail] ", " · ", "Grid 2026 v4.0.0-alpha.2\n", "重試", "重新載入頁面", "btn", "mini-btn", "park", "Grid Park", "原創練習賽道", "虛構", "green", "兩段長直道加一個髮夾彎，用來熟悉換檔、直道模式與電池管理。", "at-1969", "Red Bull Ring", "紅牛賽道", "奧地利 · 史匹堡", "只有 10 個彎，三段長直道接重煞彎，最容易上手的正式賽道。", "it-1922", "Monza", "蒙札", "義大利", "速度神殿。長直道接減速彎，重點是煞車點和直道模式的時機。", "bh-2002", "Bahrain", "巴林國際賽道", "巴林 · 薩基爾", "desert", "多個重煞髮夾彎，出彎加速與電量回收決定圈速。", "es-1991", "Barcelona-Catalunya", "巴塞隆納－加泰隆尼亞", "西班牙 · 蒙梅洛", "經典測試賽道。超長起跑直道接 T1–T2，T3 高速長右彎最吃下壓力與左前胎，T9 Campsa 是坡頂盲彎，最後兩個右彎全油門衝回直道。",
+"<div id=\"j26Ver\">v 4.0.0-alpha.3</div>", "<div id=\"upd\" role=\"status\" hidden><span id=\"updM\"></span><button type=\"button\" id=\"updGo\">立即更新</button><button type=\"button\" id=\"updX\" aria-label=\"先不更新\">✕</button></div>", "classic/", "../classic/", "第 ", " 步（「", "」之後）", " 步", "載入", "載入失敗", "」發生錯誤。", "」超過 15 秒沒有進展。", "請先重試；如果一直失敗，可以先改用經典版（設定與排行榜共用）。", "可以回主選單再試一次，或重新載入頁面。", "\n你的設定、存檔與排行榜都沒有被更動。", "（逾時）", "garage", "建立賽道", "測試：", "出錯", "hang", "racehang", "font", "[load] ", "：15 秒沒有完成，跳過", "（跳過）：",
+"(JavaScript) ", "[fail] ", " · ", "Grid 2026 v4.0.0-alpha.3\n", "重試", "重新載入頁面", "btn", "mini-btn", "park", "Grid Park", "原創練習賽道", "虛構", "green", "兩段長直道加一個髮夾彎，用來熟悉換檔、直道模式與電池管理。", "at-1969", "Red Bull Ring", "紅牛賽道", "奧地利 · 史匹堡", "只有 10 個彎，三段長直道接重煞彎，最容易上手的正式賽道。", "it-1922", "Monza", "蒙札", "義大利", "速度神殿。長直道接減速彎，重點是煞車點和直道模式的時機。", "bh-2002", "Bahrain", "巴林國際賽道", "巴林 · 薩基爾", "desert", "多個重煞髮夾彎，出彎加速與電量回收決定圈速。", "es-1991", "Barcelona-Catalunya", "巴塞隆納－加泰隆尼亞", "西班牙 · 蒙梅洛", "經典測試賽道。超長起跑直道接 T1–T2，T3 高速長右彎最吃下壓力與左前胎，T9 Campsa 是坡頂盲彎，最後兩個右彎全油門衝回直道。",
 "ca-1978", "Gilles-Villeneuve", "吉爾·維倫紐夫賽道", "加拿大 · 蒙特婁", "島上的半永久賽道，牆很近，最後減速彎一碰就撞牆。", "gb-1948", "Silverstone", "銀石", "英國", "高速連續彎多，考驗下壓力設定與連續換向。", "br-1940", "Interlagos", "英特拉格斯", "巴西 · 聖保羅", "city", "逆時針賽道，開場的 Senna S 是最好的超車點。", "us-2012", "Circuit of the Americas", "美洲賽道 COTA", "美國 · 奧斯汀", "prairie", "逆時針。起跑後衝上約 20 公尺高、最陡超過 10% 的陡坡，坡頂就是 T1 左轉大髮夾；接著是一連串高速 S 彎，T11 髮夾彎後是超過 1 公里的背直道。", "be-1925", "Spa-Francorchamps", "斯帕", "比利時", "forest", "7 公里，全年最長賽道。Kemmel 長直道和高速 Pouhon 左彎。", "hu-1986", "Hungaroring", "匈牙利賽道",
 "匈牙利 · 布達佩斯", "彎多直道少，幾乎沒有超車機會，排位就是一切。", "nl-1948", "Zandvoort", "贊德沃特", "荷蘭 · 贊德沃特", "dune", "夾在海邊沙丘間、起伏不斷的老派賽道。T3 Hugenholtz 與最後一彎 Arie Luyendyk 是約 19 度與 18 度的高傾斜彎，傾斜越大越能用高速過彎；路窄、超車難。", "jp-1962", "Suzuka", "鈴鹿", "日本", "8 字形立體交叉，第一區的 S 字連續彎要一口氣串起來。", "es-2026", "Madring", "馬德里環賽道", "西班牙 · 馬德里", "2026 年新加入的半街道賽道，穿過 IFEMA 展館區的連續技術彎，La Monumental 是路面帶傾斜角的長右彎，後段有連續重煞超車點。", "az-2016", "Baku City Circuit", "巴庫城市賽道", "亞塞拜然 · 巴庫", "逆時針街道賽。舊城區城堡旁的上坡彎道是全場最窄的一段（現實約 7.6 公尺，遊戲為了觸控操作放寬到約 10 公尺），兩側護牆緊貼路緣；之後是約 2.2 公里的全油門直道，尾流與直道模式決定超車。",
 "sa-2021", "Jeddah Corniche", "吉達濱海賽道", "沙烏地阿拉伯 · 吉達", "corniche", "全年最快的街道賽。27 個彎大多是全油門的高速盲彎，護牆緊貼路緣石，T13 是長長的大回轉（全場唯一有傾斜的彎，約 12°），最後的髮夾彎之後衝回起跑直道。", "sg-2008", "Marina Bay", "濱海灣賽道", "新加坡", "夜間街道賽。兩側都是護牆，19 個彎一個接一個，Anderson 橋一段特別窄；幾乎沒有能喘息的直道，專注力與體力是最大的敵人。", "mc-1929", "Monaco", "摩納哥", "摩納哥 · 蒙地卡羅", "狹窄街道、全年最慢的髮夾彎，兩側都是護欄，沒有犯錯空間。", "HLD", "Halden Works", "#1f5a3d", "#d1a64b", "band", "Kade Ostrander", "Mika Rautio", "整體最強，動力與抓地兼備", "KST", "Kestrel Dynamics", "#4b3596", "#e9e3f5", "chevron", "Elio Varnier", "Sander Holt",

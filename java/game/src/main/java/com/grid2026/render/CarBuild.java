@@ -52,10 +52,7 @@ final class CarBuild {
         rear();
         suspension();
         cockpit();
-        if (d >= 2) {
-            halo(paint, false);
-            if (d == 2) column(parts);
-        }
+        if (d == 2) column(parts);
         if (d == 3) { // 遠處：襟翼、頭盔直接併進車身（關閉的角度）
             flapsF(paint, 0, 0);
             flapsR(paint, 0, 0);
@@ -72,6 +69,7 @@ final class CarBuild {
         }
         paint = base;
         parts = base2;
+        if (d >= 2) halo(paint, false); // 粗的級別把防護環併進車身；駕駛艙版本（上面）用自己的那一個，不可以重複
         details();
         mirrors(paint, parts);
         s.body = paint.build();
