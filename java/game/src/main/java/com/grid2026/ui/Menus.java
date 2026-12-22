@@ -452,15 +452,17 @@ public final class Menus {
         Storage.set("grid26.form", f);
     }
 
-    /** 時段：依賽道（濱海灣是夜間賽）、或強制白天／夜晚（原 renderTod）。 */
+    /** 時段：依賽道（每條賽道有自己的預設）、或自己選清晨／白天／黃昏／夜間（4.0.0-alpha.3；只影響畫面）。 */
     static void renderTod() {
         TrackDef def = TrackDefs.ALL[Options.track];
         Dom.El el = Dom.byId("optTod");
         for (int i = 0; i < el.getChildElementCount(); i++) {
             Dom.El b = Dom.child(el, i);
-            b.setAttribute("aria-pressed", String.valueOf(b.getAttribute("data-v").equals(Options.tod)));
+            String v = b.getAttribute("data-v");
+            b.setAttribute("aria-pressed", String.valueOf(v.equals(Options.tod)));
+            b.setHidden(!com.grid2026.render.Look.on && ("dawn".equals(v) || "dusk".equals(v))); // 原本的畫法只有白天與夜間
         }
-        Dom.byId("todLbl").setTextContent(def.night ? "· 這條賽道預設夜間賽" : "· 這條賽道預設白天");
+        Dom.byId("todLbl").setTextContent("· 這條賽道預設" + com.grid2026.render.Atmos.NAME[com.grid2026.render.Look.on ? com.grid2026.render.Atmos.preset(def) : def.night ? 3 : 1]);
     }
 
     /** 正賽／計時賽的選項與說明（原 renderMode）。 */

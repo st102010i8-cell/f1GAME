@@ -1124,20 +1124,20 @@ public final class Crowd {
     }
 
     private static Three.Material figureMat(boolean flag) {
-        Three.Material m = own(Three.lambert(Params.of().b("vertexColors", true).i("side", flag ? Three.DOUBLE_SIDE : 0).get()));
+        Three.Material m = own(Look.pix(Three.lambert(Params.of().b("vertexColors", true).i("side", flag ? Three.DOUBLE_SIDE : 0).get())));
         CrowdGl.patch(m, U(), (flag ? "#define CR_FLAG\n" : "") + GLSL_HEAD, GLSL_COLOR, GLSL_MOVE, "vec3 transformed=crP;", flag ? "crowd-flag-1" : "crowd-people-1");
         return m;
     }
 
     private static Three.Material cardMat() {
-        Three.Material m = own(Three.lambert(Params.of().o("map", texCrowd).n("alphaTest", 0.45).get()));
+        Three.Material m = own(Look.pix(Three.lambert(Params.of().o("map", texCrowd).n("alphaTest", 0.45).get())));
         CrowdGl.patch(m, U(), "attribute float aHide;attribute float aB;uniform float uT;uniform float uEv;", null, null,
                 "vec3 transformed=position;transformed.y+=uEv*max(0.0,sin(uT*7.0+aB))*0.16;if(aHide>0.5)transformed=vec3(0.0);", "crowd-card-1");
         return m;
     }
 
     private static Three.Material poleFlagMat() {
-        Three.Material m = own(Three.lambert(Params.of().b("vertexColors", true).i("side", Three.DOUBLE_SIDE).get()));
+        Three.Material m = own(Look.pix(Three.lambert(Params.of().b("vertexColors", true).i("side", Three.DOUBLE_SIDE).get())));
         CrowdGl.patch(m, U(), "attribute float aW;attribute vec3 aN;attribute float aPh;uniform float uT;uniform float uLv;", null, null,
                 "vec3 transformed=position;if(uLv>1.5)transformed+=aN*(sin(uT*4.5-aW*3.2+aPh)*0.22*aW);", "crowd-poleflag-1");
         return m;
@@ -1211,9 +1211,9 @@ public final class Crowd {
         for (Geo g : B.all()) if (g.core < 0) g.core = g.i.size();
         group = Three.group();
         Mirror.mark(group); // 後照鏡不畫看台與觀眾（3.3）
-        mS = add(mesh(B.s, own(Three.lambert(Params.of().o("map", texSeat).b("vertexColors", true).get())), null, null, null), B.s);
-        mSp = add(mesh(B.sp, own(Three.lambert(Params.of().o("map", texSpon).get())), null, null, null), B.sp);
-        mF = add(mesh(B.f, own(Three.basic(Params.of().o("map", Gfx.texFence).b("transparent", true).b("depthWrite", false).i("side", Three.DOUBLE_SIDE).get())), null, null, null), B.f);
+        mS = add(mesh(B.s, own(Look.pix(Three.lambert(Params.of().o("map", texSeat).b("vertexColors", true).get()))), null, null, null), B.s);
+        mSp = add(mesh(B.sp, own(Look.pix(Three.lambert(Params.of().o("map", texSpon).get()))), null, null, null), B.sp);
+        mF = add(mesh(B.f, own(Look.thin(Three.basic(Params.of().o("map", Gfx.texFence).b("transparent", true).b("depthWrite", false).i("side", Three.DOUBLE_SIDE).get()))), null, null, null), B.f);
         mCd = add(mesh(B.cd, cardMat(), new String[] {"aHide", "aB"}, new FloatList[] {B.hide, B.cb}, new int[] {1, 1}), B.cd);
         mPf = add(mesh(B.pf, poleFlagMat(), new String[] {"aW", "aN", "aPh"}, new FloatList[] {B.pw, B.pn, B.pph}, new int[] {1, 3, 1}), B.pf);
         if (B.b.i.size() > 0) mB = add(mesh(B.b, TrackScene.groundMat, null, null, null), B.b);
@@ -1224,7 +1224,7 @@ public final class Crowd {
             scrTex = Three.canvasTexture(cv);
             scrTex.setEncoding(Three.SRGB_ENCODING);
             texs.add(scrTex);
-            mScr = add(mesh(B.scr, own(Three.basic(Params.of().o("map", scrTex).get())), null, null, null), B.scr);
+            mScr = add(mesh(B.scr, own(Look.glow(Three.basic(Params.of().o("map", scrTex).get()))), null, null, null), B.scr);
             screenDraw(true, null);
         }
         // 鏡頭附近的觀眾與旗子：實例化，從範圍內的區塊重新填（select）

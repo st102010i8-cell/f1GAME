@@ -514,6 +514,9 @@ public final class Three {
     @JSBody(params = {"w", "h"}, script = "return new THREE.PlaneGeometry(w,h);")
     public static native Geometry plane(double w, double h);
 
+    @JSBody(params = {"w", "h", "nx", "ny"}, script = "return new THREE.PlaneGeometry(w,h,nx,ny);")
+    public static native Geometry planeSeg(double w, double h, int nx, int ny);
+
     @JSBody(params = {"r", "ws", "hs"}, script = "return new THREE.SphereGeometry(r,ws,hs);")
     public static native Geometry sphere(double r, int ws, int hs);
 
@@ -731,6 +734,13 @@ public final class Three {
     /** 半球光的地面顏色。 */
     @JSBody(params = {"l", "hex"}, script = "l.groundColor.setHex(hex);")
     public static native void groundColor(Light l, int hex);
+
+    @JSBody(params = {"l", "r", "g", "b"}, script = "l.groundColor.setRGB(r,g,b);")
+    public static native void groundRGB(Light l, double r, double g, double b);
+
+    /** 攝影機看出去的方向（世界座標），寫進 o。 */
+    @JSBody(params = {"c", "o"}, script = "var v=window.__g26W||(window.__g26W=new THREE.Vector3());c.updateMatrixWorld();c.getWorldDirection(v);o[0]=v.x;o[1]=v.y;o[2]=v.z;")
+    public static native void direction(Camera c, @JSByRef double[] o);
 
     /**
      * 大樓夜間換成會亮窗戶的材質（原 todApply 的大樓部分）：第一次時把屋頂的 UV 指到貼圖黑色的角落、建好夜間材質；

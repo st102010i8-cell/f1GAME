@@ -31,7 +31,7 @@ public final class Night {
 
     /** 這條賽道現在是不是夜間（原 isNight）。 */
     public static boolean isNight(TrackDef def) {
-        return def != null && ("night".equals(Options.tod) || (!"day".equals(Options.tod) && def.night));
+        return def != null && Atmos.of(def) == Atmos.NIGHT;
     }
 
     private static void textures() {
@@ -92,6 +92,10 @@ public final class Night {
     /** 只改燈光（原 todLights）：夜間 = 白色主光、很少的天空光；低畫質沒有路面光照，主光強一點。 */
     public static void lights() {
         if (Gfx.hemi == null) return;
+        if (Look.on) { // 新的畫法：燈光由 Atmos 依時段（與畫質）設定
+            if (TrackScene.T != null) Atmos.apply(TrackScene.T, Atmos.now);
+            return;
+        }
         if (now) {
             Gfx.hemi.getColor().setHex(0x8ea3c6);
             Three.groundColor(Gfx.hemi, 0x15181e);
@@ -133,7 +137,8 @@ public final class Night {
             Gfx.scene.getFog().getColor().setHex(th.fog);
         }
         lights();
-        // 雲：白天白到淺灰，夜間是暗一點的中性灰
+        Atmos.apply(T, Atmos.of(def));
+        // 雲：白天白到淺灰，夜間是暗一點的中性灰（新的畫法：雲畫在天空裡，不用這些貼片）
         for (Three.Material m : Scenery.CLOUD_MATS) {
             m.getColor().setHex(n ? 0x4a4c50 : 0xffffff);
             m.setOpacity(n ? 0.5 : 0.8);
@@ -142,13 +147,14 @@ public final class Night {
         if (TrackScene.groundMat != null) TrackScene.groundMat.getColor().setHex(n ? 0x3c414b : 0xffffff);
         if (TrackScene.runMat != null) TrackScene.runMat.getColor().setHex(n ? 0x8b909a : 0xffffff);
         if (n) textures();
-        for (Three.Instanced m : Scenery.INST) Three.nightBuilding(m, n, texWin);
+        if (!Look.on || !Look.shadows) for (Three.Instanced m : Scenery.INST) Three.nightBuilding(m, n, texWin); // 新的畫法：窗戶在外牆的著色器裡
         Landscape.night(n); // 3.5：地平線剪影
         if (n && set == null) set = build(T); // 燈柱需要這條賽道的中心線
         if (set != null) {
             set.setVisible(n);
             if (n) Three.showByQuality(set, Gfx.lv);
         }
+        Shadow.bake();
     }
 
     /** 換賽道時：夜間組跟著賽道群組一起移除。 */
@@ -214,7 +220,7 @@ public final class Night {
         Three.Geometry postG = geo(Three.box(0.32, 1, 0.32));
         postG.translate(0, 0.5, 0);
         Three.Geometry armG = geo(Three.box(2.8, 0.18, 0.18)), headG = geo(Three.box(1.5, 0.32, 0.75));
-        Three.Material dark = mat(Three.lambert(Params.of().hex("color", 0x3b434d).get())), lamp = mat(Three.basic(Params.of().hex("color", 0xfff4dc).get()));
+        Three.Material dark = mat(Three.lambert(Params.of().hex("color", 0x3b434d).get())), lamp = mat(Look.glow(Three.basic(Params.of().hex("color", 0xfff4dc).get())));
         int n = L.size();
         Three.Instanced ip = Three.instanced(postG, dark, n), ia = Three.instanced(armG, dark, n), ih = Three.instanced(headG, lamp, n);
         float[] gl = new float[n * 3];

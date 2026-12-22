@@ -205,7 +205,9 @@ public final class Mirror {
         int every = Gfx.lv == 0 ? 2 : 1; // 低畫質每 2 格更新一次
         if (fresh || frameNo % every == 0) {
             carsLite(true);
+            Look.main(MirrorGl.camera(M));
             calls = MirrorGl.renderTarget(M, Gfx.renderer, Gfx.scene);
+            Look.raw();
             carsLite(false);
             fresh = false;
         }

@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.3";
+    public static final String VERSION = "4.0.0-alpha.4";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "#j26Ver{position:fixed;z-index:70;left:calc(8px + var(--sal));bottom:calc(4px + var(--sab));font:600 11px var(--f-mono);"
@@ -37,6 +37,7 @@ public final class Page {
             // 配置編輯器的工具列也可以靠左、靠右（手機橫放時避開上方中間的後照鏡）
             + "#touchBar.tbl{left:calc(12px + var(--sal));transform:none}\n#touchBar.tbr{left:auto;right:calc(12px + var(--sar));transform:none}\n"
             + "#touchBar.mid.tbl,#touchBar.mid.tbr{transform:translateY(-50%)}\n"
+            + "#optTod button{padding-left:3px;padding-right:3px}\n" // 4.0：五個時段，手機上字不貼邊
             // 3.4：全螢幕的選單面板（設定、暫停、排行榜…）高度＝實際看得到的畫面（visualViewport，iOS 的網址列、工具列不算），
             // 不用 inset:0（iOS 上可能比看得到的範圍高，最下面的內容藏在工具列後面、捲到底又彈回去）；高度含上下內距（border-box，
             // 原本 content-box 時手機上的面板比畫面高 12 px）；捲到底不帶動整頁回彈
@@ -74,7 +75,7 @@ public final class Page {
         Dom.title("Grid 2026 方程式賽車");
         Dom.linkCss("https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap");
         Dom.injectCss("g26style", StyleSheet.css());
-        Dom.injectCss("g26java", EXTRA + Fail.CSS + Podium.CSS + Update.CSS);
+        Dom.injectCss("g26java", EXTRA + Fail.CSS + Podium.CSS + Update.CSS + Bench.CSS);
         // 載入畫面（原 index.html 的 #veil）放最前面：開機時第一個畫面就蓋著
         Dom.appendHtml(Dom.body(), "<div id=\"veil\" role=\"status\" aria-live=\"polite\"><div class=\"spin\" aria-hidden=\"true\"></div>"
                 + "<div id=\"veilT\">載入中…</div><div class=\"vBar\" aria-hidden=\"true\"><i id=\"veilP\"></i></div><div id=\"veilS\" aria-hidden=\"true\"></div>" + Fail.veilHtml() + "</div>" + Fail.lostHtml() + Podium.html()); // 3.5.2：出錯時的畫面

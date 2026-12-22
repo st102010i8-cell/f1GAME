@@ -66,8 +66,8 @@ public final class RacingLineView {
             rlCol = new float[TrackScene.NROW * 8];
             rlAttr = Three.colorAttr4(g, rlCol);
             Three.dynamic(rlAttr);
-            rlMesh = Three.mesh(g, TrackScene.keep(Three.basic(Params.of().b("vertexColors", true).b("transparent", true).b("depthWrite", false).i("side", Three.DOUBLE_SIDE)
-                    .b("fog", false).b("polygonOffset", true).n("polygonOffsetFactor", -2).n("polygonOffsetUnits", -2).get())));
+            rlMesh = Three.mesh(g, TrackScene.keep(Look.glow(Three.basic(Params.of().b("vertexColors", true).b("transparent", true).b("depthWrite", false).i("side", Three.DOUBLE_SIDE)
+                    .b("fog", false).b("polygonOffset", true).n("polygonOffsetFactor", -2).n("polygonOffsetUnits", -2).get()))));
             rlMesh.setRenderOrder(3);
             rlMesh.setFrustumCulled(false);
             rlMesh.setVisible(false);
@@ -85,6 +85,7 @@ public final class RacingLineView {
             chevSimple = Gfx.lv == 0;
             Three.Material m = TrackScene.keep(Three.basic(Params.of().b("vertexColors", true).b("transparent", true).b("depthWrite", true).b("fog", false)
                     .b("polygonOffset", true).n("polygonOffsetFactor", -2).n("polygonOffsetUnits", -2).get()));
+            Look.glow(m);
             Three.instAlphaShader(m, "chevron");
             chev = Three.instanced(chevronGeo(chevSimple), m, CHEV_CAP);
             Three.instMatrix(chev, arr);

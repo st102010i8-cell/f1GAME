@@ -503,6 +503,7 @@ public final class Game {
         showOnly("menu");
         applyTouchVisibility();
         Garage.enter(true, 0);
+        Bench.boot();
     }
 
     // ================= 每格的畫面雜項 =================

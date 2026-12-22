@@ -523,7 +523,7 @@ public final class Tutorial {
 
     /** 開機時問要不要先看教學（grid26.tutNoAsk 不是 "1" 時）。 */
     static void bootAsk() {
-        if (!"1".equals(Storage.get("grid26.tutNoAsk"))) Dom.byId("tutAsk").setHidden(false);
+        if (!Bench.on() && !"1".equals(Storage.get("grid26.tutNoAsk"))) Dom.byId("tutAsk").setHidden(false);
     }
 
     static void install() {

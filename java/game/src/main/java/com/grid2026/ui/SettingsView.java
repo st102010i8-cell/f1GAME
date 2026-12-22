@@ -249,8 +249,8 @@ public final class SettingsView {
 
     // ================= 各列的 HTML（與原版相同） =================
     private static String rowGfx() {
-        return "<div class=\"srow\"><div class=\"lbl\">畫面畫質</div>" + seg("sGfx", or(Settings.a("gfx"), "mid"), new String[][] {{"low", "低 省電流暢"}, {"mid", "中 均衡"}, {"high", "高 高畫質"}})
-                + "<p><b>低</b> 1 倍解析度、無陰影特效，只放主看台與第 1 彎看台（觀眾是貼圖、不會動），最省電 · <b>中</b> 1.5 倍、全部看台，近處觀眾會晃動、車子經過時起身，無即時陰影 · <b>高</b> 2 倍、車輛周圍即時陰影，觀眾揮手揮旗、起跑超車衝線全場歡呼、大螢幕即時排名與完整特效。</p></div>";
+        return "<div class=\"srow\"><div class=\"lbl\">畫面畫質</div>" + seg("sGfx", or(Settings.a("gfx"), "mid"), new String[][] {{"low", "低 省電流暢"}, {"mid", "中 均衡"}, {"high", "高 高畫質"}, {"cine", "電影 最高"}})
+                + "<p><b>低</b> 1 倍解析度、無陰影特效，只放主看台與第 1 彎看台（觀眾是貼圖、不會動），影子是車底的貼片，最省電 · <b>中</b> 1.5 倍、全部看台，近處觀眾會晃動、車子經過時起身，車子有即時影子 · <b>高</b> 2 倍、大樓看台與樹木也有影子，觀眾揮手揮旗、起跑超車衝線全場歡呼、大螢幕即時排名與完整特效 · <b>電影</b> 影子最細緻；<b>比較耗電，裝置會發熱</b>，建議接電源或用新的裝置。</p></div>";
     }
 
     private static String rowStands() {
