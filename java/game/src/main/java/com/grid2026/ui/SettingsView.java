@@ -401,6 +401,16 @@ public final class SettingsView {
         }, false);
     }
 
+    /** 4.0.0-alpha.5：防鎖死煞車、鍵盤煞車漸進。 */
+    private static String rowAbs() {
+        String m = Settings.a("abs");
+        return "<div class=\"srow\"><div class=\"lbl\">防鎖死煞車</div>" + seg("sAbs", "on".equals(m) || "off".equals(m) ? m : "auto", new String[][] {{"auto", "自動"}, {"on", "開"}, {"off", "關"}})
+                + "<p>一邊煞車一邊轉彎時，自動放掉一部分煞車，讓車頭轉得進去；直線煞車不受影響。介入時煞車條旁亮「ABS」，細線是你踩的位置。"
+                + "<b>自動</b> 只在用鍵盤煞車時作用 · <b>開</b> 觸控與手把也作用 · <b>關</b> 完全照你踩的：煞車太重時轉不進彎，要在入彎前先放掉一部分煞車。計時賽成績會標出那一圈有沒有介入。</p></div>"
+                + "<div class=\"srow\"><div class=\"lbl\">鍵盤煞車漸進</div>" + seg("sBrkRamp", off("brkRamp") ? "off" : "on", new String[][] {{"off", "關（一按全煞車）"}, {"on", "開（約 0.15 秒到全煞車）"}})
+                + "<p>輕點就能只煞一點點，入彎前比較好控制；放開約 0.08 秒歸零。</p></div>";
+    }
+
     private static String rowLookBack() {
         return "<div class=\"srow\"><div class=\"lbl\">向後看</div>" + seg("sLookBack", "toggle".equals(Settings.a("lookBack")) ? "toggle" : "hold", new String[][] {{"hold", "按住"}, {"toggle", "按一下切換"}})
                 + "<p>預設按 B（可在「按鍵」分頁更換），觸控用「向後看」按鈕。<b>按住</b> 放開就看回前方 · <b>切換</b> 按一下看後面、再按一下回來。看後方時畫面上方顯示「後方」，操作照常，賽車線仍只畫前方。</p></div>";
@@ -614,7 +624,7 @@ public final class SettingsView {
                     + "<div class=\"srow\"><div class=\"lbl\">直道模式（主動空力）</div>" + seg("sAero", Settings.a("aero"), new String[][] {{"manual", "手動"}, {"auto", "自動"}})
                     + "<p>只在直道模式區可用，踩煞車會自動收翼。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">煞車優先（防誤觸）</div>" + seg("sGuard", off("guard") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
-                    + "<p>觸控煞車超過 15% 時切斷油門，避免兩指誤觸。</p></div>" + rowMirror() + rowMirrorSize() + rowMirrorPos() + rowMirrorAlpha() + rowLookBack() + rowGhost());
+                    + "<p>觸控煞車超過 15% 時切斷油門，避免兩指誤觸。</p></div>" + rowAbs() + rowMirror() + rowMirrorSize() + rowMirrorPos() + rowMirrorAlpha() + rowLookBack() + rowGhost());
             bindSeg("sLine", v -> Js.set(A, "line", v));
             bindSeg("sLineStyle", v -> {
                 Js.set(A, "lineStyle", v);
@@ -624,6 +634,8 @@ public final class SettingsView {
             bindSeg("sGear", v -> Js.set(A, "gearbox", v));
             bindSeg("sAero", v -> Js.set(A, "aero", v));
             bindSeg("sGuard", v -> Js.set(A, "guard", "on".equals(v)));
+            bindSeg("sAbs", v -> Js.set(A, "abs", v));
+            bindSeg("sBrkRamp", v -> Js.set(A, "brkRamp", "on".equals(v)));
             bindSeg("sAutoPit", v -> Js.set(A, "autoPit", "on".equals(v)));
             bindSeg("sMirror", v -> Js.set(A, "mirror", v));
             bindSeg("sLookBack", v -> Js.set(A, "lookBack", v));
@@ -635,8 +647,8 @@ public final class SettingsView {
                 Settings.save();
             });
             bindMirrorAdj();
-            groupRows(Dom.byId("pane-aids"), "ai", new Object[][] {grp("駕駛輔助", new int[] {0, 1, 4, 5, 6}, true), grp("後照鏡與向後看", new int[] {7, 8, 9, 10, 11}, true),
-                    grp("計時賽幽靈車", new int[] {12, 13}, true), grp("起跑與進站", new int[] {2, 3}, false)});
+            groupRows(Dom.byId("pane-aids"), "ai", new Object[][] {grp("駕駛輔助", new int[] {0, 1, 7, 8, 4, 5, 6}, true), grp("後照鏡與向後看", new int[] {9, 10, 11, 12, 13}, true),
+                    grp("計時賽幽靈車", new int[] {14, 15}, true), grp("起跑與進站", new int[] {2, 3}, false)});
             return;
         }
         // 車輛調校

@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.3";
+    public static final String VERSION = "4.0.0-alpha.5";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "#j26Ver{position:fixed;z-index:70;left:calc(8px + var(--sal));bottom:calc(4px + var(--sab));font:600 11px var(--f-mono);"
@@ -37,6 +37,10 @@ public final class Page {
             // 配置編輯器的工具列也可以靠左、靠右（手機橫放時避開上方中間的後照鏡）
             + "#touchBar.tbl{left:calc(12px + var(--sal));transform:none}\n#touchBar.tbr{left:auto;right:calc(12px + var(--sar));transform:none}\n"
             + "#touchBar.mid.tbl,#touchBar.mid.tbr{transform:translateY(-50%)}\n"
+            // 4.0.0-alpha.5：防鎖死煞車的燈號、玩家踩的位置、排行榜的標籤
+            + ".pedbars{position:relative}\n#absL{position:absolute;left:-2px;bottom:calc(100% + 3px);padding:1px 4px;border-radius:4px;background:var(--signal);color:#12161c;font:800 9px/1.3 var(--f-mono);letter-spacing:.04em}\n#absL[hidden]{display:none}\n"
+            + ".pb s{position:absolute;left:0;right:0;height:2px;background:#fff}\n.pb s[hidden]{display:none}\n"
+            + ".absTag{margin-left:6px;padding:1px 5px;border-radius:4px;border:1px solid rgba(242,179,61,.5);color:var(--signal);font:700 10px var(--f-mono)}\n"
             // 3.4：全螢幕的選單面板（設定、暫停、排行榜…）高度＝實際看得到的畫面（visualViewport，iOS 的網址列、工具列不算），
             // 不用 inset:0（iOS 上可能比看得到的範圍高，最下面的內容藏在工具列後面、捲到底又彈回去）；高度含上下內距（border-box，
             // 原本 content-box 時手機上的面板比畫面高 12 px）；捲到底不帶動整頁回彈

@@ -146,6 +146,13 @@ public final class Tutorial {
         return Settings.a("gearbox");
     }
 
+    /** 煞車段落的提示：防鎖死煞車（4.0.0-alpha.5）。 */
+    private static String absNote() {
+        String m = Settings.a("abs");
+        if ("off".equals(m)) return "一邊重煞一邊轉彎會推頭，要在入彎前先放掉一部分煞車（或到「設定 → 輔助與起跑」打開<b>防鎖死煞車</b>）。";
+        return "一邊煞車一邊轉彎時，<b>防鎖死煞車</b>會自動放掉一部分煞車讓車頭轉得進去，煞車條旁會亮起「ABS」" + ("on".equals(m) ? "。" : "（預設只在用鍵盤煞車時作用）。");
+    }
+
     private static final List<Step> STEPS = new ArrayList<>();
 
     static {
@@ -176,7 +183,7 @@ public final class Tutorial {
 
             @Override
             String body() {
-                return (touch() ? "按住<b>煞車踏板</b>" : "按住 " + tK("brake")) + "，把時速降到 <b>60 km/h 以下</b>。賽車線變<b>紅色</b>就是該重煞的地方。";
+                return (touch() ? "按住<b>煞車踏板</b>" : "按住 " + tK("brake")) + "，把時速降到 <b>60 km/h 以下</b>。賽車線變<b>紅色</b>就是該重煞的地方。" + absNote();
             }
 
             @Override

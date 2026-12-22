@@ -594,6 +594,7 @@ public final class Hud {
         }
     }
 
+    private static double absT;
     private static final String[] SEC_COL = {"idle", "purple", "green", "yellow"};
 
     /** 每格更新（原 updateHUD）。 */
@@ -618,7 +619,17 @@ public final class Hud {
         sa.setAttribute("stroke", p.otActive ? (((int) (blink * 6)) % 2 != 0 ? "#ff5ad1" : "#ff9be6") : sf < 0.15 ? "#ff4141" : p.ersP < -1 ? "#35d873" : "#ffd23f");
         sa.setAttribute("stroke-width", p.otActive ? "7" : "4");
         $("thrB").getStyle().setProperty("height", Math.max(in.thr, in.thrT) * 100 + "%");
-        $("brkB").getStyle().setProperty("height", Math.max(in.brkK, in.brkT) * 100 + "%");
+        {
+            // 4.0.0-alpha.5：煞車條是實際的煞車；防鎖死介入時亮「ABS」，細線標出玩家踩到哪裡（燈號至少亮 0.25 秒，不會閃）
+            com.grid2026.car.CarCore C = S.core;
+            boolean cut = C.absOn && p.live;
+            absT = cut ? 0.25 : Math.max(0, absT - dt);
+            $("brkB").getStyle().setProperty("height", (p.live ? cut ? C.absAct : C.absUser : 0) * 100 + "%");
+            Dom.El u = $("brkU"), l = $("absL");
+            if (u.isHidden() == cut) u.setHidden(!cut);
+            if (cut) u.getStyle().setProperty("bottom", "calc(" + Js.fixed(C.absUser * 100, 1) + "% - 2px)");
+            if (l.isHidden() == absT > 0) l.setHidden(!(absT > 0));
+        }
         int zi = S.T.zoneAt(p.s);
         boolean otOn = in.otOn;
         $("mX").setTextContent(p.inPit ? "PIT 80" : "X-MODE");

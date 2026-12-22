@@ -116,7 +116,7 @@ public final class LbView {
             TrackDef rd = def(r.trk);
             b.append("<tr class=\"").append(r.ai ? "ai" : "me").append(mine ? " mine" : "").append(isNew ? " new" : "").append("\"><td>").append(k + 1).append("</td><td>").append(who).append("</td>");
             if (all) b.append("<td>").append(Screens.esc(rd != null ? rd.zh : r.trk)).append("</td>");
-            b.append("<td>").append(Fmt.lap(r.t)).append(tag).append("</td>");
+            b.append("<td>").append(Fmt.lap(r.t)).append(r.abs ? "<span class=\"absTag\" title=\"這一圈防鎖死煞車介入過\">ABS</span>" : "").append(tag).append("</td>");
             if (!all) b.append("<td>").append(r.sec).append("</td>");
             b.append("<td><i class=\"tdot\" style=\"background:").append(tm.base).append("\"></i>").append(tm.code)
                     .append(r.num == r.num && r.num != 0 ? " #" + (long) r.num : "").append("</td>")
@@ -126,9 +126,9 @@ public final class LbView {
         int mineN = 0;
         for (Leaderboard.Row r : own) if (r.name.equals(cur)) mineN++;
         String note;
-        if (all) note = !own.isEmpty() ? "共 " + own.size() + " 筆成績，依單圈時間排序（不同賽道的時間僅供參考）。亮框是「" + cur + "」的成績；Java／JS 標出成績是哪一版跑出來的（含版本號）。" : "";
+        if (all) note = !own.isEmpty() ? "共 " + own.size() + " 筆成績，依單圈時間排序（不同賽道的時間僅供參考）。ABS＝那一圈防鎖死煞車介入過。亮框是「" + cur + "」的成績；Java／JS 標出成績是哪一版跑出來的（含版本號）。" : "";
         else if (!own.isEmpty()) note = "每條賽道保留最快 " + Leaderboard.KEEP + " 筆成績，亮框是「" + cur + "」的成績" + (mineN != 0 ? "" : "（目前車手在這條賽道還沒有成績）")
-                + (!bench.isEmpty() ? "；灰色是基準成績" : "") + "；Java／JS 標出成績是哪一版跑出來的（含版本號）。";
+                + (!bench.isEmpty() ? "；灰色是基準成績" : "") + "；ABS＝那一圈防鎖死煞車介入過；Java／JS 標出成績是哪一版跑出來的（含版本號）。";
         else note = !bench.isEmpty() ? "還沒有成績。灰色是依這條賽道算出來的基準成績，跑一圈計時賽就會上榜。" : "跑一圈計時賽就會上榜；選過這條賽道後也會列出基準成績。";
         Dom.byId("lbNote").setTextContent(note);
         ghostAsk = false;

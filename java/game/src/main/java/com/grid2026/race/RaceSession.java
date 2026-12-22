@@ -283,6 +283,8 @@ public final class RaceSession {
         r.aiPhys = "1".equals(Js.query("aiphys"));
         String rec = Options.tt() ? Storage.get(Leaderboard.ttKey()) : null;
         ttRec = rec == null ? Double.NaN : JsMath.parse(rec);
+        core.absReset();
+        lapAbs = false;
         liveIn();
         r.cin = false;
         r.start(buf, n);
@@ -502,8 +504,14 @@ public final class RaceSession {
         return m >= 0 && m <= 3 ? (int) m : 2;
     }
 
+    /** 4.0.0-alpha.5：剛跑完的這一圈防鎖死煞車有沒有介入過（計時賽成績的標籤）。 */
+    private boolean lapAbs;
+
     /** 每一步都會讀的設定（原 raceLiveIn）。 */
     private void liveIn() {
+        String ab = Settings.a("abs");
+        core.absMode = "off".equals(ab) ? 0 : "on".equals(ab) ? 2 : 1;
+        core.brkRampOn = !Js.isFalse(Settings.assist(), "brkRamp");
         race.tut = tut;
         race.autoPit = !Js.isFalse(Settings.assist(), "autoPit");
         race.ttRec = ttRec;
@@ -548,6 +556,10 @@ public final class RaceSession {
         double laps0 = player.st.laps;
         race.step(h);
         if (race.tt) ghostStep(laps0);
+        if (player.st.laps > laps0) { // 過線：這一圈的紀錄收好，重新開始記
+            lapAbs = core.absLap;
+            core.absLap = false;
+        }
         if (race.ran) {
             in.xPress = false;
             in.shiftReq = 0;
@@ -717,7 +729,7 @@ public final class RaceSession {
                         int comp = (int) s.tyComp;
                         double best = Leaderboard.bestOf(T.def.id, Settings.playerName());
                         String gh = ghostKeep(a, best);
-                        int r = Leaderboard.add(a, new double[] {s.secT0, s.secT1, s.secT2}, comp >= 0 && comp < 3 ? Tyres.COMP[comp] : "M");
+                        int r = Leaderboard.add(a, new double[] {s.secT0, s.secT1, s.secT2}, comp >= 0 && comp < 3 ? Tyres.COMP[comp] : "M", lapAbs);
                         if (r == 0) ui.toast("NEW PB · " + Settings.playerName() + " · " + Fmt.lap(a) + gh);
                         else if (r > 0) ui.toast(Settings.playerName() + " · 這條賽道第 " + (r + 1) + " 快 · " + Fmt.lap(a) + gh);
                         else if (!gh.isEmpty()) ui.toast(Fmt.lap(a) + gh);
