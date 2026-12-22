@@ -520,6 +520,7 @@ public final class Game {
         }
         MobileFlow.tick();
         Guide.tick(frameMs / 1000);
+        Update.tick(now, "menu".equals(state) || "tracks".equals(state));
     }
 
     public static void startRace() {

@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.1";
+    public static final String VERSION = "4.0.0-alpha.2";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "#j26Ver{position:fixed;z-index:70;left:calc(8px + var(--sal));bottom:calc(4px + var(--sab));font:600 11px var(--f-mono);"
@@ -74,7 +74,7 @@ public final class Page {
         Dom.title("Grid 2026 方程式賽車");
         Dom.linkCss("https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap");
         Dom.injectCss("g26style", StyleSheet.css());
-        Dom.injectCss("g26java", EXTRA + Fail.CSS + Podium.CSS);
+        Dom.injectCss("g26java", EXTRA + Fail.CSS + Podium.CSS + Update.CSS);
         // 載入畫面（原 index.html 的 #veil）放最前面：開機時第一個畫面就蓋著
         Dom.appendHtml(Dom.body(), "<div id=\"veil\" role=\"status\" aria-live=\"polite\"><div class=\"spin\" aria-hidden=\"true\"></div>"
                 + "<div id=\"veilT\">載入中…</div><div class=\"vBar\" aria-hidden=\"true\"><i id=\"veilP\"></i></div><div id=\"veilS\" aria-hidden=\"true\"></div>" + Fail.veilHtml() + "</div>" + Fail.lostHtml() + Podium.html()); // 3.5.2：出錯時的畫面
@@ -93,8 +93,9 @@ public final class Page {
             Dom.El ed = Dom.byId("edSwitch");
             if (ed != null) ed.setAttribute("href", classicHref());
         }
-        Dom.appendHtml(Dom.body(), "<div id=\"j26Ver\">v " + VERSION + "</div>");
+        Dom.appendHtml(Dom.body(), "<div id=\"j26Ver\">v " + VERSION + "</div>" + Update.html());
         Fail.install();
+        Update.install();
     }
 
     /** 經典版的網址：新版在網站根目錄時是 classic/，預覽版在 /next/ 底下時是 ../classic/。 */

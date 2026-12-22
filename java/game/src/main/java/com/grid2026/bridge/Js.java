@@ -251,6 +251,28 @@ public final class Js {
     @JSBody(params = {"t", "ok", "no"}, script = "try{navigator.clipboard.writeText(t).then(function(){ok()},function(){no()})}catch(e){no()}")
     public static native void copyText(String t, Fn ok, Fn no);
 
+    /** 收一個字串的函式。 */
+    @JSFunctor
+    public interface TextFn extends JSObject {
+        void call(String s);
+    }
+
+    /** 網站上現在的版本（version.json，不走快取）；離線、讀不到、用檔案直接開啟時不會呼叫 f。 */
+    @JSBody(params = {"f"}, script = "if(location.protocol==='file:'||!window.fetch)return;try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null})"
+            + ".then(function(o){if(o&&typeof o.version==='string')f(o.version)}).catch(function(){})}catch(e){}")
+    public static native void siteVersion(TextFn f);
+
+    /** 重新抓一次這個網頁（換掉快取裡的舊首頁）再重新載入；抓不到或超過 6 秒也照樣重新載入。 */
+    @JSBody(script = "var d=0,go=function(){if(!d){d=1;location.reload()}};setTimeout(go,6000);try{fetch(location.href.split('#')[0],{cache:'reload'}).then(function(r){return r.text()}).then(go,go)}catch(e){go()}")
+    public static native void refreshPage();
+
+    /** 只在這個分頁記得的值（sessionStorage；不能用時傳回 null、寫入不做事）。 */
+    @JSBody(params = {"k"}, script = "try{return sessionStorage.getItem(k)}catch(e){return null}")
+    public static native String tabGet(String k);
+
+    @JSBody(params = {"k", "v"}, script = "try{sessionStorage.setItem(k,v)}catch(e){}")
+    public static native void tabSet(String k, String v);
+
     /** 重新載入頁面。 */
     @JSBody(script = "location.reload();")
     public static native void reload();

@@ -41,8 +41,18 @@ tasks.register('buildSite', Copy) {
     group = 'build'
     description = '網頁版：build/site/（可直接放上 GitHub Pages）'
     dependsOn 'buildGameJs'
-    from('src/main/webapp')
+    // 版本號（Page.VERSION）：載入程式檔時帶上 ?v=版本，換版後瀏覽器不會拿快取裡的舊程式；version.json 給遊戲的更新檢查讀
+    def ver = (project(':game').file('src/main/java/com/grid2026/ui/Page.java').getText('UTF-8') =~ /VERSION = "([^"]+)"/)[0][1]
+    inputs.property('version', ver)
+    filteringCharset = 'UTF-8'
+    from('src/main/webapp') {
+        filesMatching('index.html') {
+            filter { it.replace('src="js/grid2026.js"', 'src="js/grid2026.js?v=' + ver + '"').replace('src="lib/three.min.js"', 'src="lib/three.min.js?v=r128"') }
+        }
+    }
     from(rootProject.file('../icons')) { into 'icons' }
     from(rootProject.file('../manifest.webmanifest'))
     into siteDir
+    outputs.file(siteDir.get().file('version.json'))
+    doLast { siteDir.get().file('version.json').asFile.setText('{"version":"' + ver + '"}\n', 'UTF-8') }
 }
