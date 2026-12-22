@@ -866,6 +866,18 @@ public final class Three {
             + "return JSON.stringify({texMB:Math.round(bytes/1048576*10)/10,textures:nt,gpuTextures:mi.textures,geometries:mi.geometries,meshes:meshes});")
     public static native String sceneStats(Renderer r, Scene sc);
 
+    /**
+     * 3.6：把一個物件底下所有看得到的不透明網格合成一個幾何（座標相對於這個物件；只留位置與法線）。
+     */
+    @JSBody(params = {"root"}, script = "root.updateMatrixWorld(true);var inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),parts=[],nv=0;"
+            + "root.traverse(function(o){if(!o.isMesh||o.isInstancedMesh)return;for(var q=o;q&&q!==root;q=q.parent)if(!q.visible)return;var m=Array.isArray(o.material)?o.material[0]:o.material;if(m.transparent)return;"
+            + "var g=o.geometry.clone();g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld));if(g.index){var n=g.toNonIndexed();g.dispose();g=n}"
+            + "if(!g.attributes.normal)g.computeVertexNormals();nv+=g.attributes.position.count;parts.push(g)});"
+            + "var pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),k=0;parts.forEach(function(g){var c=g.attributes.position.count;pos.set(g.attributes.position.array.subarray(0,c*3),k*3);"
+            + "nor.set(g.attributes.normal.array.subarray(0,c*3),k*3);k+=c;g.dispose()});var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));"
+            + "geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.computeBoundingSphere();return geo;")
+    public static native Geometry flatten(Obj3D root);
+
     /** 二維向量（材質的 normalScale 等；3.5）。 */
     @JSBody(params = {"x", "y"}, script = "return new THREE.Vector2(x,y);")
     public static native JSObject vec2(double x, double y);

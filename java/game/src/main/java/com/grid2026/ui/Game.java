@@ -21,6 +21,7 @@ import com.grid2026.race.Race;
 import com.grid2026.race.RaceSession;
 import com.grid2026.render.CameraRig;
 import com.grid2026.render.Gfx;
+import com.grid2026.render.GhostCar;
 import com.grid2026.render.TrackScene;
 import com.grid2026.save.Settings;
 import com.grid2026.track.TrackBuilder;
@@ -298,6 +299,7 @@ public final class Game {
             session.quit();
             session = null;
         }
+        GhostCar.dispose();
         Hud.formHudClear();
         hudShow(false);
         Dom.byId("startl").setHidden(true);
@@ -549,6 +551,7 @@ public final class Game {
                     Garage.leave();
                     if (session != null) session.quit();
                     session = null;
+                    GhostCar.dispose();
                     hudShow(false);
                 })
                 .add("建立賽道", Game::ensureTrack);
@@ -573,8 +576,11 @@ public final class Game {
                     if (after != null) after.run();
                 })
                 .add("編譯材質", () -> {
+                    GhostCar.prepare(session); // 3.6：計時賽的幽靈車（先放進場景，材質一起編譯）
+                    GhostCar.compile(true);
                     Main.raceWarmFrame();
                     Gfx.renderer.compile(Gfx.scene, Gfx.camera);
+                    GhostCar.compile(false);
                     TrackPreview.raceCompile();
                 })
                 .add("第一個畫面", Main::raceWarmFrame);

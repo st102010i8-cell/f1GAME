@@ -233,6 +233,16 @@ public final class Hud {
             c.stroke();
         }
         RaceSession.Car p = S.player;
+        double[] gh = com.grid2026.render.GhostCar.pos();
+        if (gh != null) { // 3.6：幽靈車（淺藍色空心圓，畫在玩家的點下面）
+            c.setFillStyle("rgba(160,210,255,.45)");
+            c.setStrokeStyle("#d6ecff");
+            c.setLineWidth(2);
+            c.beginPath();
+            c.arc(mpx(gh[0]), mpy(gh[1]), 5, 0, 7);
+            c.fill();
+            c.stroke();
+        }
         // 暖胎圈：玩家的發車格（路上黃色、停妥綠色），外圈一直往外擴
         if (S.formOn()) {
             double base = S.gridLine();
@@ -719,6 +729,23 @@ public final class Hud {
             e.setClassName("sec " + col);
             e.setTextContent("idle".equals(col) ? "S" + (k + 1) : Js.fixed(secs[k], 2));
         }
+        ghostRow(S);
         drawMini(S);
+    }
+
+    /** 3.6：計時面板裡跟幽靈車的即時差距；還沒開始計時時只列出它的圈速。 */
+    private static void ghostRow(RaceSession S) {
+        Dom.El g = $("gDelta");
+        boolean on = S.ghostMode() && S.ghost != null && com.grid2026.render.GhostCar.enabled();
+        if (g.isHidden() == on) {
+            g.setHidden(!on);
+            TouchLayout.schedule(); // 面板高度變了
+        }
+        if (!on) return;
+        double d = S.ghostDelta();
+        boolean ok = !Double.isNaN(d);
+        $("gDelT").setTextContent("幽靈車 " + Fmt.lap(S.ghost.lap));
+        $("gDel").setTextContent(ok ? (d < 0 ? "−" : "+") + Js.fixed(Math.abs(d), 2) : "—");
+        g.setClassName(!ok || Math.abs(d) < 0.005 ? "" : d < 0 ? "lead" : "lag");
     }
 }

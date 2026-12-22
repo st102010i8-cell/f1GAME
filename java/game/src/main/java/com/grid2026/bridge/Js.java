@@ -228,9 +228,13 @@ public final class Js {
     public static native String secText(JSObject o);
 
     /** 設定代碼（原 cfgCode）：grid26.settings 的輔助、調校、按鍵、觸控版面與車手名稱，JSON 再 base64，前面加 G26.。 */
-    @JSBody(params = {"st", "name"}, script = "return 'G26.'+btoa(unescape(encodeURIComponent(JSON.stringify({v:1,assist:st.assist,setup:st.setup,keys:st.keys,"
-            + "touchLayout:st.touchLayout||null,touchLayoutM:st.touchLayoutM||null,name:name||''}))));")
-    public static native String cfgCode(JSObject st, String name);
+    @JSBody(params = {"st", "name", "gh"}, script = "return 'G26.'+btoa(unescape(encodeURIComponent(JSON.stringify({v:1,assist:st.assist,setup:st.setup,keys:st.keys,"
+            + "touchLayout:st.touchLayout||null,touchLayoutM:st.touchLayoutM||null,name:name||'',ghosts:gh||undefined}))));")
+    public static native String cfgCode(JSObject st, String name, JSObject gh);
+
+    /** 3.6：設定代碼裡的幽靈車（賽道 id → 存檔原文；沒有時 null）。 */
+    @JSBody(params = {"txt"}, script = "try{var o=JSON.parse(decodeURIComponent(escape(atob(String(txt).trim().replace(/^G26\\./,'')))));return o&&o.ghosts||null}catch(e){return null}")
+    public static native JSObject cfgGhosts(String txt);
 
     /**
      * 套用設定代碼（原 cfgApply）：成功時寫回 grid26.settings（保留存檔裡其他欄位、按鍵合併）與 grid26.name，傳回 true。

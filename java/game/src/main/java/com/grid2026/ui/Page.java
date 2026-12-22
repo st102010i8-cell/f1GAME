@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "3.5.2";
+    public static final String VERSION = "3.6.0";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "#j26Ver{position:fixed;z-index:70;left:calc(8px + var(--sal));bottom:calc(4px + var(--sab));font:600 11px var(--f-mono);"
@@ -48,6 +48,12 @@ public final class Page {
             + "body.compact .ov input[type=range]{touch-action:pan-y}\n"
             // 設定、暫停、排行榜、成績打開時，左下角的版本號收起來，不會疊在內容上
             + "body.ovOpen #j26Ver{display:none}\n"
+            // 3.6：計時面板裡跟幽靈車的即時差距（領先綠、落後紅），排行榜的幽靈車那一列
+            + "#gDelta{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:2px 8px;border-radius:6px;background:rgba(160,205,255,.1);"
+            + "font:600 10.5px/1.4 var(--f-body);color:#b9cbe0;white-space:nowrap}\n#gDelta[hidden]{display:none}\n#gDelta b{font:700 15px/1.3 var(--f-mono);color:#cfe8ff}\n"
+            + "#gDelta.lead b{color:var(--green)}\n#gDelta.lag b{color:#ff6b6b}\nbody.compact #gDelta{padding:0 6px;font-size:9.5px}\nbody.compact #gDelta b{font-size:12.5px}\n"
+            + "#lbGhost{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;padding:8px 12px;border:1px solid rgba(160,205,255,.25);border-radius:8px;font-size:12.5px;color:#b9cbe0}\n"
+            + "#lbGhost[hidden]{display:none}\n#lbGhost b{color:#cfe8ff;font-family:var(--f-mono)}\n#lbGhost span:last-child{display:flex;gap:8px}\n#lbGhost .del{color:#ff9a9a;border-color:rgba(255,91,91,.45)}\n"
             // 3.5.2：選單也顯示效能資訊時的位置：桌面與平板在下方中央（車隊、賽道清單在左、說明在右），手機、較窄的畫面與設定、暫停、結算只留一行放在最上緣。
             // 用 !important 蓋過玩家擺的比賽中位置（那個位置照樣保留）
             + "#perfHud.pm{left:50%!important;right:auto!important;top:auto!important;bottom:calc(6px + var(--sab))!important;transform:translateX(-50%)!important}\n"

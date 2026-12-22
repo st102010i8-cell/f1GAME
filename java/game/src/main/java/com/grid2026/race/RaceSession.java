@@ -10,6 +10,7 @@ import com.grid2026.car.Phy;
 import com.grid2026.car.Team;
 import com.grid2026.energy.Ers;
 import com.grid2026.render.CarModel;
+import com.grid2026.save.GhostStore;
 import com.grid2026.save.Leaderboard;
 import com.grid2026.save.Settings;
 import com.grid2026.track.TrackData;
@@ -121,6 +122,10 @@ public final class RaceSession {
     public double ttRec = Double.NaN;
     /** 教學進行中。 */
     public boolean tut;
+    /** 3.6：計時賽的幽靈車：正在追的那一圈（沒有是 null）、錄製中的、剛跑完還沒決定要不要存的。 */
+    public Ghost ghost;
+    private final Ghost.Recorder ghRec = new Ghost.Recorder();
+    private Ghost lapDone;
     /** 結果（Timing.results 的順序）。 */
     public final List<Car> results = new ArrayList<>();
     private double offWarned = -99;
@@ -280,7 +285,61 @@ public final class RaceSession {
         liveIn();
         r.cin = false;
         r.start(buf, n);
+        ghRec.stop();
+        lapDone = null;
+        ghost = ghostMode() ? GhostStore.load(T) : null;
+        if (ghost != null) ghost.prepare(T);
         events();
+    }
+
+    // ================= 幽靈車（3.6） =================
+    /** 這一場有幽靈車（計時賽，不是教學）。 */
+    public boolean ghostMode() {
+        return race.tt && !tut;
+    }
+
+    /** 畫面這一刻的圈內時間（幽靈車跟玩家的圈同時開始）；還沒開始計時是 -1。 */
+    public double ghostTime(double alpha) {
+        if (!ghostMode() || player == null || player.st.laps < 0 || !(race.raceT > 0)) return -1;
+        return race.raceT - player.st.lapStart - (1 - alpha) / 120;
+    }
+
+    /** 跟幽靈車的即時差距（秒，負的 = 領先）；沒有幽靈車或還沒開始計時是 NaN。 */
+    public double ghostDelta() {
+        double t = ghostTime(1);
+        if (ghost == null || t < 0) return Double.NaN;
+        CarState p = player.st;
+        double s = p.s;
+        if (t < 5 && s > T.tl / 2) s -= T.tl;
+        else if (t > ghost.lap * 0.5 && s < T.tl * 0.1) s += T.tl; // 快衝線時在線的附近
+        return t - ghost.timeAt(s);
+    }
+
+    /** 每個物理步之後：過線開始錄、每秒 15 筆、衝線收好（只讀玩家車的狀態）。 */
+    private void ghostStep(double laps0) {
+        CarState p = player.st;
+        if (p.laps > laps0) {
+            lapDone = p.laps >= 1 ? ghRec.end(p.x, p.z, p.h, p.lastLap) : null;
+            ghRec.begin(p.x, p.z, p.h);
+        } else ghRec.step(p.x, p.z, p.h);
+    }
+
+    /** 有效圈跑完：需要時存成新的幽靈車（下一圈就追它）。傳回要接在提示後面的字。 */
+    private String ghostKeep(double lap, double best) {
+        Ghost g = lapDone;
+        lapDone = null;
+        if (g == null || !ghostMode()) return "";
+        String me = Settings.playerName();
+        if (!GhostStore.better(ghost, lap, best, me)) return "";
+        boolean first = ghost == null;
+        g.pb = Double.isNaN(best) || lap < best;
+        g.team = Options.team;
+        g.name = me;
+        boolean ok = GhostStore.save(T, g);
+        g.prepare(T);
+        ghost = g;
+        if (Js.isFalse(Settings.assist(), "ghost")) return "";
+        return !ok ? " · 存檔空間不足，幽靈車沒有存到" : first ? " · 已存成幽靈車" : " · 幽靈車已更新";
     }
 
     private static double toUint32(double v) {
@@ -485,7 +544,9 @@ public final class RaceSession {
         packSet(o, player);
         liveIn();
         world.buf = buf;
+        double laps0 = player.st.laps;
         race.step(h);
+        if (race.tt) ghostStep(laps0);
         if (race.ran) {
             in.xPress = false;
             in.shiftReq = 0;
@@ -647,9 +708,12 @@ public final class RaceSession {
                     if (b != 0 && c != null) {
                         CarState s = c.st;
                         int comp = (int) s.tyComp;
+                        double best = Leaderboard.bestOf(T.def.id, Settings.playerName());
+                        String gh = ghostKeep(a, best);
                         int r = Leaderboard.add(a, new double[] {s.secT0, s.secT1, s.secT2}, comp >= 0 && comp < 3 ? Tyres.COMP[comp] : "M");
-                        if (r == 0) ui.toast("NEW PB · " + Settings.playerName() + " · " + Fmt.lap(a));
-                        else if (r > 0) ui.toast(Settings.playerName() + " · 這條賽道第 " + (r + 1) + " 快 · " + Fmt.lap(a));
+                        if (r == 0) ui.toast("NEW PB · " + Settings.playerName() + " · " + Fmt.lap(a) + gh);
+                        else if (r > 0) ui.toast(Settings.playerName() + " · 這條賽道第 " + (r + 1) + " 快 · " + Fmt.lap(a) + gh);
+                        else if (!gh.isEmpty()) ui.toast(Fmt.lap(a) + gh);
                     } else ui.toast("超出賽道界線 · 這一圈不計（" + Fmt.lap(a) + "）");
                     break;
                 case Events.JUMP_START:

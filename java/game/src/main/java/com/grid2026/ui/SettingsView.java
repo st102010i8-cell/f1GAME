@@ -407,6 +407,15 @@ public final class SettingsView {
         return "off".equals(m) || "top".equals(m) ? m : "auto";
     }
 
+    /** 3.6：計時賽的幽靈車：開關、透明度。 */
+    private static String rowGhost() {
+        int op = (int) Math.round(com.grid2026.render.GhostCar.opacity() * 100);
+        return "<div class=\"srow\"><div class=\"lbl\">幽靈車（計時賽）</div>" + seg("sGhost", off("ghost") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
+                + "<p>半透明的車重播這條賽道你最快的一圈，跟你同時過線出發，計時面板顯示即時差距（領先綠、落後紅）。沒有碰撞，不影響圈速。每條賽道存一圈，刷新個人最佳時換掉；在排行榜可以刪除。</p></div>"
+                + "<div class=\"srow\"><div class=\"lbl\">幽靈車透明度 <b id=\"ghV\">" + op + "%</b></div><input type=\"range\" id=\"sGhostOp\" min=\"15\" max=\"80\" step=\"5\" value=\"" + op
+                + "\"><p>數字越大越清楚；離你的車很近時會自動變得更透明。</p></div>";
+    }
+
     private static String rowLine() {
         return "<div class=\"srow\"><div class=\"lbl\">賽車線顯示</div>" + seg("sLine", or(Settings.a("line"), "full"), new String[][] {{"full", "完整顯示"}, {"corner", "僅限彎道"}, {"off", "關閉"}})
                 + "<p><b>綠</b> 全油門 · <b>黃</b> 準備煞車 · <b>紅</b> 立刻重煞；按 L 切換。</p></div>";
@@ -523,11 +532,11 @@ public final class SettingsView {
                 b.append("</div>");
             }
             b.append("<div class=\"row2\" style=\"margin-top:14px\"><button class=\"btn ghost\" id=\"resetKeys\" type=\"button\">恢復預設按鍵</button></div>")
-                    .append("<div class=\"srow\" style=\"margin-top:18px\"><div class=\"lbl\">設定備份</div><p>設定存在這個瀏覽器；換裝置或無痕視窗時用代碼還原。</p><div class=\"row2\"><button class=\"btn\" id=\"cfgCopy\" type=\"button\">⧉ 複製設定代碼</button><button class=\"btn ghost\" id=\"cfgUse\" type=\"button\">⇩ 套用下方代碼</button></div><textarea id=\"cfgBox\" rows=\"3\" placeholder=\"把設定代碼貼在這裡，再按「套用下方代碼」\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\"></textarea><p class=\"note\" id=\"cfgMsg\" style=\"margin-top:6px\"></p></div>");
+                    .append("<div class=\"srow\" style=\"margin-top:18px\"><div class=\"lbl\">設定備份</div><p>設定存在這個瀏覽器；換裝置或無痕視窗時用代碼還原。代碼也包含各賽道的幽靈車（所以會比較長）。</p><div class=\"row2\"><button class=\"btn\" id=\"cfgCopy\" type=\"button\">⧉ 複製設定代碼</button><button class=\"btn ghost\" id=\"cfgUse\" type=\"button\">⇩ 套用下方代碼</button></div><textarea id=\"cfgBox\" rows=\"3\" placeholder=\"把設定代碼貼在這裡，再按「套用下方代碼」\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\"></textarea><p class=\"note\" id=\"cfgMsg\" style=\"margin-top:6px\"></p></div>");
             Dom.El p = Dom.byId("pane-keys");
             p.setInnerHTML(b.toString());
             Dom.on(Dom.byId("cfgCopy"), "click", e -> {
-                String code = Js.cfgCode(Settings.s, Storage.get("grid26.name"));
+                String code = Js.cfgCode(Settings.s, Storage.get("grid26.name"), com.grid2026.save.GhostStore.all()); // 3.6：包含各賽道的幽靈車
                 Dom.El bx = Dom.byId("cfgBox");
                 bx.setValue(code);
                 bx.focus();
@@ -535,9 +544,12 @@ public final class SettingsView {
                 Js.copyText(code, () -> Dom.byId("cfgMsg").setTextContent("已複製到剪貼簿，貼到備忘錄保存即可。"), () -> Dom.byId("cfgMsg").setTextContent("代碼已放在上面的框裡，請全選後複製。"));
             }, false);
             Dom.on(Dom.byId("cfgUse"), "click", e -> {
-                if (Js.cfgApply(Dom.byId("cfgBox").getValue())) {
-                    Dom.byId("cfgMsg").setTextContent("已套用，重新載入中…");
-                    Js.timeout(Js::reload, 400);
+                String code = Dom.byId("cfgBox").getValue();
+                if (Js.cfgApply(code)) {
+                    int[] g = com.grid2026.save.GhostStore.restore(Js.cfgGhosts(code));
+                    Dom.byId("cfgMsg").setTextContent("已套用" + (g[0] > 0 ? "，匯入 " + g[0] + " 條賽道的幽靈車" : "") + (g[2] > 0 ? "，" + g[2] + " 條保留這台裝置比較快的" : "")
+                            + (g[1] > 0 ? "，" + g[1] + " 條因為存檔空間不足沒有匯入" : "") + "，重新載入中…");
+                    Js.timeout(Js::reload, g[1] > 0 ? 2500 : 700);
                 } else Dom.byId("cfgMsg").setTextContent("這不是有效的設定代碼。");
             }, false);
             JSObject kb = Dom.queryAll(p, ".keyb");
@@ -596,7 +608,7 @@ public final class SettingsView {
                     + "<div class=\"srow\"><div class=\"lbl\">直道模式（主動空力）</div>" + seg("sAero", Settings.a("aero"), new String[][] {{"manual", "手動"}, {"auto", "自動"}})
                     + "<p>只在直道模式區可用，踩煞車會自動收翼。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">煞車優先（防誤觸）</div>" + seg("sGuard", off("guard") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
-                    + "<p>觸控煞車超過 15% 時切斷油門，避免兩指誤觸。</p></div>" + rowMirror() + rowMirrorSize() + rowMirrorPos() + rowMirrorAlpha() + rowLookBack());
+                    + "<p>觸控煞車超過 15% 時切斷油門，避免兩指誤觸。</p></div>" + rowMirror() + rowMirrorSize() + rowMirrorPos() + rowMirrorAlpha() + rowLookBack() + rowGhost());
             bindSeg("sLine", v -> Js.set(A, "line", v));
             bindSeg("sLineStyle", v -> {
                 Js.set(A, "lineStyle", v);
@@ -609,9 +621,16 @@ public final class SettingsView {
             bindSeg("sAutoPit", v -> Js.set(A, "autoPit", "on".equals(v)));
             bindSeg("sMirror", v -> Js.set(A, "mirror", v));
             bindSeg("sLookBack", v -> Js.set(A, "lookBack", v));
+            bindSeg("sGhost", v -> Js.set(A, "ghost", "on".equals(v)));
+            onIn("sGhostOp", e -> {
+                double v = Js.parseFloat(Dom.byId("sGhostOp").getValue());
+                Js.set(A, "ghostOp", v);
+                Dom.byId("ghV").setTextContent(Math.round(v) + "%");
+                Settings.save();
+            });
             bindMirrorAdj();
             groupRows(Dom.byId("pane-aids"), "ai", new Object[][] {grp("駕駛輔助", new int[] {0, 1, 4, 5, 6}, true), grp("後照鏡與向後看", new int[] {7, 8, 9, 10, 11}, true),
-                    grp("起跑與進站", new int[] {2, 3}, false)});
+                    grp("計時賽幽靈車", new int[] {12, 13}, true), grp("起跑與進站", new int[] {2, 3}, false)});
             return;
         }
         // 車輛調校

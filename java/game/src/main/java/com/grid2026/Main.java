@@ -24,6 +24,7 @@ import com.grid2026.ui.Game;
 import com.grid2026.ui.Hud;
 import com.grid2026.ui.Loader;
 import com.grid2026.ui.Page;
+import com.grid2026.render.GhostCar;
 import com.grid2026.ui.Fail;
 import com.grid2026.ui.Flow;
 import com.grid2026.ui.Menus;
@@ -313,6 +314,7 @@ public final class Main {
                     CameraRig.syncModels(S.cars, physAlpha, Options.camMode, dt);
                     Gfx.sunFollow(p.rx, p.ry, p.rz);
                     CameraRig.update(S.T, p, Options.camMode, dt);
+                    if (S.ghostMode()) GhostCar.tick(S, physAlpha, dt); // 3.6：計時賽的幽靈車
                     mirrorTick(p, dt);
                     GridMarks.tick(S, true, dt);
                     Crowd.tick(dt, S, Game.state);
@@ -485,6 +487,23 @@ public final class Main {
                 S.step(PHYS_DT);
             }
             return sim("cars");
+        }
+        if (a.startsWith("ghost,")) { // 測試用（3.6）：切換幽靈車（"ghost,on|off"，不存檔）
+            Js.set(Settings.assist(), "ghost", a.endsWith("on"));
+            return "";
+        }
+        if ("ghost".equals(a)) { // 測試用（3.6）：幽靈車的狀態
+            com.grid2026.race.Ghost g = S.ghost;
+            double[] q = GhostCar.pos();
+            double gs = Double.NaN;
+            if (g != null && S.ghostTime(1) >= 0) { // 播放中的位置在賽道上的進度（驗收：衝線時間）
+                double[] o = new double[3];
+                g.at(S.ghostTime(1), o);
+                gs = S.T.trackPos(o[0], o[1], S.T.nearest(o[0], o[1], 0, S.T.n), new TrackData.Pos()).s;
+            }
+            return "{\"tl\":" + num(S.T.tl) + ",\"gs\":" + num(gs) + ",\"has\":" + (g != null) + ",\"lap\":" + num(g != null ? g.lap : Double.NaN) + ",\"n\":" + (g != null ? g.n : 0) + ",\"pb\":" + (g != null && g.pb) + ",\"vis\":" + GhostCar.visible()
+                    + ",\"t\":" + num(S.ghostTime(1)) + ",\"x\":" + num(q != null ? q[0] : Double.NaN) + ",\"z\":" + num(q != null ? q[1] : Double.NaN) + ",\"delta\":" + num(S.ghostDelta())
+                    + ",\"laps\":" + num(S.player.st.laps) + ",\"last\":" + num(S.player.st.lastLap) + "}";
         }
         if (a.startsWith("autoset,")) {
             String[] f = com.grid2026.util.Str.split(a, ',');
