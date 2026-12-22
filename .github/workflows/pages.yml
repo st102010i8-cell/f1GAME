@@ -73,6 +73,9 @@ jobs:
           test -n "$v"
           grep -qF "$v" _site/js/grid2026.js
           grep -qF "v$v" _site/Grid2026.html
+          # 更新檢查：version.json 是同一版、首頁載入程式檔時帶版本號（換版後不會拿到快取裡的舊程式）
+          grep -qF "\"$v\"" _site/version.json
+          grep -qF "grid2026.js?v=$v\"" _site/index.html
           grep -q "VERSION='2\." _site/classic/js/core.js
           grep -q 'href="../"' _site/classic/index.html
           # index.html 只能載入檔案，不可有遊戲邏輯
