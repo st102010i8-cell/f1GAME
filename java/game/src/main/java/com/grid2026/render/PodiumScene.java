@@ -617,7 +617,7 @@ public final class PodiumScene {
                         + "vec3 p=vec3((seed.x-.5)*15.,y,(seed.w-.5)*11.+1.2);p.x+=sin(uT*(.9+seed.z)+seed.w*40.)*.35;p.z+=cos(uT*(.8+seed.x)+seed.y*40.)*.3;"
                         + "float a=uT*(3.+seed.x*5.)+seed.y*30.,b=uT*(2.5+seed.w*4.)+seed.z*30.;float ca=cos(a),sa=sin(a),cb=cos(b),sb=sin(b);"
                         + "vec3 q=vec3(position.x*ca-position.y*sa,(position.x*sa+position.y*ca)*cb,(position.x*sa+position.y*ca)*sb);vec4 m=viewMatrix*vec4(p+q,1.);"
-                        + "vC=col*(.62+.38*abs(cb*.8+sb*.3));gl_Position=on&&m.z<-1.4?projectionMatrix*m:vec4(2.,2.,2.,1.);\n#include <logdepthbuf_vertex>\n}") // 渲染器用對數深度緩衝
+                        + "vC=col*(.62+.38*abs(cb*.8+sb*.3));gl_Position=on&&(viewMatrix*vec4(p,1.)).z<-1.5?projectionMatrix*m:vec4(2.,2.,2.,1.);\n#include <logdepthbuf_vertex>\n}") // 渲染器用對數深度緩衝
                 .s("fragmentShader", "#include <logdepthbuf_pars_fragment>\nvarying vec3 vC;void main(){\n#include <logdepthbuf_fragment>\ngl_FragColor=vec4(vC,1.);}").get())));
         cf.setFrustumCulled(false);
         root.add(cf);

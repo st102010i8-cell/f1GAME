@@ -70,7 +70,7 @@ public final class Pad {
     // ================= 啟動、連接 =================
     /** 啟動時一次。 */
     public static void install() {
-        dev = Dom.pointerCoarse() || "on".equals(Settings.a("touch")) ? TOUCH : KEY;
+        dev = Dom.coarse() || "on".equals(Settings.a("touch")) ? TOUCH : KEY;
         load();
         supported = Pads.listen(Pad::plug, Pad::unplug);
     }
