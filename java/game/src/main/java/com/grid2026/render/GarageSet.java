@@ -919,25 +919,25 @@ public final class GarageSet {
             }
         }
         // 後千斤頂：車尾後面的托架、小輪子、往後上方的把手
-        jack(grp, g, g.team, 0, 0.15, -2.7, 0.56, 0.05, 0.1);
-        jack(grp, g, g.rub, 0, 0.182, -2.7, 0.5, 0.014, 0.08);
-        jack(grp, g, g.alu, 0, 0.09, -2.72, 0.06, 0.08, 0.06);
+        jack(grp, g, g.team, 0, 0.245, -2.25, 0.50, 0.05, 0.1);
+        jack(grp, g, g.rub, 0, 0.272, -2.25, 0.2, 0.014, 0.08);
+        jack(grp, g, g.alu, 0, 0.14, -2.27, 0.06, 0.18, 0.06);
         for (int s = -1; s <= 1; s += 2) {
-            jack(grp, g, g.alu, s * 0.16, 0.07, -2.85, 0.04, 0.04, 0.32);
-            Three.Mesh w = add(grp, g.cyl8, g.rub, s * 0.21, 0.055, -2.97, 0);
+            jack(grp, g, g.alu, s * 0.16, 0.07, -2.40, 0.04, 0.04, 0.32);
+            Three.Mesh w = add(grp, g.cyl8, g.rub, s * 0.21, 0.055, -2.52, 0);
             w.getScale().set(0.055, 0.04, 0.055);
             w.getRotation().setZ(Math.PI / 2);
         }
-        jack(grp, g, g.alu, 0, 0.07, -2.97, 0.36, 0.04, 0.04);
+        jack(grp, g, g.alu, 0, 0.07, -2.52, 0.36, 0.04, 0.04);
         {
-            double[] a = {0, 0.08, -2.97}, b = {0, 0.95, -4.0};
+            double[] a = {0, 0.08, -2.52}, b = {0, 0.95, -3.55};
             Three.Mesh o = add(grp, g.bx, g.alu, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, 0);
             o.getScale().set(0.04, 0.04, dist(a, b));
             o.lookAt(b[0], b[1], b[2]);
             Three.Mesh sl = add(grp, g.bx, g.team, a[0] + (b[0] - a[0]) * 0.78, a[1] + (b[1] - a[1]) * 0.78, a[2] + (b[2] - a[2]) * 0.78, 0);
             sl.getScale().set(0.05, 0.05, 0.3);
             sl.lookAt(b[0], b[1], b[2]);
-            jack(grp, g, g.rub, 0, 0.97, -4.02, 0.42, 0.035, 0.035);
+            jack(grp, g, g.rub, 0, 0.97, -3.57, 0.42, 0.035, 0.035);
         }
         if (g.lv >= 2)
             for (int i = 0, n = Three.childCount(grp); i < n; i++) Three.childAt(grp, i).setCastShadow(true);

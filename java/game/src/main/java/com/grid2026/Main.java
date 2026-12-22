@@ -84,6 +84,14 @@ public final class Main {
         Fail.simInit();
         Gfx.init();
         Fail.watchContext(); // 3.5.2：3D 畫面中途中斷時暫停並提示
+        if (com.grid2026.ui.CarViewer.on()) { // 4.0：?car＝賽車檢視頁（測試用），不載入遊戲
+            stage = "賽車檢視頁";
+            String q = Js.query("gfx");
+            Effects.init();
+            Gfx.applyQuality(q == null ? Settings.a("gfx") : q);
+            com.grid2026.ui.CarViewer.start();
+            return;
+        }
         stage = "特效、聲音與畫質";
         Effects.init();
         Engine.onPop = Effects::pop;

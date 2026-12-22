@@ -321,6 +321,7 @@ public final class TrackPreview {
             Gfx.renderer.render(lo.scene, Gfx.camera);
             Perf.afterDraw();
         } else {
+            CarModel.envSky();
             Gfx.draw();
             Perf.afterDraw();
         }
@@ -503,7 +504,7 @@ public final class TrackPreview {
             if (car != null) car.dispose();
             car = CarModel.make(t, t.nums[0]);
             carTeam = Options.team;
-            for (Three.Obj3D o : car.lod) o.setVisible(false);
+            car.setLevel(1);
             car.setAero(0);
             CameraRig.cockpitView(car, false);
             if (car.swT != null) car.swT.setVisible(false);

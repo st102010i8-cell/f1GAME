@@ -49,6 +49,8 @@ public final class GarageRoom {
     Three.Color[] palWall, palAcc, palTeam, palWash;
     /** 五台車的輪胎色環（選賽道畫面選的配方）。 */
     public Three.Material band;
+    /** 輪胎胎壁上的色環（貼圖跟比賽時一樣，顏色跟著 {@link #band}）。 */
+    public Three.Material bandTyre;
     public String tyre;
     public Three.Mesh door;
     public Three.Light hemi, key, spot;
@@ -321,6 +323,7 @@ public final class GarageRoom {
         tyre = com.grid2026.save.Settings.u("tyre");
         int ti = Tyres.index(tyre);
         band = own(Three.basic(Params.of().o("color", Three.color(ti >= 0 ? Tyres.COL[ti] : "#f2c230")).i("side", Three.DOUBLE_SIDE).get()));
+        bandTyre = own(CarModel.bandMat(band.getColor()));
         buildShell();
         // 燈光：整趟都是同一組燈（只改強度，著色器不會重編）；冷白 LED：中／高每排燈一盞點光源，高再加車子上方會投影的聚光燈
         hemi = Three.hemi(0xe4ebf4, 0x2a2d31, 0.5);
@@ -438,7 +441,7 @@ public final class GarageRoom {
         Team t = Team.ALL[i];
         CarModel m = CarModel.make(t, t.nums[0]);
         m.group.traverse(o -> {
-            if (o.isMeshObject() && ((Three.Mesh) o).getMaterial() == CarModel.bandMat) ((Three.Mesh) o).setMaterial(band);
+            if (o.isMeshObject() && ((Three.Mesh) o).getMaterial() == CarModel.bandMat) ((Three.Mesh) o).setMaterial(bandTyre);
         });
         Three.Obj3D sp = Three.group();
         List<Three.Obj3D> wheelPar = new ArrayList<>();

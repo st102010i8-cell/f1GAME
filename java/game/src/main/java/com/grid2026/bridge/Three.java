@@ -64,10 +64,6 @@ public final class Three {
 
         Vec3 applyQuaternion(Quat q);
 
-        Vec3 transformDirection(Matrix4 m);
-
-        Vec3 fromBufferAttribute(Attr a, int i);
-
         Vec3 multiplyScalar(double s);
 
         Vec3 addVectors(Vec3 a, Vec3 b);
@@ -482,9 +478,6 @@ public final class Three {
     @JSBody(params = {"x", "y", "z"}, script = "return new THREE.Vector3(x,y,z);")
     public static native Vec3 vec3(double x, double y, double z);
 
-    @JSBody(script = "return new THREE.Matrix4();")
-    public static native Matrix4 matrix4();
-
     @JSBody(params = {"hex"}, script = "return new THREE.Color(hex);")
     public static native Color color(int hex);
 
@@ -544,10 +537,6 @@ public final class Three {
     public static native Geometry lathe(@JSByRef double[] pts, int seg);
 
     /** 平面多邊形擠出成厚 depth 的板（pts = [x0, y0, …]，第一點 moveTo，其餘 lineTo，最後封閉）。 */
-    @JSBody(params = {"pts", "depth"}, script = "var s=new THREE.Shape();for(var i=0;i<pts.length;i+=2){if(i)s.lineTo(pts[i],pts[i+1]);else s.moveTo(pts[i],pts[i+1])}"
-            + "s.closePath();return new THREE.ExtrudeGeometry(s,{depth:depth,bevelEnabled:false});")
-    public static native Geometry extrude(@JSByRef double[] pts, double depth);
-
     /** 沿 Catmull-Rom 曲線的管子（pts = [x0, y0, z0, …]）。 */
     @JSBody(params = {"pts", "seg", "r", "rs"}, script = "var p=[];for(var i=0;i<pts.length;i+=3)p.push(new THREE.Vector3(pts[i],pts[i+1],pts[i+2]));"
             + "return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p),seg,r,rs);")
@@ -575,9 +564,6 @@ public final class Three {
 
     @JSBody(params = {"p"}, script = "return new THREE.MeshStandardMaterial(p);")
     public static native Material standard(JSObject p);
-
-    @JSBody(params = {"p"}, script = "return new THREE.MeshPhysicalMaterial(p);")
-    public static native Material physical(JSObject p);
 
     @JSBody(params = {"p"}, script = "return new THREE.ShaderMaterial(p);")
     public static native Material shader(JSObject p);
@@ -620,10 +606,6 @@ public final class Three {
     public static native void materials(Mesh m, JSObject list);
 
     /** 射線與網格的交點（沒有時傳回 NaN）：從 (ox,oy,oz) 往方向 (dx,dy,dz)，傳回交點在 inv 座標下的 y。 */
-    @JSBody(params = {"m", "ox", "oy", "oz", "dx", "dy", "dz", "inv"}, script = "var rc=new THREE.Raycaster(new THREE.Vector3(ox,oy,oz),new THREE.Vector3(dx,dy,dz).normalize());"
-            + "var h=rc.intersectObject(m,false);return h.length?h[0].point.applyMatrix4(inv).y:NaN;")
-    public static native double rayY(Mesh m, double ox, double oy, double oz, double dx, double dy, double dz, Matrix4 inv);
-
     /** 陰影貼圖解析度。 */
     @JSBody(params = {"l", "n"}, script = "if(l.shadow.mapSize.x!==n){l.shadow.mapSize.set(n,n);if(l.shadow.map){l.shadow.map.dispose();l.shadow.map=null}}")
     public static native void shadowMapSize(Light l, int n);
@@ -967,4 +949,48 @@ public final class Three {
             + "for(var k=0;k<p.length;k+=3){v.set(p[k],p[k+1],p[k+2]).applyMatrix4(c.matrixWorldInverse);if(v.z>-0.2)return false;v.applyMatrix4(c.projectionMatrix);"
             + "var x=(v.x+1)/2*W,y=(1-v.y)/2*H;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}o[0]=x0;o[1]=y0;o[2]=x1;o[3]=y1;return true;")
     public static native boolean projectBox(Camera c, @JSByRef double[] p, double W, double H, @JSByRef double[] o);
+
+    // ================= 4.0：車的檢視頁 =================
+    /** 正投影攝影機（正側、正上、正前的比對圖沒有透視變形）。 */
+    @JSBody(params = {"near", "far"}, script = "return new THREE.OrthographicCamera(-1,1,1,-1,near,far);")
+    public static native Camera ortho(double near, double far);
+
+    /** 正投影攝影機看得到的半寬與半高（公尺）。 */
+    @JSBody(params = {"c", "hw", "hh"}, script = "c.left=-hw;c.right=hw;c.top=hh;c.bottom=-hh;c.updateProjectionMatrix();")
+    public static native void orthoSize(Camera c, double hw, double hh);
+
+    /** 整個場景改用同一個材質畫（量輪廓用；null = 還原）。 */
+    @JSBody(params = {"s", "m"}, script = "s.overrideMaterial=m;")
+    public static native void overrideMaterial(Scene s, Material m);
+
+    /** 場景的底色（null = 透明）。 */
+    @JSBody(params = {"s", "c"}, script = "s.background=c;")
+    public static native void background(Scene s, Color c);
+
+    /** 一個物件底下看得到的網格："三角形,網格數,幾何記憶體（KB，相同的幾何只算一次）,貼圖記憶體（KB）"。 */
+    @JSBody(params = {"root"}, script = "var tri=0,n=0,by=0,tb=0,sg=new Set(),st=new Set();root.traverse(function(o){if(!o.isMesh)return;for(var q=o;q;q=q.parent){if(!q.visible)return;if(q===root)break}"
+            + "var g=o.geometry;n++;tri+=(g.index?g.index.count:g.attributes.position.count)/3;if(!sg.has(g)){sg.add(g);for(var k in g.attributes)by+=g.attributes[k].array.byteLength;if(g.index)by+=g.index.array.byteLength}"
+            + "(Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){['map','alphaMap','emissiveMap','bumpMap'].forEach(function(k){var t=m[k];if(t&&!st.has(t)){st.add(t);var im=t.image;tb+=im?im.width*im.height*16/3:0}})})});"
+            + "return Math.round(tri)+','+n+','+Math.round(by/1024)+','+Math.round(tb/1024);")
+    public static native String objStats(Obj3D root);
+
+    /**
+     * 車的材質（4.0）：標準材質加上每個頂點的光澤 aG（0 霧面、1 烤漆、2 金屬；1.x 是比較霧的金屬），
+     * 並依反射方向加上天空與地面的倒影（用算的，不需要環境貼圖）。top、hor 是天空的顏色物件，k 是倒影強度的 uniform。
+     */
+    @JSBody(params = {"p", "top", "hor", "k"}, script = "var m=new THREE.MeshStandardMaterial(p);m.vertexColors=true;m.onBeforeCompile=function(sh){sh.uniforms.gTop={value:top};sh.uniforms.gHor={value:hor};sh.uniforms.gK=k;"
+            + "sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\\nattribute float aG;varying float vG;').replace('#include <begin_vertex>','#include <begin_vertex>\\nvG=aG;');"
+            + "sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\\nvarying float vG;uniform vec3 gTop;uniform vec3 gHor;uniform float gK;')"
+            + ".replace('#include <roughnessmap_fragment>','float cM=step(1.02,vG);float cG=cM>0.5?vG-1.0:vG;float roughnessFactor=mix(0.92,0.3,cG);')"
+            + ".replace('#include <metalnessmap_fragment>','float metalnessFactor=cM*0.75;')"
+            + ".replace('#include <lights_fragment_end>','#include <lights_fragment_end>\\n{vec3 cV=normalize(vViewPosition);vec3 cR=inverseTransformDirection(reflect(-cV,normal),viewMatrix);"
+            + "float cF=mix(0.045,0.4,cM)+0.75*pow(1.0-saturate(dot(normal,cV)),5.0);vec3 cE=mix(vec3(0.3,0.31,0.32),mix(gHor*1.05,gTop,smoothstep(0.03,0.55,cR.y)),smoothstep(-0.14,0.10,cR.y));"
+            + "reflectedLight.indirectSpecular+=cE*cE*cF*cG*gK;}')};m.customProgramCacheKey=function(){return 'car4'};return m;")
+    public static native Material carMaterial(JSObject p, Color top, Color hor, JSObject k);
+
+    /** 由 Java 陣列建立車的幾何（座標、法線、貼圖座標、顏色、光澤；複製一份）。 */
+    @JSBody(params = {"p", "n", "u", "c", "a", "nv", "ix", "ni"}, script = "var g=new THREE.BufferGeometry(),A=function(x,k){return new THREE.BufferAttribute(new Float32Array(x.subarray(0,nv*k)),k)};"
+            + "g.setAttribute('position',A(p,3));g.setAttribute('normal',A(n,3));g.setAttribute('uv',A(u,2));g.setAttribute('color',A(c,3));g.setAttribute('aG',A(a,1));"
+            + "g.setIndex(new THREE.BufferAttribute(nv<65536?new Uint16Array(ix.subarray(0,ni)):new Uint32Array(ix.subarray(0,ni)),1));g.computeBoundingSphere();return g;")
+    public static native Geometry carGeometry(@JSByRef float[] p, @JSByRef float[] n, @JSByRef float[] u, @JSByRef float[] c, @JSByRef float[] a, int nv, @JSByRef int[] ix, int ni);
 }
