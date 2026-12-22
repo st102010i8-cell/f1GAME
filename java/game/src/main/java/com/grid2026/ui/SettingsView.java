@@ -581,8 +581,8 @@ public final class SettingsView {
                     + "</div>"
                     + "<div class=\"srow\"><div class=\"lbl\">觸控按鈕配置</div><button class=\"btn ghost\" id=\"editTouch\" type=\"button\">調整按鈕與儀表位置、大小</button><p>拖曳按鈕、儀表與地圖到順手的位置，並調整大小。</p></div>");
             bindAssistCtl();
-            groupRows(Dom.byId("pane-assist"), "as", new Object[][] {grp("畫面與音效", new int[] {0, 1, 2, 3, 4, 5, 6}, true), grp("轉向手感", new int[] {7, 8, 9, 10}, false),
-                    grp("觸控操作", new int[] {11, 12, 13, 14}, false)});
+            groupRows(Dom.byId("pane-assist"), "as", new Object[][] {grp("畫面與音效", new int[] {0, 1, 2, 3, 4, 5, 6, 7}, true), grp("轉向手感", new int[] {8, 9, 10, 11}, false),
+                    grp("觸控操作", new int[] {12, 13, 14, 15}, false)}); // 編號是這一頁第幾列（rowPerf 是兩列）
             return;
         }
         if ("aids".equals(curTab)) {
