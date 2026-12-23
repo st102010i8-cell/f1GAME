@@ -498,18 +498,15 @@ public final class TrackScene {
         runMat = rm;
         Look.sheen(rm, .30, .22, .20);
         if (Gfx.lv >= 1 && Assets.has()) Assets.detail(rm, Assets.tex("sand", false, true, 2), 14 / 2.6, false);
-        Look.smear(rm, Look.SOFT);
         // 4.0.0-alpha.6：白線外 apl／apr 公尺是柏油，再外面是砂石或草地（沙地），和車輛物理用同一份資料
         lay(add(ribbon(i -> T.hwa[i] - 0.5, i -> T.hwa[i] + T.apl[i], 0.0, 14, null, 14, 2), rm), "runoff");
         lay(add(ribbon(i -> -T.hwa[i] - T.apr[i], i -> -T.hwa[i] + 0.5, 0.0, 14, null, 14, 2), rm), "runoff");
         // 市區主題的地面是鋪面（英特拉格斯）：緩衝區另外用草地
         Three.Material grass = !"city".equals(def.theme) ? groundMat : keep(Three.lambert(Params.of().o("map", tex(Gfx.canvasTex(256, 256, (c, w, h) -> Gfx.noise(c, w, h, "#567d3a", 0.18, 13000), true))).i("side", DSIDE).get()));
         if (grass != groundMat && Gfx.lv >= 1 && Assets.has()) Assets.detail(grass, Assets.tex("grass", false, true, 2), 14 / 3.2, false);
-        if (grass != groundMat) Look.smear(grass, Look.SOFT);
         natural(1, "runoff", grass, "city".equals(def.theme) ? 14 : 50);
         natural(2, "runoff", grass, "city".equals(def.theme) ? 14 : 50);
         Three.Material gravel = keep(Surface.gravelMat("#c8b48c"));
-        Look.smear(gravel, Look.SOFT);
         natural(3, "gravel", gravel, 6);
         natural(4, "gravel", gravel, 6);
         // 路面、膠痕、白線、路緣石、護牆
@@ -518,7 +515,6 @@ public final class TrackScene {
         Look.sheen(roadMat, .50, .60, .10);
         Look.sheen(pitRoad, .50, .60, .10);
         Look.smear(roadMat, Look.STREAK);
-        Look.smear(pitRoad, Look.STREAK);
         lay(add(Surface.macroColors(ribbon(i -> -T.hwa[i], i -> T.hwa[i], 0.03, 8, null, 8, 2), def, T.tl), roadMat), "road");
         add(ribbon(i -> T.line[i] - 1.7, i -> T.line[i] + 1.7, 0.055, 16, null, 0, 3),
                 keep(Look.dark(Three.basic(Params.of().o("map", Gfx.texRubber).b("transparent", true).b("depthWrite", false).i("side", DSIDE).get()))));
@@ -536,7 +532,6 @@ public final class TrackScene {
         lay(add(ribbonProfile(i -> -T.hwa[i] - T.kbr[i], i -> -T.hwa[i], kfrR, kyR, 3, kr, i -> Math.min(1, T.kbr[i])), kerbMat), "kerb");
         // 4.0.0-alpha.8：護牆有材質：永久賽道是三條波浪鋼板的護欄，街道賽是一塊塊的水泥護牆
         Three.Material wallMat = keep(Three.lambert(Params.of().o("map", Barrier.wallTex(Surface.street(def) || th.bld > 0)).i("side", DSIDE).get()));
-        Look.smear(wallMat, Look.TAPS);
         lay(add(wallGeo(1), wallMat), "wall");
         lay(add(wallGeo(-1), wallMat), "wall");
         if (Gfx.lv >= 1 && Surface.street(def)) Barrier.fences();
@@ -629,7 +624,6 @@ public final class TrackScene {
             boolean sand = "desert".equals(T.def.theme) || "corniche".equals(T.def.theme) || "city".equals(T.def.theme);
             Assets.detail(gm, Assets.tex(sand ? "sand" : "grass", false, true, 2), 50 / (sand ? 2.6 : 3.2), false);
         }
-        Look.smear(gm, Look.SOFT);
         // 4.0.0-alpha.9：地形分成 8 × 8 塊，鏡頭外的不畫（原本每格都畫整片，佔全部三角形的四成）
         final int C = 8;
         for (int ca = 0; ca < C; ca++)

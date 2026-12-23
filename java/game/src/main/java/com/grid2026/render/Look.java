@@ -320,19 +320,16 @@ public final class Look {
 
     /**
      * 動態模糊（4.0.0-alpha.15，高畫質以上）：鏡頭帶著車往前衝，快門開著的那一下，地面在畫面上滑過 gA[24].w、gA[25].w（世界座標 x、z，公尺）。
-     * 只模糊地面、路緣石與護牆，車子、看板與遠景維持清楚，不用另外畫整個畫面。三種做法，依面積大小挑省的：
-     * 路緣石、彩繪與護牆（0）把位移換算成貼圖座標，沿著它取樣 4 次；柏油（1）把顆粒沿賽道拉長 9 倍，一樣取樣 1 次；
-     * 草地、砂石與緩衝區（2）用模糊一點的貼圖。
+     * 只模糊柏油與路緣石，車子、看板與遠景維持清楚，不用另外畫整個畫面（alpha.18 拿掉護牆、草地與緩衝區：看不太出來，卻佔了大部分的時間）。
+     * 路緣石（0）把位移換算成貼圖座標，沿著它取樣 4 次；柏油（1）把顆粒沿賽道拉長 9 倍，一樣取樣 1 次。
      */
-    static final int TAPS = 0, STREAK = 1, SOFT = 2;
+    static final int TAPS = 0, STREAK = 1;
     private static final String SMEAR_HEAD = """
             vec2 gSmD=vec2(0.0);float gSmK=0.0;
             vec4 gSmT(sampler2D t,highp vec2 u,float k){
               #ifndef G_LITE
               #if G_SMEAR==1
               return texture2D(t,vec2(gSmK>0.0?u.x*0.11:u.x,u.y));
-              #elif G_SMEAR==2
-              return texture2D(t,u,gSmK*1.6);
               #else
               if(gSmK>0.0){
                 vec2 d=gSmD*k;float l=gSmL;
