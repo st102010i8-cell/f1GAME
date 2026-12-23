@@ -37,6 +37,9 @@ public final class Page {
             + "}\n"
             // 平板直拿：無線電放到計時面板下面、用一行的寬度，不折行壓到後照鏡（後照鏡會跟著往下）
             + "@media (orientation:portrait) and (min-width:601px){body.compact:not(#z) #radio,body.compact:not(#z) #toast{top:calc(var(--st) + 104px);width:max-content;max-width:calc(100vw - 240px)}}\n"
+            // 小螢幕手機橫拿：兩側面板中間太窄，無線電放到計時面板下面一行、不顯示 RADIO 標籤（後照鏡跟著往下）
+            + "@media (orientation:landscape) and (max-width:760px){body.compact:not(.cam1):not(#z) #radio,body.compact:not(.cam1):not(#z) #toast{top:calc(max(var(--st) + 55px,var(--lapB,61px)) + 5px);left:calc(50vw + 16px);width:max-content;max-width:calc(100vw - 260px);white-space:normal}"
+            + "body.compact:not(.cam1) #radio .tag{display:none}body.compact.touching:not(.cam1):not(#z) #touch > #tMode{left:var(--sl);right:auto;top:calc(var(--st) + 146px);bottom:auto}}\n"
             // 上方後視畫面的框：畫面本身由 WebGL 畫在框裡（圓角、細框線，像轉播的後視畫面）；手機較小
             + "#rMirror{position:fixed;left:50%;top:calc(var(--sat) + 66px);width:300px;height:104px;transform:translateX(-50%);box-sizing:border-box;"
             + "border:2px solid rgba(232,237,243,.62);border-radius:12px;box-shadow:0 3px 14px rgba(0,0,0,.45);pointer-events:none;z-index:5}\n"
