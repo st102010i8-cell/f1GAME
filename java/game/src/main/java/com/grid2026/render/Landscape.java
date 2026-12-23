@@ -150,14 +150,8 @@ final class Landscape {
         Three.Color base = Three.color(th.tree), col = Three.color(0xffffff);
         // ---- 近處：三種樹型（各自的樹冠＋共用的樹幹） ----
         if (!near.isEmpty()) {
-            Three.Geometry conifer = g(Three.cone(3.6, 10, 7));
-            conifer.translate(0, 8.6, 0);
-            Three.Geometry broad = g(Three.sphere(4.1, 7, 5));
-            broad.scale(1, 0.82, 1);
-            broad.translate(0, 7.6, 0);
-            Three.Geometry poplar = g(Three.sphere(1.7, 6, 6));
-            poplar.scale(1, 3.1, 1);
-            poplar.translate(0, 9.2, 0);
+            // 4.0.0-alpha.8：樹冠由好幾團不規則的葉叢組成（針葉是一層層下垂的枝葉），上亮下暗，配葉子的貼圖
+            Three.Geometry conifer = g(Foliage.conifer(Gfx.lv)), broad = g(Foliage.broad(Gfx.lv)), poplar = g(Foliage.poplar(Gfx.lv));
             Three.Geometry trunk = g(Three.cylinder(0.42, 0.55, 5, 5));
             trunk.translate(0, 2.5, 0);
             Three.Geometry[] crowns = {conifer, broad, poplar};
@@ -168,7 +162,7 @@ final class Landscape {
             int ti = 0;
             for (int type = 0; type < 3; type++) {
                 if (counts[type] == 0) continue;
-                Three.Instanced cr = Three.instanced(crowns[type], keep(Three.lambert(Params.of().hex("color", 0xffffff).get())), counts[type]);
+                Three.Instanced cr = Three.instanced(crowns[type], keep(Three.lambert(Params.of().o("map", Foliage.leaves()).b("vertexColors", true).get())), counts[type]);
                 int ci = 0;
                 for (double[] q : near) {
                     int tt = q[3] < 0.45 ? 0 : q[3] < 0.85 ? 1 : 2;
@@ -222,29 +216,7 @@ final class Landscape {
     /** 遠處樹木的貼片：一棵樹的剪影（白色，用頂點顏色上色）。 */
     private static Three.Texture treeSprite() {
         if (treeTex != null) return treeTex;
-        treeTex = Gfx.canvasTex(64, 64, (c, w, h) -> {
-            c.clearRect(0, 0, w, h);
-            c.setFillStyle("#6b5236");
-            c.fillRect(29, 44, 6, 20);
-            c.setFillStyle("#ffffff");
-            c.beginPath();
-            c.moveTo(32, 2);
-            c.lineTo(52, 30);
-            c.lineTo(46, 30);
-            c.lineTo(58, 50);
-            c.lineTo(6, 50);
-            c.lineTo(18, 30);
-            c.lineTo(12, 30);
-            c.closePath();
-            c.fill();
-            c.setFillStyle("rgba(0,0,0,.18)");
-            c.beginPath();
-            c.moveTo(32, 2);
-            c.lineTo(58, 50);
-            c.lineTo(32, 50);
-            c.closePath();
-            c.fill();
-        }, false);
+        treeTex = Gfx.canvasTex(128, 128, Foliage::sprite, false);
         Gfx.keep(treeTex);
         return treeTex;
     }

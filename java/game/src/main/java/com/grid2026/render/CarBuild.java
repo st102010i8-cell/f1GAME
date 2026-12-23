@@ -961,22 +961,18 @@ final class CarBuild {
         }
         for (int i = p.size() - 1; i >= 0; i--) p.add(new double[] {p.get(i)[0], -p.get(i)[1]});
         m.plain(0x131416, .05).lathe(p.toArray(new double[0][]), seg, 0, 0, F, 1);
-        // 輪圈與平滑的深色輪蓋：外圈圓唇、淺盤、環狀隆起、往中心凹下去
+        // 4.0.0-alpha.8：2026 年規則拿掉了輪蓋：近、中距離是開放式輪圈（看得到輪輻後面的煞車碟），低細節與遠處仍用一片深色圓盤
         double o = tr - .012;
         int rs = n(36, 24, 14, 9);
         double[][] cover = {{.2335, o + .001}, {.2300, o + .008}, {.2240, o + .008}, {.2190, o - .003}, {.2060, o - .013}, {.1820, o - .011}, {.1500, o - .003}, {.1180, o - .006}, {.0880, o - .025}, {.0560, o - .042}};
         if (d == 1) cover = new double[][] {{.2335, o + .001}, {.2260, o + .009}, {.2190, o - .003}, {.2060, o - .013}, {.1820, o - .011}, {.1500, o - .003}, {.1050, o - .012}, {.0560, o - .042}};
         if (d == 2) cover = new double[][] {{.2335, o + .001}, {.2260, o + .009}, {.2060, o - .013}, {.1500, o - .003}, {.0560, o - .042}};
         if (d == 3) cover = new double[][] {{.2335, o + .003}, {.1500, o - .004}, {.05, o - .03}};
-        m.color(0x1d2024, .7).lathe(cover, rs, 0, 0, F, 1);
+        if (d < 2) openRim(m, o, rs);
+        else m.color(0x1d2024, .7).lathe(cover, rs, 0, 0, F, 1);
         if (d < 3) {
             m.plain(0xb9bfc5, 1.7).lathe(new double[][] {{.0560, o - .042}, {.0560, o - .028}, {.0560, o - .028}, {.0480, o - .024}, {.0400, o - .026}, {.0400, o - .026}, {.0340, o - .036}}, n(18, 12, 7, 8), 0, 0, F, 1);
             m.plain(0x3c4248, 1.5).lathe(new double[][] {{.0340, o - .036}, {.0280, o - .018}, {.0280, o - .018}, {.0180, o - .014}, {.0001, o - .014}}, n(12, 8, 5, 6), 0, 0, F, 1);
-            // 輪蓋上的小固定孔
-            if (d < 2) for (int i = 0; i < 5; i++) {
-                double a = i * 2 * PI / 5;
-                m.plain(0x8d949b, 1.5).box(o - .0105, Math.sin(a) * .204, F + Math.cos(a) * .204, .006, .010, .010, 0);
-            }
         } else m.plain(0x9aa1a8, 1.4).lathe(new double[][] {{.05, o - .03}, {.0001, o - .02}}, 8, 0, 0, F, 1);
         // 內側：輪圈唇與煞車罩（懸吊臂從這裡插進輪轂）
         m.color(0x1a1c20, .5).lathe(d < 2 ? new double[][] {{.150, -(o - .035)}, {.200, -(o - .028)}, {.218, -(o - .004)}, {.2280, -(o + .008)}, {.2335, -(o + .001)}} : new double[][] {{.10, -(o - .035)}, {.2335, -(o + .001)}}, rs, 0, 0, F, 1);
@@ -994,6 +990,40 @@ final class CarBuild {
                 });
             }
         }
+    }
+
+    /** 煞車碟的內外半徑，與它離輪圈外緣的深度（發熱的光圈也用，見 {@link CarModel}）。 */
+    static final double DISC_IN = .098, DISC_OUT = .168, DISC_X = .050;
+
+    /** 輪圈外緣的左右位置（輪子中心起算）。 */
+    static double rimX(boolean front) {
+        return (front ? .140 : .1875) - .012;
+    }
+
+    /** 開放式輪圈：外圈圓唇與深的內壁、十組 Y 形輪輻，後面是碳纖維煞車碟與煞車罩。o = 輪圈外緣的左右位置。 */
+    private void openRim(CarMesh m, double o, int rs) {
+        double F = CarMesh.FRONT;
+        m.color(0x23272c, .8).lathe(new double[][] {{.2335, o + .001}, {.2300, o + .008}, {.2240, o + .008}, {.2170, o - .004}, {.2120, o - .030}, {.2090, o - .075}}, rs, 0, 0, F, 1);
+        m.plain(0x0c0d0f, .1).lathe(new double[][] {{.2090, o - .075}, {DISC_OUT, o - .070}}, rs, 0, 0, F, 1);
+        m.plain(0x34373b, .45).lathe(new double[][] {{DISC_OUT, o - .070}, {DISC_OUT, o - DISC_X}, {DISC_OUT, o - DISC_X}, {DISC_IN, o - DISC_X}, {DISC_IN, o - DISC_X}, {DISC_IN, o - .066}}, rs, 0, 0, F, 1);
+        m.plain(0x121316, .2).lathe(new double[][] {{DISC_IN, o - .066}, {.050, o - .056}}, rs, 0, 0, F, 1);
+        int ns = 10;
+        m.plain(0x767d85, 1.45);
+        for (int i = 0; i < ns; i++) {
+            double a = i * 2 * PI / ns, w = PI / ns * .52;
+            spoke(m, .050, a, .0085, o - .034, .138, a, .0070, o - .016);
+            spoke(m, .134, a, .0062, o - .016, .2175, a - w, .0050, o - .005);
+            spoke(m, .134, a, .0062, o - .016, .2175, a + w, .0050, o - .005);
+        }
+    }
+
+    /** 一段輪輻：半徑 r、角度 a、半寬 w、左右位置 x；畫正面與兩個側面。 */
+    private static void spoke(CarMesh m, double r0, double a0, double w0, double x0, double r1, double a1, double w1, double x1) {
+        double F = CarMesh.FRONT, y0 = Math.sin(a0) * r0, z0 = Math.cos(a0) * r0, y1 = Math.sin(a1) * r1, z1 = Math.cos(a1) * r1;
+        double L = Math.hypot(y1 - y0, z1 - z0), ty = -(z1 - z0) / L, tz = (y1 - y0) / L, dep = .012;
+        m.quad(new double[][] {{x0, y0 - ty * w0, F + z0 - tz * w0}, {x0, y0 + ty * w0, F + z0 + tz * w0}, {x1, y1 + ty * w1, F + z1 + tz * w1}, {x1, y1 - ty * w1, F + z1 - tz * w1}}, 1, 0, 0, null);
+        for (int s = -1; s <= 1; s += 2)
+            m.quad(new double[][] {{x0 - dep, y0 + s * ty * w0, F + z0 + s * tz * w0}, {x0, y0 + s * ty * w0, F + z0 + s * tz * w0}, {x1, y1 + s * ty * w1, F + z1 + s * tz * w1}, {x1 - dep, y1 + s * ty * w1, F + z1 + s * tz * w1}}, 0, s * ty, s * tz, null);
     }
 
     /** 胎壁上的配方色環與字樣（貼片，離胎壁 1.5 mm）。 */

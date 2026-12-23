@@ -119,9 +119,9 @@ final class Surface {
         double sc = R / 512.0;
         int stones = (int) (R * R * 0.05 / (sc * sc * 3.2));
         for (int k = 0; k < stones; k++) {
-            double cx = Rng.next(st, 0) * R, cy = Rng.next(st, 0) * R, rad = sc * (0.6 + 1.2 * Rng.next(st, 0));
+            double cx = Rng.next(st, 0) * R, cy = Rng.next(st, 0) * R, rad = Math.max(0.55, sc * (0.28 + 0.42 * Rng.next(st, 0))); // 4.0.0-alpha.8：真實柏油的骨材約 0.5–1 cm，原本放大到像鵝卵石
             boolean bright = Rng.next(st, 0) < 0.62;
-            double v = bright ? 1.3 + 0.5 * Rng.next(st, 0) : 0.42 + 0.15 * Rng.next(st, 0), hb = bright ? 0.6 : -0.5;
+            double v = bright ? 1.08 + 0.26 * Rng.next(st, 0) : 0.66 + 0.16 * Rng.next(st, 0), hb = bright ? 0.5 : -0.4;
             int r0 = (int) Math.ceil(rad);
             for (int dy = -r0; dy <= r0; dy++)
                 for (int dx = -r0; dx <= r0; dx++) {

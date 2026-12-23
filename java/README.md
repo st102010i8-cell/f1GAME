@@ -68,7 +68,7 @@ java/
 │       ├── energy/   Ers
 │       ├── ai/       Drivers、RacingLine、World
 │       ├── race/     Events、Formation、Ghost、Options、Race、RaceSession、Rules、Timing
-│       ├── render/   Atmos、CameraRig、CarBuild、CarMesh、CarModel、CarPaint、CarShape、Contact、Crew、Crowd、Effects、GarageRoom、GarageSet、Gfx、GhostCar、GridMarks、Human、Landscape、Look、Night、PodiumCue、PodiumPeople、PodiumScene、PodiumWalk、RacingLineView、Scenery、Shadow、Surface、TrackScene
+│       ├── render/   Atmos、Barrier、CameraRig、CarBuild、CarMesh、CarModel、CarPaint、CarShape、Contact、Crew、Crowd、Effects、Foliage、GarageRoom、GarageSet、Gfx、GhostCar、GridMarks、Human、Landscape、Look、Night、PodiumCue、PodiumPeople、PodiumScene、PodiumWalk、RacingLineView、Scenery、Shadow、Surface、TrackScene
 │       ├── ui/       Bench、CarViewer、Fail、Flow、Fullscreen、Game、Garage、Guide、Hud、LbView、Loader、Markup、Menus、MobileFlow、PadNav、PadTab、Page、Perf、Podium、Screens、SettingsView、Snap、Standings、StyleSheet、TrackPreview、Tutorial、Update
 │       ├── input/    Controls、LookBack、MirrorBox、Pad、TouchEdit、TouchLayout
 │       ├── audio/    Engine、PodiumMusic

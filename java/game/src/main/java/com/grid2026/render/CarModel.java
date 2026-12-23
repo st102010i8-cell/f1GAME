@@ -60,6 +60,10 @@ public final class CarModel {
 
     private Three.Mesh shade, parts, num, light, helmet, swMesh, fMesh, rMesh;
     private final Three.Mesh[] tyre = new Three.Mesh[4], bands = new Three.Mesh[4];
+    /** 4.0.0-alpha.8：煞車碟發熱的光圈、輪輻轉快時的模糊圓盤（材質每台車自己的，透明度各自變化）。 */
+    private final Three.Mesh[] glow = new Three.Mesh[4], blur = new Three.Mesh[4];
+    private Three.Material glowF, glowR, blurMat;
+    private double heatF, heatR, spinK;
     private Skin skin;
     private int level = -1, comp = 1;
 
@@ -255,6 +259,21 @@ public final class CarModel {
                 m.bands[i].getRotation().setY(Math.PI);
             }
             m.wheels.add(wh);
+            if (Gfx.lv >= 1) {
+                if (m.blurMat == null) m.wheelFx();
+                double x = CarBuild.rimX(i < 2), sd = i % 2 == 1 ? -1 : 1;
+                Three.Mesh gl = m.glow[i] = Three.mesh(glowGeo, i < 2 ? m.glowF : m.glowR), bl = m.blur[i] = Three.mesh(blurGeo, m.blurMat);
+                gl.getPosition().setX(sd * (x + .004)); // 畫在輪輻前面：輪輻轉快時是半透明的，光會透出來
+                bl.getPosition().setX(sd * (x + .002));
+                for (Three.Mesh q : new Three.Mesh[] {gl, bl}) {
+                    q.getRotation().setY(sd * Math.PI / 2);
+                    q.setCastShadow(false);
+                    q.setVisible(false);
+                    piv.add(q); // 不跟著輪子滾：圓形的東西轉不轉都一樣
+                }
+                bl.setRenderOrder(1);
+                gl.setRenderOrder(2);
+            }
             if (i < 2) m.steer.add(piv);
         }
         Three.Mesh sh = m.shade = mesh(CarShape.shadow(), shadowMat, m.group);
@@ -283,6 +302,62 @@ public final class CarModel {
         m.setLevel(0);
         m.setAero(0);
         return m;
+    }
+
+    private static Three.Geometry glowGeo, blurGeo;
+    private static Three.Texture blurTex;
+
+    /** 輪子特效的共用幾何、貼圖與這台車自己的材質。 */
+    private void wheelFx() {
+        if (glowGeo == null) {
+            glowGeo = Three.ring(CarBuild.DISC_IN, CarBuild.DISC_OUT, 28);
+            blurGeo = Three.circle(.2165, 28);
+            blurTex = Gfx.canvasTex(128, 128, (c, w, h) -> {
+                c.clearRect(0, 0, w, h);
+                // 由外往內一圈圈疊上去：輪輻末端較淡、中段較實、輪轂是空的（看得到原本的輪轂）
+                double[][] k = {{1, .72}, {.86, .74}, {.72, .80}, {.62, .84}, {.48, .86}, {.36, .88}};
+                for (int i = 0; i < k.length; i++) {
+                    double r1 = k[i][0], r0 = i + 1 < k.length ? k[i + 1][0] : .27;
+                    c.setStrokeStyle("rgba(58,62,67," + k[i][1] + ")");
+                    c.setLineWidth((r1 - r0) * w / 2);
+                    c.beginPath();
+                    c.arc(w / 2.0, h / 2.0, (r1 + r0) / 2 * w / 2, 0, Math.PI * 2);
+                    c.stroke();
+                }
+            }, false);
+            Gfx.keep(blurTex);
+        }
+        glowF = Look.glow(Three.basic(Params.of().hex("color", 0xff5208).b("transparent", true).n("opacity", 0).b("depthWrite", false).i("blending", Three.ADDITIVE_BLENDING).b("fog", false).get()));
+        glowR = Look.glow(Three.basic(Params.of().hex("color", 0xff5208).b("transparent", true).n("opacity", 0).b("depthWrite", false).i("blending", Three.ADDITIVE_BLENDING).b("fog", false).get()));
+        blurMat = Three.lambert(Params.of().o("map", blurTex).b("transparent", true).n("opacity", 0).b("depthWrite", false).get());
+        ownMat.add(glowF);
+        ownMat.add(glowR);
+        ownMat.add(blurMat);
+    }
+
+    /**
+     * 每格更新輪子的特效（只在畫面上）：decel = 減速度（m/s²，正數是煞車）、v = 車速。
+     * 煞車碟依「車速 × 減速度」升溫、隨車速降溫，前輪比後輪熱；輪子轉快時輪輻糊成一片，不會看起來倒轉或閃爍。
+     */
+    public void wheelTick(double decel, double v, double dt) {
+        if (blurMat == null || dt <= 0) return;
+        double in = decel > 8 ? (decel - 8) * v / 1100 : 0, cool = .35 + v * .012;
+        heatF = Math.min(1, Math.max(0, heatF + (in * 1.5 - heatF * cool) * dt));
+        heatR = Math.min(1, Math.max(0, heatR + (in * .9 - heatR * cool) * dt));
+        spinK = Math.max(0, Math.min(1, (v - 9) / 22));
+        glowF.setOpacity(Math.pow(heatF, 1.4));
+        glowR.setOpacity(Math.pow(heatR, 1.4));
+        blurMat.setOpacity(spinK * .92);
+        boolean near = level < 2;
+        for (int i = 0; i < 4; i++) {
+            glow[i].setVisible(near && (i < 2 ? heatF : heatR) > .12);
+            blur[i].setVisible(near && spinK > .02);
+        }
+    }
+
+    /** 後方警示燈（回收電能時閃爍）。 */
+    public void lightOn(boolean on) {
+        light.setVisible(on);
     }
 
     private static Three.Mesh mesh(Three.Geometry g, Three.Material mat, Three.Obj3D p) {

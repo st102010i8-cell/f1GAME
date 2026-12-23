@@ -65,7 +65,10 @@ public final class TrackScene {
 
     /** 新的畫法（4.0.0-alpha.3）：市區的水泥地改成暖一點的灰，陽光下才不會整片發白發藍。 */
     private static Theme warm(Theme t) {
-        return t.bld == 420 ? new Theme("#7f7a6c", "#85827a", t.top, t.hor, t.fog, t.trees, t.tree, t.hill, t.bld) : t;
+        if (t.bld == 420) return new Theme("#7f7a6c", "#85827a", t.top, t.hor, t.fog, t.trees, t.tree, t.hill, t.bld);
+        // 4.0.0-alpha.8：草地降低飽和度（ACES 之下原本的綠色太鮮豔），接近真實賽道旁的草皮
+        String g = "#4e7a35".equals(t.ground) ? "#4d6838" : "#5a8340".equals(t.ground) ? "#586f41" : "#3e6a2c".equals(t.ground) ? "#3f5a2f" : null;
+        return g == null ? t : new Theme(g, t.run, t.top, t.hor, t.fog, t.trees, t.tree, t.hill, t.bld);
     }
 
     /** 目前的賽道群組（換賽道時整個移除釋放）。 */
@@ -350,8 +353,9 @@ public final class TrackScene {
     }
 
     private static Three.Geometry wallGeo(int side) {
-        FloatList pos = new FloatList(N * 6 + 12);
+        FloatList pos = new FloatList(N * 6 + 12), uv = new FloatList(N * 4 + 8);
         IntList idx = new IntList(N * 6);
+        double len = 0, lx = 0, lz = 0;
         for (int c = 0; c <= N; c++) {
             int i = c % N;
             double d = wallOff(i, side), x = T.px[i] + T.nx[i] * d, z = T.pz[i] + T.nz[i] * d, by = bankY(T.bk[i], d);
@@ -365,13 +369,21 @@ public final class TrackScene {
             }
             pos.add3(x, bot, z);
             pos.add3(x, T.py[i] + by + 1.1, z);
+            // 貼圖：橫向每 4 m 一段，直向上面 1.1 m 是一整張，再下面沿用最底一列（貼圖直向不重複）
+            if (c > 0) len += Math.hypot(x - lx, z - lz);
+            lx = x;
+            lz = z;
+            uv.add(len / 4);
+            uv.add((bot - (T.py[i] + by)) / 1.1);
+            uv.add(len / 4);
+            uv.add(1);
             if (c > 0) {
                 int v = c * 2;
                 idx.add3(v - 2, v, v - 1);
                 idx.add3(v - 1, v, v + 1);
             }
         }
-        return geo(pos, null, idx, true);
+        return geo(pos, uv, idx, true);
     }
 
     /** 取樣點 i 旁的點沒被別段賽道（路面到護牆再加 m）蓋住（原 clearOf）。 */
@@ -446,7 +458,7 @@ public final class TrackScene {
         int gr = Gfx.lv >= 1 ? 512 : 256;
         Three.Texture texGround = tex(Gfx.canvasTex(gr, gr, (c, w, h) -> {
             Gfx.noise(c, w, h, th.ground, 0.18, gr * gr / 5);
-            c.setGlobalAlpha(Look.on && (th.bld > 0 || "desert".equals(def.theme)) ? 0 : .11); // 割草條紋只有草地有（水泥地、沙地沒有）
+            c.setGlobalAlpha(Look.on && (th.bld > 0 || "desert".equals(def.theme)) ? 0 : .045); // 割草條紋只有草地有（水泥地、沙地沒有）
             for (int i = 0; i < w; i += w / 8) {
                 c.setFillStyle(i % (w / 4) != 0 ? "#fff" : "#000");
                 c.fillRect(i, 0, w / 8.0, h);
@@ -496,9 +508,11 @@ public final class TrackScene {
         On kl = i -> T.kbl[i] > 0 || T.kbl[(i + 1) % N] > 0 || T.kbl[(i - 1 + N) % N] > 0, kr = i -> T.kbr[i] > 0 || T.kbr[(i + 1) % N] > 0 || T.kbr[(i - 1 + N) % N] > 0;
         lay(add(ribbonProfile(i -> T.hwa[i], i -> T.hwa[i] + T.kbl[i], kfr, ky, 3, kl, i -> Math.min(1, T.kbl[i])), kerbMat), "kerb");
         lay(add(ribbonProfile(i -> -T.hwa[i] - T.kbr[i], i -> -T.hwa[i], kfrR, kyR, 3, kr, i -> Math.min(1, T.kbr[i])), kerbMat), "kerb");
-        Three.Material wallMat = keep(Three.lambert(Params.of().hex("color", "city".equals(def.theme) ? Look.on ? 0x868d94 : 0xb9c1c8 : 0x2f3a46).i("side", DSIDE).get()));
+        // 4.0.0-alpha.8：護牆有材質：永久賽道是三條波浪鋼板的護欄，街道賽是一塊塊的水泥護牆
+        Three.Material wallMat = keep(Three.lambert(Params.of().o("map", Barrier.wallTex(Surface.street(def) || th.bld > 0)).i("side", DSIDE).get()));
         lay(add(wallGeo(1), wallMat), "wall");
         lay(add(wallGeo(-1), wallMat), "wall");
+        if (Gfx.lv >= 1 && Surface.street(def)) Barrier.fences();
         castle(def);
         pillars();
         lines(lineMat);

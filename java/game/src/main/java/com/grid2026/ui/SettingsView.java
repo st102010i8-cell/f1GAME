@@ -288,6 +288,11 @@ public final class SettingsView {
                 + "<p><b>低</b> 1 倍解析度、無陰影特效，只放主看台與第 1 彎看台（觀眾是貼圖、不會動），影子是車底的貼片，最省電 · <b>中</b> 1.5 倍、全部看台，近處觀眾會晃動、車子經過時起身，車子有即時影子 · <b>高</b> 2 倍、大樓看台與樹木也有影子，觀眾揮手揮旗、起跑超車衝線全場歡呼、大螢幕即時排名與完整特效 · <b>電影</b> 影子最細緻；<b>比較耗電，裝置會發熱</b>，建議接電源或用新的裝置。</p></div>";
     }
 
+    private static String rowCamFx() {
+        return "<div class=\"srow\"><div class=\"lbl\">鏡頭速度感</div>" + seg("sCamFx", off("camFx") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
+                + "<p>追尾視角：車速越快視野越寬，煞車時鏡頭靠近，高速與壓路緣時輕微震動。容易暈的話可以關掉。</p></div>";
+    }
+
     private static String rowStands() {
         return "<div class=\"srow\"><div class=\"lbl\">看台與觀眾</div>" + seg("sStands", off("stands") ? "off" : "on", new String[][] {{"on", "顯示"}, {"off", "隱藏"}})
                 + "<p>主看台、彎道看台、草坡觀眾區與街道賽陽台。可以關掉，比較有無看台時的 FPS。</p></div>";
@@ -522,6 +527,7 @@ public final class SettingsView {
             Controls.applySteerMode();
         });
         bindSeg("sCpG", v -> Js.set(A, "cpGauge", v));
+        bindSeg("sCamFx", v -> Js.set(A, "camFx", "on".equals(v)));
         bindSeg("sPod", v -> Js.set(A, "podium", v));
         bindSeg("sShow", v -> {
             Js.set(A, "showcase", "on".equals(v));
@@ -557,7 +563,7 @@ public final class SettingsView {
         for (String t : TABS) if (!t.equals(curTab)) Dom.byId("pane-" + t).setInnerHTML(""); // 只有一個分頁放控制項，元素 id 不會重複
         JSObject A = Settings.assist();
         if ("quick".equals(curTab)) {
-            Dom.byId("pane-quick").setInnerHTML("<p class=\"note\" style=\"margin-bottom:6px\">最常調整的設定；其他選項在後面的分頁。</p>" + rowGfx() + rowStands() + rowFps() + rowPerf() + rowShow()
+            Dom.byId("pane-quick").setInnerHTML("<p class=\"note\" style=\"margin-bottom:6px\">最常調整的設定；其他選項在後面的分頁。</p>" + rowGfx() + rowCamFx() + rowStands() + rowFps() + rowPerf() + rowShow()
                     + rowSteerMode() + rowWeight() + rowCpG() + rowMirror() + rowLookBack() + rowLine() + rowLineStyle() + rowVol());
             bindAssistCtl();
             bindSeg("sLine", v -> Js.set(A, "line", v));
@@ -638,7 +644,7 @@ public final class SettingsView {
         if ("assist".equals(curTab)) {
             double steer = an("steer"), dead = an("dead");
             String deadS = n(Double.isNaN(dead) ? 10 : dead);
-            Dom.byId("pane-assist").setInnerHTML(rowVol() + rowGfx() + rowStands() + rowCrowdSnd() + rowFps() + rowPerf() + rowShow() + rowPodium()
+            Dom.byId("pane-assist").setInnerHTML(rowVol() + rowGfx() + rowCamFx() + rowStands() + rowCrowdSnd() + rowFps() + rowPerf() + rowShow() + rowPodium()
                     + "<div class=\"srow\"><div class=\"lbl\">轉向靈敏度 <b id=\"steerV\">" + f2(steer) + "×</b></div><input type=\"range\" id=\"sSteer\" min=\"0.6\" max=\"1.4\" step=\"0.05\" value=\""
                     + Js.numStr(steer) + "\"></div>" + rowWeight()
                     + "<div class=\"srow\"><div class=\"lbl\">方向盤死區 <b id=\"deadV\">" + deadS + "%</b></div><input type=\"range\" id=\"sDead\" min=\"0\" max=\"25\" step=\"1\" value=\"" + deadS
