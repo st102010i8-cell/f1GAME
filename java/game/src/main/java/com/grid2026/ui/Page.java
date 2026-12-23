@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.14";
+    public static final String VERSION = "4.0.0-alpha.16";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -20,7 +20,7 @@ public final class Page {
             + "#penRow ul{margin:2px 0 6px;padding-left:1.1em;font:500 12px/1.65 var(--f-body);color:var(--ink);white-space:normal}\n#results tr.more{cursor:pointer}\n#results tr#penRow td{white-space:normal}\n"
             + "#j26Ver{position:fixed;z-index:70;left:calc(8px + var(--sal));bottom:calc(4px + var(--sab));font:600 11px var(--f-mono);"
             + "letter-spacing:.06em;color:rgba(232,237,243,.6);pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.6)}\n"
-            // 4.0.0-alpha.14：手機直拿比賽（原本按鈕、儀表、無線電文字互相重疊）：踏板變矮，儀表與輪胎移到上方的天空，無線電用整個寬度
+            // 4.0.0-alpha.16：手機直拿比賽（原本按鈕、儀表、無線電文字互相重疊）：踏板變矮，儀表與輪胎移到上方的天空，無線電用整個寬度
             + "@media (orientation:portrait) and (max-width:600px){\n"
             + "  body.compact.touching:not(#z){--brkW:78px;--thrW:78px;--gapP:12px}\n"
             + "  body.compact.touching:not(#z) #touch > #tThr,body.compact.touching:not(#z) #touch > #tBrake{height:min(210px,26vh)}\n"

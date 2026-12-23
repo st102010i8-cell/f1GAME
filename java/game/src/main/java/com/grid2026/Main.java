@@ -439,7 +439,7 @@ public final class Main {
             }
             return "{\"n\":" + T.n + ",\"ds\":" + T.ds + ",\"x\":[" + x + "],\"z\":[" + z + "],\"p\":[" + p + "]}";
         }
-        if ("lapest".equals(a)) { // 測試用（4.0.0-alpha.14）：每台電腦車的預估圈速
+        if ("lapest".equals(a)) { // 測試用（4.0.0-alpha.16）：每台電腦車的預估圈速
             StringBuilder b = new StringBuilder("[");
             for (RaceSession.Car c : S.cars) if (c != S.player) b.append(b.length() > 1 ? "," : "").append(num(S.world.lapEst(c.ti, c.st.skill)));
             return b.append("]").toString();
