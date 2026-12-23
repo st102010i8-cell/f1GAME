@@ -107,7 +107,7 @@ final class Scenery {
             c.setTextBaseline("middle");
             c.fillText(text, w / 2.0, h / 2.0 + 4);
         }, false));
-        return Three.mesh(g(Three.plane(4, 2)), keep(Three.basic(Params.of().o("map", t).i("side", Three.DOUBLE_SIDE).get())));
+        return Three.mesh(g(Three.plane(4, 2)), keep(Look.sign(Three.basic(Params.of().o("map", t).i("side", Three.DOUBLE_SIDE).get()))));
     }
 
     private static Three.Mesh post(double w, double h, Three.Material m) {
@@ -232,7 +232,7 @@ final class Scenery {
                         c.setTextBaseline("middle");
                         c.fillText(txt, w / 2.0, h / 2.0 + 8);
                     }, false));
-                    m = keep(Three.basic(Params.of().o("map", tx).i("side", Three.DOUBLE_SIDE).get()));
+                    m = keep(Look.sign(Three.basic(Params.of().o("map", tx).i("side", Three.DOUBLE_SIDE).get())));
                     dmat.put(dist, m);
                 }
                 Three.Mesh b = add(panel, m);
@@ -286,7 +286,7 @@ final class Scenery {
             if (!L.isEmpty()) {
                 Three.Geometry bx = Three.box(0.7, 1.0, 2.3);
                 bx.translate(0, 0.5, 0);
-                Three.Instanced im = inst(bx, Three.lambert(Params.of().hex("color", 0xffffff).get()), L.size());
+                Three.Instanced im = inst(bx, Three.lambert(Params.of().o("map", Barrier.blockTex()).get()), L.size());
                 for (int k = 0; k < L.size(); k++) {
                     int i = (int) L.get(k)[0];
                     onWall(o, i, i + 1, L.get(k)[1], 0.12, 2.3);
@@ -299,37 +299,8 @@ final class Scenery {
                 TrackScene.group.add(im);
             }
         }
-        // 直道護牆上的廣告看板
-        {
-            List<double[]> L = new ArrayList<>();
-            int[] pal = {0xf2b33d, 0x1f5a3d, 0x4b3596, 0xb51f5e, 0xe8edf3, 0x1e6fd9, 0xd4282c};
-            for (int i = 0; i < N; i += 5) {
-                if (T.br[i] != 0 || Math.abs(T.ks[i]) > 1.0 / 500) continue;
-                for (int sd = 1; sd >= -1; sd -= 2) {
-                    double r = T.pitRel(i * DS);
-                    if (sd == T.pitSide && (r < T.pitLen + 40 || r > T.tl - 40)) continue;
-                    double W = sd > 0 ? T.wl[i] : T.wr[i];
-                    if (W < def.wall - 1.5) continue;
-                    L.add(new double[]{i, sd});
-                }
-            }
-            if (!L.isEmpty()) {
-                Three.Geometry bx = Three.box(0.18, 1.3, 11.5);
-                bx.translate(0, 1.85, 0);
-                Three.Instanced im = inst(bx, Three.lambert(Params.of().hex("color", 0xffffff).get()), L.size());
-                for (int k = 0; k < L.size(); k++) {
-                    int i = (int) L.get(k)[0];
-                    onWall(o, i - 2, i + 3, L.get(k)[1], 0.35, 0);
-                    o.updateMatrix();
-                    im.setMatrixAt(k, o.getMatrix());
-                    col.setHex(pal[(i / 5) % pal.length]);
-                    im.setColorAt(k, col);
-                    POSTS.add(new Post(o.getPosition().getX(), o.getPosition().getZ(), "ad"));
-                }
-                Three.userData(im, "q", 1);
-                TrackScene.group.add(im);
-            }
-        }
+        // 直道護牆上的廣告看板（4.0.0-alpha.8：有品牌的橫幅，沿著護牆與坡度連續排列，見 Barrier）
+        Barrier.boards(def);
         // 每個車位前的維修員
         {
             List<TrackData.At> L = new ArrayList<>();
@@ -376,7 +347,7 @@ final class Scenery {
                 double w = 650 + Math.random() * 650;
                 sp.getScale().set(w, w * 0.36, 1);
                 Three.userData(sp, "q", 2);
-                TrackScene.group.add(sp);
+                if (!Look.on) TrackScene.group.add(sp); // 新的畫法：雲畫在天空裡（Look.dome）
             }
             // 3.5：第二層遠山（六角錐）改由 Landscape 的地平線剪影（一圈貼圖、淡進霧裡）取代
         }
@@ -402,7 +373,9 @@ final class Scenery {
             if (!bp.isEmpty()) {
                 Three.Geometry bx = Three.box(1, 1, 1);
                 bx.translate(0, 0.5, 0);
-                Three.Instanced im = inst(bx, Three.lambert(Params.of().hex("color", 0xffffff).get()), bp.size());
+                Three.Material bm = Three.lambert(Params.of().hex("color", 0xffffff).get());
+                Look.facade(bm);
+                Three.Instanced im = inst(bx, bm, bp.size());
                 Three.Obj3D o = Three.obj3d();
                 Three.Color col = Three.color(0xffffff);
                 int[] pal = {0xe9e1d3, 0xd8cdb8, 0xc9b79c, 0xb7c0c6, 0xf0ece4, 0xd9a98a};
@@ -416,6 +389,7 @@ final class Scenery {
                     o.updateMatrix();
                     im.setMatrixAt(i, o.getMatrix());
                     col.setHex(pal[(int) (Math.random() * pal.length)]);
+                    if (Look.on) col.convertSRGBToLinear();
                     im.setColorAt(i, col);
                 }
                 addInst(im);

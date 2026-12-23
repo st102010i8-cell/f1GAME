@@ -273,6 +273,10 @@ public final class Js {
     @JSBody(params = {"k", "v"}, script = "try{sessionStorage.setItem(k,v)}catch(e){}")
     public static native void tabSet(String k, String v);
 
+    /** 換成另一組網址參數並重新載入（"?a=1"；空字串 = 不帶參數）。 */
+    @JSBody(params = {"q"}, script = "location.href=location.pathname+q;")
+    public static native void search(String q);
+
     /** 重新載入頁面。 */
     @JSBody(script = "location.reload();")
     public static native void reload();

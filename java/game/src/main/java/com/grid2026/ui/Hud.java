@@ -561,7 +561,7 @@ public final class Hud {
         if (s == null) {
             Dom.El cv = Canvas2D.canvas(256, 150);
             Three.Texture tex = Three.canvasTexture(cv);
-            Three.Material dark = m.scr.getMaterial(), face = Three.basic(Params.of().o("map", tex).get());
+            Three.Material dark = m.scr.getMaterial(), face = com.grid2026.render.Look.glow(Three.basic(Params.of().o("map", tex).get()));
             org.teavm.jso.JSObject arr = Js.arr();
             for (int k = 0; k < 5; k++) Js.push(arr, dark);
             Js.push(arr, face);

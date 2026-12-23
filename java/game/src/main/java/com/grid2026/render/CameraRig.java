@@ -53,6 +53,7 @@ public final class CameraRig {
 
     /** 換賽道或新比賽時忘掉追尾鏡頭的狀態。 */
     public static void resetChase() {
+        camLag = camKerb = 0;
         chaseCar = null;
     }
 
@@ -158,15 +159,26 @@ public final class CameraRig {
                 chaseYaw += angDiff(p.rh, chaseYaw) * (1 - Math.exp(-dt * 10));
                 chaseY += (upT - chaseY) * (1 - Math.exp(-dt * 12));
             }
-            double fx = Math.sin(chaseYaw), fz = Math.cos(chaseYaw);
-            camX = p.rx - fx * back;
-            camY = chaseY;
-            camZ = p.rz - fz * back;
+            double fx = Math.sin(chaseYaw), fz = Math.cos(chaseYaw), fov = 62, sx = 0, sy = 0;
+            if (camFx() && !poseHold) {
+                double v = Math.abs(p.st.v), k = clamp((v - 25) / 65, 0, 1), kl = 1 - Math.exp(-dt * 3.5);
+                camLag += (clamp(p.visA * .022, -.75, .45) - camLag) * kl;
+                camKerb += ((v > 8 && T.onKerb(p.st.s, p.st.d) ? 1 : 0) - camKerb) * (1 - Math.exp(-dt * 12));
+                camT += dt;
+                fov += 11 * k * k * (3 - 2 * k);
+                back += camLag;
+                double a = .010 * k * k + .022 * camKerb;
+                sx = a * (Math.sin(camT * 47) + .6 * Math.sin(camT * 71 + 1.3));
+                sy = a * (Math.sin(camT * 59 + .7) + .6 * Math.sin(camT * 83));
+            }
+            camX = p.rx - fx * back + fz * sx;
+            camY = chaseY + sy;
+            camZ = p.rz - fz * back - fx * sx;
             chaseClamp(T, p.st);
             camera.getPosition().set(camX, camY, camZ);
             camera.getUp().set(0, 1, 0);
-            camera.lookAt(p.rx + fx * 6, p.ry + 0.85 - sp * 6, p.rz + fz * 6);
-            camera.setFov(62);
+            camera.lookAt(p.rx + fx * 6 + fz * sx * .5, p.ry + 0.85 - sp * 6 + sy * .5, p.rz + fz * 6 - fx * sx * .5);
+            camera.setFov(fov);
             camera.setNear(0.3);
         } else if (camMode == 1) {
             chaseCar = null;
@@ -205,6 +217,13 @@ public final class CameraRig {
     /** 測試用（3.5）：畫面停住時保持車身姿態（截煞車點頭、過彎側傾的圖）。 */
     public static boolean poseHold;
 
+    /** 4.0.0-alpha.8：追尾鏡頭的速度感（視野隨車速變寬、煞車時靠近、高速與路緣的細微震動）；設定可關。 */
+    private static boolean camFx() {
+        return !com.grid2026.bridge.Js.isFalse(com.grid2026.save.Settings.assist(), "camFx");
+    }
+
+    private static double camT, camLag, camKerb;
+
     private static double body(RaceSession.Car c, CarState s, int k, double dt) {
         Three.Obj3D sp = c.model.sprung;
         if (sp == null || poseHold) return 0;
@@ -228,7 +247,7 @@ public final class CameraRig {
                 vr = (Math.random() - 0.5) * 0.008;
             }
         }
-        com.grid2026.ai.World W = fxWorld;
+        com.grid2026.ai.World W = c.me ? null : fxWorld; // 玩家的車沒有電腦車的鎖死、甩尾、被撞提示
         double hit = W != null ? W.fx(k, 2) : 0, slide = W != null ? W.fx(k, 1) : 0, lock = W != null ? W.fx(k, 0) : 0;
         c.visT += dt;
         double wob = hit > 0 ? Math.sin(c.visT * 26) * 0.05 * Math.min(1, hit) : 0;
@@ -270,8 +289,27 @@ public final class CameraRig {
                 c.rz -= lerp(c.pshZ, fxWorld.fx(ci, 4), t);
             }
             g.getPosition().set(c.rx, c.ry, c.rz);
-            double slide = !c.me ? body(c, s, ci, dt) : 0;
+            // 4.0.0-alpha.8：玩家的車也有車身姿態（煞車點頭、過彎側傾、壓路緣震動）；駕駛艙與車頂視角的鏡頭跟著車，維持原本的穩定畫面
+            double slide = 0;
+            if (!c.me || camMode == 0) slide = body(c, s, ci, dt);
+            else if (c.model.sprung != null) {
+                c.visV = Double.NaN;
+                c.visA = c.visLat = c.visPitch = c.visRoll = 0;
+                c.model.sprung.getRotation().set(0, 0, 0, "YXZ");
+                c.model.sprung.getPosition().setY(0);
+            }
             g.getRotation().set(c.rpitch, c.rh + slide, c.rroll, "YXZ");
+            if (!poseHold) {
+                c.model.head.getRotation().setZ(c.visRoll * 1.3); // 頭往彎外側傾
+                c.visB += dt;
+                double dec = c.me && camMode != 0 ? (s.uBrk > .1 ? 25 * s.uBrk : 0) : -c.visA;
+                double lt = c.visB + ci * .37; // 每台車的閃爍錯開
+                boolean clip = s.uThr > .9 && s.v > 76.4 && !s.otActive; // 高速全油門時一邊充電（條件同 CarCore）
+                c.model.lightOn(CarModel.rearLight(s.v, s.ersP, clip, s.inPit, lt));
+                c.model.sideLight(s.v < 5.5 && !s.inPit && lt * 1.6 % 1 < .5);
+                c.model.wheelTick(dec, Math.abs(s.v), dt);
+                if (dt > 1e-4) Effects.carSparks(c, s, fxTrack, dt);
+            }
             if (c.me) cockpitView(c.model, camMode == 1);
             else {
                 if (c.model.swT.isVisible()) c.model.swT.setVisible(false); // 別人的方向盤看不到

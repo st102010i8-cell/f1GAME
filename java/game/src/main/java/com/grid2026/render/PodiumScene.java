@@ -148,8 +148,11 @@ public final class PodiumScene {
 
     // ================= 燈光與天空 =================
     private void lights() {
-        scene.add(Three.hemi(night ? 0x8fa6d8 : 0xe6eef6, night ? 0x1b1d26 : 0x6b665e, night ? 0.5 : 0.75));
-        key = Three.directional(night ? 0xfff0d8 : 0xfff4e2, night ? 0.95 : 0.85);
+        // 4.0.0-alpha.4：清晨與黃昏用比較暖的主光與天空（跟賽道的時段一致）
+        int t = night || !Look.on ? Atmos.DAY : Atmos.now;
+        boolean dusk = t == Atmos.DUSK, dawn = t == Atmos.DAWN;
+        scene.add(Three.hemi(night ? 0x8fa6d8 : dusk ? 0xcdb4cc : dawn ? 0xd6dde8 : 0xe6eef6, night ? 0x1b1d26 : dusk ? 0x6a4c3a : 0x6b665e, night ? 0.5 : dusk ? 0.62 : 0.75));
+        key = Three.directional(night ? 0xfff0d8 : dusk ? 0xffb877 : dawn ? 0xffd9ae : 0xfff4e2, night ? 0.95 : dusk ? 1.05 : 0.85);
         key.getPosition().set(5.5, 11, 12);
         scene.add(key);
         scene.add(key.getTarget());
@@ -161,10 +164,10 @@ public final class PodiumScene {
         Three.Light rim = Three.directional(night ? 0x7fa4ff : 0xcfe0ff, night ? 0.45 : 0.25);
         rim.getPosition().set(-7, 7, -6);
         scene.add(rim);
-        scene.setFog(Three.fog(night ? 0x0b1020 : 0xc3cfd8, 45, 190));
+        scene.setFog(Three.fog(night ? 0x0b1020 : dusk ? 0xd9a583 : dawn ? 0xd8cdc0 : 0xc3cfd8, 45, 190));
         JSObject u = Js.obj();
-        Js.set(u, "top", Three.uniform(night ? Three.colorRGB(.012, .018, .05) : Three.colorRGB(.33, .53, .78)));
-        Js.set(u, "hor", Three.uniform(night ? Three.colorRGB(.07, .085, .16) : Three.colorRGB(.8, .86, .9)));
+        Js.set(u, "top", Three.uniform(night ? Three.colorRGB(.012, .018, .05) : dusk ? Three.colorRGB(.30, .34, .60) : dawn ? Three.colorRGB(.46, .58, .76) : Three.colorRGB(.33, .53, .78)));
+        Js.set(u, "hor", Three.uniform(night ? Three.colorRGB(.07, .085, .16) : dusk ? Three.colorRGB(.95, .66, .46) : dawn ? Three.colorRGB(.93, .85, .76) : Three.colorRGB(.8, .86, .9)));
         Three.Mesh sky = Three.mesh(own(Three.sphere(250, 20, 12)), own(Three.shader(Params.of().i("side", Three.BACK_SIDE).b("depthWrite", false).b("fog", false).o("uniforms", u)
                 .s("vertexShader", "varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}")
                 .s("fragmentShader", "uniform vec3 top;uniform vec3 hor;varying vec3 p;void main(){float h=normalize(p).y;gl_FragColor=vec4(mix(hor,top,smoothstep(0.,.45,h)),1.);}").get())));

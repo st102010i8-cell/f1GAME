@@ -2,7 +2,7 @@
 
 《Grid 2026》整個改寫成 Java 17，用 TeaVM 0.13 編譯成網頁執行。3.2.0 起這一版就是網站首頁（`https://st102010i8-cell.github.io/f1GAME/`）；經典版 2.x（純 JavaScript）保留在 `/classic/`，兩版存檔共用。
 
-目前版本：**4.0.0-alpha.7**（測試版：手把修正；4.0.0-alpha.6：判罰系統、賽道路寬與護牆；4.0.0-alpha.5：防鎖死煞車、手把、放慢頒獎典禮、結算用頒獎台當背景；4.0.0-alpha.3：修正低畫質的駕駛艙視角；4.0.0-alpha.2：更新檢查；4.0.0-alpha.1：賽車 3D 模型重做；3.7.0：正賽結束後的頒獎典禮；3.6.0：計時賽的幽靈車；3.5.2：啟動與載入失敗的錯誤畫面、3D 中斷處理、效能資訊框與 FPS 數字；3.5.1：修正電腦車過彎不順與出彎後偏移；3.5.0：電腦車的個性與車身動態、賽道路面材質與貼花、各賽道的周邊造景；五個改寫階段在 3.2.0 全部完成）。畫面左下角顯示版本。
+目前版本：**4.0.0-alpha.10**（測試版：車身細節與燈號；4.0.0-alpha.9：實拍貼圖與樹木模型；4.0.0-alpha.8：賽道、車輛與動畫升級第一批；4.0.0-alpha.7：手把修正；4.0.0-alpha.6：判罰系統、賽道路寬與護牆；4.0.0-alpha.5：防鎖死煞車、手把、放慢頒獎典禮、結算用頒獎台當背景；4.0.0-alpha.4：畫面質感第一步，光線、時段與影子；4.0.0-alpha.3：修正低畫質的駕駛艙視角；4.0.0-alpha.2：更新檢查；4.0.0-alpha.1：賽車 3D 模型重做；3.7.0：正賽結束後的頒獎典禮；3.6.0：計時賽的幽靈車；3.5.2：啟動與載入失敗的錯誤畫面、3D 中斷處理、效能資訊框與 FPS 數字；3.5.1：修正電腦車過彎不順與出彎後偏移；3.5.0：電腦車的個性與車身動態、賽道路面材質與貼花、各賽道的周邊造景；五個改寫階段在 3.2.0 全部完成）。畫面左下角顯示版本。
 
 規格參考：v2.22.1（repo 的 `classic/`）。外觀、數值、手感、功能照原版；註解裡的「原 xxx.js」是指 `classic/js/` 裡對應的檔案。
 
@@ -35,7 +35,7 @@
 | `energy` | ERS 模式與 Overtake 功率（`Ers`） |
 | `ai` | 賽車線與速度曲線（`RacingLine`）、電腦車與碰撞（`World`）、電腦車手的個性與行為（`Drivers`：煞車點、走線、跟車吸尾流、超車與放棄、防守、OT／ERS、輪胎磨耗、失誤、起步反應、統計；3.5.0） |
 | `race` | 比賽流程狀態機（`Race`）、計時（`Timing`）、判罰（`Rules`）、暖胎圈（`Formation`）、事件（`Events`）、比賽設定（`Options`）、一場比賽的畫面端（`RaceSession`：建車、每一步的輸入、無線電與提示文字） |
-| `render` | 渲染器與畫質（`Gfx`）、賽道場景（`TrackScene`）、賽道旁的看板／號誌架／距離牌／建築／雲（`Scenery`）、路面材質與貼花（`Surface`：柏油、路緣石、碎石、煞車痕、街道補丁、彩繪緩衝區；3.5.0）、樹木／地平線剪影／各賽道特色景物／崗亭與攝影塔（`Landscape`；3.5.0）、看台與觀眾（`Crowd`）、夜間照明（`Night`）、賽車線顯示（`RacingLineView`）、路面上的發車格與暖胎圈的格框／箭頭（`GridMarks`）、輪胎煙與回火（`Effects`）、車的模型（`CarModel` 組裝、細節等級與材質，`CarShape` 尺寸與車身斷面，`CarBuild` 各部位的幾何，`CarMesh` 網格工具，`CarPaint` 車隊塗裝貼圖；4.0）、車庫佈景與房間（`GarageSet`、`GarageRoom`）、人物的共用骨架與手腳 IK（`Human`）、維修人員（`Crew`）、頒獎典禮（`PodiumCue` 時間表、`PodiumWalk` 走路的落腳點、`PodiumPeople` 車手與頒獎人員、`PodiumScene` 場景與鏡頭；3.7.0）、鏡頭（`CameraRig`：追尾、駕駛艙、車頂） |
+| `render` | 渲染器與畫質（`Gfx`）、光線與著色器（`Look`：色調映射、天空、霧、反光；`Atmos`：四個時段的參數與每條賽道的預設；`Shadow`：車子與場景的影子；`Contact`：接觸陰影）、賽道場景（`TrackScene`）、賽道旁的看板／號誌架／距離牌／建築／雲（`Scenery`）、路面材質與貼花（`Surface`：柏油、路緣石、碎石、煞車痕、街道補丁、彩繪緩衝區；3.5.0）、樹木／地平線剪影／各賽道特色景物／崗亭與攝影塔（`Landscape`；3.5.0）、看台與觀眾（`Crowd`）、夜間照明（`Night`）、賽車線顯示（`RacingLineView`）、路面上的發車格與暖胎圈的格框／箭頭（`GridMarks`）、輪胎煙與回火（`Effects`）、車的模型（`CarModel` 組裝、細節等級與材質，`CarShape` 尺寸與車身斷面，`CarBuild` 各部位的幾何，`CarMesh` 網格工具，`CarPaint` 車隊塗裝貼圖；4.0）、車庫佈景與房間（`GarageSet`、`GarageRoom`）、人物的共用骨架與手腳 IK（`Human`）、維修人員（`Crew`）、頒獎典禮（`PodiumCue` 時間表、`PodiumWalk` 走路的落腳點、`PodiumPeople` 車手與頒獎人員、`PodiumScene` 場景與鏡頭；3.7.0）、鏡頭（`CameraRig`：追尾、駕駛艙、車頂） |
 | `ui` | 樣式與標記（`StyleSheet`、`Markup`、`Page`）、HUD（`Hud`：名次塔、轉速、輪胎、ERS、小地圖、無線電、提示、紅燈、暖胎圈提示）、選單（`Menus`：選車隊、選賽道、比賽設定）、設定畫面（`SettingsView`：各分頁、按鍵、設定代碼匯出與套用）、暫停／結算（`Screens`）、選車畫面的 3D 車庫（`Garage`）、選賽道畫面的 3D 空拍（`TrackPreview`）與聚光燈引導（`Guide`）、新手教學（`Tutorial`）、轉場與載入黑幕（`Flow`、`Snap`、`Loader`）、手機分步選單（`MobileFlow`）、全螢幕（`Fullscreen`）、效能面板與動態解析度（`Perf`）、計時賽排行榜視窗（`LbView`）、比賽結果的快照（`Standings`，結算表與頒獎典禮共用；3.7.0）、頒獎典禮的流程與字幕（`Podium`；3.7.0）、遊戲流程（`Game`） |
 | `input` | 鍵盤（照設定的按鍵對應）與觸控（踏板、方向盤三種模式、按鈕）（`Controls`）、觸控按鍵位置（`TouchLayout`）、觸控配置編輯器（`TouchEdit`）、手把的對應／死區曲線／震動／裝置切換（`Pad`；4.0.0-alpha.5） |
 | `audio` | 引擎聲（五個車隊各自的聲音）、換檔與回火聲、觀眾聲（`Engine`）、頒獎典禮的音樂與歡呼（`PodiumMusic`，全部即時合成；3.7.0） |
@@ -61,15 +61,15 @@ java/
 │   │   └── gen_ui.py             ← 產生 ui/StyleSheet.java、ui/Markup.java（從 classic/ 的 CSS 與 HTML）
 │   └── src/main/java/com/grid2026/
 │       ├── Main.java
-│       ├── bridge/   Canvas2D、CrowdGl、DevExports、Dom、Js、JsHooks、Json、Pads、Params、Storage、Three、WebAudio
+│       ├── bridge/   Canvas2D、CrowdGl、DevExports、Dom、Js、JsHooks、Json、LookGl、Pads、Params、Storage、Three、WebAudio
 │       ├── track/    TrackBuilder、TrackData、TrackDef、TrackDefs、TrackGeo
 │       ├── car/      CarCore、CarState、Phy、Team
 │       ├── tyre/     Tyres
 │       ├── energy/   Ers
 │       ├── ai/       Drivers、RacingLine、World
 │       ├── race/     Events、Formation、Ghost、Options、Race、RaceSession、Rules、Timing
-│       ├── render/   CameraRig、CarBuild、CarMesh、CarModel、CarPaint、CarShape、Crew、Crowd、Effects、GarageRoom、GarageSet、Gfx、GhostCar、GridMarks、Human、Landscape、Night、PodiumCue、PodiumPeople、PodiumScene、PodiumWalk、RacingLineView、Scenery、Surface、TrackScene
-│       ├── ui/       CarViewer、Fail、Flow、Fullscreen、Game、Garage、Guide、Hud、LbView、Loader、Markup、Menus、MobileFlow、PadNav、PadTab、Page、Perf、Podium、Screens、SettingsView、Snap、Standings、StyleSheet、TrackPreview、Tutorial、Update
+│       ├── render/   Atmos、Barrier、CameraRig、CarBuild、CarMesh、CarModel、CarPaint、CarShape、Contact、Crew、Crowd、Effects、Foliage、GarageRoom、GarageSet、Gfx、GhostCar、GridMarks、Human、Landscape、Look、Night、PodiumCue、PodiumPeople、PodiumScene、PodiumWalk、RacingLineView、Scenery、Shadow、Surface、TrackScene
+│       ├── ui/       Bench、CarViewer、Fail、Flow、Fullscreen、Game、Garage、Guide、Hud、LbView、Loader、Markup、Menus、MobileFlow、PadNav、PadTab、Page、Perf、Podium、Screens、SettingsView、Snap、Standings、StyleSheet、TrackPreview、Tutorial、Update
 │       ├── input/    Controls、LookBack、MirrorBox、Pad、TouchEdit、TouchLayout
 │       ├── audio/    Engine、PodiumMusic
 │       ├── save/     GhostStore、Leaderboard、Settings
@@ -118,6 +118,8 @@ cd java/web/build/site && python3 -m http.server 8000
 | `G26Jsim('viewcam,at,s,d,高,s2,d2,高2')` | 測試用（4.0.0-alpha.6）：鏡頭放在賽道座標 (s, d)，看向 (s2, d2)；`'viewcam,off'` 還原 |
 | `G26Jsim('pad')` | 測試用（4.0.0-alpha.5）：手把狀態、送進比賽的輸入、選單選到的元素 |
 | `?car=代碼` | 賽車檢視頁（4.0，測試用）：不載入賽道，只看一台車；拖曳旋轉、滾輪或兩指縮放，按鈕切換車隊、車號、細節等級、角度、襟翼、前輪轉向。可加 `&num=0｜1`、`&view=side｜front｜rear｜top｜fq｜rq`、`&lod=0｜1｜2`、`&gfx=low｜mid｜high`、`&ui=0`（不顯示按鈕） |
+| `?bench` | 測試用（4.0.0-alpha.4）：自動開一場 12 台車的正賽、自動駕駛 30 秒，顯示平均／最低 FPS、最慢 1%、卡頓次數；可加 `&gfx=low／mid／high／cine`、`&track=代號`、`&tod=dawn／day／dusk／night`、`&look=old`。不寫入存檔 |
+| `?look=old` | 測試用：完全不換著色器，用 4.0.0-alpha.3 以前的畫法（著色器編譯失敗時也會自動切到這個） |
 | `?grid=N`、`?dynres=0` | 測試用：正賽 N 台車（11–30）、關閉動態解析度（量效能用） |
 
 ## 部署
@@ -159,9 +161,13 @@ cd java/web/build/site && python3 -m http.server 8000
 | **4.0.0-alpha.1**（測試） | 模型重做的第一階段：賽車。車身、前後翼、底板、駕駛艙、懸吊、輪胎全部重做（`CarShape`、`CarBuild`、`CarMesh`），六隊新塗裝（`CarPaint`），三級細節共用幾何，賽車檢視頁（`CarViewer`）；只換外觀，物理、電腦車、碰撞、賽道都沒有改。人物與場景留在後面的階段 |
 | **4.0.0-alpha.2**（測試） | 更新檢查：選單時讀 `version.json`（`Update`、`util/Ver`），有新版本就提示並更新；首頁載入程式檔時帶版本號（`?v=…`，`web/build.gradle`） |
 | **4.0.0-alpha.3**（測試） | 修正：低畫質的駕駛艙視角多出一條防護環（`CarBuild`） |
-| **4.0.0-alpha.5**（測試） | 防鎖死煞車與鍵盤煞車漸進（`CarCore.antiLock`）、手把（`Pads` 讀取、`Pad` 對應與裝置切換、`PadNav` 選單操作、`PadTab` 設定）、頒獎典禮放慢（`PodiumCue`）、結算畫面用頒獎台當背景（`Podium`、`PodiumScene.rest`）；alpha.4 是還沒合併的畫面升級分支 |
+| **4.0.0-alpha.4**（測試） | 畫面質感第一步：ACES 色調映射、四個時段、方向性的霧與天空、統一的環境反射（`Look`、`Atmos`、`bridge/LookGl`），車子與場景的影子（`Shadow`）、接觸陰影（`Contact`）、「電影」畫質、`?bench` 效能實測（`ui/Bench`） |
+| **4.0.0-alpha.5**（測試） | 防鎖死煞車與鍵盤煞車漸進（`CarCore.antiLock`）、手把（`Pads` 讀取、`Pad` 對應與裝置切換、`PadNav` 選單操作、`PadTab` 設定）、頒獎典禮放慢（`PodiumCue`）、結算畫面用頒獎台當背景（`Podium`、`PodiumScene.rest`） |
 | **4.0.0-alpha.6**（測試） | 判罰重寫（`Rules`：四輪界線、免罰、持續出界、抄捷徑、讓位、搶跑）與顯示；賽道分段路寬（`Widths`）、連續護牆（`TrackBuilder.smoothWalls`，扇形內場刪掉）、緩衝區與路緣石（`Runoff`，畫面與物理同一份資料）、傾斜彎的漸變；排行榜新舊賽道分開（`Leaderboard`，key 加「.w1」） |
-| **4.0.0-alpha.7**（這一版，測試） | 好幾支手把（`Pad.plug`、`adopt`、`lost`、`pressed`；`Pads.scan`）：開車中不換、斷線一律暫停、按下按鍵才換、設定分頁選手把（`PadTab`） |
+| **4.0.0-alpha.7**（測試） | 好幾支手把（`Pad.plug`、`adopt`、`lost`、`pressed`；`Pads.scan`）：開車中不換、斷線一律暫停、按下按鍵才換、設定分頁選手把（`PadTab`） |
+| **4.0.0-alpha.10**（這一版，測試） | 車身細節（`CarBuild`：前翼、導流板 `boardTop`／`boardSide`、底板 `floorEdge`、後翼端板；`CarPaint`：百葉、接縫、贊助商貼片）與燈號（`CarModel.rearLight`、`sideLight`） |
+| **4.0.0-alpha.9**（測試） | 外部素材（CC0）：`tools/build_assets.py` 把下載的貼圖與模型縮小成 `web/src/main/webapp/lib/assets.js`，`bridge/Assets.java` 讀取；柏油、草地、砂地、水泥護牆、樹木與灌木；樹林沿賽道成片；樹依距離切換立體與貼片，地形分塊，地面最後畫。`?assets=0` 改用程式產生的畫法 |
+| **4.0.0-alpha.8**（測試） | 合併 alpha.4；賽道：細顆粒柏油、立體樹冠、連續看板、護欄與防撞墊貼圖、街道賽圍網；車輛：開放式輪圈、煞車碟發熱、轉速模糊；動畫：玩家車身姿態、火花、揚塵、追尾鏡頭速度感（`assist.camFx` 可關） |
 
 ## TeaVM 0.13 的注意事項（不照做的話結果最後一位會與 JS 不同）
 
@@ -209,6 +215,8 @@ cd java/web/build/site && python3 -m http.server 8000
 
 - 新的程式碼不要用正規表示式、`String.format`、反射、`Random`、`long`（見上表），建置後看一下 `grid2026.js` 大小有沒有突然變大。
 - 跟原版 JS 比對數字時，算式照「TeaVM 0.13 的注意事項」寫，比對工具（`physweb`、`cmptrack`）每次改物理都要重跑。
+- `@JSBody` 的 script 不要寫立即執行函式 `(function f(){…})(x)`：TeaVM 重新輸出時會把外面的括號拿掉，變成只宣告、沒有執行（不會報錯）。改成 `var f=function(){…};f(x)`。
+- three.js 的內建著色器片段由 `Look` 在啟動時換掉；新的材質要自己決定：會發光或介面性質的用 `Look.glow`，黑色半透明貼花用 `Look.dark`，頂點很多的小東西用 `Look.pix`。
 - `@JSBody` 只放在 bridge 套件；script 裡的區域變數不要跟參數撞名（以後打開名稱縮短時才不會出錯）。
 - 新的 localStorage 鍵名與格式一律照原版，不要自己發明。
 - 賽道形狀改了（路寬、窄段、傾斜、起跑線）時，`Leaderboard.geoSig` 要跟原版的 `GEO_REV`／`geoSig` 一起改，否則兩個版本的基準成績快取會互相覆蓋。

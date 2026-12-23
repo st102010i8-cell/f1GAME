@@ -60,6 +60,7 @@ public final class Main {
         JsHooks.install();
         Settings.load();
         Options.load();
+        com.grid2026.ui.Bench.init(); // 4.0.0-alpha.4：?bench＝效能實測（測試用）
         Page.build();
         Dom.watchViewport(); // 3.4：--vvh＝實際看得到的畫面高度（全螢幕面板用）
         Loader.init();
@@ -120,6 +121,7 @@ public final class Main {
                 .hid("第一次繪製", () -> {
                     tracksCam(Game.track);
                     Three.warmRender(Gfx.renderer, Gfx.scene, Gfx.camera);
+                    com.grid2026.render.Look.check(); // 有材質編譯失敗就改用原本的畫法
                 })
                 .add("車庫", (Loader.Step) Game::bootGarage)
                 .hid("車庫的車", (Loader.Step) Game::bootGarageStep)
@@ -247,11 +249,16 @@ public final class Main {
         }
         {
             double cap = Settings.an("fps");
-            if (cap > 0) {
+            if (cap > 0 && !com.grid2026.ui.Bench.on()) {
                 int every = (int) Math.max(1, Math.round(1000 / cap / vsyncMs));
                 if (++capPhase < every) return;
                 capPhase = 0;
             }
+        }
+        if (com.grid2026.ui.Bench.on()) {
+            com.grid2026.ui.Bench.frame(now, now - benchLast, benchJs);
+            benchLast = now;
+            if (com.grid2026.ui.Bench.done()) return; // 測完：停住不再畫
         }
         if (Fail.lost()) { // 3D 畫面中斷中：整個停住，恢復後接著跑
             last = now;
@@ -264,7 +271,15 @@ public final class Main {
             if (!Loader.active()) throw e; // 遊戲中的錯誤照舊（寫在 console，下一格繼續）
             Loader.crash(null, e, null); // 載入期間：不會一直轉圈
         }
-        Perf.frame(now, fMs, Js.now() - t0);
+        benchJs = Js.now() - t0;
+        Perf.frame(now, fMs, benchJs);
+    }
+
+    private static double benchLast, benchJs;
+
+    /** 效能實測：玩家的車交給自動駕駛，照實際時間跑。 */
+    public static void autopilot() {
+        simAutoRT = true;
     }
 
     private static void frameBody(double now) {

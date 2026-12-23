@@ -216,6 +216,9 @@ public final class CarViewer {
             case "cockpit":
                 CameraRig.cockpitView(car, v > 0);
                 break;
+            case "lamp": // 後照鏡的琥珀色側燈
+                car.sideLight(v > 0);
+                break;
             case "mem":
                 return Three.memory(Gfx.renderer);
             case "stats":

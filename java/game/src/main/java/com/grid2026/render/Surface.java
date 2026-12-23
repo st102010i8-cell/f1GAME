@@ -1,6 +1,7 @@
 package com.grid2026.render;
 
 import com.grid2026.ai.RacingLine;
+import com.grid2026.bridge.Assets;
 import com.grid2026.bridge.Canvas2D;
 import com.grid2026.bridge.Dom;
 import com.grid2026.bridge.Params;
@@ -119,9 +120,9 @@ final class Surface {
         double sc = R / 512.0;
         int stones = (int) (R * R * 0.05 / (sc * sc * 3.2));
         for (int k = 0; k < stones; k++) {
-            double cx = Rng.next(st, 0) * R, cy = Rng.next(st, 0) * R, rad = sc * (0.6 + 1.2 * Rng.next(st, 0));
+            double cx = Rng.next(st, 0) * R, cy = Rng.next(st, 0) * R, rad = Math.max(0.55, sc * (0.28 + 0.42 * Rng.next(st, 0))); // 4.0.0-alpha.8：真實柏油的骨材約 0.5–1 cm，原本放大到像鵝卵石
             boolean bright = Rng.next(st, 0) < 0.62;
-            double v = bright ? 1.3 + 0.5 * Rng.next(st, 0) : 0.42 + 0.15 * Rng.next(st, 0), hb = bright ? 0.6 : -0.5;
+            double v = bright ? 1.08 + 0.26 * Rng.next(st, 0) : 0.66 + 0.16 * Rng.next(st, 0), hb = bright ? 0.5 : -0.4;
             int r0 = (int) Math.ceil(rad);
             for (int dy = -r0; dy <= r0; dy++)
                 for (int dx = -r0; dx <= r0; dx++) {
@@ -191,12 +192,22 @@ final class Surface {
     /** 路面材質（vtx = 用頂點顏色的大片色差：主賽道是 true，維修道沒有頂點顏色是 false）。 */
     static Three.Material road(TrackDef def, boolean vtx) {
         int R = asphRes();
-        asphalt(R);
-        Three.Texture map = TEX.get("asph" + R);
+        // 4.0.0-alpha.9：實拍的柏油（貼圖 2.7 m 一次，法線由它的高度圖算出）；沒有素材時用程式產生的碎石顆粒
+        boolean photo = Assets.has();
+        Three.Texture map, nor = null;
+        if (photo) {
+            map = Assets.tex("road", true, true, Gfx.maxAniso);
+            Three.repeat(map, 3, 3);
+            if (Gfx.lv >= 2) nor = Assets.tex("roadN", false, true, Gfx.maxAniso);
+        } else {
+            asphalt(R);
+            map = TEX.get("asph" + R);
+            nor = TEX.get("asphN" + R);
+        }
         Three.Material m;
         // 低／中畫質：Lambert（逐頂點打光，手機上最省）＋碎石顆粒底圖＋大片色差；高畫質：Standard（逐像素、粗糙度、法線）
         if (Gfx.lv < 2) m = Three.lambert(Params.of().o("map", map).i("color", tint(def)).b("vertexColors", vtx).i("side", Three.DOUBLE_SIDE).get());
-        else m = Three.standard(Params.of().o("map", map).o("normalMap", TEX.get("asphN" + R)).o("normalScale", Three.vec2(0.55, 0.55)).n("roughness", 0.92)
+        else m = Three.standard(Params.of().o("map", map).o("normalMap", nor).o("normalScale", Look.on ? Three.vec2(0.36, 0.36) : Three.vec2(0.55, 0.55)).n("roughness", 0.92)
                 .n("metalness", 0).i("color", tint(def)).b("vertexColors", vtx).i("side", Three.DOUBLE_SIDE).get());
         return m;
     }
@@ -239,7 +250,7 @@ final class Surface {
         for (int i = 0; i < cells * cells; i++) {
             px0[i * 2] = Rng.next(st, 0);
             px0[i * 2 + 1] = Rng.next(st, 0);
-            shade[i] = 0.7 + 0.55 * Rng.next(st, 0);
+            shade[i] = 0.8 + 0.38 * Rng.next(st, 0);
         }
         int br = Integer.parseInt(col.substring(1, 3), 16), bg = Integer.parseInt(col.substring(3, 5), 16), bb = Integer.parseInt(col.substring(5, 7), 16);
         byte[] px = new byte[R * R * 4];
@@ -259,7 +270,7 @@ final class Surface {
                         }
                     }
                 double dome = Math.max(0, 1 - best / (cs * 0.62));
-                double v = sh * (0.55 + 0.5 * dome) * (0.92 + 0.16 * Rng.next(st, 0));
+                double v = sh * (0.70 + 0.36 * dome) * (0.92 + 0.16 * Rng.next(st, 0));
                 int o = (y * R + x) * 4;
                 px[o] = (byte) cl(br * v);
                 px[o + 1] = (byte) cl(bg * v);
@@ -274,6 +285,7 @@ final class Surface {
     static Three.Material gravelMat(String col) {
         gravel(col);
         Three.Texture map = TEX.get("grav" + col);
+        Three.repeat(map, 2.5, 2.5); // 4.0.0-alpha.9：石子約 10 公分（原本 25 公分，像鋪了大卵石）
         if (Gfx.lv < 2) return Three.lambert(Params.of().o("map", map).i("side", Three.DOUBLE_SIDE).get());
         return Three.standard(Params.of().o("map", map).n("roughness", 1).n("metalness", 0).i("side", Three.DOUBLE_SIDE)
                 .o("normalMap", TEX.get("grav" + col + "N")).o("normalScale", Three.vec2(0.8, 0.8)).get());
@@ -432,7 +444,7 @@ final class Surface {
                 }
             }
             if (idx.size() > 0) {
-                Three.Material mm = TrackScene.keep(Three.basic(Params.of().o("map", markTex()).b("transparent", true).b("depthWrite", false).i("side", Three.DOUBLE_SIDE).get()));
+                Three.Material mm = TrackScene.keep(Look.dark(Three.basic(Params.of().o("map", markTex()).b("transparent", true).b("depthWrite", false).i("side", Three.DOUBLE_SIDE).get())));
                 TrackScene.add(TrackScene.geo(pos, uv, idx, false), mm).setRenderOrder(1);
             }
         }
