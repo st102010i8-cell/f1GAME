@@ -102,6 +102,14 @@ public final class World {
         java.util.Arrays.fill(shZ, 0);
     }
 
+    /** 車隊 ti、速度倍率 skill 的電腦車在空的賽道上跑一圈大約幾秒（不含磨耗與失誤）：起跑位置依計時賽排位時用。 */
+    public double lapEst(int ti, double skill) {
+        double[] P = prof[ti], K = paceK();
+        double t = 0;
+        for (int i = 0; i < tr.n; i++) t += tr.ds / (P[i] * K[i]);
+        return t / skill;
+    }
+
     /** 測試用：這場比賽的名次變動、超車、失誤、出賽道、碰撞等統計（JSON）。 */
     public String driverStats() {
         return drv.stats();

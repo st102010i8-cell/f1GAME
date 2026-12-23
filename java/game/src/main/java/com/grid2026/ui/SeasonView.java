@@ -4,6 +4,10 @@ import com.grid2026.bridge.Dom;
 import com.grid2026.bridge.Js;
 import com.grid2026.bridge.Storage;
 import com.grid2026.race.Options;
+import com.grid2026.race.Race;
+import com.grid2026.save.Leaderboard;
+import com.grid2026.util.Fmt;
+import com.grid2026.util.JsMath;
 import com.grid2026.save.Season;
 import com.grid2026.car.Team;
 import com.grid2026.track.TrackDef;
@@ -40,7 +44,7 @@ public final class SeasonView {
             + "<button type=\"button\" id=\"ss10\" data-v=\"10\">10 站</button><button type=\"button\" id=\"ss18\" data-v=\"18\">18 站</button></div><p class=\"note\" id=\"ssNote\"></p>"
             + "<div id=\"ssAct\"><button class=\"mini-btn\" id=\"ssNext\" type=\"button\" hidden>回到下一站</button><button class=\"mini-btn\" id=\"ssOpen\" type=\"button\" hidden>積分榜</button></div></div>",
             GRID = "<div id=\"gpRow\"><div class=\"optl\">起跑位置</div><div class=\"seg\" id=\"optStart\"><button type=\"button\" id=\"gp1\" data-v=\"1\">桿位</button><button type=\"button\" id=\"gp4\" data-v=\"4\">第 4</button>"
-                    + "<button type=\"button\" id=\"gp8\" data-v=\"8\">第 8</button><button type=\"button\" id=\"gp0\" data-v=\"0\">最後</button></div></div>";
+                    + "<button type=\"button\" id=\"gp8\" data-v=\"8\">第 8</button><button type=\"button\" id=\"gp0\" data-v=\"0\">最後</button><button type=\"button\" id=\"gpT\" data-v=\"-1\">排位</button></div><p class=\"note\" id=\"gpNote\"></p></div>";
 
     /** 這一場比賽會計分（開始時決定，中途改選項不影響）。 */
     private static boolean live;
@@ -103,6 +107,8 @@ public final class SeasonView {
         for (int i = 0; i < s.getChildElementCount(); i++) press(Dom.child(s, i), Season.on ? Season.size() : 0);
         Dom.El g = Dom.byId("optStart");
         for (int i = 0; i < g.getChildElementCount(); i++) press(Dom.child(g, i), Options.start);
+        double tt = JsMath.parse(Storage.get(Leaderboard.ttKey()));
+        Dom.byId("gpNote").setTextContent(Options.start != Race.START_TT ? "" : !Double.isNaN(tt) && tt > 0 ? "用這條賽道的計時賽紀錄 " + Fmt.lap(tt) + " 和電腦車的預估圈速比，決定第幾位起跑。" : "這條賽道還沒有計時賽紀錄，會從最後一位起跑。先跑計時賽就能往前排。");
         int n = Season.size(), r = Season.raced();
         boolean next = Season.counts(Options.track);
         Dom.byId("ssLbl").setTextContent(Season.on ? "第 " + (r + 1) + " / " + n + " 站" : "");

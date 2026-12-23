@@ -439,6 +439,11 @@ public final class Main {
             }
             return "{\"n\":" + T.n + ",\"ds\":" + T.ds + ",\"x\":[" + x + "],\"z\":[" + z + "],\"p\":[" + p + "]}";
         }
+        if ("lapest".equals(a)) { // 測試用（4.0.0-alpha.14）：每台電腦車的預估圈速
+            StringBuilder b = new StringBuilder("[");
+            for (RaceSession.Car c : S.cars) if (c != S.player) b.append(b.length() > 1 ? "," : "").append(num(S.world.lapEst(c.ti, c.st.skill)));
+            return b.append("]").toString();
+        }
         if ("aistats".equals(a)) return S.world.driverStats(); // 測試用（3.5）：電腦車的超車、失誤、出賽道、碰撞統計
         if ("scenestats".equals(a)) return com.grid2026.bridge.Three.sceneStats(Gfx.renderer, Gfx.scene); // 測試用（3.5）：貼圖記憶體、網格數
         if (a.startsWith("viewcam")) return viewCam(S, a); // 測試用（3.5）：固定位置的對照截圖

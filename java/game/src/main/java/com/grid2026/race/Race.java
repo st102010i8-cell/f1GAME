@@ -32,6 +32,9 @@ public final class Race {
     static final double FORM_TEAM = 0.005, FORM_DRV = 0.007;
     /** 玩家的起跑位置（1 起算）；0 = 最後一位。預設第 8 位。 */
     public int startPos = 8;
+    /** {@link #startPos}：依計時賽最佳圈排位；{@link #ttBest} 是玩家在這條賽道的最佳圈（秒，沒有是 NaN）。 */
+    public static final int START_TT = -1;
+    public double ttBest = Double.NaN;
 
     final TrackData tr;
     final CarCore core;
@@ -137,6 +140,10 @@ public final class Race {
             cnt = 1;
         } else {
             int at = startPos <= 0 ? m : Math.min(startPos - 1, m);
+            if (startPos == START_TT && !Double.isNaN(ttBest) && ttBest > 0) { // 沒有紀錄（NaN）時從最後一位
+                at = 0;
+                for (int i = 0; i < m; i++) if (world.lapEst((int) in[7 + order[i] * 3], skill(in, form, order[i])) < ttBest) at++;
+            }
             for (int i = m; i > at; i--) order[i] = order[i - 1];
             order[at] = me;
             cnt = m + 1;
@@ -156,8 +163,6 @@ public final class Race {
         for (int gp = 0; gp < cnt; gp++) {
             int e = order[gp], o = gp * 8, eo = 7 + e * 3;
             boolean isMe = e == me;
-            int k = (int) in[eo + 1];
-            double pace = in[eo + 2];
             double s0 = base - 15 - gp * GRID_GAP, d0 = (gp % 2 != 0 ? -1 : 1) * Math.min(3, hw - 2);
             out[o] = e;
             out[o + 1] = s0;
@@ -166,10 +171,16 @@ public final class Race {
             // 起跑：燈熄後由前排往後一排一排反應（每排 0.07 秒，加一點隨機），起步力道越後面越弱（同一縱列每台都比前一台弱）
             out[o + 4] = isMe ? 0 : 0.18 + (gp >> 1) * 0.07 + raceRnd() * 0.04;
             out[o + 5] = isMe ? 1 : 1 - gp * 0.006 - raceRnd() * 0.01;
-            out[o + 6] = clamp(pace * (1 + form[e]) * diff + (k != 0 ? -0.006 : 0), 0.8, 1.012);
+            out[o + 6] = skill(in, form, e);
             out[o + 7] = Rng.seed(seed, gp);
         }
         return cnt;
+    }
+
+    /** 電腦車的速度倍率：車隊速度 × 這一場的狀態 × 難度，二號車慢一點。 */
+    private static double skill(double[] in, double[] form, int e) {
+        int eo = 7 + e * 3;
+        return clamp(in[eo + 2] * (1 + form[e]) * in[3] + (in[eo + 1] != 0 ? -0.006 : 0), 0.8, 1.012);
     }
 
     private static double paceKey(double[] in, int e) {
