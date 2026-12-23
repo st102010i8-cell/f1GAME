@@ -29,6 +29,8 @@ public final class Options {
     public static int camMode = 0;
     /** 3.4：正賽的出賽車數：12（六個車隊）或 10（手機較順；少掉電腦車裡最慢的一隊，不會是自己的車隊）。存在 grid26.cars。 */
     public static int cars = 12;
+    /** 正賽的起跑位置（4.0.0-alpha.14）：1 桿位、4 前段、8 中段（預設，和以前一樣）、0 最後一位。存在 grid26.start。 */
+    public static int start = 8;
     /** 指定亂數種子（效能實測每次跑一樣的比賽）；null = 照網址的 ?seed= 或隨機。 */
     public static String seed;
 
@@ -58,6 +60,8 @@ public final class Options {
         if ("auto".equals(td) || "dawn".equals(td) || "day".equals(td) || "dusk".equals(td) || "night".equals(td)) tod = td;
         double cn = JsMath.parse(Storage.get("grid26.cars"));
         if (cn == 10 || cn == 12) cars = (int) cn;
+        double sp = JsMath.parse(Storage.get("grid26.start"));
+        if (sp == 0 || sp == 1 || sp == 4 || sp == 8) start = (int) sp;
         double cm = JsMath.parse(Storage.get("grid26.cam"));
         camMode = cm >= 0 && cm <= 2 && cm == Math.floor(cm) ? (int) cm : 0;
     }

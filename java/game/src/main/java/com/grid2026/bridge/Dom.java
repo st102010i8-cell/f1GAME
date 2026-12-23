@@ -318,6 +318,10 @@ public final class Dom {
     @JSBody(params = {"el", "html"}, script = "el.insertAdjacentHTML('beforeend',html);")
     public static native void appendHtml(El el, String html);
 
+    /** 在元素最前面加入一段 HTML（不動既有內容）。 */
+    @JSBody(params = {"el", "html"}, script = "el.insertAdjacentHTML('afterbegin',html);")
+    public static native void prependHtml(El el, String html);
+
     /** 符合 sel 的所有元素。 */
     @JSBody(params = {"sel"}, script = "return Array.prototype.slice.call(document.querySelectorAll(sel));")
     public static native JSObject queryAll(String sel);

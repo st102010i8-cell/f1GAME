@@ -66,9 +66,17 @@ public final class Screens {
             else Game.startRace();
         }, false);
         Dom.on(Dom.byId("quit"), "click", e -> Game.toTeams(false), false);
-        Dom.on(Dom.byId("again"), "click", e -> Game.startRace(), false);
-        Dom.on(Dom.byId("toTrackSel"), "click", e -> Game.toTracks(), false);
-        Dom.on(Dom.byId("toGarage"), "click", e -> Game.toTeams(false), false);
+        Dom.on(Dom.byId("again"), "click", e -> {
+            if (!SeasonView.again()) Game.startRace();
+        }, false);
+        Dom.on(Dom.byId("toTrackSel"), "click", e -> {
+            SeasonView.leave();
+            Game.toTracks();
+        }, false);
+        Dom.on(Dom.byId("toGarage"), "click", e -> {
+            SeasonView.leave();
+            Game.toTeams(false);
+        }, false);
         Dom.on(Dom.byId("toTracks"), "click", e -> Game.toTracks(), false);
         Dom.on(Dom.byId("backTeams"), "click", e -> Game.toTeams(true), false);
         Dom.on(Dom.byId("go"), "click", e -> Game.startRace(), false);
@@ -208,7 +216,7 @@ public final class Screens {
             // 4.0.0-alpha.6：每台車的罰時分類；自己的那一列可以展開看每一次的原因
             boolean open = c.me && !c.notes.isEmpty();
             String pen = c.pen != 0 ? "+" + Standings.num(c.pen) + " 秒" + (c.penSum.isEmpty() ? "" : "：" + c.penSum) : "";
-            b.append("<tr class=\"").append(c.me ? "me" : "").append(open ? " more" : "").append("\"><td>").append(k + 1).append("</td><td>#").append(c.num).append(' ').append(esc(c.name)).append("<small class=\"tmS\">").append(esc(c.team.name)).append("</small>")
+            b.append("<tr class=\"").append(c.me ? "me" : "").append(open ? " more" : "").append("\"><td>").append(k + 1).append("</td><td>#").append(c.num).append(' ').append(esc(c.name)).append(SeasonView.badge(k + 1)).append("<small class=\"tmS\">").append(esc(c.team.name)).append("</small>")
                     .append(open ? "<button type=\"button\" class=\"penBtn\" id=\"penBtn\" aria-expanded=\"false\">" + (pen.isEmpty() ? "判罰紀錄 " + c.notes.size() + " 筆" : pen) + " ▾</button>" : pen.isEmpty() ? "" : "<small class=\"penS\">" + pen + "</small>")
                     .append("</td><td>").append(esc(c.team.name)).append("</td><td class=\"r\">").append(c.gap).append("</td><td class=\"r\">").append(Fmt.lap(c.best))
                     .append(c.fastest ? " ◆" : "").append("</td></tr>");
@@ -228,6 +236,7 @@ public final class Screens {
             if (o) Dom.center(pr); // 手機的表格很矮：展開後捲到看得到
         }, false);
         Dom.byId("resPod").setHidden(Game.session == null || !Podium.allowed(Game.session, R));
+        SeasonView.results();
         show("results");
     }
 

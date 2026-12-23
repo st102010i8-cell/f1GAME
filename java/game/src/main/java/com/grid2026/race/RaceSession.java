@@ -244,6 +244,7 @@ public final class RaceSession {
             io[8 + i * 3] = list.get(i)[1];
             io[9 + i * 3] = Team.ALL[list.get(i)[0]].pace;
         }
+        race.startPos = Options.start;
         double[] in = io.clone();
         int n = race.grid(in, io);
         com.grid2026.render.CameraRig.fxWorld = world; // 3.5：電腦車的車身動態（畫面）讀這場比賽的提示

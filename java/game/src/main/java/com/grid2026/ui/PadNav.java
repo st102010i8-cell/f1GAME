@@ -23,7 +23,7 @@ public final class PadNav {
 
     /** 由上到下的畫面：元素、第一次進來先選哪一個（依序找看得到的）、返回按哪一個。 */
     private static final String[][] LAYERS = {{"veil", "", ""}, {"fsHelp", "fsHelpClose", "fsHelpClose"}, {"tutAsk", "tutYes", "tutNo"}, {"guide", "gdNext", "gdPrev,gdSkip"}, {"touchBar", "tbDone", "tbDone"},
-            {"settings", "", "closeSet"}, {"lb", "mNext,lbClose", "mPrev,lbClose"}, {"results", "again", ""}, {"pause", "resume", "resume"}, {"trackScreen", "mNext,go", "mPrev,backTeams"},
+            {"settings", "", "closeSet"}, {"lb", "mNext,lbClose", "mPrev,lbClose"}, {"season", "ssClose", "ssClose"}, {"results", "again", ""}, {"pause", "resume", "resume"}, {"trackScreen", "mNext,go", "mPrev,backTeams"},
             {"menu", "mNext,toTracks", "mPrev"}};
 
     private static Dom.El cur;

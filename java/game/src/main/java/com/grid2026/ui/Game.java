@@ -622,6 +622,7 @@ public final class Game {
         session = new RaceSession(track, UI);
         session.tut = Tutorial.active();
         session.start(pool, Gfx.scene);
+        SeasonView.raceStart(!Options.tt() && !session.tut && !Bench.on());
         for (CarModel m : pool.values()) m.dispose();
         pool.clear();
         state = "race";
@@ -658,6 +659,7 @@ public final class Game {
         session.input.clear();
         Controls.releasePads();
         standings = new Standings(session);
+        SeasonView.finish(standings);
         state = "results"; // 黑幕淡入的這段時間：賽道畫面與車子照常
         hudShow(false);
         applyTouchVisibility();
@@ -846,6 +848,7 @@ public final class Game {
         };
         TouchLayout.toast = Hud::toast;
         flowInit();
+        SeasonView.install();
         Menus.install();
         Screens.install();
         Guide.install();

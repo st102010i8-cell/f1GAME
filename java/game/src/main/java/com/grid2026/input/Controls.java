@@ -101,6 +101,7 @@ public final class Controls {
         if ("tracks".equals(Game.state) && "Escape".equals(e.getCode()) && !e.isRepeat() && !com.grid2026.ui.Guide.open()) { // 選賽道畫面按 Esc = 上一步（上面有視窗時先關視窗）
             e.preventDefault();
             if (com.grid2026.ui.LbView.isOpen()) com.grid2026.ui.LbView.close();
+            else if (com.grid2026.ui.SeasonView.isOpen()) com.grid2026.ui.SeasonView.close();
             else if (!com.grid2026.ui.Flow.nav) Game.toTeams(true);
             return;
         }

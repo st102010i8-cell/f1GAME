@@ -482,6 +482,7 @@ public final class Menus {
                 + (rec != 0 ? " 這條賽道的紀錄：" + Fmt.lap(rec) + "（" + recBy + "）" : " 這條賽道還沒有紀錄。"));
         Dom.byId("go").setTextContent(tt ? "開始計時" : "上場");
         segSyncAll();
+        SeasonView.render();
     }
 
     static String tyreNote(String t) {

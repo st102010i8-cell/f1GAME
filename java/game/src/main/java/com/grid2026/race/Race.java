@@ -28,6 +28,11 @@ public final class Race {
     public static final int PH_MENU = 0, PH_GRID = 1, PH_FORMATION = 2, PH_GRID_RETURN = 3, PH_LIGHTS = 4, PH_RACE = 5, PH_FINISH = 6, PH_RESULTS = 7;
     public static final double GRID_GAP = 8, END_DELAY = 3.5;
 
+    /** 每場比賽的狀態好壞（4.0.0-alpha.14）：車隊（這條賽道合不合車）與車手各自最多加減多少速度。 */
+    static final double FORM_TEAM = 0.005, FORM_DRV = 0.007;
+    /** 玩家的起跑位置（1 起算）；0 = 最後一位。預設第 8 位。 */
+    public int startPos = 8;
+
     final TrackData tr;
     final CarCore core;
     public final World world;
@@ -95,7 +100,7 @@ public final class Race {
     /**
      * 排發車順位並算出每台車的起跑參數。in = [種子, 車數, 玩家的車在清單中的位置, 難度, 正賽 1／計時賽 0, 發車線, 賽道半寬，
      * 之後每台車：車隊、車隊內第幾台、車隊速度]。依發車順位寫進 out 每台 8 格：清單位置、格子 s、d、起始圈數、反應時間、起步倍率、速度倍率、亂數狀態。
-     * 順位：速度快的車隊在前（車隊二號車慢一點），玩家固定第 8 位；計時賽只有玩家。回傳車數。
+     * 順位：速度快的在前（車隊二號車慢一點，再加上這一場的狀態好壞），玩家在 {@link #startPos}；計時賽只有玩家。回傳車數。
      */
     public int grid(double[] in, double[] out) {
         seed = in[0];
@@ -106,13 +111,21 @@ public final class Race {
         gridLine = in[5];
         hw = in[6];
         rrs[0] = Rng.seed(seed, 999);
+        // 4.0.0-alpha.14：每場的狀態好壞（同一個種子結果相同），平均是 0，不會改變難度；用另一串亂數，不影響反應時間等
+        double[] form = new double[ne], frs = new double[1];
+        for (int e = 0; e < ne; e++) {
+            frs[0] = Rng.seed(seed, 2000 + (int) in[7 + e * 3]);
+            form[e] = (Rng.next(frs, 0) * 2 - 1) * FORM_TEAM;
+            frs[0] = Rng.seed(seed, 3000 + e);
+            form[e] += (Rng.next(frs, 0) * 2 - 1) * FORM_DRV;
+        }
         int[] order = new int[ne];
         int m = 0;
         for (int i = 0; i < ne; i++) if (i != me) order[m++] = i;
         // 穩定排序（插入排序）：比較值與原版相同
         for (int i = 1; i < m; i++) {
             int x = order[i], j = i - 1;
-            while (j >= 0 && paceKey(in, x) - paceKey(in, order[j]) > 0) {
+            while (j >= 0 && paceKey(in, x) + form[x] - paceKey(in, order[j]) - form[order[j]] > 0) {
                 order[j + 1] = order[j];
                 j--;
             }
@@ -123,7 +136,7 @@ public final class Race {
             order[0] = me;
             cnt = 1;
         } else {
-            int at = Math.min(7, m);
+            int at = startPos <= 0 ? m : Math.min(startPos - 1, m);
             for (int i = m; i > at; i--) order[i] = order[i - 1];
             order[at] = me;
             cnt = m + 1;
@@ -153,7 +166,7 @@ public final class Race {
             // 起跑：燈熄後由前排往後一排一排反應（每排 0.07 秒，加一點隨機），起步力道越後面越弱（同一縱列每台都比前一台弱）
             out[o + 4] = isMe ? 0 : 0.18 + (gp >> 1) * 0.07 + raceRnd() * 0.04;
             out[o + 5] = isMe ? 1 : 1 - gp * 0.006 - raceRnd() * 0.01;
-            out[o + 6] = clamp(pace * diff + (k != 0 ? -0.006 : 0), 0.8, 1.012);
+            out[o + 6] = clamp(pace * (1 + form[e]) * diff + (k != 0 ? -0.006 : 0), 0.8, 1.012);
             out[o + 7] = Rng.seed(seed, gp);
         }
         return cnt;

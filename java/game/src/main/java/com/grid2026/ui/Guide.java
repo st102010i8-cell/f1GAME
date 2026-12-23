@@ -287,7 +287,7 @@ public final class Guide {
                         + (!best.isEmpty() && !"—".equals(best) ? "（目前 " + esc($("tsBest").getTextContent()) + "）" : "，跑過就會出現") + "。";
             }),
             new Step("模式：正賽或計時賽", false, false, false, () -> els("optMode"), tab("set"),
-                    () -> "<ul class=\"gdList\"><li><b>正賽</b>：和 9 台電腦車一起從發車格起跑，比名次</li><li><b>計時賽</b>：賽道上只有你，專心跑單圈，成績進<b>排行榜</b></li></ul>第一次建議選<b>正賽</b>。"),
+                    () -> "<ul class=\"gdList\"><li><b>正賽</b>：和其他電腦車一起從發車格起跑，比名次</li><li><b>計時賽</b>：賽道上只有你，專心跑單圈，成績進<b>排行榜</b></li></ul>第一次建議選<b>正賽</b>。"),
             new Step("圈數與對手強度", false, false, false, () -> tt() ? els("optMode") : els("optLaps", "optDiff"), tab("set"),
                     () -> tt() ? "圈數與對手強度只在<b>正賽</b>出現；切到正賽就能設定。建議 <b>3 圈</b>、對手<b>新手</b>或<b>簡單</b>。"
                             : "建議 <b>3 圈</b>（這條約 " + Menus.raceKm(TrackDefs.ALL[Options.track]) + "），對手選<b>新手</b>或<b>簡單</b>：<ul class=\"gdList\"><li>新手：" + esc(diffNote(0.88))
