@@ -68,7 +68,7 @@ jobs:
       - name: 檢查網站檔案與版本號
         run: |
           site=java/web/build/site
-          for f in $site/index.html $site/js/grid2026.js $site/lib/three.min.js $site/manifest.webmanifest \
+          for f in $site/index.html $site/js/grid2026.js $site/lib/three.min.js $site/lib/assets.js $site/manifest.webmanifest \
                    $site/icons/icon-192.png $site/version.json Grid2026.html \
                    classic/index.html classic/Grid2026.html classic/manifest.webmanifest \
                    classic/css/style.css classic/js/ai.js classic/js/physics.js classic/icons/icon-192.png; do
@@ -83,5 +83,9 @@ jobs:
           grep -qF "grid2026.js?v=$v\"" $site/index.html
           grep -q "VERSION='2\." classic/js/core.js
           grep -q 'href="../"' classic/index.html
-          # index.html 只能載入檔案，不可有遊戲邏輯
-          test "$(grep -c '<script' $site/index.html)" = 3
+          # index.html 只能載入檔案，不可有遊戲邏輯。允許的 <script 數量直接讀 pages.yml，數量對不上時正式部署也會失敗
+          want=$(sed -n "s/.*grep -c '<script' _site\/index.html)\" = \([0-9][0-9]*\).*/\1/p" .github/workflows/pages.yml)
+          got=$(grep -c '<script' $site/index.html)
+          echo "index.html 有 $got 個 <script，pages.yml 要求 $want 個"
+          test -n "$want" || { echo "::error::在 pages.yml 找不到 <script 數量的檢查"; exit 1; }
+          test "$got" = "$want" || { echo "::error::index.html 有 $got 個 <script，但 pages.yml 要求 $want 個，合併後部署會失敗"; exit 1; }
