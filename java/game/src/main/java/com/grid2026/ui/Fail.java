@@ -173,6 +173,7 @@ public final class Fail {
     private static void contextBack() {
         if (!lost) return;
         lost = false;
+        com.grid2026.render.Gfx.restored(); // 影子貼圖要重新建立
         Dom.clearTimeout(lostTimer);
         Dom.byId("glLost").setHidden(true);
         Engine.pageHidden(false);

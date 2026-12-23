@@ -136,6 +136,7 @@ public final class GridMarks {
         atex = TrackScene.tex(Three.canvasTexture(acv));
         atex.setEncoding(Three.SRGB_ENCODING);
         arrowMat = TrackScene.keep(Three.spriteMaterial(Params.of().o("map", atex).b("transparent", true).b("depthTest", false).b("depthWrite", false).b("fog", false).get()));
+        Look.glow(arrowMat);
         arrow = Three.sprite(arrowMat);
         Three.spriteCenter(arrow, 0.5, 0);
         arrow.setRenderOrder(12);
@@ -152,8 +153,8 @@ public final class GridMarks {
     private static Three.Mesh overlay(double op, int ord) {
         Three.Geometry g = Three.geometry();
         TrackScene.geos.add(g);
-        Three.Mesh m = TrackScene.add(g, TrackScene.keep(Three.basic(Params.of().o("color", lin(COL_GO)).b("transparent", true).n("opacity", op)
-                .b("depthWrite", false).i("side", Three.DOUBLE_SIDE).b("polygonOffset", true).n("polygonOffsetFactor", -3).n("polygonOffsetUnits", -3).get())));
+        Three.Mesh m = TrackScene.add(g, TrackScene.keep(Look.glow(Three.basic(Params.of().o("color", lin(COL_GO)).b("transparent", true).n("opacity", op)
+                .b("depthWrite", false).i("side", Three.DOUBLE_SIDE).b("polygonOffset", true).n("polygonOffsetFactor", -3).n("polygonOffsetUnits", -3).get()))));
         m.setVisible(false);
         m.setFrustumCulled(false);
         m.setRenderOrder(ord);

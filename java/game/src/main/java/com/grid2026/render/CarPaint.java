@@ -396,6 +396,14 @@ final class CarPaint {
                 break;
             }
         }
+        // 4.0.0-alpha.10：翼片後緣露出碳纖維（層次分明），引擎蓋與側箱的散熱百葉、車身板件的接縫
+        for (int[] r : new int[][] {FWM, FF1, FF2, RWM, RF1}) part(c, k, r, -.01, .89, 1.02, .14, BLACK);
+        for (int i = 0; i < 7; i++) slit(c, k, POD, .88, 3.22, 1.72 + .078 * i, .013, .13, .29);
+        for (int i = 0; i < 6; i++) slit(c, k, COVER, CarShape.SPLIT, 3.30, 2.50 + .062 * i, .011, .47, .60);
+        c.setFillStyle("rgba(6,8,10,.55)");
+        for (double X : new double[] {-.60, .66}) seam(c, k, TUB, CarShape.NOSE, 1.80, X, .0, .85);
+        seam(c, k, COVER, CarShape.SPLIT, 3.30, 2.42, .0, .9);
+        seam(c, k, POD, .88, 3.22, 1.42, .05, .75);
         // 頭盔：底色、兩道環帶、頂部
         rectFill(c, k, HELM, helmA);
         part(c, k, HELM, -.01, .60, 1.02, .10, helmB);
@@ -410,6 +418,20 @@ final class CarPaint {
         }
     }
 
+    /** 一道散熱縫：暗色的開口，後緣一條亮邊。X = 位置、hw = 半寬、t0–t1 = 斷面範圍。 */
+    private static void slit(Canvas2D.Ctx c, double k, int[] r, double a, double b, double X, double hw, double t0, double t1) {
+        double px = (r[2] - 2) / (b - a), x = r[0] + 1 + (X - hw - a) * px, y = r[1] + 1 + (r[3] - 2) * t0, h = (r[3] - 2) * (t1 - t0), w = 2 * hw * px;
+        c.setFillStyle("#08090b");
+        c.fillRect(x * k, y * k, w * k, h * k);
+        c.setFillStyle("rgba(255,255,255,.35)");
+        c.fillRect((x + w) * k, y * k, 1.6 * k, h * k);
+    }
+
+    /** 板件接縫：一條細暗線。 */
+    private static void seam(Canvas2D.Ctx c, double k, int[] r, double a, double b, double X, double t0, double t1) {
+        c.fillRect((r[0] + 1 + (X - a) * (r[2] - 2) / (b - a)) * k, (r[1] + 1 + (r[3] - 2) * t0) * k, 1.5 * k, (r[3] - 2) * (t1 - t0) * k);
+    }
+
     /** 變暗的顏色（#rrggbb）。 */
     static String shade(String hex, double f) {
         int v = Integer.parseInt(hex.substring(1), 16);
@@ -418,18 +440,21 @@ final class CarPaint {
 
     // ================= 車號與隊名 =================
     /** 貼片的版面（256×256）：車號、隊名、代號。 */
-    static final int[] D_NUM = {0, 0, 160, 136}, D_NAME = {0, 144, 256, 40}, D_CODE = {0, 192, 128, 64};
+    static final int[] D_NUM = {0, 0, 160, 136}, D_NAME = {0, 144, 256, 40}, D_CODE = {0, 192, 128, 64}, D_AD1 = {132, 192, 124, 30}, D_AD2 = {132, 224, 124, 30};
+    /** 每支車隊的兩個虛構贊助商（車隊代號、前翼端板、駕駛艙前方；與賽道看板同一批品牌）。 */
+    private static final String[] ADS = {"HLD", "MERIDIAN", "ARCLINE", "KST", "LUMEO", "PORTA AIR", "ODN", "VOLTA", "LUMEO", "VRG", "NORDVIK", "CASTA", "TSR", "CASTA", "MERIDIAN", "SOL", "ARCLINE", "NORDVIK"};
 
     static double[] decal(int[] r) {
         return new double[] {r[0] / 256.0, 1 - r[1] / 256.0, (r[0] + r[2]) / 256.0, 1 - (r[1] + r[3]) / 256.0};
     }
 
     /** 車號要在兩種底色上都看得清楚：白字黑邊，或深色字淺邊。 */
-    static Three.Texture decals(Team t, int num) {
+    static Three.Texture decals(Team t, int num, int z) {
         boolean light = "stripe".equals(t.pat) || "fade".equals(t.pat);
         String ink = light ? "#121417" : "#ffffff", edge = light ? "rgba(255,255,255,.85)" : "rgba(8,10,12,.85)";
-        return Gfx.canvasTex(256, 256, (c, w, h) -> {
+        return Gfx.canvasTex(z, z, (c, w, h) -> {
             c.clearRect(0, 0, w, h);
+            c.scale(z / 256.0, z / 256.0);
             c.setTextAlign("center");
             c.setTextBaseline("middle");
             c.setLineJoin("round");
@@ -445,6 +470,16 @@ final class CarPaint {
             c.setFont("800 66px \"Saira Condensed\",Arial Narrow,sans-serif");
             c.setFillStyle("split".equals(t.pat) ? "#ffffff" : "fade".equals(t.pat) ? "#3a2a1c" : "band".equals(t.pat) ? t.acc : ink);
             Canvas2D.fillTextMax(c, t.code, 64, 227, 122);
+            for (int i = 0; i < ADS.length; i += 3)
+                if (ADS[i].equals(t.code)) {
+                    c.setFont("800 24px \"Saira Condensed\",Arial Narrow,sans-serif");
+                    c.setLineWidth(4);
+                    for (int a = 0; a < 2; a++) {
+                        c.setFillStyle(ink);
+                        c.strokeText(ADS[i + 1 + a], 194, 208 + 32 * a);
+                        c.fillText(ADS[i + 1 + a], 194, 208 + 32 * a);
+                    }
+                }
         }, false);
     }
 

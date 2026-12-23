@@ -195,10 +195,10 @@ public final class Three {
         boolean isReceiveShadow();
 
         @JSProperty
-        void setRenderOrder(int v);
+        void setRenderOrder(double v);
 
         @JSProperty
-        int getRenderOrder();
+        double getRenderOrder();
 
         @JSProperty
         void setFrustumCulled(boolean v);
@@ -514,6 +514,9 @@ public final class Three {
     @JSBody(params = {"w", "h"}, script = "return new THREE.PlaneGeometry(w,h);")
     public static native Geometry plane(double w, double h);
 
+    @JSBody(params = {"w", "h", "nx", "ny"}, script = "return new THREE.PlaneGeometry(w,h,nx,ny);")
+    public static native Geometry planeSeg(double w, double h, int nx, int ny);
+
     @JSBody(params = {"r", "ws", "hs"}, script = "return new THREE.SphereGeometry(r,ws,hs);")
     public static native Geometry sphere(double r, int ws, int hs);
 
@@ -552,6 +555,11 @@ public final class Three {
     public static native Attr attrCopy(@JSByRef float[] a, int len, int n);
 
     /** 三角形索引（Uint32，複製前 len 個）。 */
+    /** 大網格的一塊：和 g 共用頂點，只有自己的索引與包圍球（鏡頭外的塊就不畫）。 */
+    @JSBody(params = {"g", "a", "x", "y", "z", "r"}, script = "var t=new THREE.BufferGeometry();for(var k in g.attributes)t.setAttribute(k,g.attributes[k]);t.setIndex(new THREE.BufferAttribute(new Uint32Array(a),1));"
+            + "t.boundingSphere=new THREE.Sphere(new THREE.Vector3(x,y,z),r);return t;")
+    public static native Geometry tile(Geometry g, @JSByRef int[] a, double x, double y, double z, double r);
+
     @JSBody(params = {"g", "a", "len"}, script = "g.setIndex(new THREE.BufferAttribute(new Uint32Array(a.subarray(0,len)),1));")
     public static native void index(Geometry g, @JSByRef int[] a, int len);
 
@@ -731,6 +739,13 @@ public final class Three {
     /** 半球光的地面顏色。 */
     @JSBody(params = {"l", "hex"}, script = "l.groundColor.setHex(hex);")
     public static native void groundColor(Light l, int hex);
+
+    @JSBody(params = {"l", "r", "g", "b"}, script = "l.groundColor.setRGB(r,g,b);")
+    public static native void groundRGB(Light l, double r, double g, double b);
+
+    /** 攝影機看出去的方向（世界座標），寫進 o。 */
+    @JSBody(params = {"c", "o"}, script = "var v=window.__g26W||(window.__g26W=new THREE.Vector3());c.updateMatrixWorld();c.getWorldDirection(v);o[0]=v.x;o[1]=v.y;o[2]=v.z;")
+    public static native void direction(Camera c, @JSByRef double[] o);
 
     /**
      * 大樓夜間換成會亮窗戶的材質（原 todApply 的大樓部分）：第一次時把屋頂的 UV 指到貼圖黑色的角落、建好夜間材質；

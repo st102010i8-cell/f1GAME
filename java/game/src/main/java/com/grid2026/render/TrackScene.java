@@ -1,5 +1,6 @@
 package com.grid2026.render;
 
+import com.grid2026.bridge.Assets;
 import com.grid2026.bridge.Js;
 import com.grid2026.bridge.Params;
 import com.grid2026.bridge.Three;
@@ -61,6 +62,14 @@ public final class TrackScene {
             case "corniche": return new Theme("#c6b18b", "#b19f80", new double[]{.32, .5, .78}, new double[]{.94, .88, .77}, 0xe0d2b9, 90, 0x667a3a, 0xc6a77c, 300);
             default: return new Theme("#4e7a35", "#5c5f5a", new double[]{.33, .53, .78}, new double[]{.8, .86, .9}, 0xb9c6cf, 650, 0x2f5a2c, 0x7d8f86, 0);
         }
+    }
+
+    /** 新的畫法（4.0.0-alpha.3）：市區的水泥地改成暖一點的灰，陽光下才不會整片發白發藍。 */
+    private static Theme warm(Theme t) {
+        if (t.bld == 420) return new Theme("#7f7a6c", "#85827a", t.top, t.hor, t.fog, t.trees, t.tree, t.hill, t.bld);
+        // 4.0.0-alpha.8：草地降低飽和度（ACES 之下原本的綠色太鮮豔），接近真實賽道旁的草皮
+        String g = "#4e7a35".equals(t.ground) ? "#4d6838" : "#5a8340".equals(t.ground) ? "#586f41" : "#3e6a2c".equals(t.ground) ? "#3f5a2f" : null;
+        return g == null ? t : new Theme(g, t.run, t.top, t.hor, t.fog, t.trees, t.tree, t.hill, t.bld);
     }
 
     /** 目前的賽道群組（換賽道時整個移除釋放）。 */
@@ -345,8 +354,9 @@ public final class TrackScene {
     }
 
     private static Three.Geometry wallGeo(int side) {
-        FloatList pos = new FloatList(N * 6 + 12);
+        FloatList pos = new FloatList(N * 6 + 12), uv = new FloatList(N * 4 + 8);
         IntList idx = new IntList(N * 6);
+        double len = 0, lx = 0, lz = 0;
         for (int c = 0; c <= N; c++) {
             int i = c % N;
             double d = wallOff(i, side), x = T.px[i] + T.nx[i] * d, z = T.pz[i] + T.nz[i] * d, by = bankY(T.bk[i], d);
@@ -360,13 +370,21 @@ public final class TrackScene {
             }
             pos.add3(x, bot, z);
             pos.add3(x, T.py[i] + by + 1.1, z);
+            // 貼圖：橫向每 4 m 一段，直向上面 1.1 m 是一整張，再下面沿用最底一列（貼圖直向不重複）
+            if (c > 0) len += Math.hypot(x - lx, z - lz);
+            lx = x;
+            lz = z;
+            uv.add(len / 4);
+            uv.add((bot - (T.py[i] + by)) / 1.1);
+            uv.add(len / 4);
+            uv.add(1);
             if (c > 0) {
                 int v = c * 2;
                 idx.add3(v - 2, v, v - 1);
                 idx.add3(v - 1, v, v + 1);
             }
         }
-        return geo(pos, null, idx, true);
+        return geo(pos, uv, idx, true);
     }
 
     /** 取樣點 i 旁的點沒被別段賽道（路面到護牆再加 m）蓋住（原 clearOf）。 */
@@ -396,6 +414,9 @@ public final class TrackScene {
     static Three.Mesh lay(Three.Mesh m, String layer) {
         Three.userDataStr(m, "layer", layer);
         layered.add(m);
+        // 4.0.0-alpha.9：地面由上往下畫（車、牆、建築先畫，地形最後），被蓋住的地方顯示卡直接跳過
+        m.setRenderOrder("terrain".equals(layer) ? .6 : "runoff".equals(layer) || "gravel".equals(layer) ? .4 : "road".equals(layer) ? .2 : 0);
+        if (!"wall".equals(layer)) Three.userData(m, "flat", 1); // 貼地的面：只接影子、不投影子
         return m;
     }
 
@@ -429,8 +450,9 @@ public final class TrackScene {
         HW = t.hw;
         TrackDef def = t.def;
         buildRows();
-        Theme th = theme(def.theme);
+        final Theme th = Look.on ? warm(theme(def.theme)) : theme(def.theme);
         group = Three.group();
+        Contact.clear();
         Gfx.skyTop.setRGB(th.top[0], th.top[1], th.top[2]);
         Gfx.skyHor.setRGB(th.hor[0], th.hor[1], th.hor[2]);
         Gfx.scene.getFog().getColor().setHex(th.fog);
@@ -439,7 +461,7 @@ public final class TrackScene {
         int gr = Gfx.lv >= 1 ? 512 : 256;
         Three.Texture texGround = tex(Gfx.canvasTex(gr, gr, (c, w, h) -> {
             Gfx.noise(c, w, h, th.ground, 0.18, gr * gr / 5);
-            c.setGlobalAlpha(.11);
+            c.setGlobalAlpha(Look.on && (th.bld > 0 || "desert".equals(def.theme)) ? 0 : .045); // 割草條紋只有草地有（水泥地、沙地沒有）
             for (int i = 0; i < w; i += w / 8) {
                 c.setFillStyle(i % (w / 4) != 0 ? "#fff" : "#000");
                 c.fillRect(i, 0, w / 8.0, h);
@@ -453,16 +475,20 @@ public final class TrackScene {
             }
         }, true));
         Three.Texture texRun = tex(Gfx.canvasTex(256, 256, (c, w, h) -> Gfx.noise(c, w, h, th.run, 0.09, 9000), true));
+        texGround.setAnisotropy(Math.min(4, Gfx.maxAniso)); // 遠處是大片的顏色，不需要高倍率
         terrain(texGround);
         int DSIDE = Three.DOUBLE_SIDE;
         // 緩衝區
         Three.Material rm = keep(Three.lambert(Params.of().o("map", texRun).i("side", DSIDE).get()));
         runMat = rm;
+        Look.sheen(rm, .30, .22, .20);
+        if (Gfx.lv >= 1 && Assets.has()) Assets.detail(rm, Assets.tex("sand", false, true, 2), 14 / 2.6, false);
         // 4.0.0-alpha.6：白線外 apl／apr 公尺是柏油，再外面是砂石或草地（沙地），和車輛物理用同一份資料
         lay(add(ribbon(i -> T.hwa[i] - 0.5, i -> T.hwa[i] + T.apl[i], 0.0, 14, null, 14, 2), rm), "runoff");
         lay(add(ribbon(i -> -T.hwa[i] - T.apr[i], i -> -T.hwa[i] + 0.5, 0.0, 14, null, 14, 2), rm), "runoff");
         // 市區主題的地面是鋪面（英特拉格斯）：緩衝區另外用草地
         Three.Material grass = !"city".equals(def.theme) ? groundMat : keep(Three.lambert(Params.of().o("map", tex(Gfx.canvasTex(256, 256, (c, w, h) -> Gfx.noise(c, w, h, "#567d3a", 0.18, 13000), true))).i("side", DSIDE).get()));
+        if (grass != groundMat && Gfx.lv >= 1 && Assets.has()) Assets.detail(grass, Assets.tex("grass", false, true, 2), 14 / 3.2, false);
         natural(1, "runoff", grass, "city".equals(def.theme) ? 14 : 50);
         natural(2, "runoff", grass, "city".equals(def.theme) ? 14 : 50);
         Three.Material gravel = keep(Surface.gravelMat("#c8b48c"));
@@ -471,9 +497,11 @@ public final class TrackScene {
         // 路面、膠痕、白線、路緣石、護牆
         // 3.5：碎石顆粒底圖＋頂點顏色的大片色差、每條賽道色調不同；高畫質 Standard＋法線
         Three.Material roadMat = keep(Surface.road(def, true)), pitRoad = keep(Surface.road(def, false));
+        Look.sheen(roadMat, .50, .60, .10);
+        Look.sheen(pitRoad, .50, .60, .10);
         lay(add(Surface.macroColors(ribbon(i -> -T.hwa[i], i -> T.hwa[i], 0.03, 8, null, 8, 2)), roadMat), "road");
         add(ribbon(i -> T.line[i] - 1.7, i -> T.line[i] + 1.7, 0.055, 16, null, 0, 3),
-                keep(Three.basic(Params.of().o("map", Gfx.texRubber).b("transparent", true).b("depthWrite", false).i("side", DSIDE).get())));
+                keep(Look.dark(Three.basic(Params.of().o("map", Gfx.texRubber).b("transparent", true).b("depthWrite", false).i("side", DSIDE).get()))));
         Three.Material lineMat = keep(Three.basic(Params.of().hex("color", 0xf0f0f0).i("side", DSIDE).get()));
         // 3.5：路邊白線用自己的材質：遠處依距離加寬（手機上至少約 1 個像素）、稍微往柏油的顏色混，不會細到消失或閃爍
         Three.Material edgeMat = keep(Three.basic(Params.of().hex("color", 0xf0f0f0).i("side", DSIDE).get()));
@@ -486,21 +514,24 @@ public final class TrackScene {
         On kl = i -> T.kbl[i] > 0 || T.kbl[(i + 1) % N] > 0 || T.kbl[(i - 1 + N) % N] > 0, kr = i -> T.kbr[i] > 0 || T.kbr[(i + 1) % N] > 0 || T.kbr[(i - 1 + N) % N] > 0;
         lay(add(ribbonProfile(i -> T.hwa[i], i -> T.hwa[i] + T.kbl[i], kfr, ky, 3, kl, i -> Math.min(1, T.kbl[i])), kerbMat), "kerb");
         lay(add(ribbonProfile(i -> -T.hwa[i] - T.kbr[i], i -> -T.hwa[i], kfrR, kyR, 3, kr, i -> Math.min(1, T.kbr[i])), kerbMat), "kerb");
-        Three.Material wallMat = keep(Three.lambert(Params.of().hex("color", "city".equals(def.theme) ? 0xb9c1c8 : 0x2f3a46).i("side", DSIDE).get()));
+        // 4.0.0-alpha.8：護牆有材質：永久賽道是三條波浪鋼板的護欄，街道賽是一塊塊的水泥護牆
+        Three.Material wallMat = keep(Three.lambert(Params.of().o("map", Barrier.wallTex(Surface.street(def) || th.bld > 0)).i("side", DSIDE).get()));
         lay(add(wallGeo(1), wallMat), "wall");
         lay(add(wallGeo(-1), wallMat), "wall");
+        if (Gfx.lv >= 1 && Surface.street(def)) Barrier.fences();
         castle(def);
         pillars();
         lines(lineMat);
         Surface.decals(T, def, def.theme); // 3.5：煞車痕、出彎胎痕、街道補丁、香腸路緣石、彩繪緩衝區、草地磨損
         pit(pitRoad, lineMat);
         Scenery.build(def, th);
+        for (Scenery.Post q : Scenery.POSTS) Contact.add(q.x, q.z, .9);
+        Contact.build(T);
         Gfx.scene.getFog().setNear(Math.max(500, t.rad * 0.6));
         Gfx.scene.getFog().setFar(t.rad * 2 + 2400);
         List<Three.Geometry> merged = Gfx.mergeChildren(group, m -> layered.contains(m) || !m.isFrustumCulled(), 250);
         geos.addAll(merged);
         Gfx.scene.add(group);
-        Night.built();
         // 只有高畫質才有即時陰影：Lambert 材質的地面接收陰影
         group.traverse(o -> {
             if (o.isMeshObject() && !o.isInstanced()) o.setReceiveShadow(true);
@@ -509,6 +540,7 @@ public final class TrackScene {
         RacingLineView.build(group);
         Mirror.tagTrack(group); // 後照鏡不畫：觀眾與看台、樹、遠山、雲、賽車線（3.3）
         Scenery.applyQuality(Gfx.lv, Gfx.trees);
+        Night.built(); // 時段；場景的影子也在這裡畫（看台、樹都已經放好）
     }
 
     static Three.Texture tex(Three.Texture t) {
@@ -569,9 +601,36 @@ public final class TrackScene {
         Three.index(tg, idx, idx.length);
         tg.computeVertexNormals();
         geos.add(tg);
-        Three.Material gm = keep(Three.lambert(Params.of().o("map", texGround).get()));
+        Three.Material gm = keep(Look.far(Three.lambert(Params.of().o("map", texGround).get())));
         groundMat = gm;
-        lay(add(tg, gm), "terrain");
+        // 4.0.0-alpha.9：近看的草葉與砂粒（實拍貼圖的明暗細節，乘在每條賽道自己的底色上）
+        if (Gfx.lv >= 1 && Assets.has()) {
+            boolean sand = "desert".equals(T.def.theme) || "corniche".equals(T.def.theme) || "city".equals(T.def.theme);
+            Assets.detail(gm, Assets.tex(sand ? "sand" : "grass", false, true, 2), 50 / (sand ? 2.6 : 3.2), false);
+        }
+        // 4.0.0-alpha.9：地形分成 8 × 8 塊，鏡頭外的不畫（原本每格都畫整片，佔全部三角形的四成）
+        final int C = 8;
+        for (int ca = 0; ca < C; ca++)
+            for (int cb = 0; cb < C; cb++) {
+                int a0 = nz * ca / C, a1 = nz * (ca + 1) / C, b0 = nx * cb / C, b1 = nx * (cb + 1) / C, n = 0;
+                if (a1 <= a0 || b1 <= b0) continue;
+                int[] part = new int[(a1 - a0) * (b1 - b0) * 6];
+                double lo = 1e9, hi = -1e9;
+                for (int a = a0; a < a1; a++) {
+                    System.arraycopy(idx, (a * nx + b0) * 6, part, n, (b1 - b0) * 6);
+                    n += (b1 - b0) * 6;
+                }
+                for (int a = a0; a <= a1; a++)
+                    for (int b = b0; b <= b1; b++) {
+                        double y = pos[(a * (nx + 1) + b) * 3 + 1];
+                        lo = Math.min(lo, y);
+                        hi = Math.max(hi, y);
+                    }
+                double w = (b1 - b0) * tgSX, h = (a1 - a0) * tgSZ;
+                Three.Geometry t = Three.tile(tg, part, bx0 + b0 * tgSX + w / 2, (lo + hi) / 2, bz0 + a0 * tgSZ + h / 2, Math.sqrt(w * w + h * h + (hi - lo) * (hi - lo)) / 2 + 1);
+                geos.add(t);
+                lay(add(t, gm), "terrain");
+            }
         double far = 5000;
         flat(gm, bx0 - far, bx0, bz0 - far, bz1 + far);
         flat(gm, bx1, bx1 + far, bz0 - far, bz1 + far);
@@ -580,12 +639,13 @@ public final class TrackScene {
     }
 
     private static void flat(Three.Material gm, double xa, double xb, double za, double zb) {
-        Three.Geometry g = Three.plane(xb - xa, zb - za);
+        Three.Geometry g = Look.on ? Three.planeSeg(xb - xa, zb - za, 14, 14) : Three.plane(xb - xa, zb - za); // 新的畫法：霧在頂點算，要分格
         g.rotateX(-Math.PI / 2);
         Three.Attr u = g.getAttribute("uv");
         for (int i = 0; i < u.getCount(); i++) u.setXY(i, u.getX(i) * (xb - xa) / 50, u.getY(i) * (zb - za) / 50);
         geos.add(g);
         Three.Mesh m = add(g, gm);
+        m.setRenderOrder(.7);
         m.getPosition().set((xa + xb) / 2, T.havg - 0.35, (za + zb) / 2);
     }
 
@@ -724,7 +784,7 @@ public final class TrackScene {
             Three.Geometry cg = Three.circle(0.34, 16);
             geos.add(cg);
             for (int k = 0; k < 5; k++) {
-                Three.Material lm = keep(Three.basic(Params.of().hex("color", 0x2a0608).get()));
+                Three.Material lm = keep(Look.glow(Three.basic(Params.of().hex("color", 0x2a0608).get())));
                 Three.Mesh l = Three.mesh(cg, lm);
                 l.getPosition().set((k - 2) * 1.1, 7.2, -0.42);
                 l.getRotation().setY(Math.PI);
@@ -792,8 +852,8 @@ public final class TrackScene {
                 }
                 n++;
             }
-            add(geo(wp, null, wi, true), keep(Three.lambert(Params.of().hex("color", 0xc6cace).i("side", Three.DOUBLE_SIDE).get())));
-            add(geo(fp, fu, fi, false), keep(Three.basic(Params.of().o("map", Gfx.texFence).b("transparent", true).b("depthWrite", false).i("side", Three.DOUBLE_SIDE).get())));
+            add(geo(wp, null, wi, true), keep(Three.lambert(Params.of().hex("color", Look.on ? 0x8b8d8c : 0xc6cace).i("side", Three.DOUBLE_SIDE).get())));
+            add(geo(fp, fu, fi, false), keep(Look.thin(Three.basic(Params.of().o("map", Gfx.texFence).b("transparent", true).b("depthWrite", false).i("side", Three.DOUBLE_SIDE).get()))));
         }
         // 限速區兩端的線
         mark(T.pitA + T.pitT, (T.pitL0 + T.pitL1) / 2, T.pitL1 - T.pitL0, 0.45, lineMat, 0.075);
@@ -842,7 +902,7 @@ public final class TrackScene {
         }
         // 車庫：每段 12 m 一間，車隊的車庫在自己車位正後方
         {
-            Three.Material wallM = keep(Three.lambert(Params.of().hex("color", 0xcfd4d9).get())), roofM = keep(Three.lambert(Params.of().hex("color", 0x59626c).get()));
+            Three.Material wallM = keep(Three.lambert(Params.of().hex("color", Look.on ? 0x9b9d9e : 0xcfd4d9).get())), roofM = keep(Three.lambert(Params.of().hex("color", 0x59626c).get()));
             // 3.3：原本每間是一個 6 面各自材質的盒子（每間 6 次繪製，後照鏡看後方時特別多）；改成單一材質的牆盒，
             // 屋頂和門面各貼一片略為外移的平面，整排車庫的牆、屋頂、同車隊的門面都能合併成少數幾次繪製
             double hd = T.pitDep / 2 + 0.02;
@@ -866,6 +926,7 @@ public final class TrackScene {
                 Three.Material faceM = fm.get(key);
                 if (faceM == null) {
                     faceM = keep(Three.lambert(Params.of().o("map", Gfx.garageTex(t)).get()));
+                    Look.glassBand(faceM, .672, .885);
                     fm.put(key, faceM);
                 }
                 Three.Geometry[] gs = {gb, gr, gf};

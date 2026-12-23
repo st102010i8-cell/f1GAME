@@ -47,7 +47,7 @@ tasks.register('buildSite', Copy) {
     filteringCharset = 'UTF-8'
     from('src/main/webapp') {
         filesMatching('index.html') {
-            filter { it.replace('src="js/grid2026.js"', 'src="js/grid2026.js?v=' + ver + '"').replace('src="lib/three.min.js"', 'src="lib/three.min.js?v=r128"') }
+            filter { it.replace('src="js/grid2026.js"', 'src="js/grid2026.js?v=' + ver + '"').replace('src="lib/three.min.js"', 'src="lib/three.min.js?v=r128"').replace('src="lib/assets.js"', 'src="lib/assets.js?v=' + ver + '"') }
         }
     }
     from(rootProject.file('../icons')) { into 'icons' }

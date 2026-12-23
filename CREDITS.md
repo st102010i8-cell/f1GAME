@@ -14,7 +14,19 @@ Java 版 3.5.0 的路面與造景貼圖全部在執行時用程式產生（`java
 柏油的碎石顆粒與法線、大片色差、碎石區的卵石與法線、煞車痕與出彎胎痕、街道賽的補丁／人孔蓋／接縫、藍紅彩繪緩衝區、草地磨損、
 遠處樹木的剪影貼片、地平線的山／森林／城市天際線／沙丘／海岸剪影與夜間窗戶。景物（三種樹、摩天輪、雲霄飛車、遊艇、沙丘、
 工作人員崗亭、電視攝影塔）都是 Three.js 基本幾何組成的原創造型。
-**沒有使用任何外部圖片、材質或 3D 模型檔，執行時不從外部下載素材**，也沒有真實品牌或商標。
+4.0.0-alpha.8 以前沒有使用任何外部圖片、材質或 3D 模型檔；4.0.0-alpha.9 起使用下面列出的 CC0 素材，縮小後隨遊戲一起發布，執行時不從外部下載。沒有真實品牌或商標。
+
+## 外部素材（4.0.0-alpha.9）
+
+由 `tools/build_assets.py` 縮小、去色並重新組合成 `java/web/src/main/webapp/lib/assets.js`（約 0.4 MB），沒有收錄原始檔。
+
+| 素材 | 用途 | 授權 | 來源 |
+|---|---|---|---|
+| Asphalt Track（Poly Haven） | 柏油路面的顏色與法線 | CC0 1.0 | https://polyhaven.com/a/asphalt_track |
+| Leafy Grass（Poly Haven） | 草地的近看細節 | CC0 1.0 | https://polyhaven.com/a/leafy_grass |
+| Sand 03（Poly Haven） | 沙地與緩衝區的近看細節 | CC0 1.0 | https://polyhaven.com/a/sand_03 |
+| Concrete Wall 009（Poly Haven） | 街道賽的水泥護牆 | CC0 1.0 | https://polyhaven.com/a/concrete_wall_009 |
+| Stylized Nature MegaKit 免費版（Quaternius） | 樹木、灌木與遠處樹木的貼片 | CC0 1.0 | https://quaternius.com/packs/stylizednaturemegakit.html |
 
 ## 第三方程式庫與資料
 

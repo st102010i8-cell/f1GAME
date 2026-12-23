@@ -84,7 +84,7 @@ public final class RaceSession {
         public int lodFar = -1;
         public int lastPos;
         /** 3.5：電腦車的車身動態（畫面用）：上一格的速度、平滑後的縱向／側向加速度、車身俯仰與側傾、震動、晃動的時間。 */
-        public double visV = Double.NaN, visA, visLat, visPitch, visRoll, visT, visSmoke;
+        public double visV = Double.NaN, visA, visLat, visPitch, visRoll, visT, visSmoke, visB, visSpark, visBurst;
         /** 3.5.1：上一步「被推開還沒畫出來的位移」（內插用，見 World.fx 的 3、4）。 */
         public double pshX, pshZ;
 
@@ -227,7 +227,7 @@ public final class RaceSession {
             me = i;
             break;
         }
-        String q = Js.query("seed");
+        String q = Options.seed != null ? Options.seed : Js.query("seed");
         double qn = q == null || q.isEmpty() ? Double.NaN : JsMath.parse(q);
         seed = !Double.isNaN(qn) && !Double.isInfinite(qn) ? toUint32(qn) : Math.floor(Math.random() * 4294967296.0);
         Js.info("[race] seed " + (long) seed);

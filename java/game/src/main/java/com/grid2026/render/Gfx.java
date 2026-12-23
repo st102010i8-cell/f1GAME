@@ -30,6 +30,8 @@ public final class Gfx {
     static int maxAniso = 1;
     /** 畫質：0 低、1 中、2 高（原 GFX 的 lv）、最大像素比、陰影貼圖大小（0 = 沒有陰影）。 */
     public static int lv = 1, shadowSize = 0;
+    /** 電影畫質（4.0.0-alpha.3）：lv 仍然是 2（模型、貼圖跟高畫質一樣），影子貼圖更細。 */
+    public static boolean cine;
     public static double pixelRatioMax = 1.5, renderScale = 1;
     /** 樹木與建築的數量比例、輪胎煙的量（原 GFX 的 trees、smoke）。 */
     public static double trees = 0.7, smoke = 0.5;
@@ -46,7 +48,8 @@ public final class Gfx {
         Dom.El canvas = Dom.byId("gl");
         renderer = Three.renderer(canvas);
         renderer.setPixelRatio(Math.min(Dom.dpr(), 1.5));
-        maxAniso = Three.maxAnisotropy(renderer);
+        Look.init(renderer); // 4.0.0-alpha.3：要在任何材質編譯之前
+        maxAniso = Math.min(8, Three.maxAnisotropy(renderer)); // 8 倍以上看不出差別，低階顯示卡卻慢很多
         scene = Three.scene();
         scene.setFog(Three.fog(0xb9c6cf, 500, 2800));
         camera = Three.perspective(62, 1, 0.3, 9000);
@@ -65,14 +68,18 @@ public final class Gfx {
         JSObject uni = Js.obj();
         Js.set(uni, "top", Three.uniform(skyTop));
         Js.set(uni, "hor", Three.uniform(skyHor));
-        sky = Three.mesh(Three.sphere(6000, 24, 12), Three.shader(Params.of().i("side", Three.BACK_SIDE).b("depthWrite", false).b("fog", false).o("uniforms", uni)
+        sky = Look.on ? Three.mesh(Three.sphere(10, 72, 36), Look.dome(cloudNoise())) : Three.mesh(Three.sphere(6000, 24, 12), Three.shader(Params.of().i("side", Three.BACK_SIDE).b("depthWrite", false).b("fog", false).o("uniforms", uni)
                 .s("vertexShader", "varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}")
                 .s("fragmentShader", "uniform vec3 top;uniform vec3 hor;varying vec3 p;void main(){float h=normalize(p).y;gl_FragColor=vec4(mix(hor,top,smoothstep(0.,.45,h)),1.);}")
                 .get()));
+        if (Look.on) {
+            sky.setFrustumCulled(false);
+            sky.setRenderOrder(1); // 不透明的東西都畫完才畫，被擋住的地方不用算
+        }
         scene.add(sky);
         fill = Three.directional(0xcfe0ff, 0.45);
         fill.getPosition().set(300, 250, -400);
-        scene.add(fill);
+        if (!Look.on) scene.add(fill); // 新的畫法：補光由天空光負責，少一盞燈
         texAsphalt = canvasTex(512, 512, (c, w, h) -> {
             noise(c, w, h, "#373b41", 0.2, 52000);
             c.setGlobalAlpha(0.05);
@@ -151,13 +158,14 @@ public final class Gfx {
 
     /** 畫質設定生效（原 graphics.js applyGfx 的渲染器部分）。 */
     public static void applyQuality(String q) {
+        cine = "cine".equals(q);
         if ("low".equals(q)) {
             lv = 0;
             pixelRatioMax = 1;
             shadowSize = 0;
             trees = 0.35;
             smoke = 0;
-        } else if ("high".equals(q)) {
+        } else if ("high".equals(q) || "cine".equals(q)) {
             lv = 2;
             pixelRatioMax = 2;
             shadowSize = 1024;
@@ -170,10 +178,14 @@ public final class Gfx {
             trees = 0.7;
             smoke = 0.5;
         }
+        Look.quality(lv);
         renderer.setPixelRatio(Math.min(Dom.dpr(), pixelRatioMax) * renderScale);
         resize();
-        Three.castShadow(sun, shadowSize > 0);
-        if (shadowSize > 0) Three.shadowMapSize(sun, shadowSize);
+        if (Look.on) shadowQuality();
+        else {
+            Three.castShadow(sun, shadowSize > 0);
+            if (shadowSize > 0) Three.shadowMapSize(sun, shadowSize);
+        }
         Scenery.applyQuality(lv, trees);
         Effects.applyQuality();
         RacingLineView.quality();
@@ -181,7 +193,7 @@ public final class Gfx {
 
     /** 畫質的名字（設定畫面的 FPS 欄位用）。 */
     public static String qualityName() {
-        return lv == 0 ? "低畫質" : lv == 2 ? "高畫質" : "中畫質";
+        return cine ? "電影畫質" : lv == 0 ? "低畫質" : lv == 2 ? "高畫質" : "中畫質";
     }
 
     /** 換賽道時不釋放的貼圖。 */
@@ -191,7 +203,8 @@ public final class Gfx {
 
     /** 太陽跟著玩家的車（陰影貼圖只涵蓋車附近；原 sunFollow）。 */
     public static void sunFollow(double x, double y, double z) {
-        sun.getPosition().set(x - 60, y + 90, z + 45);
+        if (Look.on) sun.getPosition().set(x + Atmos.SUN[0] * 120, y + Atmos.SUN[1] * 120, z + Atmos.SUN[2] * 120);
+        else sun.getPosition().set(x - 60, y + 90, z + 45);
         sun.getTarget().getPosition().set(x, y, z);
         sun.getTarget().updateMatrixWorld(false);
     }
@@ -334,7 +347,73 @@ public final class Gfx {
         return made;
     }
 
+    /** 影子貼圖依畫質重新配置。 */
+    static void shadowQuality() {
+        Shadow.quality(cine ? 3 : lv);
+    }
+
+    /** 3D 畫面中斷後恢復。 */
+    public static void restored() {
+        if (Look.on) Shadow.restored();
+    }
+
+    private static final double[] DIR = new double[3];
+
+    /** 主攝影機看出去的方向。 */
+    static double[] viewDir() {
+        Three.direction(camera, DIR);
+        return DIR;
+    }
+
+    /** 畫主場景（賽道）：先畫車子的影子，再用新的大氣與色調映射畫。 */
     public static void draw() {
-        renderer.render(scene, camera);
+        Landscape.view();
+        if (Look.on) {
+            Shadow.frame(com.grid2026.ui.Game.session);
+            Look.main(camera);
+            renderer.render(scene, camera);
+            Look.raw();
+        } else renderer.render(scene, camera);
+    }
+
+    /** 雲用的雜訊（256 × 256，四方連續的分形雜訊，灰階）。 */
+    private static Three.Texture cloudNoise() {
+        int R = 256;
+        double[] v = new double[R * R], st = {4021};
+        double amp = .5;
+        for (int n = 4; n <= 64; n *= 2) {
+            double[] L = new double[n * n];
+            for (int i = 0; i < L.length; i++) L[i] = com.grid2026.util.Rng.next(st, 0);
+            for (int y = 0; y < R; y++)
+                for (int x = 0; x < R; x++) {
+                    double fx = x * n / (double) R, fy = y * n / (double) R;
+                    int x0 = (int) fx, y0 = (int) fy, x1 = (x0 + 1) % n, y1 = (y0 + 1) % n;
+                    double tx = fx - x0, ty = fy - y0;
+                    tx = tx * tx * (3 - 2 * tx);
+                    ty = ty * ty * (3 - 2 * ty);
+                    v[y * R + x] += amp * ((L[y0 * n + x0] * (1 - tx) + L[y0 * n + x1] * tx) * (1 - ty) + (L[y1 * n + x0] * (1 - tx) + L[y1 * n + x1] * tx) * ty);
+                }
+            amp *= .55;
+        }
+        double lo = 1e9, hi = -1e9;
+        for (double q : v) {
+            lo = Math.min(lo, q);
+            hi = Math.max(hi, q);
+        }
+        byte[] px = new byte[R * R * 4];
+        for (int i = 0; i < R * R; i++) {
+            byte b = (byte) (int) Math.round(255 * (v[i] - lo) / (hi - lo));
+            px[i * 4] = px[i * 4 + 2] = b;
+            int j = ((i / R) * 3 % R) * R + (i % R) * 3 % R; // 綠色：三倍細的同一張（一次取樣就有兩層）
+            px[i * 4 + 1] = (byte) (int) Math.round(255 * (v[j] - lo) / (hi - lo));
+            px[i * 4 + 3] = (byte) 255;
+        }
+        Three.Texture t = Three.dataTexture(px, R, R, "cloudNoise");
+        t.setEncoding(3000); // 線性
+        Three.noMip(t); // 天空上永遠是放大的，用不到 mipmap
+        t.setWrapS(Three.REPEAT_WRAPPING);
+        t.setWrapT(Three.REPEAT_WRAPPING);
+        KEEP.add(t);
+        return t;
     }
 }

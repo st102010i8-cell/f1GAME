@@ -19,8 +19,8 @@ public final class Effects {
     private Effects() {
     }
 
-    private static final int SM_N = 96; // 3.5：電腦車鎖死也會冒煙，池子加大
-    private static final float[] smPos = new float[SM_N * 3], smCol = new float[SM_N * 4];
+    private static final int SM_N = 160; // 3.5：電腦車鎖死也會冒煙，池子加大
+    private static final float[] smPos = new float[SM_N * 3], smCol = new float[SM_N * 4], smTint = new float[SM_N * 3];
     private static final double[] life = new double[SM_N], vx = new double[SM_N], vy = new double[SM_N], vz = new double[SM_N];
     private static int smNext = 0;
     private static double smSkip = 0, popFlash = 0;
@@ -58,6 +58,7 @@ public final class Effects {
         flame.getScale().set(0.9, 0.9, 1);
         Gfx.scene.add(flame);
         Mirror.skip(flame);
+        initSparks();
         applyQuality();
     }
 
@@ -68,6 +69,11 @@ public final class Effects {
 
     /** 冒一團煙（原 emitSmoke）：依畫質跳過一部分。 */
     public static void emitSmoke(double x, double y, double z) {
+        emit(x, y, z, .92, .92, .92);
+    }
+
+    /** 冒一團有顏色的煙塵（4.0.0-alpha.8：砂石、草地揚起的塵土）。 */
+    private static void emit(double x, double y, double z, double r0, double g0, double b0) {
         double r = Gfx.smoke;
         if (r <= 0) return;
         smSkip += r;
@@ -75,6 +81,9 @@ public final class Effects {
         smSkip -= 1;
         int i = smNext;
         smNext = (smNext + 1) % SM_N;
+        smTint[i * 3] = (float) r0;
+        smTint[i * 3 + 1] = (float) g0;
+        smTint[i * 3 + 2] = (float) b0;
         life[i] = 1;
         vx[i] = (Math.random() - .5) * 1.6;
         vy[i] = 0.9 + Math.random() * 0.8;
@@ -95,9 +104,111 @@ public final class Effects {
         }
         if (live && Gfx.lv >= 2 && c.v > 22) {
             double ad = Math.abs(c.d), hwc = T.hwAt(c.s);
-            if ((c.uBrk > 0.9 && Math.abs(c.steer) > 0.45) || ad > hwc + 1.4)
+            double paved = hwc + (c.d > 0 ? T.apl[c.idx] : T.apr[c.idx]);
+            if (ad > paved + .4) { // 柏油緩衝區外面：砂石或草地，後輪揚起塵土
+                for (double sd : new double[]{-0.8, 0.8}) emit(c.x - fx * 2.1 + fz * sd, c.y + 0.2, c.z - fz * 2.1 - fx * sd, .62, .54, .40);
+            } else if ((c.uBrk > 0.9 && Math.abs(c.steer) > 0.45) || ad > hwc + 1.4)
                 emitSmoke(c.x - fx * 1.75 + fz * (Math.random() < .5 ? -0.8 : 0.8), c.y + 0.2, c.z - fz * 1.75);
         }
+    }
+
+    // ================= 火花（4.0.0-alpha.8） =================
+    /** 底板的鈦塊磨到地面的火花：每顆畫三個點（沿速度方向拖尾），落地彈一次。 */
+    private static final int SP_N = 120, SP_T = 6;
+    private static final float[] spPos = new float[SP_N * SP_T * 3], spCol = new float[SP_N * SP_T * 4];
+    private static final double[] spL = new double[SP_N], spX = new double[SP_N], spY = new double[SP_N], spZ = new double[SP_N], spVx = new double[SP_N], spVy = new double[SP_N], spVz = new double[SP_N], spG = new double[SP_N];
+    private static int spNext;
+    private static boolean spLive;
+    private static Three.Obj3D sparkPts;
+    private static Three.Attr spPosA, spColA;
+
+    private static void initSparks() {
+        for (int i = 0; i < SP_N * SP_T; i++) spPos[i * 3 + 1] = -999;
+        Three.Geometry g = Three.geometry();
+        spPosA = Three.attr(spPos, 3);
+        spColA = Three.attr(spCol, 4);
+        g.setAttribute("position", spPosA);
+        g.setAttribute("color", spColA);
+        // 煙的貼圖邊緣太淡，火花用中心實、邊緣短的亮點
+        Three.Texture tex = Gfx.canvasTex(32, 32, (c, w, h) -> {
+            Canvas2D.Gradient gr = c.createRadialGradient(w / 2.0, h / 2.0, 0, w / 2.0, h / 2.0, w / 2.0);
+            gr.addColorStop(0, "rgba(255,255,255,1)");
+            gr.addColorStop(.5, "rgba(255,255,255,1)");
+            gr.addColorStop(1, "rgba(255,255,255,0)");
+            c.setFillGradient(gr);
+            c.fillRect(0, 0, w, h);
+        }, false);
+        Gfx.keep(tex);
+        sparkPts = Three.points(g, Look.glow(Three.pointsMaterial(Params.of().n("size", .13).o("map", tex).b("transparent", true).b("depthWrite", false).b("vertexColors", true)
+                .b("sizeAttenuation", true).b("fog", false).get())));
+        sparkPts.setFrustumCulled(false);
+        sparkPts.setRenderOrder(5);
+        Gfx.scene.add(sparkPts);
+        Mirror.skip(sparkPts);
+    }
+
+    /** 這台車這一格要不要噴火花：高速時偶爾一陣（底板壓到路面起伏），壓路緣石時更多；只在中畫質以上、離鏡頭 90 m 內。 */
+    static void carSparks(com.grid2026.race.RaceSession.Car c, CarState s, TrackData T, double dt) {
+        if (Gfx.smoke <= 0 || T == null || s.v < 55 || dt > .2) return;
+        Three.Vec3 q = Gfx.camera.getPosition();
+        if (Math.abs(q.getX() - c.rx) + Math.abs(q.getZ() - c.rz) > 90) return;
+        boolean kerb = T.onKerb(s.s, s.d);
+        double rate = (kerb ? 2.4 : .22) + (s.v > 78 ? .35 : 0);
+        if (Math.random() < rate * dt) c.visBurst = .10 + Math.random() * .22;
+        if (c.visBurst <= 0) return;
+        c.visBurst -= dt;
+        c.visSpark += dt * 150 * Gfx.smoke;
+        double fx = Math.sin(c.rh), fz = Math.cos(c.rh);
+        while (c.visSpark >= 1) {
+            c.visSpark -= 1;
+            int i = spNext;
+            spNext = (spNext + 1) % SP_N;
+            double sd = (Math.random() - .5) * .5, k = .35 + Math.random() * .4, side = (Math.random() - .5) * 5;
+            spX[i] = c.rx - fx * 1.7 + fz * sd;
+            spY[i] = c.ry + .05;
+            spZ[i] = c.rz - fz * 1.7 - fx * sd;
+            spG[i] = c.ry + .03;
+            spVx[i] = fx * s.v * k + fz * side;
+            spVz[i] = fz * s.v * k - fx * side;
+            spVy[i] = 1 + Math.random() * 3.6;
+            spL[i] = .3 + Math.random() * .4;
+        }
+        spLive = true;
+    }
+
+    private static void tickSparks(double dt) {
+        if (!spLive) return;
+        spLive = false;
+        for (int i = 0; i < SP_N; i++) {
+            if (spL[i] <= 0) continue;
+            spL[i] -= dt;
+            spVy[i] -= 9.8 * dt;
+            spX[i] += spVx[i] * dt;
+            spY[i] += spVy[i] * dt;
+            spZ[i] += spVz[i] * dt;
+            if (spY[i] < spG[i] && spVy[i] < 0) {
+                spY[i] = spG[i];
+                spVy[i] *= -.4;
+                spVx[i] *= .7;
+                spVz[i] *= .7;
+            }
+            boolean on = spL[i] > 0;
+            spLive |= on;
+            double a = Math.min(1, spL[i] * 4);
+            for (int t = 0; t < SP_T; t++) {
+                int o = (i * SP_T + t) * 3, k = (i * SP_T + t) * 4;
+                double b = t * .0028;
+                spPos[o] = (float) (spX[i] - spVx[i] * b);
+                spPos[o + 1] = on ? (float) (spY[i] - spVy[i] * b) : -999;
+                spPos[o + 2] = (float) (spZ[i] - spVz[i] * b);
+                spCol[k] = 1;
+                spCol[k + 1] = (float) (.3 + .45 * a);
+                spCol[k + 2] = (float) (.02 + .22 * a * a);
+                spCol[k + 3] = on ? (float) (a * (1 - t * .15)) : 0;
+            }
+        }
+        spPosA.setNeedsUpdate(true);
+        spColA.setNeedsUpdate(true);
     }
 
     /** 引擎聲發出回火聲（Engine.onPop）。 */
@@ -116,7 +227,7 @@ public final class Effects {
             smPos[i * 3 + 1] += (float) (vy[i] * dt);
             smPos[i * 3 + 2] += (float) (vz[i] * dt);
             double a = Math.max(0, life[i]);
-            smCol[i * 4] = smCol[i * 4 + 1] = smCol[i * 4 + 2] = 0.92f;
+            for (int q = 0; q < 3; q++) smCol[i * 4 + q] = smTint[i * 3 + q];
             smCol[i * 4 + 3] = (float) (a * 0.38);
             if (life[i] <= 0) smPos[i * 3 + 1] = -999;
         }
@@ -124,6 +235,7 @@ public final class Effects {
             posAttr.setNeedsUpdate(true);
             colAttr.setNeedsUpdate(true);
         }
+        tickSparks(dt);
         if (popFlash > 0) popFlash -= dt;
         boolean on = popFlash > 0 && Gfx.lv >= 2 && racing && hasCar;
         flame.setVisible(on);

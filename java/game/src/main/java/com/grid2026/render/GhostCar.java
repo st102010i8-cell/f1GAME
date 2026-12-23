@@ -5,7 +5,6 @@ import com.grid2026.bridge.Params;
 import com.grid2026.bridge.Three;
 import com.grid2026.car.CarCore;
 import com.grid2026.car.CarState;
-import com.grid2026.car.Team;
 import com.grid2026.race.RaceSession;
 import com.grid2026.save.Settings;
 
@@ -41,12 +40,7 @@ public final class GhostCar {
     public static void prepare(RaceSession S) {
         dispose();
         if (S == null || !S.ghostMode() || !enabled()) return;
-        if (geo == null) {
-            CarModel m = CarModel.make(Team.ALL[0], Team.ALL[0].nums[0], false);
-            m.setLevel(1);
-            geo = Three.flatten(m.group);
-            m.dispose();
-        }
+        geo = CarModel.shadowGeo(false);
         matD = Three.basic(Params.of().b("transparent", true).b("colorWrite", false).b("depthWrite", true).b("fog", false).b("polygonOffset", true).n("polygonOffsetFactor", 1).n("polygonOffsetUnits", 4).get());
         matC = Three.lambert(Params.of().hex("color", 0x4a90e0).hex("emissive", 0x1c5fc8).b("transparent", true).n("opacity", 0).b("depthWrite", false).b("fog", false).get());
         group = Three.group();

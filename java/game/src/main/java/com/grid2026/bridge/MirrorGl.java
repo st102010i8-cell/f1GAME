@@ -47,6 +47,10 @@ public final class MirrorGl {
     @JSBody(params = {"M", "w", "h"}, script = "if(M.w===w&&M.h===h)return;M.w=w;M.h=h;M.rt.setSize(w,h);M.cam.aspect=w/h;M.cam.updateProjectionMatrix();")
     public static native void setSize(JSObject M, int w, int h);
 
+    /** 往後看的攝影機。 */
+    @JSBody(params = {"M"}, script = "return M.cam;")
+    public static native Three.Camera camera(JSObject M);
+
     /** 後照鏡的貼圖（駕駛艙鏡片用）。 */
     @JSBody(params = {"M"}, script = "return M.rt.texture;")
     public static native Three.Texture texture(JSObject M);

@@ -70,7 +70,7 @@ public final class Perf {
 
     /** 動態解析度（原 dynResolution）：比賽中（沒暫停、黑幕已淡出）每格呼叫。 */
     public static void dynResolution(double frameMs, double dt, double vsyncMs) {
-        if (noDyn == 0) noDyn = "0".equals(Js.query("dynres")) ? 1 : -1; // 測試用：網址加 ?dynres=0 時固定解析度（效能比較）
+        if (noDyn == 0) noDyn = "0".equals(Js.query("dynres")) || Bench.on() ? 1 : -1; // 測試用：網址加 ?dynres=0 時固定解析度（效能比較）
         if (noDyn > 0) return;
         String key = "tracks".equals(Game.state) ? "tp" : "race";
         if (!key.equals(dynKey)) {
