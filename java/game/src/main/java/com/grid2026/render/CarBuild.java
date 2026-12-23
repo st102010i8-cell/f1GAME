@@ -85,6 +85,7 @@ final class CarBuild {
             s.num = one(this::numbers);
         }
         s.light = one(this::lights);
+        s.amber = one(this::amber);
         s.wheelF = new Three.Geometry[3];
         s.wheelR = new Three.Geometry[3];
         for (int c = 0; c < 3; c++) { // 只有中距離（色環併進輪胎）三種配方不同
@@ -396,31 +397,42 @@ final class CarBuild {
         double[] xs = d < 2 ? new double[] {-.990, -.987, -.978, -.963, -.940, -.90, -.80, -.68, -.56, -.46, -.418, -.390, -.360, -.335, -.308} : d == 2 ? new double[] {-.990, -.975, -.94, -.80, -.60, -.418, -.36, -.308} : new double[] {-.990, -.95, -.418, -.36, -.308};
         for (int i = 0; i < xs.length; i++) xs[i] = (xs[i] - x0) / (x1 - x0);
         m.color(0xffffff, 1);
-        m.plate(x0, x1, 0, n(3, 2, 1, 1), xs, CarBuild::fwepTop, X -> .046 + .05 * (1 - Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (-.955 - X) / .035), 2)))), CarBuild::fwepSide, .013, new double[] {ep[0], ep[1], ep[2], ep[3], .04, .40});
+        m.plate(x0, x1, 0, n(3, 2, 1, 1), xs, CarBuild::fwepTop, X -> .046 + .05 * (1 - Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (-.955 - X) / .035), 2)))), CarBuild::fwepSide, .016, new double[] {ep[0], ep[1], ep[2], ep[3], .04, .40});
         if (d < 3) {
             // 踏板：端板下緣往外的薄片，中間略拱起
-            sw(m, 0, 1);
-            sheet(m, n(7, 4, 2, 2), n(6, 4, 2, 2), .008, (u, v, o) -> {
+            sw(m, 3, .75);
+            sheet(m, n(7, 4, 2, 2), n(6, 4, 2, 2), .012, (u, v, o) -> {
                 double w = .662 + .213 * v, f = -.905 + .13 * v * v;
                 o[0] = w;
                 o[2] = f + (-.308 - f) * u;
                 o[1] = .050 + .022 * Math.sin(v * PI) * (1 - .5 * u);
             });
-            if (d < 2) m.plate(-.775, -.312, n(5, 3, 3, 2), 1, null, X -> .072 + .036 * CarShape.smooth(-.775, -.5, X), X -> .043, (X, y) -> .872, .008, null);
+            if (d < 2) m.plate(-.775, -.312, n(5, 3, 3, 2), 1, null, X -> .072 + .036 * CarShape.smooth(-.775, -.5, X), X -> .040, (X, y) -> .872, .011, null);
             // 端板外側的小翼
             sw(m, 1, 1);
-            sheet(m, n(7, 4, 2, 2), n(3, 2, 1, 1), .007, (u, v, o) -> {
+            sheet(m, n(7, 4, 2, 2), n(3, 2, 1, 1), .010, (u, v, o) -> {
                 double X = -.80 + .385 * u;
                 o[2] = X;
                 o[0] = fwepSide(X, .14) + .165 * v * Math.pow(u, .8);
                 o[1] = .107 + .072 * u + .012 * v * v;
             });
+            if (d < 2) {
+                // 4.0.0-alpha.10：踏板上的直立導片，與端板上緣的碳纖維包邊
+                sw(m, 3, .75);
+                m.plate(-.70, -.33, n(5, 3, 2, 2), 1, null, X -> .078 + .052 * CarShape.smooth(-.70, -.42, X), X -> .055, (X, y) -> .770 + .030 * CarShape.smooth(-.70, -.33, X), .008, null);
+                m.plate(-.925, -.425, n(6, 4, 2, 2), 1, null, X -> fwepTop(X) + .003, X -> fwepTop(X) - .012, CarBuild::fwepSide, .021, null);
+            }
         }
         m.mirror(b, i0);
         // 主翼與鼻錐之間的兩片支架
         b = k.count();
         i0 = k.indices();
-        k.color(CARBON, .55).plate(-1.03, -.85, 4, 1, null, X -> .185 + (X + 1.03) * .12, X -> .118, (X, y) -> .062, .012, null);
+        k.color(CARBON, .55).plate(-1.03, -.85, 4, 1, null, X -> .185 + (X + 1.03) * .12, X -> .118, (X, y) -> .062, .016, null);
+        // 主翼與襟翼之間的固定片（看得出三層翼片是分開的）
+        if (d < 2) for (double w : new double[] {.265, .455}) {
+            double x = fwLe(w) + .155;
+            k.plate(x, x + .175, n(4, 3, 2, 2), 1, null, X -> .140 + .045 * CarShape.smooth(x + .02, x + .175, X), X -> .092 + .030 * CarShape.smooth(x, x + .175, X), (X, y) -> w, .006, null);
+        }
         k.mirror(b, i0);
     }
 
@@ -443,7 +455,7 @@ final class CarBuild {
             int b = m.count(), i0 = m.indices();
             m.color(0xffffff, 1).foil(n(14, 9, 4, 2), n(12, 8, 6, 4), (u, s) -> {
                 double w = .118 + (FW - .012 - .118) * u, q = w / FW, x0 = fwLe(w) + .205 - .025 * q, h0 = .148 - .020 * CarShape.smooth(.12, .5, q) + .012 * CarShape.smooth(.7, 1, q);
-                double a1 = .24 + .05 * q, c1 = .185 - .02 * q;
+                double a1 = .28 + .09 * q, c1 = .180 - .02 * q;
                 s[0] = w;
                 if (!second) {
                     s[1] = h0;
@@ -453,10 +465,10 @@ final class CarBuild {
                     s[5] = .5 * .10;
                     s[6] = .045;
                 } else {
-                    s[1] = h0 + c1 * .90 * Math.sin(a1) + .022;
+                    s[1] = h0 + c1 * .90 * Math.sin(a1) + .029;
                     s[2] = x0 + c1 * .87;
                     s[3] = .150 - .015 * q;
-                    s[4] = .46 + .04 * q;
+                    s[4] = .56 + .12 * q;
                     s[5] = .5 * .09;
                     s[6] = .045;
                 }
@@ -529,19 +541,26 @@ final class CarBuild {
             rowLo = Math.min(rowLo, rwepBot(x));
             rowHi = Math.max(rowHi, rwepTop(x));
         }
-        m.plate(3.585, 4.108, 0, rows, us, CarBuild::rwepTop, CarBuild::rwepBot, CarBuild::rwepSide, .014, new double[] {ep[0], ep[1], ep[2], ep[3], .20, .92});
+        m.plate(3.585, 4.108, 0, rows, us, CarBuild::rwepTop, CarBuild::rwepBot, CarBuild::rwepSide, .016, new double[] {ep[0], ep[1], ep[2], ep[3], .20, .92});
+        if (d < 2) { // 端板下緣的碳纖維包邊與外側的直立導片
+            sw(m, 3, .75);
+            m.plate(3.745, 4.105, n(5, 3, 2, 2), 1, null, X -> rwepBot(X) + .016, X -> rwepBot(X) - .003, CarBuild::rwepSide, .022, null);
+            m.plate(3.80, 4.06, n(4, 3, 2, 2), 1, null, X -> rwepBot(X) + .115, X -> rwepBot(X) + .012, (X, y) -> rwepSide(X, y) + .010 + .030 * CarShape.smooth(3.80, 3.95, X), .006, null);
+        }
         m.mirror(b, i0);
+        // 襟翼的作動器（中間的小整流罩）
+        if (d < 3) rounded(carbon(), 0, .846, 3.735, .021, .024, .085, .75, n(12, 8, 5, 4), n(8, 5, 4, 3));
     }
 
     static double rwepTop(double X) {
-        double top = .858 + .046 * CarShape.smooth(3.735, 3.795, X);
-        if (X < 3.670) { // 前緣上方的弧形切口
-            double r = .085, s = Math.max(0, X - 3.585);
-            return top - Math.sqrt(Math.max(0, r * r - s * s));
+        double top = .858 + .046 * CarShape.smooth(3.70, 3.795, X);
+        if (X < 3.640) { // 前緣上方的圓角
+            double s = 1 - Math.max(0, X - 3.585) / .055;
+            return top - .055 * (1 - Math.sqrt(Math.max(0, 1 - s * s)));
         }
         if (X <= 3.98) return top;
-        double s = Math.min(1, (X - 3.98) / .128); // 後方上角的弧形切口
-        return top - .170 * Math.sqrt(1 - (1 - s) * (1 - s));
+        double s = Math.min(1, (X - 3.98) / .128); // 後方上角往下收
+        return top - .150 * (1 - Math.sqrt(Math.max(0, 1 - s * s * .98)));
     }
 
     static double rwepBot(double X) {
@@ -571,6 +590,27 @@ final class CarBuild {
     }
 
     // ================= 底板、擴散器、導流板 =================
+    /** 底板的細節：側緣外翻的長條翼片與支撐、後輪前方的直立擋片、前緣的導流片。 */
+    private void floorEdge() {
+        CarMesh m = carbon();
+        int b = m.count(), i0 = m.indices();
+        sheet(m, n(10, 6, 3, 2), n(3, 2, 1, 1), .009, (u, v, o) -> {
+            double X = 1.50 + 1.10 * u, e = CarShape.smooth(0, .10, u) * CarShape.smooth(1, .92, u);
+            o[0] = .700 + (.045 + .048 * e) * v;
+            o[1] = .112 + .010 * u + .016 * v * v;
+            o[2] = X;
+        });
+        for (double x : new double[] {1.62, 1.95, 2.28, 2.52}) m.plate(x, x + .075, 2, 1, null, X -> .118, X -> .070, (X, y) -> .735, .007, null);
+        m.plate(2.63, 2.95, n(6, 4, 2, 2), 1, null, X -> .085 + .095 * Math.sin(PI * CarShape.smooth(2.60, 3.10, X)), X -> .060, (X, y) -> .752 - .035 * CarShape.smooth(2.72, 2.95, X), .008, null);
+        m.plate(2.74, 2.95, n(4, 3, 2, 2), 1, null, X -> .080 + .060 * CarShape.smooth(2.74, 2.90, X), X -> .060, (X, y) -> .690 - .030 * CarShape.smooth(2.78, 2.95, X), .007, null);
+        for (int i = 0; i < 3; i++) {
+            final double w0 = .17 + .11 * i, x = .56 + .09 * i;
+            m.plate(x, x + .42, n(6, 4, 2, 2), 1, null, X -> .075 + .055 * CarShape.smooth(x, x + .22, X), X -> .050, (X, y) -> w0 + .10 * CarShape.smooth(x, x + .42, X), .008, null);
+        }
+        m.mirror(b, i0);
+        floor();
+    }
+
     private void underbody() {
         CarMesh m = floor();
         int b = m.count(), i0 = m.indices();
@@ -606,7 +646,7 @@ final class CarBuild {
             o[5] = v > .55 ? 1 : .55;
         });
         m.plate(3.04, 3.735, n(7, 4, 2, 1), n(2, 1, 1, 1), null, X -> CarShape.under(X) + .012, X -> .050 + .035 * CarShape.smooth(3.2, 3.73, X), (X, y) -> CarShape.lerp(CarShape.FLOOR_TABLE, X) - .008, .010, null);
-        if (d < 3) for (double q : d < 2 ? new double[] {.36, .68} : new double[] {.52})
+        if (d < 3) for (double q : d < 2 ? new double[] {.24, .48, .74} : new double[] {.52})
             m.plate(3.14, 3.72, n(5, 3, 1, 1), 1, null, CarShape::under, X -> .058 + .05 * CarShape.smooth(3.2, 3.72, X), (X, y) -> q * CarShape.lerp(CarShape.FLOOR_TABLE, X), .008, null);
         m.mirror(b, i0);
         // 後緣封口（從後面看得到的薄邊）
@@ -621,6 +661,7 @@ final class CarBuild {
             tail[23 - k] = new double[] {-o[0], o[1], 3.72};
         }
         for (int k = 0; k < 11; k++) if (k < 5) for (int s = -1; s <= 1; s += 2) m.quad(new double[][] {{s * tail[k][0], tail[k][1], 3.72}, {s * tail[k + 1][0], tail[k + 1][1], 3.72}, {s * tail[10 - k][0], tail[10 - k][1], 3.72}, {s * tail[11 - k][0], tail[11 - k][1], 3.72}}, 0, 0, 1, null);
+        if (d < 2) floorEdge();
         // 滑板
         if (d < 2) m.plain(WOOD, 0).box(0, .038, 1.75, .30, .014, 2.4, 0);
         // 單體殼下方往前伸的龍骨（從底板前緣斜上去）
@@ -633,18 +674,43 @@ final class CarBuild {
             q[4] = X * CarMesh.WEAVE;
             q[5] = .75;
         });
-        // 前輪後方的直立導流板與支撐
-        b = m.count();
-        i0 = m.indices();
-        carbon().plate(.655, 1.485, n(12, 7, 4, 2), n(3, 2, 1, 1), null, CarBuild::boardTop, X -> .066 + .012 * CarShape.smooth(.9, .66, X), CarBuild::boardSide, .012, null);
-        if (d < 3) {
-            if (d < 2) sheet(floor(), n(7, 4, 3, 2), n(2, 1, 1, 1), .010, (u, v, q) -> { // 導流板下緣往內的踏板
-                double X = .665 + .62 * u, e = boardSide(X, .07);
-                q[0] = e - (.02 + .16 * (1 - .5 * u)) * v;
-                q[1] = .072 - .012 * v;
+        // 前輪後方的直立導流板：近、中距離是前後錯開的三片（每一片的前緣在前一片的內側），加上往內的橫向百葉
+        if (d < 2) {
+            double[][] fin = {{.655, .945}, {.850, 1.190}, {1.090, 1.500}};
+            for (double[] f : fin) {
+                int pb = paint.count(), pi = paint.indices();
+                CarMesh.Side side = (X, y) -> boardSide(X, y) - .060 * (1 - CarShape.smooth(f[0], f[1], X)) + .012;
+                CarMesh.Fn top = X -> boardTop(X) - .055 * (1 - Math.sqrt(1 - Math.pow(1 - Math.min(1, (X - f[0]) / .07), 2)));
+                b = parts.count();
+                i0 = parts.indices();
+                carbon().plate(f[0], f[1], n(8, 5, 3, 2), n(3, 2, 1, 1), null, top, X -> .062, side, .011, null);
+                parts.mirror(b, i0);
+                sw(paint, 1, 1); // 上緣的車隊色
+                paint.plate(f[0] + .02, f[1], n(8, 5, 3, 2), 1, null, X -> top.at(X) + .003, X -> top.at(X) - .015, side, .017, null);
+                paint.mirror(pb, pi);
+            }
+            b = m.count();
+            i0 = m.indices();
+            for (int k = 0; k < 3; k++) {
+                final double y0 = .125 + .062 * k, w = .150 - .020 * k;
+                sheet(carbon(), n(6, 4, 2, 2), n(2, 1, 1, 1), .008, (u, v, q) -> {
+                    double X = .690 + .33 * u;
+                    q[0] = boardSide(X, y0) - .030 - w * v * (1 - .35 * u);
+                    q[1] = y0 + .022 * u - .010 * v;
+                    q[2] = X;
+                });
+            }
+            sheet(floor(), n(7, 4, 3, 2), n(2, 1, 1, 1), .012, (u, v, q) -> { // 下緣往內的踏板
+                double X = .665 + .70 * u, e = boardSide(X, .07);
+                q[0] = e + .025 - (.045 + .16 * (1 - .5 * u)) * v;
+                q[1] = .072 - .010 * v;
                 q[2] = X;
             });
-            if (d < 2) for (double X : new double[] {.80, 1.02}) carbon().strut(boardSide(X, .2) - .003, .20, X, .20, .205, X + .10, .045, .010, n(8, 6, 4, 4));
+            for (double X : new double[] {.86, 1.10}) carbon().strut(boardSide(X, .2) - .02, .20, X, .20, .205, X + .10, .045, .010, n(8, 6, 4, 4));
+        } else {
+            b = m.count();
+            i0 = m.indices();
+            carbon().plate(.655, 1.485, n(12, 7, 4, 2), 1, null, CarBuild::boardTop, X -> .066 + .012 * CarShape.smooth(.9, .66, X), CarBuild::boardSide, .012, null);
         }
         m.mirror(b, i0);
     }
@@ -725,8 +791,14 @@ final class CarBuild {
         for (int s = -1; s <= 1; s += 2)
             for (int i = 0; i + 1 < k; i++) {
                 double y0 = ys[i], y1 = ys[i + 1], w0 = s * edge(y0), w1 = s * edge(y1);
-                m.quad(new double[][] {{w0 - .006, y0, 4.1105}, {w0 + .006, y0, 4.1105}, {w1 + .006, y1, 4.1105}, {w1 - .006, y1, 4.1105}}, 0, 0, 1, null);
+                m.quad(new double[][] {{w0 - .011, y0, 4.1125}, {w0 + .011, y0, 4.1125}, {w1 + .011, y1, 4.1125}, {w1 - .011, y1, 4.1125}}, 0, 0, 1, null);
             }
+    }
+
+    /** 後照鏡外側的琥珀色側燈（2026 規則：車子停住或開得很慢時閃爍，提醒後車）。 */
+    private void amber(CarMesh m) {
+        m.color(0xffffff, 0);
+        for (int s = -1; s <= 1; s += 2) m.box(s * .698, .737, 1.040, .022, .044, .074, 0);
     }
 
     /** 後翼端板網格的分段（燈條要用同樣的高度）。 */
@@ -1086,9 +1158,25 @@ final class CarBuild {
                 o[3] = sd > 0 ? nm[0] + (nm[2] - nm[0]) * u : nm[2] + (nm[0] - nm[2]) * u;
                 o[4] = nm[1] + (nm[3] - nm[1]) * v;
             }, sd, 0, 0);
+            for (int a = 0; a < 2; a++) { // 4.0.0-alpha.10：虛構贊助商：前翼端板外側、駕駛艙前方兩側
+                double[] br = CarPaint.decal(a == 0 ? CarPaint.D_AD1 : CarPaint.D_AD2);
+                final boolean ep = a == 0;
+                m.grid(k + 2, 3, (u, v, o) -> {
+                    double X = ep ? -.88 + .34 * u : .43 + .40 * u;
+                    if (ep) {
+                        c[1] = .272 - .078 * v;
+                        c[0] = fwepSide(X, c[1]) + .009;
+                    } else hAt(CarShape.TUB, X, .618 - .078 * v, 1 / 6.0, 3.5 / 6, c);
+                    o[0] = sd * (c[0] + (d == 2 ? .010 : e));
+                    o[1] = c[1];
+                    o[2] = X;
+                    o[3] = sd > 0 ? br[0] + (br[2] - br[0]) * u : br[2] + (br[0] - br[2]) * u;
+                    o[4] = br[1] + (br[3] - br[1]) * v;
+                }, sd, 0, 0);
+            }
             m.grid(2, 5, (u, v, o) -> {
                 double X = 3.725 + .29 * u, y = .790 - .145 * v;
-                o[0] = sd * (rwepSide(X, y) + .0115);
+                o[0] = sd * (rwepSide(X, y) + .0125);
                 o[1] = y;
                 o[2] = X;
                 o[3] = sd > 0 ? cd[0] + (cd[2] - cd[0]) * u : cd[2] + (cd[0] - cd[2]) * u;

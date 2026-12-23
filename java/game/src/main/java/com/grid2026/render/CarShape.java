@@ -194,7 +194,7 @@ final class CarShape {
     // ================= 一組幾何 =================
     /** 一種細緻度的全部幾何；沒有的是 null（那一級不畫，或已經併進車身）。 */
     static final class Set {
-        Three.Geometry body, bodyCp, parts, partsCp, halo, haloCp, fFlap, rFlap, head, sw, col, light, bandF, bandR;
+        Three.Geometry body, bodyCp, parts, partsCp, halo, haloCp, fFlap, rFlap, head, sw, col, light, amber, bandF, bandR;
         /** 輪子（依配方 0–2；中距離把色環併進輪胎時三種不同）。 */
         Three.Geometry[] wheelF, wheelR;
         /** 車號、隊名的貼片。 */

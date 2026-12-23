@@ -58,7 +58,7 @@ public final class CarModel {
     final List<Three.Texture> ownTex = new ArrayList<>();
     final List<Three.Geometry> ownGeo = new ArrayList<>();
 
-    private Three.Mesh shade, parts, num, light, helmet, swMesh, fMesh, rMesh;
+    private Three.Mesh shade, parts, num, light, amber, helmet, swMesh, fMesh, rMesh;
     private final Three.Mesh[] tyre = new Three.Mesh[4], bands = new Three.Mesh[4];
     /** 4.0.0-alpha.8：煞車碟發熱的光圈、輪輻轉快時的模糊圓盤（材質每台車自己的，透明度各自變化）。 */
     private final Three.Mesh[] glow = new Three.Mesh[4], blur = new Three.Mesh[4];
@@ -69,7 +69,7 @@ public final class CarModel {
 
     // ---- 共用（所有車） ----
     /** 碳纖維、底板、輪胎與內裝共用同一種材質（顏色與光澤在頂點上）；配方色環、尾燈、螢幕、影子各一種。 */
-    public static Three.Material carbon, floorMat, rubber, darkMat, bandMat, visorMat, lightMat, exhMat, screenMat, shadowMat;
+    public static Three.Material carbon, floorMat, rubber, darkMat, bandMat, visorMat, lightMat, amberMat, exhMat, screenMat, shadowMat;
     /** 三種配方的色環。 */
     private static Three.Material[] bandMats;
     private static Three.Texture bandTex;
@@ -110,6 +110,7 @@ public final class CarModel {
         for (int i = 0; i < 3; i++) bandMats[i] = bandMat(Three.color(Tyres.COL[i]));
         bandMat = bandMats[1];
         lightMat = Look.glow(Three.basic(Params.of().hex("color", 0xff2418).get()));
+        amberMat = Look.glow(Three.basic(Params.of().hex("color", 0xffa316).get()));
         screenMat = Look.glow(Three.basic(Params.of().hex("color", 0x1b4a63).get()));
         shadowMat = Look.dark(Three.basic(Params.of().o("map", CarPaint.shadow()).b("transparent", true).b("depthWrite", false).get()));
         screenGeo = Three.box(1, 1, 1);
@@ -213,7 +214,7 @@ public final class CarModel {
         CarModel m = new CarModel(Three.group(), Three.group(), Three.group(), Three.group(), Three.group(), Three.group());
         m.skin = skin(t, near);
         Three.Material paint = m.skin.mat;
-        Three.Texture dt = CarPaint.decals(t, num);
+        Three.Texture dt = CarPaint.decals(t, num, near && Gfx.lv > 0 ? 512 : 256);
         Three.Material dm = Look.car(Three.carMaterial(Params.of().o("map", dt).b("transparent", true).b("depthWrite", false).get(), envTop, envHor, envK));
         m.ownTex.add(dt);
         m.ownMat.add(dm);
@@ -225,6 +226,9 @@ public final class CarModel {
         m.halo = mesh(g.haloCp, paint, sp);
         m.num = mesh(g.num, dm, sp);
         m.light = mesh(g.light, lightMat, sp);
+        m.amber = mesh(g.amber, amberMat, sp);
+        m.amber.setVisible(false);
+        m.amber.setCastShadow(false);
         m.col = mesh(g.col, carbon, sp);
         sp.add(m.head);
         m.helmet = mesh(g.head, paint, m.head);
@@ -355,9 +359,27 @@ public final class CarModel {
         }
     }
 
-    /** 後方警示燈（回收電能時閃爍）。 */
+    /** 後方警示燈與後翼端板的燈條。 */
     public void lightOn(boolean on) {
         light.setVisible(on);
+    }
+
+    /** 後照鏡外側的琥珀色側燈（駕駛艙視角的後照鏡位置不同，不畫）。 */
+    public void sideLight(boolean on) {
+        amber.setVisible(on && !cpOn);
+    }
+
+    /**
+     * 後方燈號（2026 年規則的閃法，t = 秒）：電能全力輸出不亮、輸出不到上限閃一下、沒有輸出閃兩下、
+     * 回收電能（煞車、收油、高速時一邊全油門一邊充電）快閃；維修道限速時規律閃爍，停著時恆亮。
+     */
+    static boolean rearLight(double v, double ersP, boolean clip, boolean pit, double t) {
+        if (v < 2) return true;
+        if (pit) return t * 2.5 % 1 < .5;
+        if (clip || ersP < -20e3) return t * 7 % 1 < .5;
+        double p = t % 1.2;
+        if (ersP >= 335e3) return false;
+        return p < .16 || ersP < 5e3 && p > .32 && p < .48;
     }
 
     private static Three.Mesh mesh(Three.Geometry g, Three.Material mat, Three.Obj3D p) {
@@ -384,6 +406,7 @@ public final class CarModel {
         body.setGeometry(cp ? g.bodyCp : g.body);
         parts.setGeometry(cp ? g.partsCp : g.parts);
         light.setGeometry(g.light);
+        amber.setGeometry(g.amber);
         for (int i = 0; i < 4; i++) {
             tyre[i].setGeometry((i < 2 ? g.wheelF : g.wheelR)[comp]);
             bands[i].setVisible(g.bandF != null);
@@ -435,7 +458,7 @@ public final class CarModel {
 
     /** 主動空力：a = 0 高下壓力、1 直線模式（襟翼放平）。 */
     public void setAero(double a) {
-        fFlap.getRotation().setX(-0.21 * a);
+        fFlap.getRotation().setX(-0.30 * a);
         rFlap.getRotation().setX(-0.50 * a);
     }
 
