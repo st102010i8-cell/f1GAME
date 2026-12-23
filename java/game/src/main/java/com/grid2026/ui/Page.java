@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.10";
+    public static final String VERSION = "4.0.0-alpha.12";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -46,7 +46,7 @@ public final class Page {
             + ".pb s{position:absolute;left:0;right:0;height:2px;background:#fff}\n.pb s[hidden]{display:none}\n"
             + ".absTag{margin-left:6px;padding:1px 5px;border-radius:4px;border:1px solid rgba(242,179,61,.5);color:var(--signal);font:700 10px var(--f-mono)}\n"
             + ".oldTag{margin-left:6px;padding:1px 5px;border-radius:4px;border:1px solid rgba(255,255,255,.25);color:var(--dim);font:600 10px var(--f-body);white-space:nowrap}\n#lb tr.lbSep td{padding-top:16px;color:var(--dim);font:600 12px var(--f-body);text-align:left;white-space:normal}\n#lb tr.old{opacity:.72}\n"
-            + "#optTod button{padding-left:3px;padding-right:3px}\n" // 4.0：五個時段，手機上字不貼邊
+            + "#optTod button,#optWx button{padding-left:3px;padding-right:3px}\n" // 4.0：五個時段，手機上字不貼邊
             // 3.4：全螢幕的選單面板（設定、暫停、排行榜…）高度＝實際看得到的畫面（visualViewport，iOS 的網址列、工具列不算），
             // 不用 inset:0（iOS 上可能比看得到的範圍高，最下面的內容藏在工具列後面、捲到底又彈回去）；高度含上下內距（border-box，
             // 原本 content-box 時手機上的面板比畫面高 12 px）；捲到底不帶動整頁回彈

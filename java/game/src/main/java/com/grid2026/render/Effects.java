@@ -59,12 +59,14 @@ public final class Effects {
         Gfx.scene.add(flame);
         Mirror.skip(flame);
         initSparks();
+        TyreMarks.init();
         applyQuality();
     }
 
     /** 畫質改變（低畫質沒有煙）。 */
     static void applyQuality() {
         if (smokePts != null) smokePts.setVisible(Gfx.smoke > 0);
+        Weather.quality();
     }
 
     /** 冒一團煙（原 emitSmoke）：依畫質跳過一部分。 */
@@ -91,6 +93,12 @@ public final class Effects {
         smPos[i * 3] = (float) x;
         smPos[i * 3 + 1] = (float) y;
         smPos[i * 3 + 2] = (float) z;
+    }
+
+    /** 剛從草地、砂石回到柏油的車，後輪甩出一點塵土（4.0.0-alpha.12）。 */
+    static void dirt(com.grid2026.race.RaceSession.Car c, double fx, double fz) {
+        double sd = Math.random() < .5 ? -.8 : .8;
+        emit(c.rx - fx * 2 + fz * sd, c.ry + .15, c.rz - fz * 2 - fx * sd, .50, .43, .31);
     }
 
     /**
@@ -236,6 +244,8 @@ public final class Effects {
             colAttr.setNeedsUpdate(true);
         }
         tickSparks(dt);
+        TyreMarks.flush();
+        Weather.tick(dt);
         if (popFlash > 0) popFlash -= dt;
         boolean on = popFlash > 0 && Gfx.lv >= 2 && racing && hasCar;
         flame.setVisible(on);

@@ -364,7 +364,7 @@ public final class Main {
                     Controls.tickWheel(dt, p.st.v);
                     TouchLayout.guardTick(dt);
                     Engine.tick(now, p.st, Math.max(S.input.thr, S.input.thrT), S.formOn(), Crowd.level("race".equals(Game.state) && !Game.paused()));
-                    Effects.tick(dt, true, true, p.rx, p.ry, p.rz, p.rh);
+                    Effects.tick(simFreeze ? 0 : dt, true, true, p.rx, p.ry, p.rz, p.rh);
                     Hud.tickLaunchUI(S, Game.touchOn());
                     Tutorial.tick(dt);
                 }
@@ -466,13 +466,19 @@ public final class Main {
             int k = (int) JsMath.parse(f[1]), n = (int) JsMath.parse(f[2]);
             simDrive = true;
             for (int i = 0; i < n && Game.session == S; i++) {
-                autoInput(S);
+                if (f.length > 5) { // 4.0.0-alpha.12："film,k,n,油門,煞車,方向盤"：用固定的輸入開（截出賽道的圖）
+                    S.input.thrK = JsMath.parse(f[3]);
+                    S.input.brkK = JsMath.parse(f[4]);
+                    S.input.steerT = JsMath.parse(f[5]);
+                    S.input.steerTOn = true;
+                } else autoInput(S);
                 S.step(PHYS_DT);
             }
             CameraRig.syncModels(S.cars, 1, Options.camMode, n * PHYS_DT);
             carCam(S, "carcam," + k + ",chase");
             Gfx.sunFollow(S.cars.get(k).rx, S.cars.get(k).ry, S.cars.get(k).rz);
             CameraRig.update(S.T, S.player, Options.camMode, n * PHYS_DT);
+            Effects.tick(n * PHYS_DT, true, true, S.player.rx, S.player.ry, S.player.rz, S.player.rh);
             draw();
             com.grid2026.car.CarState c = S.world.cars[k];
             return num(c.s) + "," + num(c.d) + "," + num(c.v) + "," + num(S.cars.get(k).visRoll);

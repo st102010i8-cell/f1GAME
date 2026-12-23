@@ -411,11 +411,19 @@ public final class TrackScene {
         return o;
     }
 
+    /** 地面（路面、緩衝區、砂石、地形）藏起來或還原：畫濕路面的倒影時不用畫。 */
+    static void ground(boolean on) {
+        for (Three.Mesh m : grounds) m.setVisible(on);
+    }
+
+    private static final List<Three.Mesh> grounds = new ArrayList<>();
+
     static Three.Mesh lay(Three.Mesh m, String layer) {
         Three.userDataStr(m, "layer", layer);
         layered.add(m);
         // 4.0.0-alpha.9：地面由上往下畫（車、牆、建築先畫，地形最後），被蓋住的地方顯示卡直接跳過
         m.setRenderOrder("terrain".equals(layer) ? .6 : "runoff".equals(layer) || "gravel".equals(layer) ? .4 : "road".equals(layer) ? .2 : 0);
+        if (!"wall".equals(layer) && !"kerb".equals(layer)) grounds.add(m);
         if (!"wall".equals(layer)) Three.userData(m, "flat", 1); // 貼地的面：只接影子、不投影子
         return m;
     }
@@ -430,6 +438,8 @@ public final class TrackScene {
         mats.clear();
         texs.clear();
         layered.clear();
+        grounds.clear();
+        TyreMarks.clear();
         gantryLamps.clear();
         Scenery.dispose();
         Landscape.dispose();
@@ -646,6 +656,7 @@ public final class TrackScene {
         geos.add(g);
         Three.Mesh m = add(g, gm);
         m.setRenderOrder(.7);
+        grounds.add(m);
         m.getPosition().set((xa + xb) / 2, T.havg - 0.35, (za + zb) / 2);
     }
 

@@ -308,7 +308,12 @@ public final class CameraRig {
                 c.model.lightOn(CarModel.rearLight(s.v, s.ersP, clip, s.inPit, lt));
                 c.model.sideLight(s.v < 5.5 && !s.inPit && lt * 1.6 % 1 < .5);
                 c.model.wheelTick(dec, Math.abs(s.v), dt);
-                if (dt > 1e-4) Effects.carSparks(c, s, fxTrack, dt);
+                if (dt > 1e-4) {
+                    Effects.carSparks(c, s, fxTrack, dt);
+                    boolean ai = !c.me && fxWorld != null;
+                    TyreMarks.car(c, s, fxTrack, ai ? fxWorld.fx(ci, 0) : 0, ai ? fxWorld.fx(ci, 1) : 0, dt);
+                    Weather.car(c, s, dt);
+                }
             }
             if (c.me) cockpitView(c.model, camMode == 1);
             else {

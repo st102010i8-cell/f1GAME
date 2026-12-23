@@ -355,7 +355,8 @@ final class Surface {
             c.setLineWidth(4);
             c.beginPath();
             c.moveTo(132, 170);
-            for (int k = 0; k <= 12; k++) c.lineTo(132 + k * 10, 170 + (k % 2 != 0 ? 14 : -6) + k * 4);
+            double[] cy = {168, 173, 171, 180, 186, 183, 191, 199, 196, 204, 212, 209, 216}; // 不規則的走向（原本是等距的鋸齒）
+            for (int k = 0; k <= 12; k++) c.lineTo(132 + k * 10, cy[k]);
             c.stroke();
         }, false);
         tx.setWrapS(Three.CLAMP_WRAPPING);
@@ -458,7 +459,7 @@ final class Surface {
             for (double s = 10; s < T.tl - 10; s += step * (0.6 + 0.8 * Rng.next(st, 0))) {
                 int kind = (int) Math.floor(Rng.next(st, 0) * 4) % 4;
                 double hw = T.hwAt(s), d = (Rng.next(st, 0) * 2 - 1) * (hw - 1.6);
-                double len = kind == 0 ? 2.4 + Rng.next(st, 0) * 2 : kind == 1 ? 0.95 : kind == 2 ? 0.35 : 3.2, wid = kind == 0 ? 1.4 + Rng.next(st, 0) : kind == 1 ? 0.95 : 2 * hw - 0.6, cd = kind == 2 ? 0 : d;
+                double len = kind == 0 ? 2.4 + Rng.next(st, 0) * 2 : kind == 1 ? 0.95 : kind == 2 ? 0.35 : 3.2, wid = kind == 0 ? 1.4 + Rng.next(st, 0) : kind == 1 ? 0.95 : kind == 3 ? 2.6 : 2 * hw - 0.6, cd = kind == 2 ? 0 : d; // 4.0.0-alpha.12：裂縫原本被拉到整條路寬，變成鋸齒狀的大黑影
                 double u0 = (kind % 2) * 0.5, v0 = kind >= 2 ? 0.5 : 0;
                 int b = pos.size() / 3;
                 for (int q = 0; q < 4; q++) {
