@@ -88,6 +88,7 @@ public final class Timing {
             c.lapStart = raceT;
             c.secStart = raceT;
             c.lapValid = true;
+            if (r.rules.offNow(ki)) r.rules.lapStartsOff(ki); // 在界線外過線：這一圈一開始就不算
         }
         if (c.laps >= 1) {
             double lt = raceT - c.lapStart;
@@ -96,7 +97,8 @@ public final class Timing {
             c.nLaps++;
             c.lapStart = raceT;
             // 計時賽：超出賽道界線的一圈不算成績（不更新個人與全場最快、不進排行榜與紀錄）
-            boolean counts = !r.tt || c.lapValid;
+            boolean offLine = r.tt && r.rules.offNow(ki);
+            boolean counts = !r.tt || c.lapValid && !offLine;
             if (counts && lt < c.best) {
                 c.best = lt;
                 if (c.me && c.laps > 1) r.ev.add(Events.LAP_PB, ki, lt, 0);
@@ -121,6 +123,7 @@ public final class Timing {
                 }
                 if (c.me) r.ev.add(Events.TT_LAP, ki, lt, counts ? 1 : 0);
             } else if (c.laps >= r.laps || leaderDone) {
+                r.rules.finish(ki); // 還欠著的位置（4.0.0-alpha.6）
                 c.finished = true;
                 c.finishT = raceT + c.penalty;
                 if (c.me) r.playerFinished();
@@ -128,6 +131,7 @@ public final class Timing {
             } else if (c.me && c.laps == r.laps - 1) r.ev.add(Events.LAST_LAP, ki, 0, 0);
             c.secStart = raceT;
             c.lapValid = true;
+            if (offLine) r.rules.lapStartsOff(ki); // 4.0.0-alpha.6：在界線外衝線，新的一圈也不算
             if (c.me) {
                 c.secCol0 = 0;
                 c.secCol1 = 0;

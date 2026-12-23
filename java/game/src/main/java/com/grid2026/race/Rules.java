@@ -2,20 +2,30 @@ package com.grid2026.race;
 
 import com.grid2026.car.CarState;
 import com.grid2026.car.Phy;
+import com.grid2026.ai.World;
+import com.grid2026.track.Corners;
 import com.grid2026.track.TrackData;
+import com.grid2026.util.JsMath;
 
 import static com.grid2026.util.JsMath.clamp;
 import static com.grid2026.util.JsMath.lerp;
 import static com.grid2026.util.JsMath.wrapPi;
 
 /**
- * 判罰與規則：搶跑、賽道界線、維修道超速，以及進站換胎的流程（自動進站：車真的開進維修道後由車隊開到維修位、換胎、開出去）。
+ * 判罰與規則：搶跑、賽道界線（出界、抄捷徑、界線外超車）、維修道超速，以及進站換胎的流程（自動進站：車真的開進維修道後由車隊開到維修位、換胎、開出去）。
+ * 玩家與電腦車用同一套標準。4.0.0-alpha.6 重寫賽道界線與搶跑。
  *
  * <ul>
- *   <li>搶跑：紅燈亮著時玩家的車速超過 2 m/s，罰 5 秒（原 js/main.js simStep）。</li>
- *   <li>賽道界線：車身完全越過白線（車中心離白線超過 {@link #TL_OUT} 公尺、時速超過約 30 km/h），回到線內 1 秒後才算下一次。
- *       正賽第 1、2 次警告，第 3 次黑白旗，第 4 次起每次罰 5 秒；計時賽則這一圈不算成績。維修區那一側的維修道路段不算。
- *       半徑小於 {@link #TL_TIGHT_R} 公尺的髮夾彎前後 {@link #TL_TIGHT_W} 公尺不判（車的最小迴轉半徑約 12–15 公尺，
+ *   <li>搶跑：紅燈亮著時離開停車位置超過 {@link #JUMP_D} 公尺，罰 5 秒。</li>
+ *   <li>賽道界線：用位置、車頭方向、軸距與輪胎外緣算出四個輪子，四輪都完全在白線外（路緣石不算賽道內）連續 {@link #TL_MIN} 秒才算；
+ *       只要有一個輪子壓到白線就不算。回到線內 1 秒後才算下一次。正賽第 1、2 次警告，第 3 次黑白旗，第 4 次起每次罰 5 秒；
+ *       出界超過 {@link #TL_LONG} 秒而且還在加速，再記一次。計時賽這一圈不算成績。</li>
+ *   <li>免罰（只有正賽）：{@link #PUSH_T} 秒內被別台車撞出去（看是誰往誰靠近，自己去撞別人的不免）、失控或撞牆而且明顯損失時間、
+ *       閃避前方停住或打滑的車。</li>
+ *   <li>抄捷徑：實際走的距離比賽車線短 {@link #CUT_D} 公尺以上，直接罰 5 秒。</li>
+ *   <li>在界線外超車：{@link #GIVE_T} 秒內把位置還給對方就不罰，沒有還罰 5 秒。電腦車會自己放慢讓回去。</li>
+ *   <li>維修區：真的進了維修道的車不判；入口與出口的開口處，沒有進維修道的車只有占到便宜（省距離、超車）或一直開在外面才判。</li>
+ *   <li>半徑小於 {@link #TL_TIGHT_R} 公尺的髮夾彎前後 {@link #TL_TIGHT_W} 公尺不判（車的最小迴轉半徑約 12–15 公尺，
  *       摩納哥 Fairmont 髮夾彎中心線半徑 11.8 公尺、內側 7 公尺，車身不可能完全留在白線內；目前只有這一個彎）。</li>
  *   <li>維修道超速：開進維修道（過了維修牆起點）那一刻的車速超過 {@link #PIT_TOL} m/s（約 85 km/h），正賽罰 5 秒，計時賽警告；
  *       自動進站由車隊控制速度，不會被罰。維修道內的 80 km/h 限速器本身在車輛物理（CarCore）。</li>
@@ -24,8 +34,14 @@ import static com.grid2026.util.JsMath.wrapPi;
  * </ul>
  */
 public final class Rules {
-    public static final double JUMP_V = 2, JUMP_PEN = 5;
-    public static final double TL_OUT = 1.0, TL_BACK = 0.5, TL_REARM = 1.0, TL_MINV = 8, TL_PEN = 5;
+    /** 搶跑：紅燈時離開停車位置多遠（公尺）、罰秒。 */
+    public static final double JUMP_D = 0.2, JUMP_PEN = 5;
+    /** 界線：連續出界多久才算（秒）、回到線內多久後算下一次、多久算一直開在外面、低於這個車速（m/s）不計、罰秒。 */
+    public static final double TL_MIN = 0.15, TL_REARM = 1.0, TL_LONG = 3, TL_MINV = 8, TL_PEN = 5;
+    /** 輪胎接地面：離車身中心最前（後）與最外側的距離（公尺；軸距 3.4、車寬 1.9）。 */
+    public static final double WHEEL_L = Phy.WB / 2 + 0.1, WHEEL_W = 0.95;
+    /** 抄捷徑省下的距離（公尺）、讓回位置的期限（秒）、被推出去的時限（秒）、失控至少要損失幾秒。 */
+    public static final double CUT_D = 15, GIVE_T = 5, PUSH_T = 1.5, LOSS_T = 0.8;
     /** 不判賽道界線的髮夾彎：中心線半徑（公尺）與前後範圍（公尺）。 */
     public static final double TL_TIGHT_R = 15, TL_TIGHT_W = 30;
     public static final double PIT_LIMIT = 22.2, PIT_TOL = 23.6, PIT_PEN = 5;
@@ -44,62 +60,459 @@ public final class Rules {
         return !Double.isNaN(x) && x > 0;
     }
 
+    // ================= 判罰紀錄（無線電、結算表明細） =================
+    /** 種類：搶跑、維修道超速、出界、一直開在外面、抄捷徑、沒有讓回位置、不追究、計時賽這一圈不計。 */
+    public static final int R_JUMP = 0, R_PIT = 1, R_LIMIT = 2, R_LONG = 3, R_CUT = 4, R_GIVE = 5, R_FREE = 6, R_TT = 7;
+    /** 不追究的原因：被推出去、閃避前方的車、失控而且已經損失時間。 */
+    public static final int F_PUSH = 1, F_AVOID = 2, F_SPIN = 3;
+
+    /** 一次判罰（或不追究）。 */
+    public static final class Rec {
+        /** 哪一台車、種類、第幾圈（1 起算）、第幾彎（0 = 直道）、第幾次界線違規、不追究的原因、另一台車（沒有是 -1）。 */
+        public int k, type, lap, corner, count, why, other = -1;
+        /** 罰秒（0 = 警告或只記錄）、這時的累計罰時、省下幾公尺或時速。 */
+        public double sec, total, val;
+    }
+
+    /** 這場比賽的全部紀錄（依發生順序）。 */
+    public final java.util.ArrayList<Rec> recs = new java.util.ArrayList<>();
+
+    private Rec rec(int k, int type, double s, double sec) {
+        CarState c = r.car(k);
+        Rec e = new Rec();
+        e.k = k;
+        e.type = type;
+        e.lap = (int) Math.max(1, c.laps + 1);
+        e.corner = Corners.at(r.tr.def, r.tr.tl, s);
+        e.count = c.tlN;
+        e.sec = sec;
+        c.penalty += sec;
+        e.total = c.penalty;
+        recs.add(e);
+        return e;
+    }
+
+    private void post(Rec e) {
+        r.ev.add(Events.JUDGE, e.k, recs.size() - 1, 0);
+    }
+
+    /** 新的比賽：全部清空。 */
+    void reset(int n) {
+        recs.clear();
+        off = new Off[n];
+        for (int k = 0; k < n; k++) off[k] = new Off();
+        jSet = false;
+        r.world.yieldTo = new int[n];
+        java.util.Arrays.fill(r.world.yieldTo, -1);
+        r.world.bumps = this::bump;
+        cumL = null;
+    }
+
     // ================= 搶跑 =================
+    private boolean jSet;
+    private double jx, jz;
+
+    /** 紅燈亮著的每一步：第一步記下停車的位置，之後離開超過 {@link #JUMP_D} 公尺就是搶跑。 */
     void jumpStart(int k) {
         CarState p = r.car(k);
-        if (p.v > JUMP_V && !p.penJump) {
+        if (!jSet) {
+            jSet = true;
+            jx = p.x;
+            jz = p.z;
+            return;
+        }
+        if (!p.penJump && JsMath.hypot(p.x - jx, p.z - jz) > JUMP_D) {
             p.penJump = true;
-            p.penalty += JUMP_PEN;
-            r.ev.add(Events.JUMP_START, k, JUMP_PEN, 0);
+            post(rec(k, R_JUMP, p.s, JUMP_PEN));
         }
     }
 
-    // ================= 賽道界線、維修道超速（每一步、每台車移動之後） =================
+    // ================= 碰撞：是誰往誰靠近 =================
+    /**
+     * 碰撞的每一步（{@link World.Bumps}）：push = 車 a 被推的方向（賽道橫向，左正）、va、vb = a、b 往對方靠近的速度。
+     * 對方靠近得比較快就往「被推」那邊加分，自己比較快就扣分；分數約 0.75 秒減半，出界時看正負。
+     */
+    private void bump(int a, int b, double push, double va, double vb) {
+        hit(a, b, push, vb - va);
+        hit(b, a, -push, va - vb);
+    }
+
+    private void hit(int k, int o, double push, double dv) {
+        if (k >= off.length) return;
+        Off f = off[k];
+        f.score += clamp(dv, -5, 5);
+        f.hitT = r.simT;
+        f.hitO = o;
+        if (push != 0) f.hitSide = push > 0 ? 1 : -1;
+    }
+
+    // ================= 賽道界線 =================
+    /** 一台車的出界狀態。 */
+    private static final class Off {
+        /** 四輪都在線外連續多久、已經成立（出界超過 0.15 秒，還沒回到線內滿 1 秒）、判過了、不追究。 */
+        double t;
+        boolean ep, dec, free;
+        /** 回到線內多久、出去的位置與時間、哪一側。 */
+        double on, s0, t0, side;
+        /** 走過的距離、賽車線在同一段的長度、正常速度需要的時間。 */
+        double dist, line, ref;
+        /** 上一次記違規後過了多久、上半秒的車速、還在加速。 */
+        double since, vRef, vT;
+        boolean acc;
+        /** 打滑或撞牆、前方有停住的車、在維修道開口處、這一次已經罰過時間、已經算過抄捷徑與超車。 */
+        boolean slid, avoid, pit, pen, back;
+        /** 出去的那一刻在前面的車（每台一個位元）、出去時是被哪一台推的（-1 = 沒有）。 */
+        int ahead, pusher = -1;
+        /** 碰撞歸責：分數（正 = 被撞）、時間、對方、被推往哪一側。 */
+        double score, hitT = -99, hitSide;
+        int hitO = -1;
+        /** 要讓回位置的車（位元）、剩幾秒、在第幾彎。 */
+        int give;
+        double giveT, giveS;
+        /** 剛從維修道出來，還沒回到賽道上。 */
+        boolean fromPit;
+        /** 上一步的進度（算賽車線長度用）。 */
+        double p0;
+    }
+
+    private Off[] off = new Off[0];
+
+    /** 四個輪子是不是全部在白線外：車身中心在線內時一定不是；其餘時候逐一求四個輪胎最外緣的賽道座標。 */
+    boolean fourOut(CarState c) {
+        TrackData tr = r.tr;
+        double hw = tr.hwAt(c.s), sd = c.d > 0 ? 1 : -1;
+        if (Math.abs(c.d) <= hw) return false;
+        double fx = Math.sin(c.h), fz = Math.cos(c.h);
+        for (int w = 0; w < 4; w++) {
+            double l = (w & 1) == 0 ? WHEEL_L : -WHEEL_L, q = w < 2 ? WHEEL_W : -WHEEL_W;
+            tr.trackPos(c.x + fx * l + fz * q, c.z + fz * l - fx * q, c.idx, wp);
+            if (wp.d * sd <= tr.hwAt(wp.s)) return false;
+        }
+        return true;
+    }
+
+    private final TrackData.Pos wp = new TrackData.Pos();
+
+    /** 現在四輪都在白線外（計時賽過線時用：剛跑完的與新的一圈都不算）。 */
+    boolean offNow(int k) {
+        return k < off.length && off[k].t > 0;
+    }
+
+    /** 測試用：這台車的出界狀態。 */
+    public boolean outside(int k) {
+        return offNow(k);
+    }
+
+    private double[] cumL;
+
+    /** 賽車線從起跑線到位置 s 的長度。 */
+    private double lineLen(double prog) {
+        TrackData tr = r.tr;
+        int n = tr.n;
+        if (cumL == null || cumL.length != n + 1) {
+            cumL = new double[n + 1];
+            double[] L = r.world.line;
+            for (int i = 0; i < n; i++) {
+                int j = (i + 1) % n;
+                cumL[i + 1] = cumL[i] + JsMath.hypot(tr.px[j] + tr.nx[j] * L[j] - tr.px[i] - tr.nx[i] * L[i], tr.pz[j] + tr.nz[j] * L[j] - tr.pz[i] - tr.nz[i] * L[i]);
+            }
+        }
+        double laps = Math.floor(prog / tr.tl), f = (prog - laps * tr.tl) / tr.ds, fl = Math.floor(f);
+        int i = Math.min(n - 1, (int) fl);
+        return laps * cumL[n] + lerp(cumL[i], cumL[i + 1], f - fl);
+    }
+
+    // ================= 每一步、每台車移動之後 =================
     void afterMove(int k, double dt) {
         CarState c = r.car(k);
-        TrackData tr = r.tr;
         // 維修道超速：進入維修道的那一刻
         boolean pin = c.inPit;
         if (pin && !c.pitWas && r.raceT > 0 && !r.form.on && !r.tut && c.ap == AP_NONE && c.v > PIT_TOL && !c.finished) {
-            double pen = r.tt ? 0 : PIT_PEN;
-            if (pen > 0) {
-                c.penPit++;
-                c.penalty += pen;
-            }
-            if (c.me) r.ev.add(Events.PIT_SPEED, k, c.v * 3.6, pen);
+            if (!r.tt) c.penPit++;
+            Rec e = rec(k, R_PIT, c.s, r.tt ? 0 : PIT_PEN);
+            e.val = c.v * 3.6;
+            post(e);
         }
         c.pitWas = pin;
-        // 賽道界線
-        if (r.raceT <= 0 || r.form.on || r.tut || c.finished || r.phase == Race.PH_RESULTS) return;
-        if (r.tt && c.laps < 0) return; // 計時賽的出站圈不計時
-        if (tightAt(c.s)) return;
-        double hw = tr.hwAt(c.s), ad = Math.abs(c.d);
-        boolean pitSide = tr.hasPit && c.d * tr.pitSide > 0 && tr.pitRel(c.s) < tr.pitLen + 30;
-        if (c.tlOff) {
-            if (ad <= hw + TL_BACK) {
-                c.tlOnT += dt;
-                if (c.tlOnT >= TL_REARM) c.tlOff = false;
-            } else c.tlOnT = 0;
+        Off f = off[k];
+        f.score *= Math.exp(-dt * 0.92);
+        if (r.raceT <= 0 || r.form.on || r.tut || c.finished || r.phase == Race.PH_RESULTS) {
+            clear(c, f);
             return;
         }
-        if (pitSide || pin || ad <= hw + TL_OUT || Math.abs(c.v) < TL_MINV) return;
-        c.tlOff = true;
-        c.tlOnT = 0;
+        giveStep(k, f, dt);
+        if (tightAt(c.s)) { // 極小半徑的髮夾彎：不判
+            clear(c, f);
+            return;
+        }
+        int pz = pitZone(c);
+        if (pz == 2) { // 在維修道裡
+            clear(c, f);
+            f.fromPit = true;
+            return;
+        }
+        boolean out = fourOut(c);
+        if (!out && Math.abs(c.d) <= r.tr.hwAt(c.s)) f.fromPit = false;
+        if (out && pz == 1 && f.fromPit) { // 出站的車走出口的開口回到賽道
+            clear(c, f);
+            f.fromPit = true;
+            return;
+        }
+        if (!out && !f.ep) {
+            f.t = 0;
+            return;
+        }
+        if (out && f.t == 0 && !f.ep) begin(k, c, f);
+        track(k, c, f, dt);
+        if (pz == 1 && out) f.pit = true;
+        if (out) {
+            f.t += dt;
+            f.on = 0;
+            f.back = false;
+        } else f.on += dt;
+        if (!f.ep) {
+            if (f.t < TL_MIN || Math.abs(c.v) < TL_MINV) return;
+            f.ep = true;
+            c.tlOff = true;
+            f.since = 0;
+        }
         if (r.tt) {
-            if (c.lapValid) {
+            stepTT(k, c, f, out);
+            return;
+        }
+        // 判定：回到線內、或在外面 1.5 秒；看起來是失控或撞牆的多等一下，看損失多少時間
+        if (!f.dec && (!out || f.t >= (f.slid ? 4 : 1.5))) decide(k, c, f);
+        f.since += dt;
+        if (out && f.dec && f.acc && f.since >= TL_LONG && f.t >= TL_LONG) count(k, c, f, R_LONG);
+        if (!out && !f.back) {
+            f.back = true;
+            returned(k, c, f);
+        }
+        if (out && f.t > TL_LONG && !f.back) passed(k, c, f); // 一直不回來：超過的車也要讓
+        if (!out && f.on >= TL_REARM) clear(c, f);
+    }
+
+    private static void clear(CarState c, Off f) {
+        f.t = 0;
+        f.ep = f.dec = f.free = f.slid = f.avoid = f.pit = f.pen = f.back = f.acc = f.fromPit = false;
+        f.on = 0;
+        f.ahead = 0;
+        f.pusher = -1;
+        c.tlOff = false;
+    }
+
+    /** 第一個四輪都在外面的瞬間：記下當時的情況。 */
+    private void begin(int k, CarState c, Off f) {
+        f.s0 = c.s;
+        f.t0 = r.raceT;
+        f.side = c.d > 0 ? 1 : -1;
+        f.dist = f.line = f.ref = 0;
+        f.vRef = Math.abs(c.v);
+        f.vT = 0;
+        f.p0 = r.timing.progress(c);
+        f.pusher = r.simT - f.hitT <= PUSH_T && f.score > 0.05 && f.hitSide * f.side >= 0 ? f.hitO : -1;
+        f.ahead = 0;
+        double v = Math.abs(c.v);
+        for (int q = 0; q < r.n; q++) {
+            CarState o = r.car(q);
+            if (q == k || o.finished) continue;
+            double g = r.timing.progress(o) - f.p0;
+            if (g > 0 && g < 80) f.ahead |= 1 << q;
+            // 閃避：前方不遠、大致在自己的路線上，有停住或打滑（橫在路上）的車
+            if (g > -4 && g < Math.max(40, v * 1.4) && Math.abs(o.y - c.y) < 2.5 && Math.abs(o.d - r.world.line[Math.max(0, Math.min(r.tr.n - 1, o.idx))]) < 7
+                    && v > 15 && (o.v < v * 0.35 || Math.abs(wrapPi(o.h - r.tr.at(o.s, 0, q1).h)) > 0.7)) f.avoid = true;
+        }
+    }
+
+    private final TrackData.At q1 = new TrackData.At();
+
+    /** 出界期間每一步累計：走過的距離、賽車線長度、正常需要的時間、有沒有失控、還在不在加速。 */
+    private void track(int k, CarState c, Off f, double dt) {
+        double p = r.timing.progress(c), v = Math.abs(c.v), dp = p - f.p0;
+        if (Math.abs(dp) > r.tr.tl / 2) dp = 0; // 倒退過線之類，不計
+        else f.line += lineLen(p) - lineLen(f.p0);
+        f.p0 = p;
+        f.dist += v * dt;
+        double[] P = r.world.prof.length > c.ti && c.ti >= 0 ? r.world.prof[c.ti] : null;
+        if (P != null) f.ref += dp / Math.max(8, P[Math.max(0, Math.min(P.length - 1, c.idx))] * 0.97);
+        if (c.slide > 0.15 || !Double.isNaN(c.wallT) && c.simT - c.wallT < 0.2 || Math.abs(r.world.fx(k, 1)) > 0.2
+                || Math.abs(wrapPi(c.h - r.tr.at(c.s, c.d, q1).h)) > 0.6) f.slid = true;
+        if ((f.vT += dt) >= 0.5) {
+            f.acc = v > f.vRef + 0.3;
+            f.vRef = v;
+            f.vT = 0;
+        }
+    }
+
+    /** 已經損失幾秒（跟同一段正常跑的時間比）。 */
+    private double lost(Off f) {
+        return r.raceT - f.t0 - f.ref;
+    }
+
+    private void decide(int k, CarState c, Off f) {
+        f.dec = true;
+        int why = f.pusher >= 0 ? F_PUSH : f.avoid ? F_AVOID : f.slid && lost(f) >= LOSS_T ? F_SPIN : 0;
+        if (why != 0) {
+            f.free = true;
+            f.since = 0;
+            Rec e = rec(k, R_FREE, f.s0, 0);
+            e.why = why;
+            if (why == F_PUSH) e.other = f.pusher;
+            post(e);
+            return;
+        }
+        if (f.pit && f.t < TL_LONG && f.line - f.dist < 5) return; // 維修道開口：沒有占到便宜就不算
+        count(k, c, f, R_LIMIT);
+    }
+
+    /** 記一次界線違規：第 1、2 次警告，第 3 次黑白旗，第 4 次起罰 5 秒。 */
+    private void count(int k, CarState c, Off f, int type) {
+        c.tlN++;
+        f.since = 0;
+        double pen = c.tlN > 3 ? TL_PEN : 0;
+        if (pen > 0) {
+            c.tlPen++;
+            f.pen = true;
+        }
+        post(rec(k, type, type == R_LONG ? c.s : f.s0, pen));
+    }
+
+    /** 剛回到線內：抄捷徑、界線外超車。 */
+    private void returned(int k, CarState c, Off f) {
+        double saved = f.line - f.dist;
+        if (saved > CUT_D && !f.free && !f.pen) {
+            f.pen = true;
+            c.tlPen++;
+            Rec e = rec(k, R_CUT, f.s0, TL_PEN);
+            e.val = saved;
+            post(e);
+        }
+        passed(k, c, f);
+    }
+
+    /** 出去時在前面、現在被超過的車：請他讓回去（對方在維修道、已完賽、自己也出界或慢下來的不算；被那台車推出去的不用讓）。 */
+    private void passed(int k, CarState c, Off f) {
+        double p = r.timing.progress(c);
+        int m = 0;
+        for (int q = 0; q < r.n; q++) {
+            if ((f.ahead & 1 << q) == 0 || q == f.pusher) continue;
+            CarState o = r.car(q);
+            if (o.finished || o.inPit || off[q].ep || o.v < Math.max(12, c.v * 0.4)) continue;
+            if (p > r.timing.progress(o)) m |= 1 << q;
+        }
+        f.ahead &= ~m;
+        if (m == 0) return;
+        boolean first = f.give == 0;
+        f.give |= m;
+        if (!first) return;
+        f.giveT = GIVE_T;
+        f.giveS = f.s0;
+        r.ev.add(Events.GIVE_ASK, k, firstOf(f.give), Integer.bitCount(f.give));
+    }
+
+    private static int firstOf(int m) {
+        return m == 0 ? -1 : Integer.numberOfTrailingZeros(m);
+    }
+
+    /** 等他把位置讓回去；5 秒內沒有讓罰 5 秒。對方進站、完賽或停下來就不用讓了。 */
+    private void giveStep(int k, Off f, double dt) {
+        if (f.give == 0) {
+            r.world.yieldTo[k] = -1;
+            return;
+        }
+        CarState c = r.car(k);
+        double p = r.timing.progress(c);
+        boolean gave = false;
+        for (int q = 0; q < r.n; q++) {
+            if ((f.give & 1 << q) == 0) continue;
+            CarState o = r.car(q);
+            if (r.timing.progress(o) > p) {
+                f.give &= ~(1 << q);
+                gave = true;
+            } else if (o.finished || o.inPit || o.v < 8) f.give &= ~(1 << q);
+        }
+        r.world.yieldTo[k] = c.me ? -1 : firstOf(f.give);
+        if (f.give == 0) {
+            r.ev.add(Events.GIVE_OK, k, gave ? 1 : 0, 0);
+            return;
+        }
+        if ((f.giveT -= dt) <= 0) giveFail(k, f);
+    }
+
+    private void giveFail(int k, Off f) {
+        Rec e = rec(k, R_GIVE, f.giveS, TL_PEN);
+        e.other = firstOf(f.give);
+        f.give = 0;
+        r.world.yieldTo[k] = -1;
+        post(e);
+    }
+
+    /** 測試用（截圖）：直接記一筆；type = 9 是「請把位置還給 o」。 */
+    public void test(int k, int type, int o) {
+        CarState c = r.car(k);
+        if (type == 9) {
+            off[k].give = 1 << o;
+            off[k].giveT = GIVE_T;
+            off[k].giveS = c.s;
+            r.ev.add(Events.GIVE_ASK, k, o, 1);
+            return;
+        }
+        if (type == R_LIMIT) {
+            count(k, c, off[k], R_LIMIT);
+            return;
+        }
+        Rec e = rec(k, type, c.s, type == R_FREE || type == R_TT ? 0 : 5);
+        e.other = o;
+        e.why = F_PUSH;
+        e.val = 22.6;
+        post(e);
+    }
+
+    /** 還剩幾秒要讓回位置（沒有是 0）與要讓給哪一台（HUD 用）。 */
+    public double giveLeft(int k) {
+        return k >= 0 && k < off.length && off[k].give != 0 ? Math.max(0, off[k].giveT) : 0;
+    }
+
+    public int giveTo(int k) {
+        return k >= 0 && k < off.length ? firstOf(off[k].give) : -1;
+    }
+
+    /** 衝線的那一刻（算完賽時間之前）：還欠著的位置直接罰。 */
+    void finish(int k) {
+        if (k < off.length && off[k].give != 0) giveFail(k, off[k]);
+    }
+
+    /** 計時賽：這一圈不計（不套用免罰）；一直到過線都還在外面的話，新的一圈也不計（{@link Timing}）。 */
+    private void stepTT(int k, CarState c, Off f, boolean out) {
+        if (c.laps >= 0 && c.lapValid) {
+            boolean ex = f.pit && f.t < TL_LONG && f.line - f.dist < 5; // 維修道開口處，還沒占到便宜
+            if (!ex) {
                 c.lapValid = false;
                 c.tlN++;
-                if (c.me) r.ev.add(Events.TRACK_LIMITS, k, c.tlN, 3);
+                post(rec(k, R_TT, f.s0, 0));
             }
-            return;
         }
+        if (!out && f.on >= TL_REARM) clear(c, f);
+    }
+
+    /** 計時賽：過線時還在界線外，新的一圈一開始就不計。 */
+    void lapStartsOff(int k) {
+        CarState c = r.car(k);
+        c.lapValid = false;
         c.tlN++;
-        int kind = c.tlN < 3 ? 0 : c.tlN == 3 ? 1 : 2;
-        if (kind == 2) {
-            c.tlPen++;
-            c.penalty += TL_PEN;
-        }
-        if (c.me) r.ev.add(Events.TRACK_LIMITS, k, c.tlN, kind);
+        Rec e = rec(k, R_TT, c.s, 0);
+        e.val = 1;
+        post(e);
+    }
+
+    /** 2 = 在維修道裡（牆的維修道那一側）、1 = 維修區那一側的入口或出口開口（牆兩端與前後 30 公尺）、0 = 其他。 */
+    private int pitZone(CarState c) {
+        TrackData tr = r.tr;
+        if (!tr.hasPit || c.d * tr.pitSide <= 0) return 0;
+        if (c.inPit) return 2;
+        double rr = tr.pitRel(c.s);
+        if (rr >= tr.pitT && rr <= tr.pitLen - tr.pitT) return c.pside == 1 ? 2 : 0;
+        return rr < tr.pitLen + 30 || rr > tr.tl - 30 ? 1 : 0;
     }
 
     private boolean[] tight = new boolean[0];
@@ -160,7 +573,7 @@ public final class Rules {
             }
         }
         if (c.ap == AP_IN && c.pitDone) c.ap = AP_OUT;
-        if (c.ap == AP_OUT && rr > tr.pitLen - tr.pitT * 0.35 && dd < r.hw - 1) {
+        if (c.ap == AP_OUT && rr > tr.pitLen - tr.pitT * 0.35 && dd < tr.hwAt(c.s) - 1) {
             c.ap = AP_NONE;
             r.ev.add(Events.AP_DONE, k, 0, 0);
         }
@@ -184,7 +597,7 @@ public final class Rules {
         if (rr < rb) return mid;
         if (rr < rb + 24) return lerp(mid, fast, sm((rr - rb) / 24));
         if (rr < tr.pitLen - tr.pitT) return fast;
-        return lerp(fast, r.hw - 2.5, sm((rr - (tr.pitLen - tr.pitT)) / tr.pitT));
+        return lerp(fast, tr.hwAt(c.s) - 2.5, sm((rr - (tr.pitLen - tr.pitT)) / tr.pitT));
     }
 
     /** 車隊開車：入口前煞到 80 km/h，停在自己的維修位，出口加速；轉向用純追蹤。結果寫進 uThr、uBrk 與 steer。 */

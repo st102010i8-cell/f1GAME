@@ -273,7 +273,7 @@ public final class Main {
         last = now;
         Perf.tick(now, frameMs);
         Perf.renderScaleCheck();
-        if (com.grid2026.input.Pad.on) com.grid2026.input.Pad.frame(frameMs / 1000); // 4.0.0-alpha.5：沒有手把時不查詢
+        if (com.grid2026.input.Pad.any) com.grid2026.input.Pad.frame(frameMs / 1000); // 4.0.0-alpha.5：沒有手把時不查詢
         // 向後看（3.3）：只在比賽進行中；其他時候「後方」標籤收起
         CameraRig.lookBack = Game.inRace() && !Game.paused() && "race".equals(Game.state) && LookBack.active();
         ovTick();
@@ -403,6 +403,15 @@ public final class Main {
         if (a.startsWith("gridcheck")) return gridCheck(a); // 測試用（3.4）：每條賽道 12 台車的發車格與維修區車位
         if ("pod".equals(a) || a.startsWith("pod,")) return Podium.sim(com.grid2026.util.Str.split(a, ',')); // 測試用（3.7）
         if (S == null || S.player == null) return "";
+        if (a.startsWith("fin,")) { // 測試用：玩家現在衝線、第 N 名（罰時照已經記的）
+            S.testFinish((int) com.grid2026.util.JsMath.parse(a.substring(4)), 0);
+            return "";
+        }
+        if (a.startsWith("rule,")) { // 測試用（4.0.0-alpha.6）："rule,車,種類,對方"：記一筆判罰
+            String[] f = com.grid2026.util.Str.split(a, ',');
+            S.testRule((int) com.grid2026.util.JsMath.parse(f[1]), (int) com.grid2026.util.JsMath.parse(f[2]), (int) com.grid2026.util.JsMath.parse(f[3]));
+            return "";
+        }
         if ("track".equals(a)) {
             TrackData T = S.T;
             double[] prof = S.world.prof[S.player.ti];
@@ -683,6 +692,14 @@ public final class Main {
         double DS = T.ds;
         double[] P = S.world.prof[0];
         String kind = a.length() > 8 ? a.substring(8) : "straight";
+        if (kind.startsWith("at,")) { // 測試用（4.0.0-alpha.6）："viewcam,at,s,d,高,看的s,看的d,看的高"：放在賽道座標上
+            String[] f = com.grid2026.util.Str.split(kind, ',');
+            double[] q = new double[6];
+            for (int i = 0; i < 6; i++) q[i] = com.grid2026.util.JsMath.parse(f[i + 1]);
+            TrackData.At c = T.at(q[0], q[1], new TrackData.At()), e = T.at(q[3], q[4], new TrackData.At());
+            CameraRig.testCam = new double[] {c.x, c.y + q[2], c.z, e.x, e.y + q[5], e.z};
+            return "";
+        }
         double sCam, sLook, hCam, dCam = 0;
         if ("straight".equals(kind)) {
             int best = 0, bl = 0, run = 0, st = 0;

@@ -11,10 +11,14 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.5";
+    public static final String VERSION = "4.0.0-alpha.7";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
-    static final String EXTRA = "#j26Ver{position:fixed;z-index:70;left:calc(8px + var(--sal));bottom:calc(4px + var(--sab));font:600 11px var(--f-mono);"
+    static final String EXTRA = "#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
+            + ".trow{position:relative}\n.trow .pen{position:absolute;left:calc(100% + 4px);top:50%;transform:translateY(-50%);font:700 10px/1 var(--f-mono);color:#fff;background:#c93628;border-radius:4px;padding:2px 4px}\nbody.compact .trow .pen{font-size:9px;padding:1px 3px}\n"
+            + "#results .penS,#results .penBtn{display:block;font:600 11px/1.4 var(--f-body);color:#ff8f80;white-space:normal}\n#results .penBtn{background:none;border:0;padding:4px 0;text-align:left;cursor:pointer;min-height:24px;text-decoration:underline;text-underline-offset:3px}\n"
+            + "#penRow ul{margin:2px 0 6px;padding-left:1.1em;font:500 12px/1.65 var(--f-body);color:var(--ink);white-space:normal}\n#results tr.more{cursor:pointer}\n#results tr#penRow td{white-space:normal}\n"
+            + "#j26Ver{position:fixed;z-index:70;left:calc(8px + var(--sal));bottom:calc(4px + var(--sab));font:600 11px var(--f-mono);"
             + "letter-spacing:.06em;color:rgba(232,237,243,.6);pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.6)}\n"
             // 上方後視畫面的框：畫面本身由 WebGL 畫在框裡（圓角、細框線，像轉播的後視畫面）；手機較小
             + "#rMirror{position:fixed;left:50%;top:calc(var(--sat) + 66px);width:300px;height:104px;transform:translateX(-50%);box-sizing:border-box;"
@@ -41,6 +45,7 @@ public final class Page {
             + ".pedbars{position:relative}\n#absL{position:absolute;left:-2px;bottom:calc(100% + 3px);padding:1px 4px;border-radius:4px;background:var(--signal);color:#12161c;font:800 9px/1.3 var(--f-mono);letter-spacing:.04em}\n#absL[hidden]{display:none}\n"
             + ".pb s{position:absolute;left:0;right:0;height:2px;background:#fff}\n.pb s[hidden]{display:none}\n"
             + ".absTag{margin-left:6px;padding:1px 5px;border-radius:4px;border:1px solid rgba(242,179,61,.5);color:var(--signal);font:700 10px var(--f-mono)}\n"
+            + ".oldTag{margin-left:6px;padding:1px 5px;border-radius:4px;border:1px solid rgba(255,255,255,.25);color:var(--dim);font:600 10px var(--f-body);white-space:nowrap}\n#lb tr.lbSep td{padding-top:16px;color:var(--dim);font:600 12px var(--f-body);text-align:left;white-space:normal}\n#lb tr.old{opacity:.72}\n"
             // 3.4：全螢幕的選單面板（設定、暫停、排行榜…）高度＝實際看得到的畫面（visualViewport，iOS 的網址列、工具列不算），
             // 不用 inset:0（iOS 上可能比看得到的範圍高，最下面的內容藏在工具列後面、捲到底又彈回去）；高度含上下內距（border-box，
             // 原本 content-box 時手機上的面板比畫面高 12 px）；捲到底不帶動整頁回彈

@@ -11,29 +11,29 @@ import static com.grid2026.util.JsMath.lerp;
 /**
  * 賽道取樣資料與位置查詢（物理核心用）。
  *
- * <p>選定賽道時，JavaScript 版把已經算好的取樣資料用一個 Float64Array 一次傳進來（格式見 {@link #load}），
- * Java 不重算賽道，只負責查詢；查詢函式逐行移植自 原 js/core.js，取樣點之間一律內插：
+ * <p>資料由 {@link TrackBuilder} 填好；查詢函式逐行移植自 原 js/core.js，取樣點之間一律內插：
  * <ul>
  *   <li>{@link #at}：賽道座標 (s, d) → 世界座標、路面高度（Catmull-Rom 高度＋傾斜）、方向。</li>
  *   <li>{@link #trackPos}：世界座標 → 賽道座標（s 沿賽道、d 離中心線，左為正），在兩個取樣點之間連續。</li>
- *   <li>{@link #groundY}／{@link #groundAt}：某位置的地面高度（路面、路緣石、緩衝區，或急彎內側看台區的扇形地面）。</li>
+ *   <li>{@link #groundY}／{@link #groundAt}：某位置的地面高度（路面、路緣石、緩衝區）。</li>
  *   <li>{@link #lerpS}：任何逐點資料在 s 的內插值（路寬、縱向曲率 VK、傾斜 BK）。</li>
  *   <li>{@link #zoneAt}：直道模式區；{@link #pitRel}／{@link #inPit}：維修道。</li>
  * </ul>
- * 「是否在路面上」由物理依 |d| 與路寬 {@link #hwAt} 判斷（超出 1.4 m 為緩衝區、1.6 m 且該側是砂石為砂石區）。
+ * 「是否在路面上」由物理依 |d| 與路寬 {@link #hwAt} 判斷（超出 1.4 m 為緩衝區，1.6 m 以外依該側的種類是柏油、砂石或自然地面）。
  */
 public final class TrackData {
     public int n;
     public double ds, tl;
     /** 中心線、單位切線、Catmull-Rom 高度控制點、傾斜（tan）、半路寬、縱向曲率、左右護牆距離。 */
     public double[] px, pz, tx, tz, py, bk, hwa, vk, wl, wr;
-    /** 該點左／右側緩衝區是砂石（1）或柏油（0）。 */
+    /** 該點左／右側緩衝區的種類：0 柏油、1 砂石、2 自然地面（{@link Runoff}）。 */
     public double[] tgl, tgr;
-    /** 該點左／右側屬於哪個看台區扇形（-1 = 沒有）。 */
-    public int[] hubkl, hubkr;
+    /** 該點左／右側路緣石的寬度（公尺，從白線往外；0 = 沒有）。 */
+    public double[] kbl, kbr;
+    /** 該點左／右側白線外多寬是柏油，再外面才是砂石或自然地面。 */
+    public double[] apl, apr;
     /** 直道模式區（起點、終點，s）。 */
     public double[] zoneA, zoneB;
-    public Hub[] hubs;
     public boolean hasPit;
     public double pitSide, pitA, pitLen, pitT, pitPW;
 
@@ -44,6 +44,8 @@ public final class TrackData {
     public double hw, runoff;
     /** 單位法線（左）、平滑後曲率 KS、賽車線 LINE（離中心線，左正）、坡度 GR。 */
     public double[] nx, nz, ks, line, gr;
+    /** 賽車線半徑的倍率（路寬改變的影響，{@code RacingLine.radiusFactor}）；null = 整圈都是 1。 */
+    public double[] rf;
     /** 窄街段：進入程度 NRE（0..1）、路緣到護欄 NRG；NRW = 1 表示在窄街段內。 */
     public double[] nre, nrg;
     public int[] nrw;
@@ -69,24 +71,6 @@ public final class TrackData {
     /** 地形高度取樣點（原 TSX／TSZ／TSY）。 */
     public double[] tsx, tsz, tsy;
 
-    /** 急彎內側看台區的扇形地面（原 js/core.js HUBS 的一筆）。 */
-    public static final class Hub {
-        public boolean hasRows;
-        public double x, z, a0, dir, ym;
-        public int r, rows0;
-        public boolean onN;
-        public double[] ro, rO, a, y, p;
-        /** 扇形中心的高度（原 h.y）、在哪一側（1 左、-1 右）、急彎起點與長度、每一列的取樣點與到中心的距離。 */
-        public double hy, sd;
-        public int i0, len;
-        public int[] rows;
-        public double[] dh;
-
-        double ro(int q) {
-            return q >= 0 && q < ro.length ? ro[q] : Double.NaN;
-        }
-    }
-
     /** 讀取 {@link #at} 結果用的暫存。 */
     public static final class At {
         public double x, z, y, h;
@@ -101,71 +85,6 @@ public final class TrackData {
 
     private final At gy = new At();
     private final Pos ga = new Pos();
-
-    /**
-     * 從 JS 傳來的扁平陣列讀入賽道（corebridge.js 的 packTrack 依同樣順序寫入）：
-     * N、DS、TL、區段數、看台區數、有無維修區、維修區側 side、起點 a、長度 len、牆起點 T、牆距 PW，
-     * 接著 14 個長度 N 的陣列（PX、PZ、TX、TZ、PY、BK、HWA、VK、WL、WR、TGL、TGR、HUBKL、HUBKR），
-     * 直道模式區（a、b 成對），最後每個看台區：hasRows、x、z、a0、dir、R、onN、Ym、rows[0]、ro[R]、rO[R]、A[R]、Y[R]、P[R+1]。
-     */
-    public void load(double[] b) {
-        int k = 0;
-        n = (int) b[k++];
-        ds = b[k++];
-        tl = b[k++];
-        int nz = (int) b[k++], nh = (int) b[k++];
-        hasPit = b[k++] != 0;
-        pitSide = b[k++];
-        pitA = b[k++];
-        pitLen = b[k++];
-        pitT = b[k++];
-        pitPW = b[k++];
-        double[][] arrs = new double[14][];
-        for (int a = 0; a < 14; a++) {
-            arrs[a] = new double[n];
-            System.arraycopy(b, k, arrs[a], 0, n);
-            k += n;
-        }
-        px = arrs[0]; pz = arrs[1]; tx = arrs[2]; tz = arrs[3]; py = arrs[4]; bk = arrs[5]; hwa = arrs[6]; vk = arrs[7];
-        wl = arrs[8]; wr = arrs[9]; tgl = arrs[10]; tgr = arrs[11];
-        hubkl = new int[n];
-        hubkr = new int[n];
-        for (int i = 0; i < n; i++) {
-            hubkl[i] = (int) arrs[12][i];
-            hubkr[i] = (int) arrs[13][i];
-        }
-        zoneA = new double[nz];
-        zoneB = new double[nz];
-        for (int z = 0; z < nz; z++) {
-            zoneA[z] = b[k++];
-            zoneB[z] = b[k++];
-        }
-        hubs = new Hub[nh];
-        for (int h = 0; h < nh; h++) {
-            Hub u = new Hub();
-            u.hasRows = b[k++] != 0;
-            u.x = b[k++];
-            u.z = b[k++];
-            u.a0 = b[k++];
-            u.dir = b[k++];
-            u.r = (int) b[k++];
-            u.onN = b[k++] != 0;
-            u.ym = b[k++];
-            u.rows0 = (int) b[k++];
-            int r = u.r;
-            u.ro = new double[r];
-            u.rO = new double[r];
-            u.a = new double[r];
-            u.y = new double[r];
-            u.p = new double[r + 1];
-            System.arraycopy(b, k, u.ro, 0, r); k += r;
-            System.arraycopy(b, k, u.rO, 0, r); k += r;
-            System.arraycopy(b, k, u.a, 0, r); k += r;
-            System.arraycopy(b, k, u.y, 0, r); k += r;
-            System.arraycopy(b, k, u.p, 0, r + 1); k += r + 1;
-            hubs[h] = u;
-        }
-    }
 
     public double wrapS(double s) {
         return ((s % tl) + tl) % tl;
@@ -215,56 +134,31 @@ public final class TrackData {
         return out;
     }
 
-    public static final int HUB_K = 6;
-    static final double HUB_F0 = 0.5;
-
-    /** 看台區扇形第 q 條射線、第 k 圈的高度（原 js/core.js hubRing）。 */
-    public double hubRing(Hub h, int q, double k) {
-        if (k >= HUB_K) return h.ym;
-        double f = 1 - k / HUB_K;
-        if (f >= HUB_F0 - 1e-6) return h.y[q];
-        double g = f / HUB_F0;
-        // JS Math.round（正數）= floor(x + 0.5)；不用 Java 的 Math.round，因為它回傳 long，TeaVM 的 long 很慢
-        int w = (int) Math.floor((1 - g) * h.r / 2.5 + 0.5);
-        int a = Math.max(0, q - w), b = Math.min(h.r - 1, q + w);
-        double ys = (h.p[b + 1] - h.p[a] + Math.max(0, w - q) * h.y[0] + Math.max(0, q + w - (h.r - 1)) * h.y[h.r - 1]) / (2 * w + 1);
-        return h.ym + (ys - h.ym) * g;
+    /** 賽道座標 (s, d) 下的地面高度：路面、路緣石與緩衝區在同一個（可能傾斜的）平面上。 */
+    public double groundY(double s, double d) {
+        return at(s, d, gy).y;
     }
 
-    /** 賽道座標 (s, d) 下的地面高度：路面／路緣石／緩衝區平面，或急彎內側的扇形地面（原 js/core.js groundY）。 */
-    public double groundY(double s, double d) {
-        at(s, d, gy);
-        int i = gy.i;
-        int hk = (d > 0 ? hubkl : hubkr)[i];
-        Hub h = hk >= 0 ? hubs[hk] : null;
-        if (h == null || !h.hasRows) return gy.y;
-        {
-            int q = (i - h.rows0 + n) % n;
-            double ws = wrapS(s) / ds;
-            double t = clamp(ws - Math.floor(ws), 0, 1);
-            if (Math.abs(d) <= lerp(h.ro(q), h.ro(q + 1), t)) return gy.y;
+    /** 位置 s 在 sd 那一側的路緣石寬度（0 = 沒有）。 */
+    public double kerbAt(double s, double sd) {
+        return lerpS(sd > 0 ? kbl : kbr, s);
+    }
+
+    /** 車子中心在 (s, d) 時，有沒有輪子（中心離車子中線 0.8 m、寬 0.36 m）壓在路緣石上；高速彎內側的香腸路緣石也算。 */
+    public boolean onKerb(double s, double d) {
+        double hw = hwAt(s);
+        for (int q = -1; q <= 1; q += 2) {
+            double w = d + 0.8 * q, ad = Math.abs(w), kb = kerbAt(s, w);
+            if (kb < 0.1 || ad + 0.18 < hw) continue;
+            if (ad - 0.18 < hw + kb) return true;
+            if (ad - 0.18 < hw + kb + 0.56 && Runoff.sausage(this, (int) Math.floor(wrapS(s) / ds) % n, Math.signum(w))) return true;
         }
-        // which ray pair the point lies between (by its angle around the hub), and how far in towards the hub
-        double x = gy.x - h.x, z = gy.z - h.z, r = JsMath.hypot(x, z);
-        double a = Math.atan2(z, x) - h.a0;
-        a = h.dir * (a - 2 * Math.PI * Math.floor(a / (2 * Math.PI) + 0.5));
-        int R = h.r;
-        if (a < 0 || a > h.a[R - 1]) {
-            int e = a < 0 ? 0 : R - 1;
-            double da = a < 0 ? -a : a - h.a[R - 1], rr = r * Math.cos(da), off = r * Math.sin(da);
-            if (da > Math.PI / 2 || rr >= h.rO[e] * (h.onN ? HUB_F0 : 1) - 0.3) return gy.y;
-            double kf = clamp((1 - rr / h.rO[e]) * HUB_K, 0, HUB_K);
-            double k0 = Math.min(HUB_K - 1, Math.floor(kf));
-            return lerp(hubRing(h, e, k0), hubRing(h, e, k0 + 1), kf - k0) - 0.25 * Math.min(off, 4);
-        }
-        int q = 0;
-        while (q < R - 2 && h.a[q + 1] < a) q++;
-        double t = clamp((a - h.a[q]) / Math.max(1e-6, h.a[q + 1] - h.a[q]), 0, 1);
-        double rq = lerp(h.rO[q], h.rO[q + 1], t);
-        if (r >= rq) return lerp(h.y[q], h.y[q + 1], t);
-        double kf = (1 - r / rq) * HUB_K, k0 = Math.min(HUB_K - 1, Math.floor(kf)), u = kf - k0;
-        double y0 = lerp(hubRing(h, q, k0), hubRing(h, q, k0 + 1), u), y1 = lerp(hubRing(h, q + 1, k0), hubRing(h, q + 1, k0 + 1), u);
-        return lerp(y0, y1, t);
+        return false;
+    }
+
+    /** 測試用與畫面用：高速彎內側有沒有香腸路緣石。 */
+    public boolean sausage(int i, double sd) {
+        return Runoff.sausage(this, i, sd);
     }
 
     /** guess 前後 win 個取樣點中最近的一點（原 js/core.js nearest）。 */

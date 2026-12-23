@@ -22,7 +22,9 @@ import org.teavm.jso.JSObject;
  *   <li>選單、暫停、結算、頒獎：交給 {@link PadNav}。</li>
  *   <li>換畫面時還按著的按鍵要放開後才算新的一次（{@link #blk}），不會一確認就誤觸比賽裡的功能。</li>
  *   <li>最後用過的裝置生效（{@link #dev}）；用手把時觸控按鍵收起來，碰螢幕或按鍵盤就換回去。</li>
- *   <li>斷線：輸入立刻歸零，比賽中自動暫停並提示。沒有手把時 {@link #on} 是 false，每格只多一個判斷。</li>
+ *   <li>斷線：輸入立刻歸零，比賽中自動暫停並提示。沒有手把時 {@link #any} 是 false，每格只多一個判斷。</li>
+ *   <li>好幾支手把（4.0.0-alpha.7）：一次只用一支（{@link #idx}）。正在用手把開車時不會換；其他時候，按下另一支手把的任一按鍵才換過去，
+ *       或在設定的「手把」分頁選。正在用的那支不見了，一律先停下來（{@link #lost}），不會自己改用另一支。</li>
  * </ul>
  */
 public final class Pad {
@@ -37,11 +39,18 @@ public final class Pad {
             {"ersDown", "電能模式 往下", "b13"}, {"line", "賽車線切換", "b14"}, {"clutch", "離合器（起步用，按住）", "b15"}, {"pause", "暫停", "b9"}, {"reset", "回到賽道（按住 0.5 秒）", "b8"}};
     private static final int N = ACTS.length, STEER = 0, THR = 1, BRK = 2, UP = 3, DOWN = 4, AERO = 5, OT = 6, BACK = 7, CAM = 8, ERSU = 9, ERSD = 10, LINE = 11, CLUTCH = 12, PAUSE = 13, RESET = 14;
 
-    /** 有連接的手把。 */
+    /** 有正在用的手把。 */
     public static boolean on;
+    /** 有任何一支手把連接著（正在用的那支斷線後，別支可能還在）。 */
+    public static boolean any;
     /** 目前使用的裝置。 */
     public static int dev = KEY;
     private static int idx = -1;
+    /** 連接了幾支；每一支上一格按著的按鍵（−1 = 還沒看過）、這一格的。 */
+    private static int count;
+    private static final int[] mask = new int[Pads.MAX], now = new int[Pads.MAX];
+    /** 目前這支真的動過（剛插上、還沒碰過的不算）。 */
+    private static boolean used;
     /** 這一格與上一格的原始資料、還沒放開不算數的按鍵。 */
     public static final float[] raw = new float[Pads.LEN];
     private static final float[] prev = new float[Pads.LEN], seen = new float[Pads.LEN];
@@ -72,6 +81,7 @@ public final class Pad {
     public static void install() {
         dev = Dom.coarse() || "on".equals(Settings.a("touch")) ? TOUCH : KEY;
         load();
+        java.util.Arrays.fill(mask, -1);
         supported = Pads.listen(Pad::plug, Pad::unplug);
     }
 
@@ -88,6 +98,13 @@ public final class Pad {
         return on ? Pads.name(idx) : "";
     }
 
+    /** 第 i 支手把的名稱，去掉後面括號裡的廠商代碼。 */
+    public static String shortName(int i) {
+        String n = Pads.name(i);
+        int c = n.indexOf(" (");
+        return n.isEmpty() ? "手把" : c > 0 ? n.substring(0, c) : n;
+    }
+
     public static boolean standard() {
         return raw[42] != 0;
     }
@@ -96,36 +113,112 @@ public final class Pad {
         return on && rumbleOk;
     }
 
+    /** 正在用手把開車（暫停、選單、設定、觸控編輯都不算）。 */
+    private static boolean busy() {
+        return on && dev == PAD && Game.inRace() && !Game.paused() && !TouchEdit.on;
+    }
+
+    /** 重新數一次連接了幾支；數量變了就更新設定分頁。 */
+    private static void recount() {
+        int n = Pads.scan(now);
+        for (int i = 0; i < Pads.MAX; i++) if (now[i] < 0) mask[i] = -1;
+        any = n > 0;
+        if (n == count) return;
+        count = n;
+        com.grid2026.ui.PadTab.changed();
+    }
+
+    private static boolean there(int i) {
+        return i >= 0 && i < Pads.MAX && now[i] >= 0;
+    }
+
+    /** 有手把接上（瀏覽器的事件）。 */
     private static void plug(int i) {
+        recount();
+        if (idx >= 0 && i != idx && !there(idx)) lost(); // 正在用的那支其實已經不在了
+        if (idx < 0 || i == idx) { // 第一支，或同一支重新連接（編號可能不同）
+            adopt(i, false);
+            return;
+        }
+        // 已經有一支在用：新的這支要按下按鍵才換過去；開車中完全不換
+        if (busy()) Game.toast("偵測到另一支手把，可在暫停或設定中切換", 3.5);
+        else if (Game.inRace() && Game.paused() && !gone) notice("偵測到另一支手把：按它的任一按鍵就換成它");
+    }
+
+    /** 改用第 i 支手把；press = 是按了它的按鍵才換的（裝置也一起換成手把）。 */
+    private static void adopt(int i, boolean press) {
+        boolean other = idx >= 0 && i != idx;
+        if (other) zero();
         int got = Pads.poll(i, raw); // 先讀一次，才知道是不是標準配置
-        idx = got >= 0 ? got : i;
-        on = true;
+        if (got != i) return; // 事件到了，手把又不見了：下一格再處理
+        idx = i;
+        on = any = true;
         fresh = true;
-        rumbleOk = Pads.canRumble(i);
-        java.util.Arrays.fill(blk, true); // 連接的那一下不算
+        used = press;
+        rumbleOk = Pads.canRumble(idx);
+        java.util.Arrays.fill(ana, false);
+        java.util.Arrays.fill(blk, true); // 連接（或換過來）的那一下不算
         load();
-        if (gone) notice("手把已重新連接：按 " + btn(0) + " 或「繼續比賽」接著跑");
+        if (press || gone) use(PAD); // 斷線後接回來：下一次按鍵就直接算數
+        if (gone) notice(press ? "已換成這支手把：按 " + btn(0) + " 或「繼續比賽」接著跑" : "手把已重新連接：按 " + btn(0) + " 或「繼續比賽」接著跑");
+        else if (press && other) {
+            if (Game.inRace() && Game.paused()) notice("已換成手把 " + (idx + 1) + "「" + shortName(idx) + "」");
+            else Game.toast("已換成手把 " + (idx + 1) + "「" + shortName(idx) + "」", 2);
+        }
         com.grid2026.ui.PadTab.changed();
     }
 
     private static void unplug(int i) {
-        if (i != idx) return;
-        idx = Pads.poll(-1, raw); // 還有別支就換過去
-        if (idx >= 0) {
-            plug(idx);
-            return;
-        }
-        lost();
+        if (i >= 0 && i < Pads.MAX) mask[i] = -1;
+        recount();
+        if (i == idx) lost();
     }
 
-    /** 沒有手把了：輸入歸零；正在用它開車就暫停。 */
+    /** 設定分頁：連接著的手把編號。 */
+    public static int[] list() {
+        int n = 0;
+        for (int i = 0; i < Pads.MAX; i++) if (now[i] >= 0) n++;
+        int[] r = new int[n];
+        for (int i = 0, k = 0; i < Pads.MAX; i++) if (now[i] >= 0) r[k++] = i;
+        return r;
+    }
+
+    public static int current() {
+        return idx;
+    }
+
+    /** 設定分頁：選要用哪一支。 */
+    public static void choose(int i) {
+        recount();
+        if (i == idx || !there(i)) return;
+        mask[i] = now[i];
+        adopt(i, false);
+        used = true;
+    }
+
+    /** 另一支手把剛按下按鍵：傳回它的編號（沒有是 −1）。 */
+    private static int pressed() {
+        recount();
+        int r = -1;
+        for (int i = 0; i < Pads.MAX; i++) {
+            int n = now[i], p = mask[i];
+            mask[i] = n;
+            // 第一次看到就按著的，只有在目前這支還沒動過時才算（瀏覽器要按一下才交出手把，兩支會同時出現）
+            if (n > 0 && i != idx && r < 0 && (p >= 0 ? (n & ~p) != 0 : !used)) r = i;
+        }
+        return r;
+    }
+
+    /** 正在用的手把不見了：輸入歸零；正在用它開車就暫停。還插著的別支不會自己接手，要按它的按鍵。 */
     private static void lost() {
         boolean using = dev == PAD;
+        recount();
         java.util.Arrays.fill(raw, 0);
         java.util.Arrays.fill(prev, 0);
         zero();
         on = false;
         idx = -1;
+        used = true;
         driving = false;
         if (using) {
             boolean race = Game.inRace();
@@ -133,7 +226,7 @@ public final class Pad {
             if (race) {
                 gone = true;
                 if (!Game.paused()) Game.pause(true);
-                notice("手把已斷線，比賽已暫停。重新連接後按一下手把，就可以繼續；也可以改用鍵盤或觸控");
+                notice("手把已斷線，比賽已暫停。" + (count > 0 ? "按另一支手把的任一按鍵就能用它繼續；也可以重新連接，或改用鍵盤、觸控" : "重新連接後按一下手把，就可以繼續；也可以改用鍵盤或觸控"));
             }
         }
         com.grid2026.ui.PadTab.changed();
@@ -266,16 +359,21 @@ public final class Pad {
     // ================= 每格 =================
     /** 每格（畫面迴圈一開始，有手把時才呼叫）。 */
     public static void frame(double dt) {
-        System.arraycopy(raw, 0, prev, 0, raw.length);
-        int i = Pads.poll(idx, raw);
-        if (i < 0) {
-            lost();
-            return;
+        if (idx >= 0) {
+            System.arraycopy(raw, 0, prev, 0, raw.length);
+            if (Pads.poll(idx, raw) != idx) { // 讀到別支（或一支都沒有）：這一支不見了
+                lost();
+                return;
+            }
         }
-        if (i != idx) {
-            plug(i);
-            return;
+        if (count > 1 || idx < 0) {
+            int k = pressed();
+            if (k >= 0 && !busy() && !com.grid2026.ui.PadTab.waiting()) {
+                adopt(k, true);
+                return;
+            }
         }
+        if (idx < 0) return;
         if (fresh) { // 第一次讀到：以現在的位置當作靜止（有些扳機放開時是 −1）
             fresh = false;
             load();
@@ -288,7 +386,9 @@ public final class Pad {
             if (v < 0.3) blk[b] = false;
             if (v > 0.02 && v < 0.98) ana[b] = true;
         }
-        if (moved() && dev != PAD) {
+        boolean mv = moved();
+        if (mv) used = true;
+        if (mv && dev != PAD) {
             use(PAD);
             if (!driving) block(); // 選單裡的第一下只叫出外框，不直接確認
         }
@@ -469,7 +569,7 @@ public final class Pad {
             if (ad > hw + 1.4) {
                 s = 0.3;
                 w = 0.35;
-            } else if (ad > hw - 0.3 && Math.abs(S.T.lerpS(S.T.ks, p.s)) > 1.0 / 260) w = 0.55;
+            } else if (S.T.onKerb(p.s, p.d)) w = 0.55;
         }
         if (!Double.isNaN(p.wallT) && p.simT - p.wallT < 0.15) hitT = 0.15; // 撞牆
         if (p.lSpin > 0 || p.slide > 0.12) s = Math.max(s, 0.35);
@@ -524,7 +624,7 @@ public final class Pad {
 
     /** 測試用：目前的裝置、送進比賽的輸入、選單選到的元素。 */
     public static String sim() {
-        StringBuilder b = new StringBuilder("{\"on\":").append(on).append(",\"dev\":").append(dev).append(",\"std\":").append(standard()).append(",\"sel\":\"").append(PadNav.selected()).append('"');
+        StringBuilder b = new StringBuilder("{\"on\":").append(on).append(",\"any\":").append(any).append(",\"idx\":").append(idx).append(",\"count\":").append(count).append(",\"dev\":").append(dev).append(",\"std\":").append(standard()).append(",\"sel\":\"").append(PadNav.selected()).append('"');
         RaceSession S = Game.session;
         if (S != null && S.player != null) {
             RaceSession.Input i = S.input;

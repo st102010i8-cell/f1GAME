@@ -26,7 +26,7 @@ import java.util.Map;
  *       路面每個頂點再乘上大約 130 公尺一次的大片色差（遠看），不會看出重複的花紋；mipmap 與異向過濾開到裝置上限。
  *       每條賽道的柏油色調略有不同；街道賽另外有補丁、接縫與人孔蓋。</li>
  *   <li>貼花（依賽車線與速度曲線產生）：重煞車區前的煞車痕、彎道出口的胎痕；疊在路面上，高度與膠痕、白線錯開，不會閃爍。</li>
- *   <li>路緣石：凸起（內側斜面、頂面、外側斜面）；高速彎外側加香腸路緣石（只有外觀）。</li>
+ *   <li>路緣石：凸起（內側斜面、頂面、外側斜面）；高速彎內側加香腸路緣石（只有外觀與震動）。</li>
  *   <li>緩衝區：現代賽道彎道外側的藍紅彩繪柏油；碎石區用卵石顆粒的貼圖（高畫質有法線）；草地靠近賽道的地方有磨損。</li>
  * </ul>
  * 畫質：低 = Lambert、256 貼圖、沒有煞車痕；中 = Lambert、512 貼圖、有煞車痕與胎痕；高 = Standard、1024 柏油、柏油與碎石有法線、街道補丁較多。
@@ -226,8 +226,8 @@ final class Surface {
         return Three.standard(Params.of().o("map", kerbTex()).n("roughness", 0.62).n("metalness", 0).i("side", Three.DOUBLE_SIDE).get());
     }
 
-    /** 凸起的路緣石的橫斷面：內側斜面、頂面、外側斜面（位置 0–1、離路面的高度）。 */
-    static final double[] KERB_FR = {0, 0.14, 0.9, 1}, KERB_Y = {0.035, 0.09, 0.09, 0.04};
+    /** 凸起的路緣石的橫斷面：內側斜面、頂面、外側斜面（位置 0–1、離路面的高度）；內緣貼著路面、外緣埋進緩衝區，沒有縫隙。 */
+    static final double[] KERB_FR = {0, 0.14, 0.9, 1}, KERB_Y = {0.03, 0.09, 0.09, -0.02};
 
     // ================= 碎石 =================
     private static void gravel(String col) {
@@ -386,7 +386,9 @@ final class Surface {
                 px[o + 2] = (byte) cl(70 + 20 * n);
                 px[o + 3] = (byte) cl(a * 255);
             }
-        return keepTex("wear", fromBytes(px, W, H, true));
+        t = fromBytes(px, W, H, true);
+        t.setWrapT(Three.CLAMP_WRAPPING); // 外側邊緣不可以接到靠賽道的一邊（會多一條細線）
+        return keepTex("wear", t);
     }
 
     /**
@@ -462,7 +464,7 @@ final class Surface {
                 TrackScene.add(TrackScene.geo(pos, uv, idx, true), pm).setRenderOrder(1);
             }
         }
-        // ---- 香腸路緣石：高速彎外側（路緣石外面），只有外觀 ----
+        // ---- 香腸路緣石：高速彎內側（路緣石後面）；不影響車速，壓到會震動（TrackData.onKerb） ----
         {
             Three.Material ym = TrackScene.keep(Gfx.lv < 2 ? Three.lambert(Params.of().hex("color", 0xf2c21b).get())
                     : Three.standard(Params.of().hex("color", 0xf2c21b).n("roughness", 0.55).n("metalness", 0).get()));
@@ -473,13 +475,10 @@ final class Surface {
             int cnt = 0;
             List<double[]> sp = new ArrayList<>();
             for (int i = 0; i < N && cnt < 400; i++) {
-                double ks = T.ks[i];
-                if (Math.abs(ks) < 1.0 / 450 || Math.abs(ks) > 1.0 / 140 || prof[i] < 48) continue;
+                double ks = T.ks[i], side = ks > 0 ? -1 : 1;
+                if (!T.sausage(i, side)) continue;
                 if (i % Math.max(1, (int) Math.round(2.4 / DS)) != 0) continue;
-                double side = ks > 0 ? -1 : 1, hwa = T.hwa[i], wall = side > 0 ? T.wl[i] : T.wr[i];
-                double[] tg = side > 0 ? T.tgl : T.tgr;
-                double d = side * (hwa + 1.3 + 0.45);
-                if (wall < hwa + 2.6 || tg[i] != 0) continue;
+                double d = side * (T.hwa[i] + (side > 0 ? T.kbl : T.kbr)[i] + 0.35);
                 T.at(i * DS, d, at);
                 sp.add(new double[] {at.x, T.groundY(i * DS, d), at.z, at.h});
                 cnt++;
@@ -501,22 +500,33 @@ final class Surface {
         }
         // ---- 彩繪緩衝區：現代賽道（不是街道賽或老式賽道）彎道外側的柏油緩衝區 ----
         if (!street(def) && !"city".equals(theme)) {
-            TrackScene.On kerbOn = i -> Math.abs(T.ks[i]) > 1.0 / 260;
             Three.Material pm = TrackScene.keep(Three.lambert(Params.of().o("map", paintTex()).i("side", Three.DOUBLE_SIDE).get()));
-            // 急彎（半徑 170 m 以下）外側是碎石區，這裡只畫中速彎
-            TrackScene.add(TrackScene.ribbon(i -> T.hwa[i] + 1.3, i -> Math.min(T.hwa[i] + 3.6, T.wl[i] - 0.3), 0.018, 4,
-                    i -> kerbOn.at(i) && Math.abs(T.ks[i]) <= 1.0 / 170 && T.tgl[i] == 0 && T.wl[i] > T.hwa[i] + 2.4, 0, 1), pm);
-            TrackScene.add(TrackScene.ribbon(i -> -Math.min(T.hwa[i] + 3.6, T.wr[i] - 0.3), i -> -T.hwa[i] - 1.3, 0.018, 4,
-                    i -> kerbOn.at(i) && Math.abs(T.ks[i]) <= 1.0 / 170 && T.tgr[i] == 0 && T.wr[i] > T.hwa[i] + 2.4, 0, 1), pm);
+            // 4.0.0-alpha.6：只畫在有路緣石、緩衝區是柏油的地方（不含維修道那一側）
+            for (int q = 0; q < 2; q++) {
+                boolean left = q == 0;
+                double[] kb = left ? T.kbl : T.kbr, tg = left ? T.tgl : T.tgr, wall = left ? T.wl : T.wr;
+                // 彩繪的寬度：兩端 12 公尺漸變到 0
+                double[] pw = new double[N];
+                for (int i = 0; i < N; i++) pw[i] = kb[i] > 0.5 && tg[i] == 0 && wall[i] > T.hwa[i] + 4 && !((T.pitSide > 0) == left && T.pitRel(i * DS) <= T.pitLen + 10) ? 2.2 : 0;
+                double sl = 2.2 * DS / 12;
+                for (int c = 1; c < 2 * N; c++) pw[c % N] = Math.min(pw[c % N], pw[(c - 1) % N] + sl);
+                for (int c = 2 * N - 2; c >= 0; c--) pw[c % N] = Math.min(pw[c % N], pw[(c + 1) % N] + sl);
+                TrackScene.On on = i -> pw[i] > 0 || pw[(i + 1) % N] > 0 || pw[(i - 1 + N) % N] > 0;
+                TrackScene.add(left ? TrackScene.ribbon(i -> T.hwa[i] + kb[i], i -> T.hwa[i] + kb[i] + pw[i], 0.018, 4, on, 0, 1)
+                        : TrackScene.ribbon(i -> -T.hwa[i] - kb[i] - pw[i], i -> -T.hwa[i] - kb[i], 0.018, 4, on, 0, 1), pm);
+            }
         }
-        // ---- 草地靠近賽道的磨損：從路邊往外 1.8 m 斜下去接到地面，偏黃褐、往外漸淡 ----
+        // ---- 草地靠近賽道的磨損：從柏油邊往外 1.8 m，偏黃褐、往外漸淡 ----
         {
             Three.Material wm = TrackScene.keep(Three.lambert(Params.of().o("map", wearTex()).b("transparent", true).b("depthWrite", false).i("side", Three.DOUBLE_SIDE).get()));
-            double[] fr = {0, 1}, ys = {0.02, -0.34};
-            TrackScene.add(TrackScene.ribbonProfile(i -> T.hwa[i], i -> Math.min(T.hwa[i] + 1.8, T.wl[i] - 0.2), fr, ys, 6,
-                    i -> T.tgl[i] != 0 && Math.abs(T.ks[i]) <= 1.0 / 260 && T.wl[i] > T.hwa[i] + 1.0), wm);
-            TrackScene.add(TrackScene.ribbonProfile(i -> -T.hwa[i], i -> -Math.min(T.hwa[i] + 1.8, T.wr[i] - 0.2), fr, ys, 6,
-                    i -> T.tgr[i] != 0 && Math.abs(T.ks[i]) <= 1.0 / 260 && T.wr[i] > T.hwa[i] + 1.0), wm);
+            double[] fr = {0, 1}, ys = {0.012, 0.012};
+            for (int q = 0; q < 2; q++) {
+                boolean left = q == 0;
+                double[] tg = left ? T.tgl : T.tgr, ap = left ? T.apl : T.apr, wall = left ? T.wl : T.wr;
+                TrackScene.On on = i -> tg[i] == 2 && wall[i] > T.hwa[i] + ap[i] + 2;
+                TrackScene.add(left ? TrackScene.ribbonProfile(i -> T.hwa[i] + ap[i], i -> T.hwa[i] + ap[i] + 1.8, fr, ys, 6, on)
+                        : TrackScene.ribbonProfile(i -> -T.hwa[i] - ap[i], i -> -T.hwa[i] - ap[i] - 1.8, fr, ys, 6, on), wm);
+            }
         }
     }
 }

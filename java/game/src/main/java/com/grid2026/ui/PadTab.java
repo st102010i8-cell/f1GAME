@@ -37,6 +37,7 @@ public final class PadTab {
             + ".padBars{display:grid;gap:7px;font-size:12px}\n.padBars div{display:grid;grid-template-columns:64px minmax(0,1fr) 40px;gap:8px;align-items:center}\n.padBars s{position:relative;height:12px;border-radius:6px;background:#0d131a;overflow:hidden;text-decoration:none}\n"
             + ".padBars s i{position:absolute;top:0;bottom:0;left:0;width:0;background:#35d873}\n.padBars s.st i{background:var(--signal)}\n.padBars s.br i{background:#ff5a4a}\n.padBars em{font:600 12px/1 var(--f-mono);font-style:normal;text-align:right}\n"
             + ".padKeys{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 4px}\n.padKeys span{min-width:34px;text-align:center;font:700 12px/1 var(--f-body);padding:8px 8px;border-radius:7px;background:var(--raise);border:1px solid var(--rule);color:var(--dim)}\n.padKeys span.on{background:var(--signal);border-color:var(--signal);color:#0b1016}\n"
+            + ".padMany{margin:0 0 14px}\n.padMany p{margin:6px 0 0}\n.padList{display:grid;gap:8px}\n.padPick{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;min-height:48px;padding:10px 14px;text-align:left;border-radius:10px;border:1px solid var(--rule);background:var(--raise);color:var(--ink);font:500 13px/1.4 var(--f-body);cursor:pointer}\n.padPick b{font-weight:800;font-size:14px;white-space:nowrap}\n.padPick span{color:var(--dim);overflow-wrap:anywhere}\n.padPick i{font-style:normal;font-size:12px;white-space:nowrap;color:var(--dim)}\n.padPick.on{border-color:var(--signal)}\n.padPick.on i{color:var(--signal);font-weight:700}\n"
             + ".krow.pad{grid-template-columns:minmax(0,1fr) 190px}\n#padMsg{min-height:20px;margin:6px 0;color:var(--signal);font-size:13px}\nbody.compact .krow.pad{grid-template-columns:minmax(0,1fr) 150px}\n"
             + "@media (max-width:560px){.padLive{grid-template-columns:92px 92px;justify-content:space-around;row-gap:24px}.padBars{grid-column:1/-1}}\n";
 
@@ -45,10 +46,12 @@ public final class PadTab {
         StringBuilder b = new StringBuilder();
         b.append("<div class=\"srow\">");
         if (!Pad.supported()) b.append("<div class=\"padWait\"><b>這個瀏覽器不支援手把</b><span>請改用新版的 Chrome、Edge、Safari 或 Firefox。</span></div>");
+        else if (!Pad.on && Pad.any) b.append("<div class=\"padWait\"><b>請按手把任一按鍵</b><span>按哪一支，就用哪一支；也可以在下面選。</span></div>").append(pads());
         else if (!Pad.on) b.append("<div class=\"padWait\"><b>請按手把任一按鍵</b><span>先用 USB 或藍牙接上手把（iPad、iPhone、Android：在系統的藍牙設定配對），再按一下任一按鍵，瀏覽器才會偵測到它。<br>支援 Xbox、PlayStation，以及其他標準配置的手把。</span></div>");
         else {
             boolean st = Pad.standard();
             b.append("<div class=\"padInfo\"><b>").append(Screens.esc(Pad.name())).append("</b>").append(st ? "<i>標準配置</i>" : "<i class=\"x\">不是標準配置</i>").append("</div>");
+            b.append(pads());
             if (!st) b.append("<p style=\"margin:0 0 10px\">這支手把的按鍵順序和一般手把不同，請在下面的「按鍵對應」逐項按一下格子，再按手把上想用的按鍵或推搖桿。</p>");
             b.append("<div class=\"padLive\">").append(stick(0, "左搖桿")).append(stick(1, "右搖桿")).append("<div class=\"padBars\">").append(bar(0, "轉向", "st")).append(bar(1, "油門", ""))
                     .append(bar(2, "煞車", "br")).append("</div></div><div class=\"padKeys\">");
@@ -76,6 +79,19 @@ public final class PadTab {
             b.append("</div><p>壓路緣石、碰撞、防鎖死介入、輪胎打滑時震動。</p></div>");
         }
         return b.toString();
+    }
+
+    /** 連接兩支以上（或正在用的那支斷線、別支還在）：全部列出來，選一支用。 */
+    private static String pads() {
+        int[] l = Pad.list();
+        if (l.length < 2 && (l.length == 0 || Pad.on)) return "";
+        StringBuilder b = new StringBuilder("<div class=\"padMany\"><div class=\"lbl\">使用哪一支手把</div><div class=\"padList\" role=\"radiogroup\" aria-label=\"使用哪一支手把\">");
+        for (int i : l) {
+            boolean me = i == Pad.current();
+            b.append("<button type=\"button\" role=\"radio\" class=\"padPick").append(me ? " on" : "").append("\" id=\"padPick-").append(i).append("\" data-i=\"").append(i).append("\" aria-checked=\"").append(me)
+                    .append("\"><b>手把 ").append(i + 1).append("</b><span>").append(Screens.esc(Pad.shortName(i))).append("</span><i>").append(me ? "使用中" : "改用這支").append("</i></button>");
+        }
+        return b.append("</div><p>按下另一支手把的任一按鍵也會換成它；比賽進行中不會換，要先暫停。</p></div>").toString();
     }
 
     private static String stick(int i, String t) {
@@ -113,6 +129,10 @@ public final class PadTab {
                 }
                 SettingsView.render();
             }, false);
+        }
+        for (int i : Pad.list()) {
+            Dom.El p = Dom.byId("padPick-" + i);
+            if (p != null) Dom.on(p, "click", e -> Pad.choose(i), false);
         }
         Dom.El ts = Dom.byId("padTest");
         if (ts != null) Dom.on(ts, "click", e -> {
@@ -162,6 +182,11 @@ public final class PadTab {
         testing = false;
         Dom.rootVar("--padA", "\"" + Pad.btn(0) + "\"");
         if (open()) SettingsView.render();
+    }
+
+    /** 正在等新的按鍵或測試按鍵：這時按別支手把不換過去。 */
+    public static boolean waiting() {
+        return open() && (cap >= 0 || testing);
     }
 
     private static boolean open() {

@@ -77,6 +77,11 @@ public final class Game {
         }
 
         @Override
+        public void verdict(String msg) {
+            Hud.radioNow(msg);
+        }
+
+        @Override
         public void lamps(int n) {
             Hud.lamps(n);
             TrackScene.lamps(n);
@@ -115,6 +120,11 @@ public final class Game {
 
     public static void toast(String m) {
         Hud.toast(m);
+    }
+
+    /** 停留 sec 秒的提示（比較長的句子）。 */
+    public static void toast(String m, double sec) {
+        Hud.toast(m, sec);
     }
 
     /** 有冷卻時間的無線電（同一個 key 在 cool 秒內只說一次）。 */

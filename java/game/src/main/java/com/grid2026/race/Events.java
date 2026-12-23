@@ -44,12 +44,12 @@ public final class Events {
     public static final int TT_RECORD = 26;
 
     // ---- 判罰 ----
-    /** 搶跑：a = 罰秒。 */
-    public static final int JUMP_START = 40;
-    /** 賽道界線違規：a = 第幾次，b = 0 警告、1 黑白旗（再犯罰時）、2 罰時（秒數見 a 以外的 penalty）、3 計時賽這一圈不計。 */
-    public static final int TRACK_LIMITS = 41;
-    /** 維修道超速：a = 進入時的時速（km/h），b = 罰秒（0 = 只警告）。 */
-    public static final int PIT_SPEED = 42;
+    /** 判罰、警告或不追究（4.0.0-alpha.6；搶跑、界線、維修道超速都走這裡）：a = {@link Rules#recs} 的第幾筆。 */
+    public static final int JUDGE = 40;
+    /** 在界線外超車：請把位置還回去：a = 要還給哪一台車，b = 一共幾台。 */
+    public static final int GIVE_ASK = 41;
+    /** 不用再讓了：a = 1 已經讓回去，0 對方進站、完賽或停下來。 */
+    public static final int GIVE_OK = 42;
 
     // ---- 自動進站 ----
     /** 自動進站開始。 */

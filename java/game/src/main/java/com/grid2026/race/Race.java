@@ -195,6 +195,7 @@ public final class Race {
             c.estT = 0;
             c.lapsDown = 0;
         }
+        rules.reset(n);
         world.initDrivers(diff); // 3.5：電腦車手的個性（同一個種子結果相同）
         CarState c = player();
         raceT = tt ? 0 : -1;
@@ -327,7 +328,7 @@ public final class Race {
         for (int p = 0; p < n; p++) {
             CarState c = car(ord[p]);
             c.best = 82.6 + p * 0.137;
-            c.penalty = p == at ? pen : 0;
+            if (p == at) c.penalty += pen;
             if (p >= n - 2) {
                 c.laps = laps - 1;
                 continue;

@@ -55,6 +55,15 @@ public final class World {
     public double[] buf;
     public Timing timing;
 
+    /** 兩台車碰在一起的每一步（race/Rules 判斷是誰撞誰）：push = a 被推往賽道的哪一側（左正，前後追撞是 0）、va／vb = a、b 往對方靠近的速度。 */
+    public interface Bumps {
+        void hit(int a, int b, double push, double va, double vb);
+    }
+
+    public Bumps bumps;
+    /** 在界線外超了車、要讓回去的電腦車：讓給哪一台（-1 = 沒有）。 */
+    public int[] yieldTo = new int[0];
+
     // ---- 賽道上的線（開賽時由 JS 傳入，見 corebridge.js coreWorldSync） ----
     public double[] line = new double[0], ks = new double[0], gr = new double[0], fp = new double[0];
     public double[][] prof = new double[0][];
@@ -245,6 +254,7 @@ public final class World {
         boolean defending = drv.defend(k, c, base, pc, ksH, tr.hwAt(c.s));
         c.otActive = c.otAvail && zi >= 0 && drv.useOT(k, attacking, defending);
         if (c.otActive) target *= 1.015;
+        if (k < yieldTo.length && yieldTo[k] >= 0) target = Math.min(target, Math.max(10, cars[yieldTo[k]].v - 6)); // 4.0.0-alpha.6：把位置讓回去
         double want = target;
         if (fo >= 0) {
             CarState o = cars[fo];
@@ -724,9 +734,34 @@ public final class World {
                 if (!truthy(satPen)) continue;
                 double nx = satNx, nz = satNz, vn = (bvx - avx) * nx + (bvz - avz) * nz;
                 if (vn >= 0) continue;
+                blame(a, b, nx, nz);
                 unClose(a, b, nx, nz, vn);
             }
         }
+    }
+
+    /** 車子相對賽道方向的橫向速度（左正）。 */
+    private double latV(CarState c) {
+        return phys(c) ? c.v * Math.sin(wrapPi(c.h - tr.at(c.s, c.d, tmp2).h)) : or(c.dvel, 0);
+    }
+
+    /**
+     * 4.0.0-alpha.6：兩台車（a → b 的方向 nx, nz）是誰往誰靠近。並排時比較兩台車橫向靠近對方的速度；前後追撞算後車的，
+     * 除非前車正在橫切到後車面前。
+     */
+    private void blame(int a, int b, double nx, double nz) {
+        if (bumps == null || !modeRace || formOn) return;
+        CarState A = cars[a], B = cars[b];
+        double la = latV(A), lb = latV(B), sd = B.d >= A.d ? 1 : -1;
+        int r = rearOf(a, b, nx, nz);
+        if (r < 0) {
+            bumps.hit(a, b, -sd, Math.max(0, la * sd), Math.max(0, -lb * sd));
+            return;
+        }
+        CarState R = cars[r], F = cars[r == a ? b : a];
+        double lf = r == a ? lb : la, sr = R.d >= F.d ? 1 : -1, cut = lf * sr > 1.5 ? lf * sr : 0, dv = cut > 0 ? 0 : Math.max(0, R.v - F.v);
+        double push = Math.abs(B.d - A.d) > 0.5 ? -sd : 0;
+        bumps.hit(a, b, push, r == a ? dv : cut, r == a ? cut : dv);
     }
 
     double shove(int k, double sg, double m, double nx, double nz) {
@@ -752,6 +787,7 @@ public final class World {
                     footSAT(A, A.x, A.z, B, B.x, B.z);
                     if (!truthy(satPen)) continue;
                     any = true;
+                    if (pass == 0) blame(a, b, satNx, satNz);
                     double nx = satNx, nz = satNz, want = satPen + 0.005, dA0 = A.d, dB0 = B.d;
                     int r = rearOf(a, b, nx, nz);
                     if (r >= 0) {

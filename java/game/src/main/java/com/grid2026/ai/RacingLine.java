@@ -84,6 +84,33 @@ public final class RacingLine {
         return line;
     }
 
+    /** 一條賽車線的曲率（絕對值，前後各 3 點差分、平滑 6 點、再取前後約 30 公尺內的最大值）。 */
+    private static double[] lineCurv(int n, double ds, double[] px, double[] pz, double[] nx, double[] nz, double[] line) {
+        double[] k = new double[n];
+        for (int i = 0; i < n; i++) {
+            int a = (i - 3 + n) % n, b = (i + 3) % n;
+            double x0 = px[a] + nx[a] * line[a], z0 = pz[a] + nz[a] * line[a], x1 = px[i] + nx[i] * line[i], z1 = pz[i] + nz[i] * line[i], x2 = px[b] + nx[b] * line[b], z2 = pz[b] + nz[b] * line[b];
+            double ax = x1 - x0, az = z1 - z0, bx = x2 - x1, bz = z2 - z1, la = Math.sqrt(ax * ax + az * az), lb = Math.sqrt(bx * bx + bz * bz);
+            k[i] = Math.atan2(ax * bz - az * bx, ax * bx + az * bz) / (0.5 * (la + lb));
+        }
+        double[] s = smooth(k, 6, n), o = new double[n];
+        int w = (int) (30 / ds);
+        for (int i = 0; i < n; i++) for (int q = -w; q <= w; q++) o[i] = Math.max(o[i], Math.abs(s[((i + q) % n + n) % n]));
+        return o;
+    }
+
+    /**
+     * 路寬改變後賽車線半徑的倍率（1 = 跟整圈一樣寬 hw 的時候相同；窄的彎小於 1）：兩種路寬各算一條賽車線，比較彎裡的最大曲率。
+     * 速度曲線、賽車線顏色與煞車牌都用這個倍率。
+     */
+    public static double[] radiusFactor(int n, double ds, double[] px, double[] pz, double[] nx, double[] nz, double[] line, double[] k, double hw) {
+        double[] same = new double[n];
+        java.util.Arrays.fill(same, hw);
+        double[] a = lineCurv(n, ds, px, pz, nx, nz, line(n, ds, px, pz, nx, nz, same, k)), b = lineCurv(n, ds, px, pz, nx, nz, line), r = new double[n];
+        for (int i = 0; i < n; i++) r[i] = b[i] < 1e-4 ? 1 : clamp((a[i] + 2e-4) / (b[i] + 2e-4), 0.75, 1.15);
+        return smooth(r, 6, n);
+    }
+
     private static double qx(double[] p, double[] nrm, int[] ix, double[] d, int m) {
         return p[ix[m]] + nrm[ix[m]] * d[m];
     }
@@ -112,6 +139,7 @@ public final class RacingLine {
         double mu = Phy.MU * grip;
         for (int i = 0; i < n; i++) {
             double R = Math.abs(ks[i]) > 1e-6 ? 1.3 / Math.abs(ks[i]) : 1e6;
+            if (tr.rf != null) R *= tr.rf[i]; // 4.0.0-alpha.6：路窄的彎，賽車線的半徑比較小
             prof[i] = f32(Math.min(cornerSpeed(R, mu + Math.abs(tr.bk[i]), Phy.CLA_Z), 100));
         }
         for (int pass = 0; pass < 2; pass++) {
