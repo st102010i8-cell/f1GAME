@@ -151,10 +151,14 @@ public final class Hud {
     }
 
     public static void toast(String msg) {
+        toast(msg, 1.1);
+    }
+
+    static void toast(String msg, double sec) {
         $("toast").setTextContent(msg);
         $("toast").getClassList().add("on");
         $("radio").getClassList().remove("on");
-        toastT = 1.1;
+        toastT = sec;
     }
 
     /** 起跑燈（畫面上的五盞）。 */

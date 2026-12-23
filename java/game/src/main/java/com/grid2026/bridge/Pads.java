@@ -23,6 +23,14 @@ public final class Pads {
             + "window.addEventListener('gamepaddisconnected',function(e){off(e.gamepad?e.gamepad.index:0)});return true;")
     public static native boolean listen(Idx on, Idx off);
 
+    /** 最多看幾支手把。 */
+    public static final int MAX = 16;
+
+    /** 每一支手把現在按著哪些按鍵（o[編號]：第 k 位元 = 按鍵 k；沒有連接是 −1），傳回連接了幾支。 */
+    @JSBody(params = {"o"}, script = "var L,n=0,i,k,m,p,b;try{L=navigator.getGamepads()}catch(e){L=null}for(i=0;i<o.length;i++){p=L?L[i]:null;if(!p||!p.connected){o[i]=-1;continue}n++;m=0;"
+            + "for(k=0;k<31&&k<p.buttons.length;k++){b=p.buttons[k];if(typeof b==='object'?(b.pressed||b.value>.5):b>.5)m|=1<<k}o[i]=m}return n;")
+    public static native int scan(@JSByRef int[] o);
+
     /** 讀第 want 支手把（不在的話讀第一支找得到的），傳回它的編號；一支都沒有是 −1。 */
     @JSBody(params = {"want", "o"}, script = "var L;try{L=navigator.getGamepads()}catch(e){return -1}if(!L)return -1;var p=want>=0?L[want]:null;if(!p||!p.connected){p=null;for(var i=0;i<L.length;i++)if(L[i]&&L[i].connected){p=L[i];break}}"
             + "if(!p)return -1;var a=p.axes,b=p.buttons,k,v;for(k=0;k<8;k++){v=k<a.length?+a[k]:0;o[k]=v===v?v:0}for(k=0;k<32;k++){v=k<b.length?b[k]:0;if(typeof v==='object')v=v.value||(v.pressed?1:0);o[8+k]=v===v?v:0}"

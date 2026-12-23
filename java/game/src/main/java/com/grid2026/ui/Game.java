@@ -122,6 +122,11 @@ public final class Game {
         Hud.toast(m);
     }
 
+    /** 停留 sec 秒的提示（比較長的句子）。 */
+    public static void toast(String m, double sec) {
+        Hud.toast(m, sec);
+    }
+
     /** 有冷卻時間的無線電（同一個 key 在 cool 秒內只說一次）。 */
     public static void radio(String msg, String key, double cool) {
         if (session != null) session.radioPublic(msg, key, cool);

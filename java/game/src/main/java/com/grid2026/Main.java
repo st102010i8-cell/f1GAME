@@ -273,7 +273,7 @@ public final class Main {
         last = now;
         Perf.tick(now, frameMs);
         Perf.renderScaleCheck();
-        if (com.grid2026.input.Pad.on) com.grid2026.input.Pad.frame(frameMs / 1000); // 4.0.0-alpha.5：沒有手把時不查詢
+        if (com.grid2026.input.Pad.any) com.grid2026.input.Pad.frame(frameMs / 1000); // 4.0.0-alpha.5：沒有手把時不查詢
         // 向後看（3.3）：只在比賽進行中；其他時候「後方」標籤收起
         CameraRig.lookBack = Game.inRace() && !Game.paused() && "race".equals(Game.state) && LookBack.active();
         ovTick();
