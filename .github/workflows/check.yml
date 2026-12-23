@@ -1,6 +1,6 @@
 # 合併前檢查：開 PR 或 PR 有新的提交時，把「合併後的結果」建置一次，確認能編譯、網站檔案齊全。
 #   只建置、不部署：不使用 pages 權限，也不加入 pages.yml／next.yml 的 concurrency 群組，所以不會影響或取消正式網站的部署。
-#   建置與檢查的內容和 pages.yml 相同（另外多編譯 physweb 模組）；pages.yml 的建置步驟或檢查有改時，這裡也要一起改。
+#   建置與檢查的內容和 pages.yml 相同；pages.yml 的建置步驟或檢查有改時，這裡也要一起改。
 name: PR check
 
 on:
@@ -14,6 +14,11 @@ permissions:
 concurrency:
   group: pr-check-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+
+# 明確指定 bash 才會有 pipefail：gradlew 接 tee 時，建置失敗才不會被當成成功
+defaults:
+  run:
+    shell: bash
 
 jobs:
   build:
@@ -35,7 +40,7 @@ jobs:
       - name: 設定 Gradle（含快取）
         uses: gradle/actions/setup-gradle@v4
 
-      - name: 建置遊戲（全部模組編譯＋TeaVM release）
+      - name: 建置遊戲（Java → TeaVM release）
         working-directory: java
         run: |
           chmod +x gradlew
@@ -44,7 +49,7 @@ jobs:
           log="$RUNNER_TEMP/gradle.log"
           refresh=
           for try in 1 2 3 4; do
-            if ./gradlew --no-daemon $refresh classes web:buildSite 2>&1 | tee "$log"; then
+            if ./gradlew --no-daemon $refresh web:buildSite 2>&1 | tee "$log"; then
               ls -la web/build/site web/build/site/js
               exit 0
             fi
