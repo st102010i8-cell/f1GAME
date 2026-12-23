@@ -92,6 +92,11 @@ public final class Controls {
             if ("Escape".equals(e.getCode())) com.grid2026.ui.SettingsView.close();
             return;
         }
+        if (com.grid2026.ui.SeasonView.isOpen() && "Escape".equals(e.getCode())) { // 積分榜在選賽道與結算畫面都能打開
+            e.preventDefault();
+            com.grid2026.ui.SeasonView.close();
+            return;
+        }
         String act = Settings.KEYMAP.get(e.getCode());
         if ("fullscreen".equals(act)) { // 選單裡也能用
             e.preventDefault();
@@ -101,7 +106,6 @@ public final class Controls {
         if ("tracks".equals(Game.state) && "Escape".equals(e.getCode()) && !e.isRepeat() && !com.grid2026.ui.Guide.open()) { // 選賽道畫面按 Esc = 上一步（上面有視窗時先關視窗）
             e.preventDefault();
             if (com.grid2026.ui.LbView.isOpen()) com.grid2026.ui.LbView.close();
-            else if (com.grid2026.ui.SeasonView.isOpen()) com.grid2026.ui.SeasonView.close();
             else if (!com.grid2026.ui.Flow.nav) Game.toTeams(true);
             return;
         }
