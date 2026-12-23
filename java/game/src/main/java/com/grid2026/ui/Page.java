@@ -45,6 +45,7 @@ public final class Page {
             + ".pedbars{position:relative}\n#absL{position:absolute;left:-2px;bottom:calc(100% + 3px);padding:1px 4px;border-radius:4px;background:var(--signal);color:#12161c;font:800 9px/1.3 var(--f-mono);letter-spacing:.04em}\n#absL[hidden]{display:none}\n"
             + ".pb s{position:absolute;left:0;right:0;height:2px;background:#fff}\n.pb s[hidden]{display:none}\n"
             + ".absTag{margin-left:6px;padding:1px 5px;border-radius:4px;border:1px solid rgba(242,179,61,.5);color:var(--signal);font:700 10px var(--f-mono)}\n"
+            + ".oldTag{margin-left:6px;padding:1px 5px;border-radius:4px;border:1px solid rgba(255,255,255,.25);color:var(--dim);font:600 10px var(--f-body);white-space:nowrap}\n#lb tr.lbSep td{padding-top:16px;color:var(--dim);font:600 12px var(--f-body);text-align:left;white-space:normal}\n#lb tr.old{opacity:.72}\n"
             // 3.4：全螢幕的選單面板（設定、暫停、排行榜…）高度＝實際看得到的畫面（visualViewport，iOS 的網址列、工具列不算），
             // 不用 inset:0（iOS 上可能比看得到的範圍高，最下面的內容藏在工具列後面、捲到底又彈回去）；高度含上下內距（border-box，
             // 原本 content-box 時手機上的面板比畫面高 12 px）；捲到底不帶動整頁回彈

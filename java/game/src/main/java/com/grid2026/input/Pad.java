@@ -469,7 +469,7 @@ public final class Pad {
             if (ad > hw + 1.4) {
                 s = 0.3;
                 w = 0.35;
-            } else if (ad > hw - 0.3 && Math.abs(S.T.lerpS(S.T.ks, p.s)) > 1.0 / 260) w = 0.55;
+            } else if (S.T.onKerb(p.s, p.d)) w = 0.55;
         }
         if (!Double.isNaN(p.wallT) && p.simT - p.wallT < 0.15) hitT = 0.15; // 撞牆
         if (p.lSpin > 0 || p.slide > 0.12) s = Math.max(s, 0.35);

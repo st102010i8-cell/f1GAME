@@ -13,7 +13,6 @@ import java.util.HashMap;
 import java.util.List;
 
 import static com.grid2026.render.TrackScene.DS;
-import static com.grid2026.render.TrackScene.HW;
 import static com.grid2026.render.TrackScene.N;
 import static com.grid2026.render.TrackScene.T;
 import static com.grid2026.render.TrackScene.add;
@@ -259,19 +258,30 @@ final class Scenery {
         return Math.atan2(T.tx[i], T.tz[i]);
     }
 
+    /** 放在 sd 那一側護牆線外 off 公尺、取樣點 a 到 b 之間：方向跟著護牆，len &gt; 0 時長度剛好接滿。 */
+    private static void onWall(Three.Obj3D o, int a, int b, double sd, double off, double len) {
+        int i = ((a % N) + N) % N, j = ((b % N) + N) % N;
+        double[] W = sd > 0 ? T.wl : T.wr;
+        double da = sd * (W[i] + off), db = sd * (W[j] + off);
+        double xa = T.px[i] + T.nx[i] * da, za = T.pz[i] + T.nz[i] * da, xb = T.px[j] + T.nx[j] * db, zb = T.pz[j] + T.nz[j] * db;
+        o.getPosition().set((xa + xb) / 2, (T.py[i] + bankY(T.bk[i], da) + T.py[j] + bankY(T.bk[j], db)) / 2, (za + zb) / 2);
+        o.getRotation().set(0, Math.atan2(xb - xa, zb - za), 0, "XYZ");
+        o.getScale().set(1, 1, len > 0 ? Math.max(0.3, (Math.hypot(xb - xa, zb - za) - 0.04) / len) : 1);
+    }
+
     private static void extras(TrackDef def, TrackScene.Theme th) {
         Three.Obj3D o = Three.obj3d();
         Three.Color col = Three.color(0xffffff);
-        // 彎道外側的防撞墊（立在緩衝區上，傾斜彎跟著抬高）
+        // 彎道外側的防撞墊：貼著護牆內面，一塊接一塊跟著牆轉（車子碰得到的位置就是墊子表面）；傾斜彎跟著抬高
         {
             List<double[]> L = new ArrayList<>();
             for (int i = 0; i < N; i++) {
                 if (T.br[i] != 0 || Math.abs(T.ks[i]) < 1.0 / 150) continue;
                 int sg = T.ks[i] > 0 ? 1 : -1;
                 double W = sg > 0 ? T.wl[i] : T.wr[i];
-                if (W < HW + 3) continue;
+                if (W < T.hwa[i] + 3) continue;
                 if (sg == T.pitSide && T.pitRel(i * DS) <= T.pitLen) continue;
-                L.add(new double[]{i, sg * (W - 0.75)});
+                L.add(new double[]{i, sg});
             }
             if (!L.isEmpty()) {
                 Three.Geometry bx = Three.box(0.7, 1.0, 2.3);
@@ -279,10 +289,7 @@ final class Scenery {
                 Three.Instanced im = inst(bx, Three.lambert(Params.of().hex("color", 0xffffff).get()), L.size());
                 for (int k = 0; k < L.size(); k++) {
                     int i = (int) L.get(k)[0];
-                    double d = L.get(k)[1];
-                    o.getPosition().set(T.px[i] + T.nx[i] * d, T.py[i] + bankY(T.bk[i], d), T.pz[i] + T.nz[i] * d);
-                    o.getRotation().set(0, hd(i), 0, "XYZ");
-                    o.getScale().set(1, 1, 1);
+                    onWall(o, i, i + 1, L.get(k)[1], 0.12, 2.3);
                     o.updateMatrix();
                     im.setMatrixAt(k, o.getMatrix());
                     col.setHex(((i >> 1) % 2) != 0 ? 0xd4282c : 0xeeeeee);
@@ -303,7 +310,7 @@ final class Scenery {
                     if (sd == T.pitSide && (r < T.pitLen + 40 || r > T.tl - 40)) continue;
                     double W = sd > 0 ? T.wl[i] : T.wr[i];
                     if (W < def.wall - 1.5) continue;
-                    L.add(new double[]{i, sd * (W + 0.35)});
+                    L.add(new double[]{i, sd});
                 }
             }
             if (!L.isEmpty()) {
@@ -312,9 +319,7 @@ final class Scenery {
                 Three.Instanced im = inst(bx, Three.lambert(Params.of().hex("color", 0xffffff).get()), L.size());
                 for (int k = 0; k < L.size(); k++) {
                     int i = (int) L.get(k)[0];
-                    double d = L.get(k)[1];
-                    o.getPosition().set(T.px[i] + T.nx[i] * d, T.py[i] + bankY(T.bk[i], d), T.pz[i] + T.nz[i] * d);
-                    o.getRotation().set(0, hd(i), 0, "XYZ");
+                    onWall(o, i - 2, i + 3, L.get(k)[1], 0.35, 0);
                     o.updateMatrix();
                     im.setMatrixAt(k, o.getMatrix());
                     col.setHex(pal[(i / 5) % pal.length]);
@@ -324,15 +329,6 @@ final class Scenery {
                 Three.userData(im, "q", 1);
                 TrackScene.group.add(im);
             }
-        }
-        // 彎道外側的碎石區
-        {
-            // 3.5：卵石顆粒的貼圖（中／高畫質 Standard，高畫質有法線）
-            Three.Material gm = keep(Surface.gravelMat("#c8b48c"));
-            Three.Mesh a = lay(add(ribbon(i -> HW + 1.7, i -> Math.min(T.wl[i] - 1.6, HW + 16), 0.025, 6, gOn(1), 6, 2), gm), "gravel");
-            Three.Mesh b = lay(add(ribbon(i -> -Math.min(T.wr[i] - 1.6, HW + 16), i -> -HW - 1.7, 0.025, 6, gOn(-1), 6, 2), gm), "gravel");
-            Three.userData(a, "q", 2);
-            Three.userData(b, "q", 2);
         }
         // 每個車位前的維修員
         {
@@ -384,11 +380,6 @@ final class Scenery {
             }
             // 3.5：第二層遠山（六角錐）改由 Landscape 的地平線剪影（一圈貼圖、淡進霧裡）取代
         }
-    }
-
-    /** 碎石區只在彎道外側、緩衝區夠寬、不在維修道那一側的地方。 */
-    private static TrackScene.On gOn(int sg) {
-        return i -> T.br[i] == 0 && T.ks[i] * sg > 1.0 / 170 && (sg > 0 ? T.wl[i] : T.wr[i]) > HW + 6 && !(sg == T.pitSide && T.pitRel(i * DS) <= T.pitLen);
     }
 
     /** 看台占用的地方（含看台前面到護牆的範圍）。 */

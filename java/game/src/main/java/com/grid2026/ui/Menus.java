@@ -472,7 +472,7 @@ public final class Menus {
         Dom.byId("formOpts").setHidden(tt);
         Dom.byId("formNote").setHidden(tt);
         Dom.byId("tdPaneSet").getClassList().toggle("tt", tt);
-        String key = "grid26.tt." + TrackDefs.ALL[Options.track].id;
+        String key = com.grid2026.save.Leaderboard.ttKey();
         double rec = Js.parseFloat(Storage.get(key));
         if (Double.isNaN(rec)) rec = 0; // TeaVM 會把比較反過來寫，NaN 要先處理
         String recBy = Settings.normalizePlayerName(Storage.get(key + ".name"));
@@ -559,11 +559,11 @@ public final class Menus {
 
     static void tdStatsTo(TrackDef def, boolean anim) {
         int[] st = tpStat(def.id);
-        double rec = Js.parseFloat(Storage.get("grid26.tt." + def.id));
+        double rec = Js.parseFloat(Storage.get(com.grid2026.save.Leaderboard.ttKey(def.id)));
         if (Double.isNaN(rec)) rec = 0; // TeaVM 會把比較反過來寫，NaN 要先處理
         if (twEl == null) twEl = new Dom.El[] {Dom.byId("tsKm"), Dom.byId("tsTurns"), Dom.byId("tsZones"), Dom.byId("tsHr"), Dom.byId("tsBest")};
         double[] to = {def.km, def.turns, st[0], st[1], rec > 0 ? rec : 0};
-        twBestBy = rec > 0 ? Settings.normalizePlayerName(Storage.get("grid26.tt." + def.id + ".name")) : "";
+        twBestBy = rec > 0 ? Settings.normalizePlayerName(Storage.get(com.grid2026.save.Leaderboard.ttKey(def.id) + ".name")) : "";
         // 從「還沒有紀錄」或變成「還沒有紀錄」不緩動：圈速直接換
         boolean instant = !anim || !Flow.motion();
         twFrom = twCur.clone();

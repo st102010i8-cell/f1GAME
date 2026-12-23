@@ -210,11 +210,17 @@ public final class CarCore {
         double surfMu = 1, surfDrag = 0;
         if (ad > hwc + 1.4) {
             surfMu = 0.75;
-            surfDrag = 0.04;
+            surfDrag = 0.07; // 4.0.0-alpha.6：0.04 → 0.07，沿著柏油緩衝區加速要比在賽道上慢
         }
-        if (ad > hwc + 1.6 && truthy((c.d > 0 ? tr.tgl : tr.tgr)[c.idx])) {
-            surfMu = 0.62;
-            surfDrag = 0.2;
+        // 4.0.0-alpha.6：砂石與草地（沙地）從柏油邊開始，輪胎一點一點壓上去：車子中心超過邊界前後各 0.8 m 漸變
+        int run = (int) (c.d > 0 ? tr.tgl : tr.tgr)[c.idx];
+        double edge = run == 0 ? 0 : hwc + tr.lerpS(c.d > 0 ? tr.apl : tr.apr, c.s) - 0.8;
+        if (run != 0 && ad > edge) {
+            double f = clamp((ad - edge) / 1.6, 0, 1);
+            surfMu = Math.min(surfMu, lerp(1, run == 1 ? 0.62 : 0.66, f));
+            // 越快陷得越深：高速衝進砂石明顯減速，慢速時阻力小、開得回來
+            double fast = Math.min(1, Math.abs(v) / 45);
+            surfDrag = Math.max(surfDrag, lerp(0, run == 1 ? 0.2 + 0.28 * fast : 0.09 + 0.07 * fast, f));
         }
         if (ad > hwc + 2.4 && v > 15) {
             c.offT += dt;

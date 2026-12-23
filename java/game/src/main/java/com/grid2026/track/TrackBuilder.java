@@ -16,8 +16,8 @@ import static com.grid2026.util.JsMath.lerp;
  * 由賽道定義與中心線座標建出整條賽道（逐行移植自原 js/core.js loadTrackCore）。
  *
  * <p>步驟：Catmull-Rom 取樣中心線 → 每 2.5 m 一點 → 去掉路面跟不上的急折 → 切線、法線、曲率 →
- * 窄街段路寬 → 賽車線 → 高低差（平滑、坡度限制）→ 傾斜彎 → 立體交叉 → 護牆距離 → 維修區 →
- * 急彎內側扇形看台區 → 直道模式區 → 坡度與縱向曲率 → 地形資料。
+ * 各路段路寬 → 賽車線 → 高低差（平滑、坡度限制）→ 傾斜彎 → 立體交叉 → 護牆距離 → 維修區 → 緩衝區與路緣石 →
+ * 直道模式區 → 坡度與縱向曲率 → 地形資料。
  *
  * <p>JS 版的陣列多是 Float32Array，每次寫入都四捨五入成 32 位元浮點數：這裡寫入時一律經過 {@link JsMath#f32}，
  * 所以每個值都和 JS 版逐位元相同（物理、電腦車、圈速才會和原版一致）。
@@ -296,7 +296,8 @@ public final class TrackBuilder {
             }
             if (Math.abs(km) > 1e-4 && km * sgn < 0) {
                 double R = 1 / Math.abs(km);
-                a[i] = f32(Math.min(a[i], Math.max(HW + 1.5, old ? Math.max(HW + 1.2, 0.85 * R) : Math.max(0.76 * R, Math.min(HW + 1.2, 0.9 * R)))));
+                double fl = def.run > 4 ? Math.max(HWA[i] + 1.5, Math.min(HWA[i] + 3, 0.8 * R)) : HW + 1.5; // 離白線至少 3 公尺（轉彎半徑容得下時）
+                a[i] = f32(Math.min(a[i], Math.max(fl, old ? Math.max(HW + 1.2, 0.85 * R) : Math.max(0.76 * R, Math.min(HW + 1.2, 0.9 * R)))));
             }
         }
         return smooth(ero(a), 2);
@@ -438,6 +439,8 @@ public final class TrackBuilder {
         NRW = new int[N];
         NRE = new double[N];
         NRG = new double[N];
+        Widths.apply(d.id, TL, DS, HWA, smooth(K, 2), HW);
+        for (int i = 0; i < N; i++) HWA[i] = f32(HWA[i]);
         for (TrackDef.Narrow nr : d.narrow) {
             double a = nr.a * TL, b = nr.b * TL, ramp = JsMath.or(nr.ramp, 30);
             for (int i = 0; i < N; i++) {
@@ -461,6 +464,7 @@ public final class TrackBuilder {
         double[] line = RacingLine.line(N, DS, PX, PZ, NX, NZ, HWA, K);
         for (int i = 0; i < N; i++) line[i] = f32(line[i]);
         T.line = line;
+        if (Widths.has(d.id)) T.rf = RacingLine.radiusFactor(N, DS, PX, PZ, NX, NZ, line, K, HW);
         CellMap<IntList> hash = new CellMap<>();
         for (int i = 0; i < N; i++) {
             int gx = (int) Math.floor(PX[i] / 12), gz = (int) Math.floor(PZ[i] / 12);
@@ -517,11 +521,12 @@ public final class TrackBuilder {
                 }
             }
         }
-        // 傾斜彎：BK = tan(角度)，彎外側高；進彎前 40 m 起漸增、出彎後 40 m 內漸減（smoothstep）
+        // 傾斜彎：BK = tan(角度)，彎外側高；進彎前 70 m 起漸增、出彎後 70 m 內漸減（4.0.0-alpha.6 起用五次曲線，路邊沒有折角；彎裡的角度不變）
         BK = new double[N];
         BKSTEEP = new int[N];
+        double[] bp = new double[N], bn = new double[N];
         for (TrackDef.Bank B : d.bank) {
-            double a = B.a * TL, b = B.b * TL, ramp = 40, span = b - a + 2 * ramp;
+            double a = B.a * TL, b = B.b * TL, ramp = 70, span = b - a + 2 * ramp;
             double ks = 0;
             for (int i = (int) Math.floor(a / DS); i < b / DS; i++) ks += KS[i % N];
             double sg = JsMath.or(JsMath.sign(ks), 1), tb = Math.tan(B.deg * Math.PI / 180);
@@ -529,13 +534,15 @@ public final class TrackBuilder {
             for (int i = 0; i < N; i++) {
                 double u = ((i * DS - aStart) % TL + TL) % TL;
                 if (u >= span) continue;
-                double w = clamp(Math.min(u, span - u) / ramp, 0, 1), v = sg * tb * w * w * (3 - 2 * w);
-                if (Math.abs(v) > Math.abs(BK[i])) {
-                    BK[i] = f32(v);
+                double w = clamp(Math.min(u, span - u) / ramp, 0, 1), v = tb * w * w * w * (10 - 15 * w + 6 * w * w);
+                double[] o = sg > 0 ? bp : bn;
+                if (v > o[i]) {
+                    o[i] = v;
                     if (B.steep) BKSTEEP[i] = 1;
                 }
             }
         }
+        for (int i = 0; i < N; i++) BK[i] = f32(bp[i] - bn[i]); // 相鄰兩個反方向的傾斜彎：中間平順地翻過去
         // 立體交叉（8 字形）：較高的一段變成橋，不夠高就補到可以通過的淨高
         XN = new int[N];
         BR = new int[N];
@@ -612,152 +619,8 @@ public final class TrackBuilder {
         double front = Math.min(HW + 11.5, JsMath.truthy(def.pit) ? (side > 0 ? r1 : r2) : Math.max(r1, r2));
         if (side > 0) WR = WRn;
         else WL = WLn;
-        // 急彎：內側沒有護牆與緩衝區帶，整個內場變成一片以輪胎堆為中心的扇形地面
-        int[] TGL = new int[N], TGR = new int[N];
-        java.util.ArrayList<TrackData.Hub> hubs = new java.util.ArrayList<>();
-        for (int sdi = 0; sdi < 2; sdi++) {
-            double sd = sdi == 0 ? 1 : -1;
-            double[] W = sd > 0 ? WL : WR;
-            int[] Tg = sd > 0 ? TGL : TGR;
-            int st = 0;
-            while (st < N && cand(st, sd, W, side)) st++;
-            if (st == N) continue;
-            for (int c = 1; c <= N; c++) {
-                int i0 = (st + c) % N;
-                if (!cand(i0, sd, W, side)) continue;
-                int len = 0;
-                while (len < N && cand((i0 + len) % N, sd, W, side)) len++;
-                double kmax = 0;
-                for (int q = 0; q < len; q++) kmax = Math.max(kmax, Math.abs(KS[(i0 + q) % N]));
-                if (kmax > 1.0 / 34 && len * DS > 10) {
-                    double[] hub = null;
-                    for (int trim = 0; trim <= Math.min(8, (len - 6) >> 1) && hub == null; trim++) {
-                        int s0 = (i0 + trim) % N, l0 = len - 2 * trim;
-                        java.util.ArrayList<double[]> cands = new java.util.ArrayList<>();
-                        {
-                            int a = (s0 - 1 + N) % N, b = (s0 + l0) % N;
-                            double anx = NX[a] * sd, anz = NZ[a] * sd, bnx = NX[b] * sd, bnz = NZ[b] * sd, ex = PX[b] - PX[a], ez = PZ[b] - PZ[a], den = anx * bnz - anz * bnx;
-                            if (Math.abs(den) > 0.2) {
-                                double t = (ex * bnz - ez * bnx) / den, u = (ex * anz - ez * anx) / den;
-                                if (t > HW + 4 && u > HW + 4 && t < 70 && u < 70) cands.add(new double[]{PX[a] + anx * t, PZ[a] + anz * t, s0, l0, 1});
-                            }
-                            for (int fm = 0; fm < 2; fm++) {
-                                int fix = fm == 0 ? a : b, mv = fm == 0 ? b : a, dir = fm == 0 ? 1 : -1;
-                                for (int k = -10; k <= 10; k++) {
-                                    int o = (mv + k + N) % N, e0 = dir > 0 ? fix : o, e1 = dir > 0 ? o : fix, l1 = ((e1 - e0 + N) % N) - 1;
-                                    if (l1 < 6 || l1 > len + 20) continue;
-                                    if (NX[fix] * NX[o] + NZ[fix] * NZ[o] < -0.94 && lat(fix, o) < 1.5) {
-                                        double cx = (PX[fix] + PX[o]) / 2, cz = (PZ[fix] + PZ[o]) / 2;
-                                        double t = (cx - PX[fix]) * NX[fix] * sd + (cz - PZ[fix]) * NZ[fix] * sd;
-                                        if (t > HW + 4 && t < 70) cands.add(new double[]{cx, cz, (e0 + 1) % N, l1, 1});
-                                    }
-                                }
-                            }
-                        }
-                        {
-                            double x = 0, z = 0, km = 0;
-                            int nn = 0;
-                            for (int q = 0; q < l0; q++) km = Math.max(km, Math.abs(KS[(s0 + q) % N]));
-                            for (int q = 0; q < l0; q++) {
-                                int i = (s0 + q) % N;
-                                double k = Math.abs(KS[i]);
-                                if (k > 0.6 * km) {
-                                    double R = Math.min(1 / k, 60);
-                                    x = (PX[i] + NX[i] * sd * R) + x;
-                                    z = (PZ[i] + NZ[i] * sd * R) + z;
-                                    nn++;
-                                }
-                            }
-                            if (nn > 0) cands.add(new double[]{x / nn, z / nn, s0, l0, 0});
-                        }
-                        for (double[] cc : cands)
-                            if (fanOK((int) cc[2], (int) cc[3], cc[0], cc[1], sd)) {
-                                hub = cc;
-                                break;
-                            }
-                    }
-                    if (hub != null) {
-                        double hx = hub[0], hz = hub[1];
-                        int h0 = (int) hub[2], hl = (int) hub[3];
-                        boolean onN = hub[4] != 0;
-                        double hy = 0;
-                        for (int q = 0; q < hl; q++) {
-                            int i = (h0 + q) % N;
-                            hy += PY[i];
-                            Tg[i] = 1;
-                            W[i] = f32(Math.max(HW + 2.4, hypot(PX[i] - hx, PZ[i] - hz) - 0.6));
-                        }
-                        hy /= hl;
-                        // 扇形兩側的緩衝區帶在扇形平坦外半圈的地方結束，然後再漸漸變寬
-                        int a = (h0 - 1 + N) % N, b = (h0 + hl) % N;
-                        for (int ed = 0; ed < 2; ed++) {
-                            int e = ed == 0 ? a : b, dir = ed == 0 ? -1 : 1;
-                            double dh = hypot(PX[e] - hx, PZ[e] - hz), ro = Math.min(HW + 2.2, dh - 1), we = onN ? Math.max(ro, (ro + dh) / 2 - 0.25) : ro;
-                            for (int k = 0; k < 60; k++) {
-                                int i = (e + dir * k + N * 2) % N;
-                                if (Tg[i] != 0) break;
-                                W[i] = f32(Math.min(W[i], we + 0.3 * DS * k));
-                            }
-                        }
-                        TrackData.Hub hb = new TrackData.Hub();
-                        hb.x = hx;
-                        hb.hy = hy;
-                        hb.z = hz;
-                        hb.sd = sd;
-                        hb.i0 = h0;
-                        hb.len = hl;
-                        hb.onN = onN;
-                        hubs.add(hb);
-                    }
-                }
-                c += len - 1;
-            }
-        }
-        // 每個扇形：各列（急彎前一點到後一點）的路面高度與前綴和（hubRing 用）、每條射線的角度
-        int[] HUBKL = new int[N], HUBKR = new int[N];
-        java.util.Arrays.fill(HUBKL, -1);
-        java.util.Arrays.fill(HUBKR, -1);
-        for (int hk = 0; hk < hubs.size(); hk++) {
-            TrackData.Hub h = hubs.get(hk);
-            int R = h.len + 2;
-            h.rows = new int[R];
-            h.y = new double[R];
-            for (int q = -1; q <= h.len; q++) {
-                int i = (h.i0 + q + N) % N;
-                h.rows[q + 1] = i;
-                h.y[q + 1] = PY[i];
-            }
-            h.r = R;
-            h.hasRows = true;
-            h.rows0 = h.rows[0];
-            double sum = 0;
-            for (int q = 0; q < R; q++) sum += h.y[q];
-            h.ym = sum / R;
-            h.p = new double[R + 1];
-            for (int q = 0; q < R; q++) h.p[q + 1] = h.p[q] + h.y[q];
-            h.dh = new double[R];
-            h.ro = new double[R];
-            h.rO = new double[R];
-            double[] ang = new double[R];
-            for (int q = 0; q < R; q++) {
-                int i = h.rows[q];
-                h.dh[q] = hypot(PX[i] - h.x, PZ[i] - h.z);
-                h.ro[q] = Math.min(HW + 2.2, h.dh[q] - 1);
-            }
-            for (int q = 0; q < R; q++) {
-                int i = h.rows[q];
-                double ex = PX[i] + NX[i] * h.sd * h.ro[q] - h.x, ez = PZ[i] + NZ[i] * h.sd * h.ro[q] - h.z;
-                h.rO[q] = hypot(ex, ez);
-                ang[q] = Math.atan2(ez, ex);
-            }
-            h.a0 = ang[0];
-            h.dir = JsMath.or(JsMath.sign(wrapA(ang[1] - ang[0])), 1);
-            h.a = new double[R];
-            h.a[0] = 0;
-            for (int q = 1; q < R; q++) h.a[q] = h.a[q - 1] + h.dir * wrapA(ang[q] - ang[q - 1]);
-            int[] HK = h.sd > 0 ? HUBKL : HUBKR;
-            for (int q = 0; q < R - 1; q++) HK[h.rows[q]] = hk;
-        }
+        // 4.0.0-alpha.6：急彎內側的護牆連續繞過彎（以前在急彎前直接斷掉，換成一片敞開的扇形砂地，牆的距離一下子跳 10–50 公尺）
+        smoothWalls();
         double dep = 5;
         {
             boolean ok = true;
@@ -906,53 +769,29 @@ public final class TrackBuilder {
         T.xn = XN;
         T.br = BR;
         T.bksteep = BKSTEEP;
-        T.tgl = new double[N];
-        T.tgr = new double[N];
-        for (int i = 0; i < N; i++) {
-            T.tgl[i] = TGL[i];
-            T.tgr[i] = TGR[i];
-        }
-        T.hubkl = HUBKL;
-        T.hubkr = HUBKR;
-        T.hubs = hubs.toArray(new TrackData.Hub[0]);
+        Runoff.surfaces(T);
+        Runoff.kerbs(T);
         return T;
     }
 
-    private static double wrapA(double a) {
-        return a - 2 * Math.PI * Math.floor(a / (2 * Math.PI) + 0.5);
+    /** 一個取樣點之間護牆最多能往外多少（w = 目前的距離、k &lt; 0 = 在彎的內側）。 */
+    private double step(double w, double k) {
+        return 0.3 * DS * (k < 0 ? Math.max(0.12, 1 + 1.6 * k * w) : 1);
     }
 
-    private boolean cand(int i, double sd, double[] W, double side) {
-        return BR[i] == 0 && NRW[i] == 0 && Math.abs(BK[i]) < 0.01 && KS[i] * sd < -1.0 / 200 && W[i] < HW + 8 && !(sd == side && inPitZone(i));
-    }
-
-    private double lat(int a, int b) {
-        return Math.abs((PX[b] - PX[a]) * NZ[a] - (PZ[b] - PZ[a]) * NX[a]);
-    }
-
-    private double ringA(int i, double x, double z, double sd) {
-        double dh = hypot(PX[i] - x, PZ[i] - z), ro = Math.min(HW + 2.2, dh - 1);
-        return Math.atan2(PZ[i] + NZ[i] * sd * ro - z, PX[i] + NX[i] * sd * ro - x);
-    }
-
-    /** 扇形是否乾淨：每一列的外圈依序繞中心、不滿一圈，且沒有一列比路面能彎的更靠近中心（原 fanOK）。 */
-    private boolean fanOK(int s0, int l0, double x, double z, double sd) {
-        double sg = 0, tot = 0, pa = 0;
-        for (int q = -1; q <= l0; q++) {
-            int i = (s0 + q + N) % N;
-            if (BR[i] != 0 || hypot(PX[i] - x, PZ[i] - z) < HW + 3.2) return false;
-            double an = ringA(i, x, z, sd);
-            if (q > -1) {
-                double da = an - pa;
-                da -= 2 * Math.PI * Math.floor(da / (2 * Math.PI) + 0.5);
-                if (Math.abs(da) > 1e-4) {
-                    if (sg == 0) sg = JsMath.sign(da);
-                    if (JsMath.sign(da) != sg) return false;
-                }
-                tot += Math.abs(da);
-            }
-            pa = an;
+    /** 相鄰兩段的護牆距離不會突然變：離白線至少 1.4 公尺，每公尺最多變 0.3 公尺。 */
+    private void smoothWalls() {
+        for (int side = 0; side < 2; side++) {
+            double[] w = side == 0 ? WL : WR;
+            for (int i = 0; i < N; i++) if (def.run <= 4 && Widths.has(def.id) && !(inPitZone(i))) w[i] = f32(w[i] - (HW - HWA[i])); // 街道賽：路變窄，牆跟著靠近
+            double[] o = ero(w);
+            // 急彎內側的弧長比中心線短：依實際弧長限制變化，牆在彎裡跟著路走、出彎後才往外張開，轉角是圓的不是尖的
+            double sg = side == 0 ? 1 : -1;
+            for (int c = 1; c < 2 * N; c++) o[c % N] = Math.min(o[c % N], o[(c - 1) % N] + step(o[(c - 1) % N], KS[c % N] * sg));
+            for (int c = 2 * N - 2; c >= 0; c--) o[c % N] = Math.min(o[c % N], o[(c + 1) % N] + step(o[(c + 1) % N], KS[c % N] * sg));
+            for (int i = 0; i < N; i++) o[i] = f32(Math.max(o[i], HWA[i] + 1.4));
+            if (side == 0) WL = o;
+            else WR = o;
         }
-        return tot < 5.4;
     }
 }

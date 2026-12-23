@@ -55,7 +55,7 @@ public final class DevExports {
             putArr(o, "NX", t.nx); putArr(o, "NZ", t.nz); putArr(o, "KS", t.ks); putArr(o, "LINE", t.line); putArr(o, "HWA", t.hwa);
             putArr(o, "NRE", t.nre); putArr(o, "NRG", t.nrg); putInt(o, "NRW", t.nrw); putArr(o, "BK", t.bk); putInt(o, "BKSTEEP", t.bksteep);
             putInt(o, "XN", t.xn); putInt(o, "BR", t.br); putArr(o, "WL", t.wl); putArr(o, "WR", t.wr); putArr(o, "GR", t.gr); putArr(o, "VK", t.vk);
-            putArr(o, "TGL", t.tgl); putArr(o, "TGR", t.tgr); putInt(o, "HUBKL", t.hubkl); putInt(o, "HUBKR", t.hubkr);
+            putArr(o, "TGL", t.tgl); putArr(o, "TGR", t.tgr); putArr(o, "KBL", t.kbl); putArr(o, "KBR", t.kbr);
             putArr(o, "TSX", t.tsx); putArr(o, "TSZ", t.tsz); putArr(o, "TSY", t.tsy);
             putArr(o, "BB", t.bb); put(o, "CX", t.cx); put(o, "CZ", t.cz); put(o, "RAD", t.rad); put(o, "HAVG", t.havg); put(o, "HRANGE", t.hrange);
             put(o, "TCELL", t.tcell); put(o, "TR0", t.tr0); put(o, "OTDET", t.otdet); putArr(o, "SECT", t.sect);
@@ -64,14 +64,6 @@ public final class DevExports {
             putArr(o, "PIT", pit);
             putArr(o, "pitBoxes", t.pitBoxes);
             put(o, "pitAdef", t.def.pitA);
-            int nh = t.hubs.length;
-            put(o, "nHubs", nh);
-            for (int h = 0; h < nh; h++) {
-                TrackData.Hub u = t.hubs[h];
-                putArr(o, "hub" + h, new double[]{u.x, u.hy, u.z, u.sd, u.i0, u.len, u.onN ? 1 : 0, u.r, u.ym, u.a0, u.dir});
-                putArr(o, "hubY" + h, u.y); putArr(o, "hubP" + h, u.p); putArr(o, "hubDH" + h, u.dh); putArr(o, "hubRO" + h, u.ro);
-                putArr(o, "hubRo2" + h, u.rO); putArr(o, "hubA" + h, u.a); putInt(o, "hubRows" + h, u.rows);
-            }
             return o;
         }, (x, z) -> last.terrainH(x, z));
     }

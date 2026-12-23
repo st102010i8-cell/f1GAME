@@ -193,7 +193,7 @@ public final class Night {
         for (int k = 0; k * POLE / 2 < TL - POLE / 4; k++) {
             double s0 = k * POLE / 2;
             int side = k % 2 != 0 ? -1 : 1, i = (int) Math.floor(s0 / DS) % N;
-            if (T.br[i] != 0 || T.xn[i] != 0 || (side > 0 ? T.tgl : T.tgr)[i] != 0) continue;
+            if (T.br[i] != 0 || T.xn[i] != 0) continue;
             double r = T.pitRel(s0);
             if (side == T.pitSide && (r < T.pitLen + 20 || r > TL - 20)) continue; // 維修區有自己的建築燈光
             double W = side > 0 ? T.wl[i] : T.wr[i], off = W + (T.nrw[i] != 0 ? 0.72 : 1.2), x = T.px[i] + T.nx[i] * off * side, z = T.pz[i] + T.nz[i] * off * side;

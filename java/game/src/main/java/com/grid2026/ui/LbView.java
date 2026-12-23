@@ -80,9 +80,15 @@ public final class LbView {
     static void render() {
         String cur = Settings.playerName();
         boolean all = "all".equals(filter);
-        List<Leaderboard.Row> own = new ArrayList<>();
-        if (all) for (TrackDef t : TrackDefs.ALL) own.addAll(Leaderboard.load(t.id));
-        else own.addAll(Leaderboard.load(filter));
+        List<Leaderboard.Row> own = new ArrayList<>(), old = new ArrayList<>(); // old：路寬改變前的成績，分開排名
+        if (all) for (TrackDef t : TrackDefs.ALL) {
+            own.addAll(Leaderboard.load(t.id));
+            old.addAll(Leaderboard.loadOld(t.id));
+        }
+        else {
+            own.addAll(Leaderboard.load(filter));
+            old.addAll(Leaderboard.loadOld(filter));
+        }
         Map<String, Double> bestOf = new HashMap<>();
         for (Leaderboard.Row r : own) {
             if (!r.name.equals(cur)) continue;
@@ -93,28 +99,32 @@ public final class LbView {
         List<Leaderboard.Row> rows = new ArrayList<>(own);
         rows.addAll(bench);
         rows.sort((a, b) -> Double.compare(a.t, b.t)); // 穩定排序，同原版 Array.sort
+        old.sort((a, b) -> Double.compare(a.t, b.t));
+        int newN = rows.size();
+        rows.addAll(old);
         TrackDef fd = all ? null : def(filter);
         Dom.byId("lbTitle").setTextContent(all ? "全部賽道 · 總榜" : fd != null ? fd.zh + " " + fd.name : filter);
         Dom.byId("lbCur").setTextContent(cur);
         Dom.byId("lbHead").setInnerHTML("<tr><th>#</th><th>車手</th>" + (all ? "<th>賽道</th>" : "") + "<th>單圈</th>" + (all ? "" : "<th>S1 / S2 / S3</th>") + "<th>車隊</th><th>輪胎</th></tr>");
         StringBuilder b = new StringBuilder();
-        if (rows.isEmpty()) {
-            b.append("<tr class=\"empty\"><td colspan=\"6\">").append(all ? "還沒有任何單圈紀錄。選一條賽道跑一圈計時賽，成績就會出現在這裡。" : "這條賽道還沒有紀錄。").append("</td></tr>");
+        if (newN == 0) {
+            b.append("<tr class=\"empty\"><td colspan=\"6\">").append(all ? "還沒有任何單圈紀錄。選一條賽道跑一圈計時賽，成績就會出現在這裡。" : old.isEmpty() ? "這條賽道還沒有紀錄。" : "目前的賽道還沒有紀錄。").append("</td></tr>");
         }
         for (int k = 0; k < rows.size(); k++) {
             Leaderboard.Row r = rows.get(k);
+            if (k == newN) b.append("<tr class=\"lbSep\"><td colspan=\"6\">舊版賽道（4.0.0-alpha.6 改變路寬以前，以及經典版）的成績，不和上面一起排名</td></tr>");
             boolean mine = !r.ai && cur.equals(r.name);
             Team tm = r.team >= 0 ? Team.ALL[r.team] : Team.ALL[0];
             boolean tyOk = "S".equals(r.ty) || "M".equals(r.ty) || "H".equals(r.ty);
             int ti = tyOk ? Tyres.index(r.ty) : 1;
             boolean isNew = r.d == r.d && r.d != 0 && r.d == Leaderboard.lbNew;
             Double bo = bestOf.get(r.trk);
-            boolean isPB = mine && bo != null && r.t == bo;
+            boolean isPB = mine && !r.old && bo != null && r.t == bo;
             String tag = isNew && isPB ? "<span class=\"tag\">NEW PB</span>" : isNew ? "<span class=\"tag\">NEW</span>" : isPB ? "<span class=\"tag\">PB</span>" : "";
             String who = r.ai ? "<span class=\"lbName\">基準 · " + Screens.esc(tm.drivers[0]) + "</span>"
-                    : "<span class=\"lbName\">" + Screens.esc(r.name) + "</span>" + coreTag(r) + (mine ? "<span class=\"meTag\">目前玩家</span>" : "");
+                    : "<span class=\"lbName\">" + Screens.esc(r.name) + "</span>" + (r.old ? "<span class=\"oldTag\">舊版賽道</span>" : "") + coreTag(r) + (mine ? "<span class=\"meTag\">目前玩家</span>" : "");
             TrackDef rd = def(r.trk);
-            b.append("<tr class=\"").append(r.ai ? "ai" : "me").append(mine ? " mine" : "").append(isNew ? " new" : "").append("\"><td>").append(k + 1).append("</td><td>").append(who).append("</td>");
+            b.append("<tr class=\"").append(r.ai ? "ai" : "me").append(mine ? " mine" : "").append(isNew ? " new" : "").append(r.old ? " old" : "").append("\"><td>").append(r.old ? k - newN + 1 : k + 1).append("</td><td>").append(who).append("</td>");
             if (all) b.append("<td>").append(Screens.esc(rd != null ? rd.zh : r.trk)).append("</td>");
             b.append("<td>").append(Fmt.lap(r.t)).append(r.abs ? "<span class=\"absTag\" title=\"這一圈防鎖死煞車介入過\">ABS</span>" : "").append(tag).append("</td>");
             if (!all) b.append("<td>").append(r.sec).append("</td>");

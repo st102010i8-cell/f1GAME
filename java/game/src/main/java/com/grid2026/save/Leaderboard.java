@@ -8,6 +8,7 @@ import com.grid2026.race.Options;
 import com.grid2026.track.TrackDefs;
 import com.grid2026.ai.RacingLine;
 import com.grid2026.track.TrackData;
+import com.grid2026.track.Widths;
 import com.grid2026.util.JsMath;
 import org.teavm.jso.JSObject;
 
@@ -19,6 +20,8 @@ import java.util.List;
  * <ul>
  *   <li>grid26.lb.&lt;賽道 id&gt;：最快的 10 圈，JSON 陣列，每筆 {t, s:[三段], team, num, name, ty, core, ver, abs, d}（ver = 跑出成績的版本號，3.2.0 起才有；abs = 1 這一圈防鎖死煞車介入過、0 沒有，4.0.0-alpha.5 起才有）；</li>
  *   <li>grid26.tt.&lt;賽道 id&gt;：賽道紀錄（秒，小數 3 位的字串），grid26.tt.&lt;id&gt;.name：紀錄保持人。</li>
+ *   <li>4.0.0-alpha.6 改過路寬的 14 條賽道：新成績、紀錄、基準成績存在同樣的 key 後面加「.w1」；原本的 key 不動，
+ *       排行榜標示「舊版賽道」另外列出。經典版的賽道沒有改，仍然讀寫原本的 key，所以它的成績也列在舊版賽道。</li>
  *   <li>grid26.bench.&lt;賽道 id&gt;：四個基準成績（依賽道速度曲線算出），{v:1, g:賽道形狀簽章, rows:[…]}。</li>
  * </ul>
  * 兩個版本共用同一份排行榜，每筆記下是哪個版本跑的（core：java = 新版，沒有或 js = 經典版）。
@@ -35,7 +38,16 @@ public final class Leaderboard {
 
     /** 賽道紀錄的 key（原 ttKey）。 */
     public static String ttKey() {
-        return "grid26.tt." + TrackDefs.ALL[Options.track].id;
+        return ttKey(TrackDefs.ALL[Options.track].id);
+    }
+
+    public static String ttKey(String id) {
+        return "grid26.tt." + id + rev(id);
+    }
+
+    /** 改過路寬的賽道：存檔 key 與形狀簽章的後綴。 */
+    private static String rev(String id) {
+        return Widths.has(id) ? ".w1" : "";
     }
 
     /**
@@ -43,7 +55,7 @@ public final class Leaderboard {
      */
     public static int add(double lt, double[] sec, String tyre, boolean abs) {
         String id = TrackDefs.ALL[Options.track].id;
-        JSObject a = Json.parse(orArr(Storage.get("grid26.lb." + id)));
+        JSObject a = Json.parse(orArr(Storage.get("grid26.lb." + id + rev(id))));
         if (a == null || !Js.isArray(a)) a = Js.arr();
         Team t = Team.ALL[Options.team];
         JSObject e = Js.obj();
@@ -62,7 +74,7 @@ public final class Leaderboard {
         Js.set(e, "d", lastD);
         Js.push(a, e);
         int k = Js.sortByTKeep(a, e, KEEP);
-        Storage.set("grid26.lb." + id, Json.stringify(a));
+        Storage.set("grid26.lb." + id + rev(id), Json.stringify(a));
         if (k >= 0) lbNew = lastD;
         return k;
     }
@@ -89,13 +101,19 @@ public final class Leaderboard {
         public int team;
         public String name, ty, core, ver, trk, sec;
         public boolean ai, abs;
+        /** 在舊版賽道（路寬改變前，或經典版）跑出的成績。 */
+        public boolean old;
     }
 
     /**
      * 賽道形狀簽章（原 geoSig = [hw, JSON.stringify(narrow||[]), JSON.stringify(bank||[]), grid||0, GEO_REV[id]||0].join('|')）。
-     * 照原版逐字列出，基準成績的快取兩個版本才能共用；改了賽道形狀時要同時改這裡與原版的 GEO_REV。
+     * 照原版逐字列出，基準成績的快取兩個版本才能共用；改了賽道形狀時要同時改這裡與原版的 GEO_REV；4.0.0-alpha.6 改過路寬的賽道最後加上「|w1」（和經典版分開存）。
      */
     public static String geoSig(String id) {
+        return Widths.has(id) ? oldSig(id) + "|w1" : oldSig(id);
+    }
+
+    private static String oldSig(String id) {
         switch (id) {
             case "park": return "8|[]|[]|0|0";
             case "at-1969": return "7.5|[]|[]|0|1";
@@ -144,14 +162,24 @@ public final class Leaderboard {
 
     /** 一條賽道的成績（原 lbLoad）：壞掉的存檔當成沒有，名字照目前的規則整理。 */
     public static List<Row> load(String id) {
+        return read(id, "grid26.lb." + id + rev(id), false);
+    }
+
+    /** 改過路寬的賽道在舊版賽道上的成績（不和新成績一起排名）；其他賽道沒有。 */
+    public static List<Row> loadOld(String id) {
+        return Widths.has(id) ? read(id, "grid26.lb." + id, true) : new ArrayList<>();
+    }
+
+    private static List<Row> read(String id, String key, boolean old) {
         List<Row> out = new ArrayList<>();
-        JSObject a = Json.parse(orArr(Storage.get("grid26.lb." + id)));
+        JSObject a = Json.parse(orArr(Storage.get(key)));
         if (a == null || !Js.isArray(a)) return out;
         for (int i = 0, n = Js.len(a); i < n; i++) {
             JSObject e = Js.at(a, i);
             if (Js.isNull(e) || !Js.finite(e, "t")) continue;
             Row r = row(e, id);
             r.name = Settings.normalizePlayerName(Js.strv(e, "name"));
+            r.old = old;
             out.add(r);
         }
         return out;
@@ -164,7 +192,7 @@ public final class Leaderboard {
     public static List<Row> bench(String id, TrackData cur) {
         List<Row> out = new ArrayList<>();
         String sig = geoSig(id);
-        JSObject b = Json.parse(orNull(Storage.get("grid26.bench." + id)));
+        JSObject b = Json.parse(orNull(Storage.get("grid26.bench." + id + rev(id))));
         if (b != null && !Js.isNull(b) && Js.numv(b, "v") == 1 && Js.isArray(Js.get(b, "rows"))
                 && (Js.has(b, "g") && !Js.isNull(Js.get(b, "g")) ? sig.equals(Js.strv(b, "g")) : !reshaped(id))) {
             JSObject rows = Js.get(b, "rows");
@@ -207,7 +235,7 @@ public final class Leaderboard {
         Js.set(st, "v", 1);
         Js.set(st, "g", sig);
         Js.set(st, "rows", rows);
-        Storage.set("grid26.bench." + id, Json.stringify(st));
+        Storage.set("grid26.bench." + id + rev(id), Json.stringify(st));
         return out;
     }
 

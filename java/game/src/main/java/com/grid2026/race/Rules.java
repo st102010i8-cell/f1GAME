@@ -573,7 +573,7 @@ public final class Rules {
             }
         }
         if (c.ap == AP_IN && c.pitDone) c.ap = AP_OUT;
-        if (c.ap == AP_OUT && rr > tr.pitLen - tr.pitT * 0.35 && dd < r.hw - 1) {
+        if (c.ap == AP_OUT && rr > tr.pitLen - tr.pitT * 0.35 && dd < tr.hwAt(c.s) - 1) {
             c.ap = AP_NONE;
             r.ev.add(Events.AP_DONE, k, 0, 0);
         }
@@ -597,7 +597,7 @@ public final class Rules {
         if (rr < rb) return mid;
         if (rr < rb + 24) return lerp(mid, fast, sm((rr - rb) / 24));
         if (rr < tr.pitLen - tr.pitT) return fast;
-        return lerp(fast, r.hw - 2.5, sm((rr - (tr.pitLen - tr.pitT)) / tr.pitT));
+        return lerp(fast, tr.hwAt(c.s) - 2.5, sm((rr - (tr.pitLen - tr.pitT)) / tr.pitT));
     }
 
     /** 車隊開車：入口前煞到 80 km/h，停在自己的維修位，出口加速；轉向用純追蹤。結果寫進 uThr、uBrk 與 steer。 */

@@ -692,6 +692,14 @@ public final class Main {
         double DS = T.ds;
         double[] P = S.world.prof[0];
         String kind = a.length() > 8 ? a.substring(8) : "straight";
+        if (kind.startsWith("at,")) { // 測試用（4.0.0-alpha.6）："viewcam,at,s,d,高,看的s,看的d,看的高"：放在賽道座標上
+            String[] f = com.grid2026.util.Str.split(kind, ',');
+            double[] q = new double[6];
+            for (int i = 0; i < 6; i++) q[i] = com.grid2026.util.JsMath.parse(f[i + 1]);
+            TrackData.At c = T.at(q[0], q[1], new TrackData.At()), e = T.at(q[3], q[4], new TrackData.At());
+            CameraRig.testCam = new double[] {c.x, c.y + q[2], c.z, e.x, e.y + q[5], e.z};
+            return "";
+        }
         double sCam, sLook, hCam, dCam = 0;
         if ("straight".equals(kind)) {
             int best = 0, bl = 0, run = 0, st = 0;

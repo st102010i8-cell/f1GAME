@@ -223,8 +223,7 @@ public final class CameraRig {
         double vib = 0, vr = 0;
         TrackData T = fxTrack;
         if (T != null && v > 8) {
-            double hw = T.hwAt(s.s), ad = Math.abs(s.d) + 0.8; // 外側輪子
-            if (ad > hw && ad < hw + 1.5 && Math.abs(T.lerpS(T.ks, s.s)) > 1.0 / 260) {
+            if (T.onKerb(s.s, s.d)) { // 4.0.0-alpha.6：跟畫出來的路緣石同一份資料
                 vib = (Math.random() - 0.5) * 0.012;
                 vr = (Math.random() - 0.5) * 0.008;
             }
