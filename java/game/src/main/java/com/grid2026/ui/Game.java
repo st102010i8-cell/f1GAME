@@ -518,6 +518,7 @@ public final class Game {
         state = "menu";
         showOnly("menu");
         applyTouchVisibility();
+        MobileFlow.tick(); // 先標好手機分步：第一次玩（從車手名稱那一步開始）時開場才知道要等，不會把選單藏起來又停住
         Garage.enter(true, 0);
         Bench.boot();
     }
