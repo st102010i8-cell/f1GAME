@@ -181,6 +181,7 @@ final class Landscape {
                     cr.setMatrixAt(ci++, o.getMatrix());
                     tr.setMatrixAt(ti++, o.getMatrix());
                     foot(q[0], q[1], (type == 0 ? 3.6 : type == 1 ? 4.1 : 1.7) * sc, 0);
+                    Contact.add(q[0], q[1], (type == 0 ? 3.9 : type == 1 ? 4.6 : 2.2) * sc);
                     // 闊葉偏亮偏黃、白楊偏暗；每棵再隨機一點
                     col.copy(base).offsetHSL((type == 1 ? 0.03 : type == 2 ? -0.01 : 0) + (Math.random() - .5) * 0.05, 0, (type == 1 ? 0.05 : type == 2 ? -0.03 : 0) + (Math.random() - .5) * 0.09);
                     cr.setColorAt(ci - 1, col);
@@ -301,6 +302,16 @@ final class Landscape {
             far = Three.color(0xcdb98c).lerp(fog, 0.5);
             near = Three.color(0xb99f70).lerp(fog, 0.35);
         }
+        if (Look.on) { // 剪影本來的顏色（霧由著色器加）：遠的一層稍微淡一點
+            fog = Three.color(0xb8c4d0);
+            far = Three.color(th.hill).lerp(fog, 0.34);
+            near = Three.color(th.hill).lerp(Three.color(0x20302c), 0.30);
+            if ("city".equals(kind)) {
+                far = Three.color(0x9aa2ac);
+                near = Three.color(0x6a7078);
+            }
+        }
+        final Three.Color fogC = fog;
         String fc = "#" + far.getHexString(), nc = "#" + near.getHexString();
         boolean lit = "city".equals(kind);
         // 城市的大樓先排好（剪影與夜間窗戶用同一組）：{x, 寬, 高}（0–1，依貼圖寬高）
@@ -352,13 +363,25 @@ final class Landscape {
                         double u = x / (double) w * Math.PI * 2;
                         double y = base - h * (0.38 + 0.22 * Math.sin(u * 3) + 0.14 * Math.abs(Math.sin(u * 11 + 1.3)) + 0.06 * Math.sin(u * 29));
                         double sl = h * (0.24 + 0.05 * Math.sin(u * 17) + 0.03 * Math.sin(u * 41 + 2)); // 雪線高低起伏
-                        if (y < sl) c.fillRect(x, y, 4, sl - y + 2);
+                        if (y >= sl) continue;
+                        if (!Look.on) c.fillRect(x, y, 4, sl - y + 2);
+                        else { // 每一格畫成梯形，雪線是平滑的斜線
+                            double u2 = (x + 4) / (double) w * Math.PI * 2, y2 = base - h * (0.38 + 0.22 * Math.sin(u2 * 3) + 0.14 * Math.abs(Math.sin(u2 * 11 + 1.3)) + 0.06 * Math.sin(u2 * 29));
+                            double s2 = Math.max(y2, h * (0.24 + 0.05 * Math.sin(u2 * 17) + 0.03 * Math.sin(u2 * 41 + 2)));
+                            c.beginPath();
+                            c.moveTo(x, y);
+                            c.lineTo(x + 4.3, y2);
+                            c.lineTo(x + 4.3, s2 + 1);
+                            c.lineTo(x, sl + 1);
+                            c.fill();
+                        }
                     }
                 }
             }
 
+            if (Look.on) return; // 新的畫法：下緣融進霧裡由著色器依時段算
             // 下緣淡進霧的顏色
-            Three.Color fg = fog;
+            Three.Color fg = fogC;
             com.grid2026.bridge.Canvas2D.Gradient gr = c.createLinearGradient(0, h * 0.7, 0, h);
             gr.addColorStop(0, "rgba(" + (int) (fg.getR() * 255) + "," + (int) (fg.getG() * 255) + "," + (int) (fg.getB() * 255) + ",0)");
             gr.addColorStop(1, "rgba(" + (int) (fg.getR() * 255) + "," + (int) (fg.getG() * 255) + "," + (int) (fg.getB() * 255) + ",1)");
@@ -372,7 +395,8 @@ final class Landscape {
         Three.Geometry cyl = g(Three.cylinderOpen(R, Hh, 48));
         Three.Attr uv = cyl.getAttribute("uv");
         for (int i = 0; i < uv.getCount(); i++) uv.setXY(i, uv.getX(i) * 2, uv.getY(i));
-        Three.Material m = keep(Three.basic(Params.of().o("map", tx).b("transparent", true).b("depthWrite", false).b("fog", false).i("side", Three.BACK_SIDE).get()));
+        Three.Material m = keep(Three.basic(Params.of().o("map", tx).b("transparent", true).b("depthWrite", false).b("fog", Look.on).i("side", Three.BACK_SIDE).get()));
+        Look.skyline(m);
         Three.Mesh ring = add(cyl, m);
         ring.getPosition().set(T.cx, T.havg + Hh / 2 - 30, T.cz);
         ring.setRenderOrder(-1);
@@ -415,7 +439,7 @@ final class Landscape {
 
     /** 夜間（Night.apply）：地平線剪影調暗（城市的窗戶仍看得到）。 */
     static void night(boolean n) {
-        for (Three.Material m : NIGHT) m.getColor().setHex(n ? 0x2a2e38 : 0xffffff);
+        if (!Look.on) for (Three.Material m : NIGHT) m.getColor().setHex(n ? 0x2a2e38 : 0xffffff);
         if (windows != null) windows.setVisible(n);
     }
 

@@ -227,7 +227,7 @@ public final class RaceSession {
             me = i;
             break;
         }
-        String q = Js.query("seed");
+        String q = Options.seed != null ? Options.seed : Js.query("seed");
         double qn = q == null || q.isEmpty() ? Double.NaN : JsMath.parse(q);
         seed = !Double.isNaN(qn) && !Double.isInfinite(qn) ? toUint32(qn) : Math.floor(Math.random() * 4294967296.0);
         Js.info("[race] seed " + (long) seed);

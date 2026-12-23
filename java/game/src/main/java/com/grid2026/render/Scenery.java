@@ -107,7 +107,7 @@ final class Scenery {
             c.setTextBaseline("middle");
             c.fillText(text, w / 2.0, h / 2.0 + 4);
         }, false));
-        return Three.mesh(g(Three.plane(4, 2)), keep(Three.basic(Params.of().o("map", t).i("side", Three.DOUBLE_SIDE).get())));
+        return Three.mesh(g(Three.plane(4, 2)), keep(Look.sign(Three.basic(Params.of().o("map", t).i("side", Three.DOUBLE_SIDE).get()))));
     }
 
     private static Three.Mesh post(double w, double h, Three.Material m) {
@@ -232,7 +232,7 @@ final class Scenery {
                         c.setTextBaseline("middle");
                         c.fillText(txt, w / 2.0, h / 2.0 + 8);
                     }, false));
-                    m = keep(Three.basic(Params.of().o("map", tx).i("side", Three.DOUBLE_SIDE).get()));
+                    m = keep(Look.sign(Three.basic(Params.of().o("map", tx).i("side", Three.DOUBLE_SIDE).get())));
                     dmat.put(dist, m);
                 }
                 Three.Mesh b = add(panel, m);
@@ -376,7 +376,7 @@ final class Scenery {
                 double w = 650 + Math.random() * 650;
                 sp.getScale().set(w, w * 0.36, 1);
                 Three.userData(sp, "q", 2);
-                TrackScene.group.add(sp);
+                if (!Look.on) TrackScene.group.add(sp); // 新的畫法：雲畫在天空裡（Look.dome）
             }
             // 3.5：第二層遠山（六角錐）改由 Landscape 的地平線剪影（一圈貼圖、淡進霧裡）取代
         }
@@ -402,7 +402,9 @@ final class Scenery {
             if (!bp.isEmpty()) {
                 Three.Geometry bx = Three.box(1, 1, 1);
                 bx.translate(0, 0.5, 0);
-                Three.Instanced im = inst(bx, Three.lambert(Params.of().hex("color", 0xffffff).get()), bp.size());
+                Three.Material bm = Three.lambert(Params.of().hex("color", 0xffffff).get());
+                Look.facade(bm);
+                Three.Instanced im = inst(bx, bm, bp.size());
                 Three.Obj3D o = Three.obj3d();
                 Three.Color col = Three.color(0xffffff);
                 int[] pal = {0xe9e1d3, 0xd8cdb8, 0xc9b79c, 0xb7c0c6, 0xf0ece4, 0xd9a98a};
@@ -416,6 +418,7 @@ final class Scenery {
                     o.updateMatrix();
                     im.setMatrixAt(i, o.getMatrix());
                     col.setHex(pal[(int) (Math.random() * pal.length)]);
+                    if (Look.on) col.convertSRGBToLinear();
                     im.setColorAt(i, col);
                 }
                 addInst(im);

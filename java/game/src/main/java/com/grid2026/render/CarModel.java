@@ -99,15 +99,15 @@ public final class CarModel {
         envTop = Three.colorRGB(.33, .53, .78);
         envHor = Three.colorRGB(.8, .86, .9);
         envK = Three.uniformF(1);
-        carbon = Three.carMaterial(Params.of().o("map", CarPaint.weave()).get(), envTop, envHor, envK);
+        carbon = Look.car(Three.carMaterial(Params.of().o("map", CarPaint.weave()).get(), envTop, envHor, envK));
         floorMat = rubber = darkMat = visorMat = exhMat = carbon;
         bandMats = new Three.Material[3];
         bandTex = CarPaint.band();
         for (int i = 0; i < 3; i++) bandMats[i] = bandMat(Three.color(Tyres.COL[i]));
         bandMat = bandMats[1];
-        lightMat = Three.basic(Params.of().hex("color", 0xff2418).get());
-        screenMat = Three.basic(Params.of().hex("color", 0x1b4a63).get());
-        shadowMat = Three.basic(Params.of().o("map", CarPaint.shadow()).b("transparent", true).b("depthWrite", false).get());
+        lightMat = Look.glow(Three.basic(Params.of().hex("color", 0xff2418).get()));
+        screenMat = Look.glow(Three.basic(Params.of().hex("color", 0x1b4a63).get()));
+        shadowMat = Look.dark(Three.basic(Params.of().o("map", CarPaint.shadow()).b("transparent", true).b("depthWrite", false).get()));
         screenGeo = Three.box(1, 1, 1);
     }
 
@@ -146,7 +146,7 @@ public final class CarModel {
             s.code = t.code;
             s.size = z;
             s.tex = CarPaint.livery(t, z);
-            s.mat = Three.carMaterial(Params.of().o("map", s.tex).get(), envTop, envHor, envK);
+            s.mat = Look.car(Three.carMaterial(Params.of().o("map", s.tex).get(), envTop, envHor, envK));
             SKIN.put(t.code + z, s);
         }
         s.refs++;
@@ -179,6 +179,21 @@ public final class CarModel {
         }, false);
     }
 
+    private static Three.Geometry shadowGeo, shadowFar;
+
+    /** 影子與幽靈車用的簡化外形（整台車合成一個幾何；far = 最簡單的一級；所有車隊共用，不釋放）。 */
+    static Three.Geometry shadowGeo(boolean far) {
+        if (far ? shadowFar == null : shadowGeo == null) {
+            CarModel m = make(Team.ALL[0], Team.ALL[0].nums[0], false);
+            m.setLevel(far ? 2 : 1);
+            Three.Geometry g = Three.flatten(m.group);
+            if (far) shadowFar = g;
+            else shadowGeo = g;
+            m.dispose();
+        }
+        return far ? shadowFar : shadowGeo;
+    }
+
     // ================= 組裝 =================
     /** 每一級（近、中、遠）在低、中、高畫質用的細緻度。 */
     private static final int[][] DETAIL = {{2, 2, 3}, {1, 2, 3}, {0, 1, 3}};
@@ -195,7 +210,7 @@ public final class CarModel {
         m.skin = skin(t, near);
         Three.Material paint = m.skin.mat;
         Three.Texture dt = CarPaint.decals(t, num);
-        Three.Material dm = Three.carMaterial(Params.of().o("map", dt).b("transparent", true).b("depthWrite", false).get(), envTop, envHor, envK);
+        Three.Material dm = Look.car(Three.carMaterial(Params.of().o("map", dt).b("transparent", true).b("depthWrite", false).get(), envTop, envHor, envK));
         m.ownTex.add(dt);
         m.ownMat.add(dm);
         CarShape.Set g = CarShape.get(DETAIL[Gfx.lv][0]);
