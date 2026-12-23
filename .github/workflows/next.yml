@@ -101,8 +101,8 @@ jobs:
           echo "預覽版本 $v"
           test -n "$v"
           grep -qF "$v" _site/next/js/grid2026.js
-          # index.html 只能載入檔案，不可有遊戲邏輯
-          test "$(grep -c '<script' _site/next/index.html)" = 3
+          # index.html 只能載入檔案，不可有遊戲邏輯（three、素材、遊戲、啟動共 4 個）
+          test "$(grep -c '<script' _site/next/index.html)" = 4
 
       - name: 上傳網站
         uses: actions/upload-pages-artifact@v3

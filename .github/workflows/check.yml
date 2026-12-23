@@ -1,0 +1,91 @@
+# 合併前檢查：開 PR 或 PR 有新的提交時，把「合併後的結果」建置一次，確認能編譯、網站檔案齊全。
+#   只建置、不部署：不使用 pages 權限，也不加入 pages.yml／next.yml 的 concurrency 群組，所以不會影響或取消正式網站的部署。
+#   建置與檢查的內容和 pages.yml 相同；pages.yml 的建置步驟或檢查有改時，這裡也要一起改。
+name: PR check
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 同一個 PR 有新的提交時，取消還在跑的舊檢查
+concurrency:
+  group: pr-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# 明確指定 bash 才會有 pipefail：gradlew 接 tee 時，建置失敗才不會被當成成功
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: 建置 Java 版
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 取出程式碼（PR 合併後的結果）
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: 安裝 Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 設定 Gradle（含快取）
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: 建置遊戲（Java → TeaVM release）
+        working-directory: java
+        run: |
+          chmod +x gradlew
+          # Maven Central 偶爾會暫時回 404 或斷線；只有下載相依套件失敗時才重試，程式碼的編譯錯誤會立刻失敗。
+          # Gradle 會記住「找不到某個 jar」，要加 --refresh-dependencies 才會重新找；其他情況不加，保留已下載好的
+          log="$RUNNER_TEMP/gradle.log"
+          refresh=
+          for try in 1 2 3 4; do
+            if ./gradlew --no-daemon $refresh web:buildSite 2>&1 | tee "$log"; then
+              ls -la web/build/site web/build/site/js
+              exit 0
+            fi
+            grep -qE 'Could not (find|resolve|GET|HEAD|download) ' "$log" || exit 1
+            [ "$try" = 4 ] && break
+            echo "::warning::下載相依套件失敗，20 秒後重試（第 $try 次）"
+            refresh=
+            if grep -qE 'Could not find .*\.jar' "$log"; then refresh=--refresh-dependencies; fi
+            sleep 20
+          done
+          exit 1
+
+      - name: 產生單一檔案版 Grid2026.html
+        run: python3 tools/build_single.py
+
+      - name: 檢查網站檔案與版本號
+        run: |
+          site=java/web/build/site
+          for f in $site/index.html $site/js/grid2026.js $site/lib/three.min.js $site/lib/assets.js $site/manifest.webmanifest \
+                   $site/icons/icon-192.png $site/version.json Grid2026.html \
+                   classic/index.html classic/Grid2026.html classic/manifest.webmanifest \
+                   classic/css/style.css classic/js/ai.js classic/js/physics.js classic/icons/icon-192.png; do
+            test -s "$f" || { echo "::error::缺少 $f"; exit 1; }
+          done
+          v=$(sed -n 's/.*VERSION = "\([^"]*\)".*/\1/p' java/game/src/main/java/com/grid2026/ui/Page.java | head -1)
+          echo "版本 $v"
+          test -n "$v"
+          grep -qF "$v" $site/js/grid2026.js
+          grep -qF "v$v" Grid2026.html
+          grep -qF "\"$v\"" $site/version.json
+          grep -qF "grid2026.js?v=$v\"" $site/index.html
+          grep -q "VERSION='2\." classic/js/core.js
+          grep -q 'href="../"' classic/index.html
+          # index.html 只能載入檔案，不可有遊戲邏輯。允許的 <script 數量直接讀 pages.yml，數量對不上時正式部署也會失敗
+          want=$(sed -n "s/.*grep -c '<script' _site\/index.html)\" = \([0-9][0-9]*\).*/\1/p" .github/workflows/pages.yml)
+          got=$(grep -c '<script' $site/index.html)
+          echo "index.html 有 $got 個 <script，pages.yml 要求 $want 個"
+          test -n "$want" || { echo "::error::在 pages.yml 找不到 <script 數量的檢查"; exit 1; }
+          test "$got" = "$want" || { echo "::error::index.html 有 $got 個 <script，但 pages.yml 要求 $want 個，合併後部署會失敗"; exit 1; }
