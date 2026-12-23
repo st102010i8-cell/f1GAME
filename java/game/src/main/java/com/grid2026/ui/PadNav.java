@@ -237,7 +237,12 @@ public final class PadNav {
             double s = Math.max(0, a) + side * 3 + off * 0.12;
             if (d >= 2 && side > 0) s += 600; // 左右先找同一排
             Dom.El se = Dom.scroller(e);
-            if (d < 2 && !(sc == null ? se == null : se != null && Js.same(sc, se))) s += 4000; // 上下先在同一塊捲動區裡找
+            if (sc == null && se != null) { // 4.0.0-alpha.14：從外面進捲動區：只看現在露出來的（原本會整塊跳過，賽道畫面的分頁按下直接到「上場」）
+                double[] v = new double[4];
+                Dom.rect(se, v);
+                double my = (q[1] + q[3]) / 2;
+                if (my < v[1] || my > v[3]) continue;
+            } else if (d < 2 && sc != null && !(se != null && Js.same(sc, se))) s += 4000; // 上下先在同一塊捲動區裡找
             if (s < bs) {
                 bs = s;
                 best = e;
