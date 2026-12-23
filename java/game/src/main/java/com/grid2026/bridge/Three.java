@@ -195,10 +195,10 @@ public final class Three {
         boolean isReceiveShadow();
 
         @JSProperty
-        void setRenderOrder(int v);
+        void setRenderOrder(double v);
 
         @JSProperty
-        int getRenderOrder();
+        double getRenderOrder();
 
         @JSProperty
         void setFrustumCulled(boolean v);
@@ -555,6 +555,11 @@ public final class Three {
     public static native Attr attrCopy(@JSByRef float[] a, int len, int n);
 
     /** 三角形索引（Uint32，複製前 len 個）。 */
+    /** 大網格的一塊：和 g 共用頂點，只有自己的索引與包圍球（鏡頭外的塊就不畫）。 */
+    @JSBody(params = {"g", "a", "x", "y", "z", "r"}, script = "var t=new THREE.BufferGeometry();for(var k in g.attributes)t.setAttribute(k,g.attributes[k]);t.setIndex(new THREE.BufferAttribute(new Uint32Array(a),1));"
+            + "t.boundingSphere=new THREE.Sphere(new THREE.Vector3(x,y,z),r);return t;")
+    public static native Geometry tile(Geometry g, @JSByRef int[] a, double x, double y, double z, double r);
+
     @JSBody(params = {"g", "a", "len"}, script = "g.setIndex(new THREE.BufferAttribute(new Uint32Array(a.subarray(0,len)),1));")
     public static native void index(Geometry g, @JSByRef int[] a, int len);
 

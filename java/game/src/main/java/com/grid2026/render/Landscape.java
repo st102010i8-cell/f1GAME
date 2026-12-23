@@ -1,5 +1,6 @@
 package com.grid2026.render;
 
+import com.grid2026.bridge.Assets;
 import com.grid2026.bridge.Params;
 import com.grid2026.bridge.Three;
 import com.grid2026.track.TrackData;
@@ -109,6 +110,8 @@ final class Landscape {
     }
 
     static void dispose() {
+        LODS.clear();
+        CARDS.clear();
         windows = null;
         NIGHT.clear();
         DAY.clear();
@@ -135,80 +138,283 @@ final class Landscape {
         if ("be-1925".equals(def.id)) want = (int) (want * 1.4); // 斯帕：茂密森林
         double wallClr = Math.min(def.wall, 24) + 14;
         List<double[]> near = new ArrayList<>(), far = new ArrayList<>();
-        int tries = 0;
+        int tries = 0, cap = Assets.has() ? 2000 : Gfx.lv >= 2 ? 460 : Gfx.lv >= 1 ? 260 : 140; // 有素材時只畫鏡頭附近的（見 view），不必限制
+        TrackData.At at = new TrackData.At();
         while (near.size() + far.size() < want && tries < want * 25) {
             tries++;
             double a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * (T.rad + 520);
             double x = T.cx + Math.cos(a) * r, z = T.cz + Math.sin(a) * r;
+            // 4.0.0-alpha.9：大多沿著賽道兩旁長、一叢叢的（原本平均撒在整片場地，賽道邊很空）
+            int have = near.size() + far.size();
+            boolean grove = have > 20 && th.bld == 0;
+            if (grove && tries % 4 != 0) {
+                List<double[]> from = near.isEmpty() || !far.isEmpty() && Math.random() * have > near.size() ? far : near;
+                double[] m = from.get((int) (Math.random() * from.size()));
+                double g = 5 + Math.random() * 11;
+                x = m[0] + Math.cos(a) * g;
+                z = m[1] + Math.sin(a) * g;
+            } else if (th.bld == 0 && tries % 8 != 0) {
+                T.at(Math.random() * T.n * T.ds, (Math.random() < .5 ? -1 : 1) * (wallClr + Math.pow(Math.random(), 1.6) * 100), at);
+                x = at.x;
+                z = at.z;
+            }
             double d = T.trackDist(x, z, 120);
             if (d <= wallClr || Crowd.blocks(x, z, 7)) continue;
-            double[] q = {x, z, 0.7 + Math.random() * 0.8, Math.random()};
+            double[] q = {x, z, 0.7 + Math.random() * 0.8, Math.random(), 0};
             if (d < 160 && wallClear(T, x, z, 4.5 * q[2]) < 4) continue; // 緩衝區特別寬的地方：每一段的護牆線都要避開
-            if (d < 95) near.add(q);
+            if (d < 80 && near.size() < cap) near.add(q);
             else if (Math.random() < (Gfx.lv >= 2 ? 1 : Gfx.lv >= 1 ? 0.6 : 0.4)) far.add(q); // 遠處的貼片：中畫質 60%、低畫質 40%
         }
         Three.Color base = Three.color(th.tree), col = Three.color(0xffffff);
         // ---- 近處：三種樹型（各自的樹冠＋共用的樹幹） ----
         if (!near.isEmpty()) {
-            // 4.0.0-alpha.8：樹冠由好幾團不規則的葉叢組成（針葉是一層層下垂的枝葉），上亮下暗，配葉子的貼圖
-            Three.Geometry conifer = g(Foliage.conifer(Gfx.lv)), broad = g(Foliage.broad(Gfx.lv)), poplar = g(Foliage.poplar(Gfx.lv));
-            Three.Geometry trunk = g(Three.cylinder(0.42, 0.55, 5, 5));
-            trunk.translate(0, 2.5, 0);
-            Three.Geometry[] crowns = {conifer, broad, poplar};
-            int[] counts = new int[3];
-            for (double[] q : near) counts[q[3] < 0.45 ? 0 : q[3] < 0.85 ? 1 : 2]++;
-            Three.Instanced tr = Three.instanced(trunk, keep(Three.lambert(Params.of().hex("color", 0x5b4532).get())), near.size());
+            // 4.0.0-alpha.9：樹木模型（Quaternius，CC0）：葉片數依畫質減少、每片放大補滿；沒有載入素材時用程式產生的樹冠
+            boolean as = Assets.has();
+            int K = as ? 4 : 3;
+            Three.Geometry[] crowns = new Three.Geometry[K], trunks = new Three.Geometry[K];
+            if (as) {
+                String[] names = {"pine", "oak", "ash", "birch"};
+                int n = Gfx.lv >= 2 ? 220 : Gfx.lv >= 1 ? 110 : 48;
+                for (int k = 0; k < K; k++) {
+                    crowns[k] = g(Assets.leaves(names[k], n, Gfx.lv >= 2 ? 1 : Gfx.lv >= 1 ? 1.28 : 1.75));
+                    trunks[k] = g(Assets.trunk(names[k] + "T"));
+                }
+            } else {
+                crowns[0] = g(Foliage.conifer(Gfx.lv));
+                crowns[1] = g(Foliage.broad(Gfx.lv));
+                crowns[2] = g(Foliage.poplar(Gfx.lv));
+                for (int k = 0; k < K; k++) {
+                    trunks[k] = g(Three.cylinder(0.42, 0.55, 5, 5));
+                    trunks[k].translate(0, 2.5, 0);
+                }
+            }
+            // 斯帕與斯皮爾堡多針葉；沙漠、海岸、市區沒有針葉
+            boolean dry = as && ("desert".equals(def.theme) || "corniche".equals(def.theme) || "city".equals(def.theme));
+            double conif = dry ? 0 : as && ("forest".equals(def.theme) || "at-1969".equals(def.id)) ? .62 : .45;
+            int[] counts = new int[K], kind = new int[near.size()];
+            for (int i = 0; i < kind.length; i++) {
+                double v = near.get(i)[3], w = (v - conif) / (1 - conif);
+                kind[i] = v < conif ? 0 : as ? (w < .4 ? 1 : w < .75 ? 2 : 3) : w < .73 ? 1 : 2;
+                counts[kind[i]]++;
+            }
+            boolean blossom = as && "jp-1962".equals(def.id); // 鈴鹿：四月的比賽，部分闊葉樹是櫻花
+            Three.Material leafMat = keep(as ? Three.lambert(Params.of().o("map", Assets.tex("leaf", true, false, 1)).b("vertexColors", true).n("alphaTest", .35).get())
+                    : Three.lambert(Params.of().o("map", Foliage.leaves()).b("vertexColors", true).get()));
+            Three.Material barkMat = keep(Three.lambert(Params.of().hex("color", 0x5b4532).b("vertexColors", as).get()));
             Three.Obj3D o = Three.obj3d();
-            int ti = 0;
-            for (int type = 0; type < 3; type++) {
+            double[] fr = as ? new double[] {3.4, 4.7, 3.6, 3.4} : new double[] {3.6, 4.1, 1.7}, hu = as ? new double[] {-.01, .03, .015, .045} : new double[] {0, .03, -.01}, li = as ? new double[] {.0, .08, .06, .10} : new double[] {0, .05, -.03};
+            for (double[] q : near) q[4] = 1;
+            if (as) far.addAll(near); // 離鏡頭遠的時候改畫貼片（見 view）
+            for (int type = 0; type < K; type++) {
                 if (counts[type] == 0) continue;
-                Three.Instanced cr = Three.instanced(crowns[type], keep(Three.lambert(Params.of().o("map", Foliage.leaves()).b("vertexColors", true).get())), counts[type]);
+                Three.Instanced cr = Three.instanced(crowns[type], leafMat, counts[type]), tr = Three.instanced(trunks[type], barkMat, counts[type]);
                 int ci = 0;
-                for (double[] q : near) {
-                    int tt = q[3] < 0.45 ? 0 : q[3] < 0.85 ? 1 : 2;
-                    if (tt != type) continue;
-                    double sc = q[2] * (type == 2 ? 0.95 : 1);
+                for (int i = 0; i < kind.length; i++) {
+                    if (kind[i] != type) continue;
+                    double[] q = near.get(i);
+                    double sc = q[2];
                     o.getPosition().set(q[0], gy(q[0], q[1]) - 0.2, q[1]);
                     o.getScale().set(sc, sc * (0.9 + Math.random() * 0.25), sc);
                     o.getRotation().setY(Math.random() * 6);
                     o.updateMatrix();
-                    cr.setMatrixAt(ci++, o.getMatrix());
-                    tr.setMatrixAt(ti++, o.getMatrix());
-                    foot(q[0], q[1], (type == 0 ? 3.6 : type == 1 ? 4.1 : 1.7) * sc, 0);
-                    Contact.add(q[0], q[1], (type == 0 ? 3.9 : type == 1 ? 4.6 : 2.2) * sc);
-                    // 闊葉偏亮偏黃、白楊偏暗；每棵再隨機一點
-                    col.copy(base).offsetHSL((type == 1 ? 0.03 : type == 2 ? -0.01 : 0) + (Math.random() - .5) * 0.05, 0, (type == 1 ? 0.05 : type == 2 ? -0.03 : 0) + (Math.random() - .5) * 0.09);
+                    cr.setMatrixAt(ci, o.getMatrix());
+                    tr.setMatrixAt(ci++, o.getMatrix());
+                    foot(q[0], q[1], fr[type] * sc, 0);
+                    Contact.add(q[0], q[1], (fr[type] + .4) * sc);
+                    if (blossom && type != 0 && Math.random() < .45) col.setHex(0xff9dbb).offsetHSL(0, 0, (Math.random() - .5) * 0.06);
+                    else col.copy(base).offsetHSL(hu[type] + (Math.random() - .5) * 0.05, 0, li[type] + (Math.random() - .5) * 0.09);
                     cr.setColorAt(ci - 1, col);
                 }
                 Mirror.mark(cr);
                 inst(cr);
+                Mirror.mark(tr);
+                inst(tr);
+                if (as) for (int side = 0; side < 2; side++) LODS.add(new Lod(side == 0 ? cr : tr, near, kind, type));
             }
-            Mirror.mark(tr);
-            inst(tr);
+            if (as && Gfx.lv >= 1) bushes(near, th, col);
         }
         // ---- 遠處：面向鏡頭的貼片（Points），一次繪製 ----
-        if (!far.isEmpty()) {
-            float[] pos = new float[far.size() * 3], cc = new float[far.size() * 3];
-            for (int i = 0; i < far.size(); i++) {
-                double[] q = far.get(i);
+        boolean as = Assets.has();
+        double pines = "desert".equals(def.theme) || "corniche".equals(def.theme) || "city".equals(def.theme) ? 0 : "forest".equals(def.theme) || "at-1969".equals(def.id) ? .62 : .45;
+        for (int pass = 0; pass < (as ? 2 : 1); pass++) { // 素材有兩種剪影（針葉、闊葉），各一次
+            List<double[]> L = new ArrayList<>();
+            for (double[] q : far) if (!as || q[3] < pines == (pass == 0)) L.add(q);
+            if (L.isEmpty()) continue;
+            float[] pos = new float[L.size() * 3], cc = new float[L.size() * 3];
+            for (int i = 0; i < L.size(); i++) {
+                double[] q = L.get(i);
                 pos[i * 3] = (float) q[0];
-                pos[i * 3 + 1] = (float) (gy(q[0], q[1]) + 6.2 * q[2]);
+                pos[i * 3 + 1] = (float) (gy(q[0], q[1]) + (as ? 7.0 : 6.2 * q[2]));
                 pos[i * 3 + 2] = (float) q[1];
-                foot(q[0], q[1], 7.5 * q[2], 1); // 貼片 15 × 比例的一半
-                col.copy(base).offsetHSL((Math.random() - .5) * 0.05, 0, (Math.random() - .5) * 0.1);
+                if (q[4] == 0) foot(q[0], q[1], 7.5 * q[2], 1); // 貼片 15 × 比例的一半
+                col.copy(base).offsetHSL((Math.random() - .5) * 0.05 + (as && pass == 1 ? .025 : 0), 0, (Math.random() - .5) * 0.1 + (as && pass == 1 ? .07 : 0));
                 cc[i * 3] = (float) col.getR();
                 cc[i * 3 + 1] = (float) col.getG();
                 cc[i * 3 + 2] = (float) col.getB();
             }
             Three.Geometry pg = g(Three.geometry());
-            pg.setAttribute("position", Three.attr(pos, 3));
+            Three.Attr pa = Three.attr(pos, 3);
+            pg.setAttribute("position", pa);
+            if (as) CARDS.add(new Cards(L, near, pos, pa));
             pg.setAttribute("color", Three.attr(cc, 3));
-            Three.Obj3D pts = Three.points(pg, keep(Three.pointsMaterial(Params.of().n("size", 15).o("map", treeSprite()).b("vertexColors", true).n("alphaTest", 0.5)
-                    .b("sizeAttenuation", true).get())));
+            Three.Obj3D pts = Three.points(pg, keep(Three.pointsMaterial(Params.of().n("size", 15).o("map", as ? Assets.tex(pass == 0 ? "far_pine" : "far_oak", true, false, 1) : treeSprite()).b("vertexColors", true)
+                    .n("alphaTest", as ? .4 : 0.5).b("sizeAttenuation", true).get())));
             Mirror.mark(pts);
             Three.userData(pts, "q", 0);
             TrackScene.group.add(pts);
         }
+    }
+
+    // ================= 樹木的遠近切換（4.0.0-alpha.9） =================
+    /** 一批立體的樹（或灌木）：每格只把鏡頭附近、在前方的排到前面畫，其餘的由貼片代替。 */
+    private static final class Lod {
+        final Three.Instanced m;
+        final float[] all, buf, colAll, colBuf;
+        final double[] x, z;
+        int shown = -1;
+        long key;
+
+        Lod(Three.Instanced m, List<double[]> at, int[] kind, int type) {
+            this.m = m;
+            int n = m.getCount(), c = 0;
+            all = new float[n * 16];
+            buf = new float[n * 16];
+            colAll = new float[n * 3];
+            colBuf = new float[n * 3];
+            x = new double[n];
+            z = new double[n];
+            for (int i = 0; i < at.size(); i++)
+                if (kind == null || kind[i] == type) {
+                    x[c] = at.get(i)[0];
+                    z[c++] = at.get(i)[1];
+                }
+            Assets.instRead(m, all, colAll);
+            Assets.instShare(m, buf, colBuf);
+            full();
+        }
+
+        void full() {
+            System.arraycopy(all, 0, buf, 0, all.length);
+            System.arraycopy(colAll, 0, colBuf, 0, colAll.length);
+            m.setCount(x.length);
+            Assets.instDirty(m);
+            shown = -1;
+        }
+
+        void view(double cx, double cz, double fx, double fz, double r) {
+            long k = 7;
+            int n = 0;
+            for (int i = 0; i < x.length; i++) if (seen(x[i], z[i], cx, cz, fx, fz, r)) {
+                k = k * 31 + i;
+                n++;
+            }
+            if (n == shown && k == key) return;
+            shown = n;
+            key = k;
+            n = 0;
+            for (int i = 0; i < x.length; i++) if (seen(x[i], z[i], cx, cz, fx, fz, r)) {
+                System.arraycopy(all, i * 16, buf, n * 16, 16);
+                System.arraycopy(colAll, i * 3, colBuf, n * 3, 3);
+                n++;
+            }
+            m.setCount(n);
+            m.setVisible(n > 0);
+            Assets.instDirty(m);
+        }
+
+        /** 在半徑 r 內，而且不在鏡頭後面（留 14 m）。 */
+        private static boolean seen(double x, double z, double cx, double cz, double fx, double fz, double r) {
+            double dx = x - cx, dz = z - cz;
+            return dx * dx + dz * dz < r * r && dx * fx + dz * fz > -14;
+        }
+    }
+
+    /** 貼片：立體的樹在半徑內時，把同一棵的貼片藏到地下。 */
+    private static final class Cards {
+        final double[][] q;
+        final float[] pos, y;
+        final boolean[] solid;
+        final Three.Attr attr;
+
+        Cards(List<double[]> L, List<double[]> near, float[] pos, Three.Attr attr) {
+            java.util.HashSet<double[]> s = new java.util.HashSet<>(near); // 陣列以身分比較
+            q = L.toArray(new double[0][]);
+            this.pos = pos;
+            this.attr = attr;
+            y = new float[q.length];
+            solid = new boolean[q.length];
+            for (int i = 0; i < q.length; i++) {
+                y[i] = pos[i * 3 + 1];
+                solid[i] = s.contains(q[i]);
+            }
+        }
+
+        void view(double cx, double cz, double r) {
+            boolean ch = false;
+            for (int i = 0; i < q.length; i++) {
+                if (!solid[i]) continue;
+                double dx = q[i][0] - cx, dz = q[i][1] - cz;
+                float v = dx * dx + dz * dz < r * r ? -9999 : y[i];
+                if (pos[i * 3 + 1] != v) {
+                    pos[i * 3 + 1] = v;
+                    ch = true;
+                }
+            }
+            if (ch) attr.setNeedsUpdate(true);
+        }
+    }
+
+    private static final List<Lod> LODS = new ArrayList<>();
+    private static final List<Cards> CARDS = new ArrayList<>();
+
+    /** 每格（主場景畫之前）：依鏡頭位置決定哪些樹是立體的。 */
+    static void view() {
+        if (LODS.isEmpty()) return;
+        Three.Vec3 c = Gfx.camera.getPosition();
+        double[] d = Gfx.viewDir();
+        double l = Math.hypot(d[0], d[2]), fx = l > .3 ? d[0] / l : 0, fz = l > .3 ? d[2] / l : 0, r = Gfx.lv >= 2 ? 190 : Gfx.lv >= 1 ? 130 : 85;
+        for (Lod o : LODS) o.view(c.getX(), c.getZ(), fx, fz, r);
+        for (Cards k : CARDS) k.view(c.getX(), c.getZ(), r);
+    }
+
+    /** 烤場景影子之前：所有的樹都畫。 */
+    static void viewAll() {
+        for (Lod o : LODS) {
+            o.full();
+            o.m.setVisible(true);
+        }
+    }
+
+    /** 近處的樹腳下與空地上的灌木（中畫質以上）。 */
+    private static void bushes(List<double[]> near, TrackScene.Theme th, Three.Color col) {
+        int want = (int) (near.size() * (Gfx.lv >= 2 ? .9 : .5));
+        if (want == 0) return;
+        List<double[]> at = new ArrayList<>();
+        for (int k = 0; k < want * 3 && at.size() < want; k++) {
+            double[] q = near.get((int) (Math.random() * near.size()));
+            double a = Math.random() * 6.283, r = 2.5 + Math.random() * 5, x = q[0] + Math.cos(a) * r, z = q[1] + Math.sin(a) * r;
+            if (wallClear(T, x, z, 2.5) < 3 || Crowd.blocks(x, z, 3)) continue;
+            at.add(new double[] {x, z});
+        }
+        if (at.isEmpty()) return;
+        Three.Instanced b = Three.instanced(g(Assets.leaves("bush", Gfx.lv >= 2 ? 44 : 22, Gfx.lv >= 2 ? 1.1 : 1.45)),
+                keep(Three.lambert(Params.of().o("map", Assets.tex("leaf", true, false, 1)).b("vertexColors", true).n("alphaTest", .35).get())), at.size());
+        Three.Obj3D o = Three.obj3d();
+        Three.Color base = Three.color(th.tree);
+        for (int i = 0; i < at.size(); i++) {
+            double[] q = at.get(i);
+            double sc = .55 + Math.random() * .7;
+            o.getPosition().set(q[0], gy(q[0], q[1]) - .1, q[1]);
+            o.getScale().set(sc, sc, sc);
+            o.getRotation().setY(Math.random() * 6);
+            o.updateMatrix();
+            b.setMatrixAt(i, o.getMatrix());
+            col.copy(base).offsetHSL(.02 + (Math.random() - .5) * .06, 0, .05 + (Math.random() - .5) * .08);
+            b.setColorAt(i, col);
+        }
+        Mirror.mark(b);
+        inst(b);
+        LODS.add(new Lod(b, at, null, 0));
     }
 
     private static Three.Texture treeTex;

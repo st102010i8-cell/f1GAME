@@ -129,6 +129,7 @@ final class Shadow {
         LookGl.bindShadow(Gfx.renderer, mapS, 1);
         double cu = (u0 + u1) / 2, cv = (v0 + v1) / 2, tx = x[0] * cu + y[0] * cv + S[0] * w0, ty = x[1] * cu + y[1] * cv + S[1] * w0, tz = x[2] * cu + y[2] * cv + S[2] * w0, D = w1 - w0;
         LookGl.shadowCam(cam, tx + S[0] * D, ty + S[1] * D, tz + S[2] * D, tx, ty, tz, hw, hh, 0, D, Look.A, 60);
+        Landscape.viewAll();
         JSObject hidden = LookGl.castersOn(TrackScene.group, LAYER, Gfx.lv);
         LookGl.shadowPass(Gfx.renderer, mapS, Gfx.scene, cam, depth, LAYER);
         LookGl.castersOff(hidden);
@@ -160,8 +161,8 @@ final class Shadow {
                 carScene.add(carSet[i]);
             }
         }
-        cars = carSet[Gfx.lv < 2 ? 1 : 0]; // 中畫質用最簡單的外形就夠
-        carSet[Gfx.lv < 2 ? 0 : 1].setVisible(false);
+        cars = carSet[Gfx.lv < 3 ? 1 : 0]; // 最簡單的外形就夠（細的一級每格多畫 15 萬個三角形）
+        carSet[Gfx.lv < 3 ? 0 : 1].setVisible(false);
         cars.setVisible(true);
         Three.Vec3 c = Gfx.camera.getPosition();
         double[] D = Gfx.viewDir();

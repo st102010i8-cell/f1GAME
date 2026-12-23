@@ -1,5 +1,6 @@
 package com.grid2026.render;
 
+import com.grid2026.bridge.Assets;
 import com.grid2026.bridge.Js;
 import com.grid2026.bridge.Params;
 import com.grid2026.bridge.Three;
@@ -413,6 +414,8 @@ public final class TrackScene {
     static Three.Mesh lay(Three.Mesh m, String layer) {
         Three.userDataStr(m, "layer", layer);
         layered.add(m);
+        // 4.0.0-alpha.9：地面由上往下畫（車、牆、建築先畫，地形最後），被蓋住的地方顯示卡直接跳過
+        m.setRenderOrder("terrain".equals(layer) ? .6 : "runoff".equals(layer) || "gravel".equals(layer) ? .4 : "road".equals(layer) ? .2 : 0);
         if (!"wall".equals(layer)) Three.userData(m, "flat", 1); // 貼地的面：只接影子、不投影子
         return m;
     }
@@ -472,17 +475,20 @@ public final class TrackScene {
             }
         }, true));
         Three.Texture texRun = tex(Gfx.canvasTex(256, 256, (c, w, h) -> Gfx.noise(c, w, h, th.run, 0.09, 9000), true));
+        texGround.setAnisotropy(Math.min(4, Gfx.maxAniso)); // 遠處是大片的顏色，不需要高倍率
         terrain(texGround);
         int DSIDE = Three.DOUBLE_SIDE;
         // 緩衝區
         Three.Material rm = keep(Three.lambert(Params.of().o("map", texRun).i("side", DSIDE).get()));
         runMat = rm;
         Look.sheen(rm, .30, .22, .20);
+        if (Gfx.lv >= 1 && Assets.has()) Assets.detail(rm, Assets.tex("sand", false, true, 2), 14 / 2.6, false);
         // 4.0.0-alpha.6：白線外 apl／apr 公尺是柏油，再外面是砂石或草地（沙地），和車輛物理用同一份資料
         lay(add(ribbon(i -> T.hwa[i] - 0.5, i -> T.hwa[i] + T.apl[i], 0.0, 14, null, 14, 2), rm), "runoff");
         lay(add(ribbon(i -> -T.hwa[i] - T.apr[i], i -> -T.hwa[i] + 0.5, 0.0, 14, null, 14, 2), rm), "runoff");
         // 市區主題的地面是鋪面（英特拉格斯）：緩衝區另外用草地
         Three.Material grass = !"city".equals(def.theme) ? groundMat : keep(Three.lambert(Params.of().o("map", tex(Gfx.canvasTex(256, 256, (c, w, h) -> Gfx.noise(c, w, h, "#567d3a", 0.18, 13000), true))).i("side", DSIDE).get()));
+        if (grass != groundMat && Gfx.lv >= 1 && Assets.has()) Assets.detail(grass, Assets.tex("grass", false, true, 2), 14 / 3.2, false);
         natural(1, "runoff", grass, "city".equals(def.theme) ? 14 : 50);
         natural(2, "runoff", grass, "city".equals(def.theme) ? 14 : 50);
         Three.Material gravel = keep(Surface.gravelMat("#c8b48c"));
@@ -597,7 +603,34 @@ public final class TrackScene {
         geos.add(tg);
         Three.Material gm = keep(Look.far(Three.lambert(Params.of().o("map", texGround).get())));
         groundMat = gm;
-        lay(add(tg, gm), "terrain");
+        // 4.0.0-alpha.9：近看的草葉與砂粒（實拍貼圖的明暗細節，乘在每條賽道自己的底色上）
+        if (Gfx.lv >= 1 && Assets.has()) {
+            boolean sand = "desert".equals(T.def.theme) || "corniche".equals(T.def.theme) || "city".equals(T.def.theme);
+            Assets.detail(gm, Assets.tex(sand ? "sand" : "grass", false, true, 2), 50 / (sand ? 2.6 : 3.2), false);
+        }
+        // 4.0.0-alpha.9：地形分成 8 × 8 塊，鏡頭外的不畫（原本每格都畫整片，佔全部三角形的四成）
+        final int C = 8;
+        for (int ca = 0; ca < C; ca++)
+            for (int cb = 0; cb < C; cb++) {
+                int a0 = nz * ca / C, a1 = nz * (ca + 1) / C, b0 = nx * cb / C, b1 = nx * (cb + 1) / C, n = 0;
+                if (a1 <= a0 || b1 <= b0) continue;
+                int[] part = new int[(a1 - a0) * (b1 - b0) * 6];
+                double lo = 1e9, hi = -1e9;
+                for (int a = a0; a < a1; a++) {
+                    System.arraycopy(idx, (a * nx + b0) * 6, part, n, (b1 - b0) * 6);
+                    n += (b1 - b0) * 6;
+                }
+                for (int a = a0; a <= a1; a++)
+                    for (int b = b0; b <= b1; b++) {
+                        double y = pos[(a * (nx + 1) + b) * 3 + 1];
+                        lo = Math.min(lo, y);
+                        hi = Math.max(hi, y);
+                    }
+                double w = (b1 - b0) * tgSX, h = (a1 - a0) * tgSZ;
+                Three.Geometry t = Three.tile(tg, part, bx0 + b0 * tgSX + w / 2, (lo + hi) / 2, bz0 + a0 * tgSZ + h / 2, Math.sqrt(w * w + h * h + (hi - lo) * (hi - lo)) / 2 + 1);
+                geos.add(t);
+                lay(add(t, gm), "terrain");
+            }
         double far = 5000;
         flat(gm, bx0 - far, bx0, bz0 - far, bz1 + far);
         flat(gm, bx1, bx1 + far, bz0 - far, bz1 + far);
@@ -612,6 +645,7 @@ public final class TrackScene {
         for (int i = 0; i < u.getCount(); i++) u.setXY(i, u.getX(i) * (xb - xa) / 50, u.getY(i) * (zb - za) / 50);
         geos.add(g);
         Three.Mesh m = add(g, gm);
+        m.setRenderOrder(.7);
         m.getPosition().set((xa + xb) / 2, T.havg - 0.35, (za + zb) / 2);
     }
 

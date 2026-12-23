@@ -49,7 +49,7 @@ public final class Gfx {
         renderer = Three.renderer(canvas);
         renderer.setPixelRatio(Math.min(Dom.dpr(), 1.5));
         Look.init(renderer); // 4.0.0-alpha.3：要在任何材質編譯之前
-        maxAniso = Three.maxAnisotropy(renderer);
+        maxAniso = Math.min(8, Three.maxAnisotropy(renderer)); // 8 倍以上看不出差別，低階顯示卡卻慢很多
         scene = Three.scene();
         scene.setFog(Three.fog(0xb9c6cf, 500, 2800));
         camera = Three.perspective(62, 1, 0.3, 9000);
@@ -367,6 +367,7 @@ public final class Gfx {
 
     /** 畫主場景（賽道）：先畫車子的影子，再用新的大氣與色調映射畫。 */
     public static void draw() {
+        Landscape.view();
         if (Look.on) {
             Shadow.frame(com.grid2026.ui.Game.session);
             Look.main(camera);

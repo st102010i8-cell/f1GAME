@@ -1,5 +1,6 @@
 package com.grid2026.render;
 
+import com.grid2026.bridge.Assets;
 import com.grid2026.bridge.Canvas2D;
 import com.grid2026.bridge.Params;
 import com.grid2026.bridge.Three;
@@ -24,6 +25,7 @@ final class Barrier {
 
     /** 護牆貼圖（橫向 4 m、直向 1.1 m）：street = 水泥護牆，否則三條波浪鋼板的護欄。 */
     static Three.Texture wallTex(boolean street) {
+        if (street && Assets.has()) return Assets.tex("wall", true, true, Gfx.maxAniso); // 4.0.0-alpha.9：實拍的水泥板
         if (street ? concrete != null : armco != null) return street ? concrete : armco;
         Three.Texture t = Gfx.canvasTex(256, 128, (c, w, h) -> {
             double[] st = {street ? 311 : 733};
