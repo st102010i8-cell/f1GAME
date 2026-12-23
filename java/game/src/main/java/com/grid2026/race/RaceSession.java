@@ -132,6 +132,9 @@ public final class RaceSession {
     public Ghost ghost;
     private final Ghost.Recorder ghRec = new Ghost.Recorder();
     private Ghost lapDone;
+    /** 4.0.0-alpha.11：遙測比較：剛跑完的一圈（還沒跑完是 null）、跑完那一刻的最快圈（沒有是 null）、那一圈算不算成績。 */
+    public Ghost telLap, telRef;
+    public boolean telValid;
     /** 結果（Timing.results 的順序）。 */
     public final List<Car> results = new ArrayList<>();
     private double offWarned = -99;
@@ -295,7 +298,7 @@ public final class RaceSession {
         r.cin = false;
         r.start(buf, n);
         ghRec.stop();
-        lapDone = null;
+        lapDone = telLap = telRef = null;
         ghost = ghostMode() ? GhostStore.load(T) : null;
         if (ghost != null) ghost.prepare(T);
         events();
@@ -328,9 +331,13 @@ public final class RaceSession {
     private void ghostStep(double laps0) {
         CarState p = player.st;
         if (p.laps > laps0) {
-            lapDone = p.laps >= 1 ? ghRec.end(p.x, p.z, p.h, p.lastLap) : null;
-            ghRec.begin(p.x, p.z, p.h);
-        } else ghRec.step(p.x, p.z, p.h);
+            lapDone = p.laps >= 1 ? ghRec.end(p, p.lastLap) : null;
+            if (lapDone != null) {
+                telLap = lapDone;
+                telRef = ghost; // 之後刷新最快圈也還是和刷新前的那一圈比
+            }
+            ghRec.begin(p);
+        } else ghRec.step(p);
     }
 
     /** 有效圈跑完：需要時存成新的幽靈車（下一圈就追它）。傳回要接在提示後面的字。 */
@@ -344,11 +351,11 @@ public final class RaceSession {
         g.pb = Double.isNaN(best) || lap < best;
         g.team = Options.team;
         g.name = me;
-        boolean ok = GhostStore.save(T, g);
+        int ok = GhostStore.save(T, g);
         g.prepare(T);
         ghost = g;
         if (Js.isFalse(Settings.assist(), "ghost")) return "";
-        return !ok ? " · 存檔空間不足，幽靈車沒有存到" : first ? " · 已存成幽靈車" : " · 幽靈車已更新";
+        return ok == 0 ? " · 存檔空間不足，幽靈車沒有存到" : ok == 1 ? " · 存檔空間不足，幽靈車沒有存到油門與煞車" : first ? " · 已存成幽靈車" : " · 幽靈車已更新";
     }
 
     private static double toUint32(double v) {
@@ -771,6 +778,7 @@ public final class RaceSession {
                     break;
                 }
                 case Events.TT_LAP:
+                    telValid = b != 0;
                     if (b != 0 && c != null) {
                         CarState s = c.st;
                         int comp = (int) s.tyComp;

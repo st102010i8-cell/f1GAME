@@ -47,6 +47,7 @@ public final class Screens {
     /** 事件（啟動時一次）。 */
     public static void install() {
         LbView.install();
+        TelView.install();
         Dom.on(Dom.byId("lbOpen1"), "click", e -> openLB(), false);
         Dom.on(Dom.byId("lbOpen2"), "click", e -> openLB(), false);
         // 計時賽：暫停時直接換賽道（車隊與設定保留；原 ttSel.onchange）
@@ -167,6 +168,7 @@ public final class Screens {
         boolean on = tt && !Tutorial.active();
         Dom.byId("ttGrp").setHidden(!on);
         Dom.byId("lbOpen2").setHidden(!on);
+        TelView.button(on);
         Dom.El sw = Dom.byId("ttSwitch");
         sw.setHidden(!on);
         sw.getStyle().setProperty("display", on ? "grid" : "none");

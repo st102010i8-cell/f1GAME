@@ -92,6 +92,7 @@ public final class Controls {
             if ("Escape".equals(e.getCode())) com.grid2026.ui.SettingsView.close();
             return;
         }
+        if (com.grid2026.ui.TelView.key(e)) return; // 遙測比較開著：左右鍵移動、Esc 關閉
         String act = Settings.KEYMAP.get(e.getCode());
         if ("fullscreen".equals(act)) { // 選單裡也能用
             e.preventDefault();
