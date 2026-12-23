@@ -84,6 +84,8 @@ public final class Dom {
 
         void appendChild(El e);
 
+        void insertBefore(JSObject n, JSObject before);
+
         void removeChild(El e);
 
         void setAttribute(String k, String v);

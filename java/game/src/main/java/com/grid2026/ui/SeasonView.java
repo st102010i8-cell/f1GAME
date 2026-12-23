@@ -60,6 +60,13 @@ public final class SeasonView {
         Dom.El ro = Dom.byId("raceOpts");
         Dom.prependHtml(ro, ROW);
         Dom.appendHtml(ro, GRID);
+        Dom.El sb = Dom.create("button"), pod = Dom.byId("resPod"); // 結算畫面的「積分榜」，放在「重看頒獎」前面
+        sb.setAttribute("id", "resSeason");
+        sb.setAttribute("type", "button");
+        sb.setClassName("btn ghost");
+        sb.setTextContent("積分榜");
+        sb.setHidden(true);
+        pod.getParentElement().insertBefore(sb, pod);
         bind("optSeason", SeasonView::pick);
         bind("optStart", v -> {
             Options.start = Integer.parseInt(v);
