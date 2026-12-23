@@ -403,6 +403,15 @@ public final class Main {
         if (a.startsWith("gridcheck")) return gridCheck(a); // 測試用（3.4）：每條賽道 12 台車的發車格與維修區車位
         if ("pod".equals(a) || a.startsWith("pod,")) return Podium.sim(com.grid2026.util.Str.split(a, ',')); // 測試用（3.7）
         if (S == null || S.player == null) return "";
+        if (a.startsWith("fin,")) { // 測試用：玩家現在衝線、第 N 名（罰時照已經記的）
+            S.testFinish((int) com.grid2026.util.JsMath.parse(a.substring(4)), 0);
+            return "";
+        }
+        if (a.startsWith("rule,")) { // 測試用（4.0.0-alpha.6）："rule,車,種類,對方"：記一筆判罰
+            String[] f = com.grid2026.util.Str.split(a, ',');
+            S.testRule((int) com.grid2026.util.JsMath.parse(f[1]), (int) com.grid2026.util.JsMath.parse(f[2]), (int) com.grid2026.util.JsMath.parse(f[3]));
+            return "";
+        }
         if ("track".equals(a)) {
             TrackData T = S.T;
             double[] prof = S.world.prof[S.player.ti];

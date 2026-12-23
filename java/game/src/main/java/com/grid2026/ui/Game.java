@@ -77,6 +77,11 @@ public final class Game {
         }
 
         @Override
+        public void verdict(String msg) {
+            Hud.radioNow(msg);
+        }
+
+        @Override
         public void lamps(int n) {
             Hud.lamps(n);
             TrackScene.lamps(n);

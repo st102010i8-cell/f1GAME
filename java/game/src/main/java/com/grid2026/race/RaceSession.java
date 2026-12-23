@@ -41,6 +41,9 @@ public final class RaceSession {
 
         void toast(String msg);
 
+        /** 判罰（4.0.0-alpha.6）：完整原因，蓋過其他無線電與提示立刻顯示。 */
+        void verdict(String msg);
+
         /** 紅燈亮 n 盞（畫面上的燈與門架上的燈）。 */
         void lamps(int n);
 
@@ -633,6 +636,15 @@ public final class RaceSession {
         events();
     }
 
+    /** 測試用（4.0.0-alpha.6，截圖）：第 k 台車（-1 = 玩家）記一筆判罰。 */
+    public void testRule(int k, int type, int o) {
+        world.loadAll();
+        race.ev.clear();
+        race.rules.test(k < 0 ? cars.indexOf(player) : k, type, o);
+        world.storeAll();
+        events();
+    }
+
     public List<Car> computeResults() {
         results.clear();
         int n = cars.size();
@@ -661,7 +673,38 @@ public final class RaceSession {
         radio(msg, key, cool);
     }
 
-    private static final String[] TL_KIND = {"警告", "黑白旗", "罰時", "這一圈不計"};
+    private String carName(int k) {
+        return k >= 0 && k < cars.size() ? cars.get(k).name : "前車";
+    }
+
+    /** 一次判罰的說明，例如「第 4 彎出界，第 2 次警告」（無線電與結算明細共用；4.0.0-alpha.6）。 */
+    public String ruleText(Rules.Rec e) {
+        String at = e.corner > 0 ? "第 " + e.corner + " 彎" : "直道", pen = e.sec > 0 ? "，罰 " + num(e.sec) + " 秒" : "";
+        String cnt = e.count <= 2 ? "，第 " + e.count + " 次警告" : e.count == 3 ? "，第 3 次，黑白旗：再犯罰 5 秒" : "，第 " + e.count + " 次" + pen;
+        switch (e.type) {
+            case Rules.R_JUMP: return "搶跑：紅燈還亮著就離開停車位置" + pen;
+            case Rules.R_PIT: return "維修道超速 " + Math.round(e.val) + " km/h" + pen;
+            case Rules.R_LIMIT: return at + "出界" + cnt;
+            case Rules.R_LONG: return at + "一直開在界線外" + cnt;
+            case Rules.R_CUT: return at + "抄捷徑，省下 " + Math.round(e.val) + " 公尺" + pen;
+            case Rules.R_GIVE: return at + "界線外超過 " + carName(e.other) + "，沒有讓回位置" + pen;
+            case Rules.R_TT: return e.val > 0 ? "在界線外過線，這一圈不計" : at + "出界，這一圈不計";
+            default:
+                return e.why == Rules.F_PUSH ? at + "被 " + carName(e.other) + " 推出賽道，不追究" : e.why == Rules.F_AVOID ? at + "閃避事故車，不追究" : at + "失控出界，已經損失時間，不追究";
+        }
+    }
+
+    /** 判罰的無線電與提示；電腦車只報罰時。 */
+    private void judge(Car c, Rules.Rec e) {
+        String t = ruleText(e);
+        if (c != player) {
+            if (e.sec > 0 && c != null) radio(c.name + "：" + t, "ai" + e.k, 1);
+            return;
+        }
+        if (e.type == Rules.R_FREE && e.why == Rules.F_PUSH) t = "被推出賽道，不追究（" + (e.corner > 0 ? "第 " + e.corner + " 彎" : "直道") + "，" + carName(e.other) + "）";
+        if (!tut) ui.verdict(t + (e.sec > 0 && e.total > e.sec ? "（累計 +" + num(e.total) + " 秒）" : "")); // 完整原因立刻顯示，不排隊
+        if (e.type != Rules.R_FREE) ui.buzz(30);
+    }
 
     /** 比賽事件 → 無線電、提示、震動、存檔（原 raceEvents，文字相同）。 */
     public void events() {
@@ -737,25 +780,24 @@ public final class RaceSession {
                         if (r == 0) ui.toast("NEW PB · " + Settings.playerName() + " · " + Fmt.lap(a) + gh);
                         else if (r > 0) ui.toast(Settings.playerName() + " · 這條賽道第 " + (r + 1) + " 快 · " + Fmt.lap(a) + gh);
                         else if (!gh.isEmpty()) ui.toast(Fmt.lap(a) + gh);
-                    } else ui.toast("超出賽道界線 · 這一圈不計（" + Fmt.lap(a) + "）");
-                    break;
-                case Events.JUMP_START:
-                    radio("偷跑！" + num(a) + " 秒罰時", "jump", 99);
-                    break;
-                case Events.TRACK_LIMITS:
-                    if (b == 3) {
-                        ui.toast("超出賽道界線 · 這一圈不計");
-                        ui.buzz(30);
                     } else {
-                        radio(b == 0 ? "賽道界線警告（第 " + num(a) + " 次）" : b == 1 ? "黑白旗：再超出賽道界線就罰 5 秒"
-                                : "超出賽道界線 · 罰 5 秒（累計 +" + (c != null ? num(c.st.penalty) : "5") + " 秒）", "tl" + num(a), 1);
-                        ui.toast("賽道界線 · " + TL_KIND[(int) b]);
-                        ui.buzz(30);
+                        lapDone = null; // 無效圈不會變成幽靈車
+                        ui.toast("超出賽道界線 · 這一圈不計（" + Fmt.lap(a) + "）");
                     }
                     break;
-                case Events.PIT_SPEED:
-                    radio("維修道超速 " + Math.round(a) + " km/h" + (b != 0 ? " · 罰 " + num(b) + " 秒" : ""), "pitspd", 1);
-                    ui.toast("維修道限速 80 km/h");
+                case Events.JUDGE:
+                    judge(c, race.rules.recs.get((int) a));
+                    break;
+                case Events.GIVE_ASK:
+                    if (c == player) {
+                        ui.verdict("界線外超車，請把位置還給 " + carName((int) a) + (b > 1 ? " 等 " + num(b) + " 台" : "") + "，5 秒內讓回就不罰");
+                        ui.buzz(30, 40, 30);
+                    }
+                    break;
+                case Events.GIVE_OK:
+                    if (c == player) {
+                        ui.verdict(a != 0 ? "位置已經讓回去，不罰" : "對方已經離開，不用讓了");
+                    }
                     break;
                 case Events.AP_START:
                     radio("自動進站：交給車隊，保持雙手放鬆", "pit", 1);

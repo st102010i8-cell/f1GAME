@@ -64,7 +64,7 @@ public final class Hud {
         for (int k = 0; k < nr; k++) {
             Dom.El r = Dom.create("div");
             r.setClassName("trow");
-            r.setInnerHTML("<span class=\"p\"></span><span class=\"chip\"></span><span class=\"code\"></span><span class=\"gap\"></span>");
+            r.setInnerHTML("<span class=\"p\"></span><span class=\"chip\"></span><span class=\"code\"></span><span class=\"gap\"></span><b class=\"pen\" hidden></b>");
             rows.appendChild(r);
             rowEls[k] = r;
         }
@@ -107,6 +107,17 @@ public final class Hud {
 
     public static void radio(String msg) {
         radioQ.add(msg);
+    }
+
+    /** 判罰的說明：插隊、蓋過短提示，馬上顯示（4.0.0-alpha.6）。 */
+    public static void radioNow(String msg) {
+        if (toastT > 0) {
+            toastT = 0;
+            $("toast").getClassList().remove("on");
+        }
+        $("radioT").setTextContent(msg);
+        $("radio").getClassList().add("on");
+        radioT = 4.2;
     }
 
     /** 收掉無線電（頒獎典禮開始時；3.7）。 */
@@ -428,6 +439,16 @@ public final class Hud {
                 d = rem;
             }
         }
+        if (t == null && Game.inRace() && !Game.paused() && !S.formOn() && S.player != null) { // 4.0.0-alpha.6：界線外超車，請讓回位置
+            int me = S.cars.indexOf(S.player);
+            double left = S.race.rules.giveLeft(me);
+            if (left > 0) {
+                int o = S.race.rules.giveTo(me);
+                t = "請把位置還給 " + (o >= 0 && o < S.cars.size() ? S.cars.get(o).name : "前車");
+                sub = "剩 " + (int) Math.ceil(left) + " 秒 · 沒有讓回罰 5 秒";
+                k = "warn";
+            }
+        }
         String key = t == null ? "" : t + "|" + (Double.isNaN(d) ? "" : String.valueOf(Math.max(0, Math.round(d)))) + "|" + (sub == null ? "" : sub) + "|" + k;
         if (key.equals(lastCue) && !force) return;
         lastCue = key;
@@ -732,6 +753,10 @@ public final class Hud {
                 g = Double.isNaN(gg) ? "—" : "+" + Js.fixed(gg, 1);
             }
             Dom.child(r, 3).setTextContent(g);
+            Dom.El pn = Dom.child(r, 4); // 4.0.0-alpha.6：有罰時的車標出來
+            boolean has = c.st.penalty > 0;
+            if (has) pn.setTextContent("+" + Standings.num(c.st.penalty));
+            if (pn.isHidden() == has) pn.setHidden(!has);
         }
         if (tt) {
             $("tLap").setTextContent(p.laps < 0 ? "暖胎" : String.valueOf((long) p.laps + 1));
@@ -743,6 +768,7 @@ public final class Hud {
             $("tLap").setTextContent(String.valueOf((long) clamp(p.laps + 1, 1, Options.laps)));
             $("tTot").setTextContent(String.valueOf(Options.laps));
         }
+        limits(S, p, tt);
         double raceT = S.race.raceT;
         $("lapNow").setTextContent(S.formOn() ? "暖胎圈" : raceT > 0 ? Fmt.lap(raceT - p.lapStart) : "0:00.000");
         $("lastLap").setTextContent(p.nLaps > 0 ? Fmt.lap(p.lastLap) : "—");
@@ -759,6 +785,22 @@ public final class Hud {
         }
         ghostRow(S);
         drawMini(S);
+    }
+
+    private static String lastTl = "";
+
+    /** 4.0.0-alpha.6：名次塔下面的賽道界線次數（例如 2/3）與自己的罰時；計時賽在這一圈不算時提示。 */
+    private static void limits(RaceSession S, CarState p, boolean tt) {
+        String t = S.formOn() || S.tut ? "" : tt ? p.laps >= 0 && !p.lapValid ? "界線 · 這一圈不計" : "" : "界線 " + (int) Math.min(p.tlN, 99) + "/3" + (p.penalty > 0 ? " · 罰 +" + Standings.num(p.penalty) + " 秒" : "");
+        int lv = tt ? 2 : p.tlN >= 3 || p.penalty > 0 ? 2 : p.tlN > 0 ? 1 : 0;
+        if ((t + lv).equals(lastTl)) return;
+        lastTl = t + lv;
+        Dom.El e = $("tlCnt");
+        boolean ch = e.isHidden() != t.isEmpty();
+        e.setTextContent(t);
+        e.setClassName(lv == 2 ? "hot" : lv == 1 ? "warm" : "");
+        e.setHidden(t.isEmpty());
+        if (ch) TouchLayout.schedule();
     }
 
     /** 3.6：計時面板裡跟幽靈車的即時差距；還沒開始計時時只列出它的圈速。 */

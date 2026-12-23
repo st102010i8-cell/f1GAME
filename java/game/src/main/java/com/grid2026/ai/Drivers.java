@@ -35,6 +35,8 @@ final class Drivers {
     /** 失誤：剩餘時間、往哪一邊跑寬（+1 左、-1 右）、種類（0 跑寬、1 鎖死、2 壓草）。 */
     double[] misT, misSide;
     int[] misKind;
+    /** 4.0.0-alpha.6：這次跑寬大到四輪都出白線（和玩家一樣會被記界線違規）。 */
+    boolean[] misBig;
     /** 正在超哪一台車（-1 沒有）；這段直道防守過了沒。 */
     int[] atk;
     /** 這次超車最接近前車的距離（m，負 = 已經在前面）。 */
@@ -79,6 +81,7 @@ final class Drivers {
         misT = new double[n];
         misSide = new double[n];
         misKind = new int[n];
+        misBig = new boolean[n];
         atk = new int[n];
         atkBest = new double[n];
         lastBz = new int[n];
@@ -318,19 +321,27 @@ final class Drivers {
         misKind[k] = (int) Math.floor(rnd(k) * 3) % 3;
         misT[k] = misKind[k] == 2 ? 1.6 : 2.2;
         misSide[k] = ks > 0 ? -1 : ks < 0 ? 1 : (rnd(k) < 0.5 ? 1 : -1); // 往彎道外側
+        misBig[k] = misKind[k] == 2 && rnd(k) < 0.6 && roomy(c.s, misSide[k]);
         stMis++;
         if (misKind[k] == 1) fxLock[k] = 0.7;
         return 0.82;
     }
 
+    /** 往 sd 那一側的 220 公尺內護牆都離白線 4 公尺以上（才會真的跑出去）。 */
+    private boolean roomy(double s, double sd) {
+        com.grid2026.track.TrackData T = w.tr;
+        for (double x = 0; x <= 220; x += 10) if (T.lerpS(sd > 0 ? T.wl : T.wr, s + x) < T.hwAt(s + x) + 4) return false;
+        return true;
+    }
+
     /** 失誤時往外側跑寬的偏移（m）與允許超出路面的量（兩輪壓到路緣或草地）。 */
     double misOff(int k) {
         if (!ready() || misT[k] <= 0) return 0;
-        return misSide[k] * (misKind[k] == 2 ? 2.6 : 2.0);
+        return misSide[k] * (misBig[k] ? 3.6 : misKind[k] == 2 ? 2.6 : 2.0);
     }
 
     double offAllow(int k) {
-        return ready() && misT[k] > 0 ? (misKind[k] == 2 ? 1.2 : 1.0) : 0; // 3.5.1：車會真的走到目標位置，1.2 = 兩輪在草地上
+        return ready() && misT[k] > 0 ? (misBig[k] ? 2.5 : misKind[k] == 2 ? 1.2 : 1.0) : 0; // 3.5.1：車會真的走到目標位置，1.2 = 兩輪在草地上
     }
 
     /** 畫面提示：出彎大油門時偶爾甩一下尾（穩定度低的多一點）。 */

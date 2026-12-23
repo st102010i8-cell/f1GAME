@@ -24,6 +24,9 @@ final class Standings {
         double time, pen, best;
         /** 時間或差距（結算表與頒獎典禮字幕相同；沒完賽的推估成績加「*」）。 */
         String gap;
+        /** 4.0.0-alpha.6：罰時的分類（「界線 1、抄捷徑 1」）與每一次的說明（含警告與不追究）。 */
+        String penSum = "";
+        final List<String> notes = new ArrayList<>();
     }
 
     final List<Row> rows = new ArrayList<>();
@@ -52,8 +55,24 @@ final class Standings {
             r.fastest = fk >= 0 && fk < S.cars.size() && S.cars.get(fk) == c;
             r.gap = (k == 0 ? Fmt.lap(r.time) : r.laps != 0 ? "+" + r.laps + " 圈" : "+" + Js.fixed(r.time - order.get(0).st.estT, 3) + "s") + (r.finished ? "" : "*");
             if (r.me) me = k;
+            penalties(S, S.cars.indexOf(c), r);
             rows.add(r);
         }
+    }
+
+    private static final String[] KIND = {"搶跑", "維修道超速", "界線", "界線", "抄捷徑", "未讓回位置"};
+
+    /** 這台車的判罰明細。 */
+    private static void penalties(RaceSession S, int k, Row r) {
+        java.util.Map<String, Integer> n = new java.util.LinkedHashMap<>();
+        for (com.grid2026.race.Rules.Rec e : S.race.rules.recs) {
+            if (e.k != k) continue;
+            if (e.sec > 0) n.merge(KIND[e.type], 1, (x, y) -> x + y);
+            r.notes.add("第 " + e.lap + " 圈 · " + S.ruleText(e));
+        }
+        StringBuilder b = new StringBuilder();
+        for (java.util.Map.Entry<String, Integer> e : n.entrySet()) b.append(b.length() > 0 ? "、" : "").append(e.getKey()).append(' ').append(e.getValue());
+        r.penSum = b.toString();
     }
 
     /** 罰時的數字：整數不寫小數點。 */

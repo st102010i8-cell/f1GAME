@@ -205,11 +205,28 @@ public final class Screens {
         StringBuilder b = new StringBuilder();
         for (int k = 0; k < R.rows.size(); k++) {
             Standings.Row c = R.rows.get(k);
-            b.append("<tr class=\"").append(c.me ? "me" : "").append("\"><td>").append(k + 1).append("</td><td>#").append(c.num).append(' ').append(esc(c.name)).append("<small class=\"tmS\">").append(esc(c.team.name)).append("</small></td><td>").append(esc(c.team.name))
-                    .append("</td><td class=\"r\">").append(c.gap).append(c.pen != 0 ? " <small>(+" + Standings.num(c.pen) + "s)</small>" : "").append("</td><td class=\"r\">").append(Fmt.lap(c.best))
+            // 4.0.0-alpha.6：每台車的罰時分類；自己的那一列可以展開看每一次的原因
+            boolean open = c.me && !c.notes.isEmpty();
+            String pen = c.pen != 0 ? "+" + Standings.num(c.pen) + " 秒" + (c.penSum.isEmpty() ? "" : "：" + c.penSum) : "";
+            b.append("<tr class=\"").append(c.me ? "me" : "").append(open ? " more" : "").append("\"><td>").append(k + 1).append("</td><td>#").append(c.num).append(' ').append(esc(c.name)).append("<small class=\"tmS\">").append(esc(c.team.name)).append("</small>")
+                    .append(open ? "<button type=\"button\" class=\"penBtn\" id=\"penBtn\" aria-expanded=\"false\">" + (pen.isEmpty() ? "判罰紀錄 " + c.notes.size() + " 筆" : pen) + " ▾</button>" : pen.isEmpty() ? "" : "<small class=\"penS\">" + pen + "</small>")
+                    .append("</td><td>").append(esc(c.team.name)).append("</td><td class=\"r\">").append(c.gap).append("</td><td class=\"r\">").append(Fmt.lap(c.best))
                     .append(c.fastest ? " ◆" : "").append("</td></tr>");
+            if (open) {
+                b.append("<tr id=\"penRow\" hidden><td></td><td colspan=\"4\"><ul>");
+                for (String n : c.notes) b.append("<li>").append(esc(n)).append("</li>");
+                b.append("</ul></td></tr>");
+            }
         }
         Dom.byId("resBody").setInnerHTML(b.toString());
+        Dom.El mine = Dom.query("#resBody tr.more");
+        if (mine != null) Dom.on(mine, "click", e -> {
+            Dom.El pr = Dom.byId("penRow"), bt = Dom.byId("penBtn");
+            boolean o = pr.isHidden();
+            pr.setHidden(!o);
+            bt.setAttribute("aria-expanded", String.valueOf(o));
+            if (o) Dom.center(pr); // 手機的表格很矮：展開後捲到看得到
+        }, false);
         Dom.byId("resPod").setHidden(Game.session == null || !Podium.allowed(Game.session, R));
         show("results");
     }
