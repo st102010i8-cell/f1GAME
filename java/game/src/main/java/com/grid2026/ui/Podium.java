@@ -15,19 +15,25 @@ import com.grid2026.util.JsMath;
 import java.util.List;
 
 /**
- * 正賽結束後的頒獎典禮流程（3.7）：黑幕淡入 → 黑幕後面一格一步建好場景（{@link PodiumScene}）→ 典禮 → 黑幕 → 結算表。
- * 名次用 {@link Standings}（和結算表同一份、進來時就固定）。右上角一直有「略過」，Enter、Esc 也可以。
+ * 正賽結束後的頒獎典禮與結算背景（3.7；4.0.0-alpha.5 改成同一個場景）：黑幕淡入 → 黑幕後面一格一步建好場景（{@link PodiumScene}）
+ * → 典禮 → 場景留著、結算表直接疊上去（不再黑一次）。名次用 {@link Standings}（和結算表同一份、進來時就固定）。
+ * 右上角一直有「略過」，Enter、Esc、手把 A 也可以：人物直接變成結算的樣子（拿著獎盃站在台上）。典禮設定「關閉」時不播典禮，直接是這個畫面。
  *
- * <p>典禮期間比賽的物理、賽道畫面、引擎聲、HUD、觸控按鈕、後照鏡都停著。場景建造失敗、超過 8 秒、或播放中出錯，都直接進結算，
- * 不影響成績。離開時場景全部釋放（{@link PodiumScene#dispose}），音樂 0.3 秒內淡出。
+ * <p>典禮與結算期間比賽的物理、賽道畫面、引擎聲、HUD、觸控按鈕、後照鏡都停著；結算背景最多 30 FPS。場景建造失敗、超過 8 秒、
+ * 或播放中出錯，都退回原本的結算背景（賽道），不影響成績。離開結算（再跑一次、換賽道、回車庫）時場景全部釋放（{@link PodiumScene#dispose}）。
  */
 public final class Podium {
     private Podium() {
     }
 
-    /** 0 沒有、1 黑幕淡入（賽道畫面還在）、2 建場景、3 典禮、4 淡出（黑幕蓋上）、5 黑幕淡出（結算表已經在後面）。 */
+    /** 0 沒有、1 黑幕淡入（賽道畫面還在）、2 建場景、3 典禮、5 場景失敗，黑幕淡出（原本的結算背景）、6 結算背景、7 重看前的淡出。 */
     private static int ph;
-    private static double pt, t, black, buildMs, outDur, from;
+    /** 建好之後直接進結算（典禮關閉、還在黑幕就按略過）；結算背景是不是直接切過去的。 */
+    private static boolean direct, cut;
+    /** 結算背景：過了幾秒、離上次畫多久、多久沒量版面。 */
+    private static double restT, restAcc, restDt, areaT;
+    private static double restSeek = Double.NaN;
+    private static double pt, t, black, buildMs, from;
     private static Standings R;
     private static PodiumCue cue;
     private static PodiumScene scene;
@@ -39,12 +45,17 @@ public final class Podium {
 
     /** 典禮進行中（含黑幕建場景）：Main 不跑物理、不畫賽道。 */
     public static boolean on() {
-        return ph >= 2 && ph <= 4;
+        return ph == 2 || ph == 3 || ph == 7;
     }
 
-    /** 換畫面中（任何一段）。 */
+    /** 結算畫面正在用頒獎台當背景：Main 不跑物理、不畫賽道，每格呼叫 {@link #restFrame}。 */
+    public static boolean rest() {
+        return ph == 6;
+    }
+
+    /** 典禮或換畫面中（結算背景不算）。 */
     static boolean busy() {
-        return ph != 0;
+        return ph != 0 && ph != 6;
     }
 
     static String html() {
@@ -75,13 +86,26 @@ public final class Podium {
             + "@media (max-height:480px){#podCap .pos{min-width:58px;font-size:34px}#podCap .nm{font-size:21px}#podCap .tm,#podCap .tm b{font-size:13px}#podCap .tx{padding:7px 16px 8px 12px}#podCap,#podMe{bottom:max(14px,calc(var(--sab) + 6px))}"
             + "#podRow{bottom:max(10px,calc(var(--sab) + 4px))}#podRow div{padding:5px 12px 5px 7px}#podRow span{font-size:13px}#podRow small{font-size:11px}#podMe{font-size:15px;padding:7px 13px}#pod.row #podMe{bottom:max(64px,calc(var(--sab) + 58px))}}\n"
             + "@media (max-width:700px) and (orientation:portrait){#podRow{flex-direction:column;width:min(320px,calc(100vw - 40px))}#pod.row #podMe{bottom:max(190px,calc(var(--sab) + 184px))}#podMe{bottom:max(130px,calc(var(--sab) + 122px))}#podCap .nm{font-size:21px}}\n"
-            + "@keyframes podIn{from{opacity:0;transform:translateX(-26px)}}\n@keyframes podUp{from{opacity:0}}\n@media (prefers-reduced-motion:reduce){#podCap,#podRow{animation:none}}\n";
+            // 結算表疊在頒獎台上（4.0.0-alpha.5）：寬畫面與手機橫放在左邊、直放在下面；表格自己捲動，按鈕固定在卡片最下面
+            + "body.podRes #results{justify-content:flex-start;align-items:center;overflow:hidden;background:linear-gradient(90deg,rgba(6,9,13,.74),rgba(6,9,13,.34) 50%,rgba(6,9,13,0) 70%)}\n"
+            + "body.podRes #results .res{width:clamp(420px,51vw,660px);margin:0;box-sizing:border-box;max-height:100%;display:flex;flex-direction:column;background:rgba(10,14,20,.8);-webkit-backdrop-filter:none;backdrop-filter:none;animation:resIn .45s ease-out}\n"
+            + "body.podRes #results .res>*{flex:none}\nbody.podRes #results .tblwrap{flex:0 1 auto;min-height:72px;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}\n"
+            + "body.podRes #results th{position:sticky;top:0;background:#0d131a;z-index:1}\nbody.podRes #results .resAct{position:static;margin-top:10px;padding:0;background:none}\n"
+            + "body.podRes #results td,body.podRes #results th{white-space:nowrap;padding:6px 7px}\nbody.podRes #results .resAct{grid-template-columns:repeat(4,minmax(0,1fr))}\nbody.podRes #results .resAct .btn{white-space:nowrap;font-size:16px;letter-spacing:.04em;padding-left:6px;padding-right:6px}\n"
+            + "@media (min-width:1500px) and (min-height:800px){body.podRes #results .res{width:min(42vw,860px);padding:22px 26px}body.podRes #results .res table{font-size:16px}body.podRes #results th{font-size:14px}body.podRes #results td,body.podRes #results th{padding:8px 10px}body.podRes #results .resSum b{font-size:24px}body.podRes #results .resSum span{font-size:13px}body.podRes #results .resAct .btn{font-size:18px}}\n"
+            + "body.podRes.compact #results .res{width:58vw;padding:8px 12px 10px;background:rgba(10,14,20,.84)}\nbody.podRes.compact #results h2{font-size:20px;margin:0}\nbody.podRes.compact #results .resSum{margin:4px 0 2px;gap:6px}\nbody.podRes.compact #results .resSum div{padding:4px 8px}\n"
+            + "body.podRes.compact #results td,body.podRes.compact #results th{padding:4px 5px;font-size:11px;letter-spacing:0;white-space:nowrap}\nbody.podRes.compact #results .resAct{margin-top:8px;gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}\nbody.podRes.compact #results .resAct .btn{font-size:14px;padding:6px 4px;min-height:44px}\n"
+            + "@media (max-width:1100px){body.podRes #results .res table{font-size:12px}body.podRes #results td,body.podRes #results th{padding:6px 5px;letter-spacing:0}}\n"
+            + "@media (orientation:portrait){body.podRes #results{align-items:flex-end;justify-content:center;background:linear-gradient(0deg,rgba(6,9,13,.8),rgba(6,9,13,.4) 55%,rgba(6,9,13,0) 72%)}body.podRes #results .res,body.podRes.compact #results .res{width:min(620px,100%);max-height:60%}"
+            + "}\n@media (max-width:760px){#results td:nth-child(3),#results th:nth-child(3){display:none}#results .tmS{display:block!important}}\n#results .tmS{display:none;color:var(--dim);font-size:11px}\n"
+            + "@keyframes resIn{from{opacity:0;transform:translateX(-24px)}}\n"
+            + "@keyframes podIn{from{opacity:0;transform:translateX(-26px)}}\n@keyframes podUp{from{opacity:0}}\n@media (prefers-reduced-motion:reduce){#podCap,#podRow,body.podRes #results .res{animation:none}}\n";
 
     static void install() {
         Dom.on(Dom.byId("podSkip"), "click", e -> skip(), false);
         Dom.on(Dom.byId("resPod"), "click", e -> replay(), false);
         Dom.onCapture(Dom.window(), "keydown", e -> {
-            if (ph == 0) return;
+            if (!busy() || ph == 5) return;
             String c = e.getCode();
             if (!"Enter".equals(c) && !"NumpadEnter".equals(c) && !"Escape".equals(c)) return;
             e.preventDefault();
@@ -97,21 +121,43 @@ public final class Podium {
     /** 比賽結束：依設定播放典禮（關閉時直接進結算）。 */
     static void begin(RaceSession S, Standings r) {
         String m = Settings.a("podium");
-        if (!allowed(S, r) || "off".equals(m)) {
+        if (!allowed(S, r)) {
             Game.results(r);
             return;
         }
-        open(r, "short".equals(m) ? 2 : r.me < 3 ? 0 : 1);
+        open(r, "short".equals(m) || "off".equals(m) ? 2 : r.me < 3 ? 0 : 1, "off".equals(m));
     }
 
     /** 結算表的「重看頒獎」（設定是精簡或關閉時也放完整的）。 */
     private static void replay() {
         RaceSession S = Game.session;
-        if (ph != 0 || Flow.nav || S == null || !"results".equals(Game.state) || !allowed(S, Game.standings)) return;
-        open(Game.standings, Game.standings.me < 3 ? 0 : 1);
+        if (busy() || Flow.nav || S == null || !"results".equals(Game.state) || !allowed(S, Game.standings)) return;
+        int kind = Game.standings.me < 3 ? 0 : 1;
+        if (ph != 6 || scene == null) { // 場景不在（之前失敗過）：重新建
+            open(Game.standings, kind, false);
+            return;
+        }
+        // 場景還在：很快地暗一下，從頭播，不用重新載入
+        cue = PodiumCue.of(kind, R.me);
+        Flow.nav = true;
+        ph = 7;
+        pt = 0;
+        capNow = "";
+        body(false);
+        Game.podiumOpen();
+        Dom.byId("podT").setHidden(true);
+        Dom.byId("podSkip").setHidden(false);
+        Dom.byId("pod").setHidden(false);
     }
 
-    private static void open(Standings r, int kind) {
+    private static void body(boolean on) {
+        Dom.body().getClassList().toggle("podRes", on);
+    }
+
+    private static void open(Standings r, int kind, boolean dir) {
+        close();
+        direct = dir;
+        seek = restSeek = Double.NaN;
         R = r;
         calm = Js.reducedMotion();
         cue = PodiumCue.of(kind, r.me);
@@ -120,7 +166,6 @@ public final class Podium {
         pt = 0;
         black = 0;
         capNow = "";
-        seek = Double.NaN;
         Engine.silence();
         Js.fontLoad("800 84px \"Saira Condensed\""); // 背板用的字（黑幕淡入時先載好）
         Js.fontLoad("700 44px \"Saira Condensed\"");
@@ -130,26 +175,65 @@ public final class Podium {
         me(false);
         cover(0);
         Dom.byId("podT").setHidden(true);
+        Dom.byId("podSkip").setHidden(dir);
         Dom.byId("pod").setHidden(false);
         Hud.radioClear();
     }
 
-    /** 略過：還在黑幕就直接到結算；典禮中先蓋上黑幕（0.2 秒）。 */
+    /** 略過：典禮中直接切到結算的樣子；還在黑幕就等場景建好直接進結算。 */
     static void skip() {
-        if (ph == 1 || ph == 2) finish();
-        else if (ph == 3) leave(0.2);
+        if (ph == 1 || ph == 2) {
+            direct = true;
+            Dom.byId("podSkip").setHidden(true);
+        } else if (ph == 3 || ph == 7) toRest(true);
     }
 
-    private static void leave(double d) {
-        ph = 4;
-        pt = 0;
-        outDur = d;
+    /** 進結算：場景留著，結算表疊上去。c = 人物直接是最後的樣子（不是從噴香檳接過去）。 */
+    private static void toRest(boolean c) {
         PodiumMusic.stop();
+        ph = 6;
+        pt = 0;
+        cut = c;
+        restT = 0;
+        restAcc = 1;
+        restDt = 0;
+        areaT = 9;
+        from = black;
+        t = cue.end;
+        hideUi();
+        Flow.nav = false;
+        body(true);
+        Game.results(R);
+        com.grid2026.Main.resetClock();
+        com.grid2026.Main.resetPhysics();
+        Perf.restart();
     }
 
-    /** 收掉典禮、把結算表放到黑幕後面，黑幕再淡出。 */
+    private static void hideUi() {
+        cap("", "");
+        row(false);
+        me(false);
+        Dom.byId("podT").setHidden(true);
+        Dom.byId("podSkip").setHidden(true);
+        Dom.byId("pod").setHidden(black <= 0);
+    }
+
+    /** 離開結算（黑幕已經蓋滿）：釋放場景。 */
+    static void leave() {
+        if (ph == 0 && scene == null) return;
+        close();
+        body(false);
+        ph = 0;
+        black = 0;
+        Dom.byId("pod").setHidden(true);
+        Dom.byId("podSkip").setHidden(false);
+        Flow.nav = false;
+    }
+
+    /** 場景不能用：收掉、改用原本的結算背景，黑幕再淡出。 */
     private static void finish() {
         close();
+        body(false);
         ph = 5;
         pt = 0;
         from = black;
@@ -158,6 +242,7 @@ public final class Podium {
         me(false);
         Dom.byId("podT").setHidden(true);
         Dom.byId("podSkip").setHidden(true);
+        Dom.byId("pod").setHidden(false);
         Game.results(R);
         com.grid2026.Main.resetClock();
         com.grid2026.Main.resetPhysics();
@@ -177,7 +262,7 @@ public final class Podium {
     }
 
     private static void fail(String at, Throwable e) {
-        Js.warn("[podium] " + at + "，直接進結算：" + (e == null ? "" : e + "\n" + Js.stack(e)));
+        Js.warn("[podium] " + at + "，改用原本的結算背景：" + (e == null ? "" : e + "\n" + Js.stack(e)));
         finish();
     }
 
@@ -202,6 +287,17 @@ public final class Podium {
             stepI = 0;
             blackT0 = Js.now();
         } else if (ph == 2) build();
+        else if (ph == 7) {
+            cover(Flow.ezIO3(pt / 0.22));
+            if (pt < 0.22) return;
+            cover(1);
+            scene.recue(cue);
+            startShow();
+        } else if (ph == 6) {
+            if (black <= 0) return;
+            cover(pt >= 0.45 ? 0 : from * (1 - Flow.ezIO3(pt / 0.45)));
+            if (black <= 0) Dom.byId("pod").setHidden(true);
+        }
         else if (ph == 5) {
             cover(from * (1 - Flow.ezIO3(pt / 0.3)));
             if (pt < 0.3) return;
@@ -235,6 +331,11 @@ public final class Podium {
             return;
         }
         buildMs = Js.now() - blackT0;
+        if (direct) toRest(true);
+        else startShow();
+    }
+
+    private static void startShow() {
         ph = 3;
         pt = 0;
         t = 0;
@@ -245,6 +346,10 @@ public final class Podium {
     /** 典禮的一格：3D 畫面、字幕、音樂。只在 {@link #on} 時呼叫。 */
     public static void frame(double dt) {
         if (ph == 2 || scene == null) return;
+        if (ph == 7) { // 正在暗下去：最後的結算背景再畫幾格
+            restDraw(Math.min(0.1, dt));
+            return;
+        }
         try {
             if (Double.isNaN(seek)) t += Math.min(0.1, dt);
             else {
@@ -255,18 +360,59 @@ public final class Podium {
             scene.draw();
             Perf.afterDraw();
             captions();
-            if (ph == 3) PodiumMusic.tick(t, cue, scene.cheer(), calm);
+            PodiumMusic.tick(t, cue, scene.cheer(), calm);
         } catch (Throwable e) {
             fail("播放中出錯", e);
             return;
         }
-        if (ph == 3) {
-            cover(Double.isNaN(seek) ? 1 - Flow.ezIO3(pt / 0.45) : 0);
-            if (t >= cue.end) leave(0.35);
-        } else {
-            cover(Math.max(black, Flow.ezIO3(pt / outDur)));
-            if (pt >= outDur) finish();
+        cover(Double.isNaN(seek) ? 1 - Flow.ezIO3(pt / 0.45) : 0);
+        if (t >= cue.end && Double.isNaN(seek)) toRest(false);
+    }
+
+    /** 結算背景的一格（每個畫面更新都呼叫，自己限制在 30 FPS）；只在 {@link #rest} 時呼叫。畫了才傳回 true。 */
+    public static boolean restFrame(double dt) {
+        if (scene == null) return false;
+        restAcc += dt;
+        restDt += dt;
+        if (restAcc < 1 / 30.0 - 0.001) return false;
+        restAcc = Math.max(0, Math.min(restAcc - 1 / 30.0, 0.02)); // 多出來的留到下一格，平均剛好 30
+        double d = Math.min(0.1, restDt);
+        restDt = 0;
+        restDraw(d);
+        return true;
+    }
+
+    private static void restDraw(double d) {
+        try {
+            if (Double.isNaN(restSeek)) restT += d;
+            else {
+                restT = restSeek;
+                d = 0;
+            }
+            if ((areaT += d) > 0.4 || d == 0) {
+                areaT = 0;
+                area();
+            }
+            scene.rest(cue.end + restT, restT, cut, d);
+            scene.draw();
+            Perf.afterDraw();
+        } catch (Throwable e) {
+            fail("結算背景出錯", e);
         }
+    }
+
+    /** 量結算表的位置，頒獎台放在剩下比較大的那一塊（旁邊或上面）。 */
+    private static void area() {
+        Dom.El c = Dom.query("#results .res");
+        if (c == null || Dom.byId("results").isHidden()) return;
+        double[] q = new double[4];
+        Dom.rect(c, q);
+        double W = Dom.width(), H = Dom.height();
+        if (q[2] <= q[0]) return;
+        double right = W - q[2], left = q[0], top = q[1];
+        if (Math.max(left, right) < W * 0.25) scene.area(0.5, top / 2 / H + 0.02, 1, Math.max(0.2, top / H));
+        else if (right >= left) scene.area((q[2] + W) / 2 / W, 0.5, right / W, 1);
+        else scene.area(left / 2 / W, 0.5, left / W, 1);
     }
 
     // ================= 字幕 =================
@@ -339,18 +485,23 @@ public final class Podium {
         else if (f.length > 1 && "hold".equals(f[1])) seek = t;
         else if (f.length > 1 && "go".equals(f[1])) seek = Double.NaN;
         else if (f.length > 1 && "skip".equals(f[1])) skip();
-        StringBuilder b = new StringBuilder("{\"ph\":").append(ph).append(",\"t\":").append(num(t)).append(",\"build\":").append(num(buildMs)).append(",\"calm\":").append(calm);
+        else if (f.length > 1 && "rest".equals(f[1])) restSeek = f.length > 2 ? JsMath.parse(f[2]) : Double.NaN; // 結算背景停在第幾秒（沒有數字 = 繼續）
+        StringBuilder b = new StringBuilder("{\"ph\":").append(ph).append(",\"t\":").append(num(t)).append(",\"build\":").append(num(buildMs)).append(",\"calm\":").append(calm).append(",\"rest\":").append(num(ph == 6 ? restT : -1)).append(",\"cut\":").append(cut).append(",\"scene\":").append(scene != null);
         if (cue != null) {
             b.append(",\"kind\":").append(cue.kind).append(",\"end\":").append(num(cue.end)).append(",\"give\":").append(num(cue.give[0])).append(",\"raise\":").append(num(cue.raise[0]))
                     .append(",\"put\":").append(num(cue.put)).append(",\"pop\":").append(num(cue.pop)).append(",\"cap\":[");
             for (int r = 0; r < 3; r++) b.append(r > 0 ? "," : "").append(num(cue.cap0[r]));
             b.append(']');
         }
+        if (cue != null) {
+            b.append(",\"put\":").append(num(cue.put)).append(",\"cap1\":").append(num(cue.cap1[0])).append(",\"walk\":[").append(num(cue.walk[0])).append(',').append(num(cue.walk[1])).append(',').append(num(cue.walk[2])).append(']');
+        }
         if (f.length > 1 && "max".equals(f[1]) && scene != null) {
             double[] m = new double[6];
             double a = JsMath.parse(f[2]), e = JsMath.parse(f[3]);
             for (double q = a; q <= e; q += 1.0 / 60) {
-                scene.tick(q, 1.0 / 60);
+                if (ph == 6) scene.rest(cue.end + q, q, cut, 1.0 / 60);
+                else scene.tick(q, 1.0 / 60);
                 double[] c = scene.check();
                 for (int i = 0; i < 3; i++) if (c[i] > m[i]) {
                     m[i] = c[i];

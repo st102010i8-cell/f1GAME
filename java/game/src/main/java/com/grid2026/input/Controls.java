@@ -25,7 +25,7 @@ public final class Controls {
     /** 方向盤角度、目標角度、是否握著（原 wAng、wTgt、wHeld）。 */
     static double wAng, wTgt, wPrev, wX;
     static boolean wHeld;
-    private static final java.util.List<Pad> pads = new java.util.ArrayList<>();
+    private static final java.util.List<TPad> pads = new java.util.ArrayList<>();
 
     private static RaceSession.Input in() {
         return Game.session != null ? Game.session.input : DUMMY;
@@ -62,7 +62,9 @@ public final class Controls {
             if (Dom.touchCount(e) == 0) releaseNoFinger();
         }, true);
         Dom.onCapture(Dom.window(), "pointerdown", e -> {
-            if (!"mouse".equals(e.getPointerType())) downs.add(e.getPointerId());
+            boolean mouse = "mouse".equals(e.getPointerType());
+            com.grid2026.input.Pad.other(!mouse || Game.touchOn()); // 4.0.0-alpha.5：碰螢幕就換回觸控
+            if (!mouse) downs.add(e.getPointerId());
         }, true);
         Dom.onCapture(Dom.window(), "pointerup pointercancel", e -> {
             if ("mouse".equals(e.getPointerType())) return;
@@ -83,6 +85,7 @@ public final class Controls {
     }
 
     private static void keyDown(Dom.Ev e) {
+        com.grid2026.input.Pad.other(false);
         if (com.grid2026.ui.SettingsView.captureKey(e)) return; // 設定畫面正在等新的按鍵
         if (Dom.closest(e.getTarget(), "input,textarea,select") != null) return; // 正在輸入文字
         if (com.grid2026.ui.SettingsView.isOpen()) {
@@ -209,15 +212,15 @@ public final class Controls {
 
     // ================= 觸控 =================
     /** 一個控制項只跟著一根手指（原 pad）。 */
-    static final class Pad {
+    static final class TPad {
         final Dom.El el;
         final Dom.Handler move;
         final Runnable end;
         final double leave;
-        Pad sib;
+        TPad sib;
         int id = -1;
 
-        Pad(Dom.El el, Dom.Handler move, Runnable end, double leave) {
+        TPad(Dom.El el, Dom.Handler move, Runnable end, double leave) {
             this.el = el;
             this.move = move;
             this.end = end;
@@ -277,7 +280,7 @@ public final class Controls {
 
     /** 放開所有觸控控制項（原 releasePads）。 */
     public static void releasePads() {
-        for (Pad p : pads) p.fin();
+        for (TPad p : pads) p.fin();
     }
 
     /** 失焦、切到背景、換方向：觸控控制項、鍵盤與觸控的向後看全部放開（3.3.1）。 */
@@ -350,14 +353,14 @@ public final class Controls {
 
     private static void touch() {
         Dom.El thr = Dom.byId("tThr"), brk = Dom.byId("tBrake");
-        Pad pThr = new Pad(thr, e -> {
+        TPad pThr = new TPad(thr, e -> {
             in().thrT = pedalVal(thr, e);
             Dom.child(thr, 0).getStyle().setProperty("height", in().thrT * 100 + "%");
         }, () -> {
             in().thrT = 0;
             Dom.child(thr, 0).getStyle().setProperty("height", "0");
         }, 48);
-        Pad pBrk = new Pad(brk, e -> {
+        TPad pBrk = new TPad(brk, e -> {
             in().brkT = pedalVal(brk, e);
             Dom.child(brk, 0).getStyle().setProperty("height", in().brkT * 100 + "%");
         }, () -> {
@@ -366,12 +369,12 @@ public final class Controls {
         }, 48);
         pThr.sib = pBrk;
         pBrk.sib = pThr;
-        new Pad(Dom.byId("tClutch"), e -> in().clutchT = 1, () -> in().clutchT = 0, 0);
+        new TPad(Dom.byId("tClutch"), e -> in().clutchT = 1, () -> in().clutchT = 0, 0);
         // 方向盤：在任何地方抓住，繞中心轉；放開回正
         Dom.El wheel = Dom.byId("tWheel");
         Dom.El svg = Dom.byId("wheelSvg");
         if (svg != null) svg.setInnerHTML(WHEEL_SVG);
-        new Pad(wheel, e -> {
+        new TPad(wheel, e -> {
             String m = steerMode();
             Dom.Rect r = wheel.getBoundingClientRect();
             double L = wheelLock();
@@ -411,11 +414,11 @@ public final class Controls {
             wheelBtnRender();
         }, 0);
         // 左右兩顆轉向鍵：手指從一顆滑到另一顆直接換過去
-        Pad sl = new Pad(Dom.byId("tLeft"), e -> {
+        TPad sl = new TPad(Dom.byId("tLeft"), e -> {
             in().tL = 1;
             in().tR = 0;
         }, () -> in().tL = 0, 0);
-        Pad sr = new Pad(Dom.byId("tRight"), e -> {
+        TPad sr = new TPad(Dom.byId("tRight"), e -> {
             in().tR = 1;
             in().tL = 0;
         }, () -> in().tR = 0, 0);
@@ -430,7 +433,7 @@ public final class Controls {
         {
             Dom.El tb = Dom.byId("tBack");
             final boolean[] dn = {false};
-            if (tb != null) new Pad(tb, e -> {
+            if (tb != null) new TPad(tb, e -> {
                 if (dn[0]) return;
                 dn[0] = true;
                 Game.buzz(8);
@@ -483,6 +486,7 @@ public final class Controls {
 
     /** 方向盤每格：握著時有阻尼與轉速上限地追目標，放開時回正（原 tickWheel）。 */
     public static void tickWheel(double dt, double speed) {
+        if (com.grid2026.input.Pad.active()) return; // 用手把時轉向由手把決定（觸控方向盤收著）
         double L = wheelLock(), v = Math.abs(speed), hs = clamp((v * 3.6 - 80) / 220, 0, 1);
         double W = Settings.an("weight");
         if (W == 0 || Double.isNaN(W)) W = 1;

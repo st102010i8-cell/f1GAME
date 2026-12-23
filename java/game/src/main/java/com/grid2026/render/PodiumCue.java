@@ -1,13 +1,16 @@
 package com.grid2026.render;
 
 /**
- * 頒獎典禮的時間表（3.7，秒；r = 0 冠軍、1 亞軍、2 季軍）。人物、鏡頭、字幕、音樂都看同一份，所以任何一個時間點都能直接算出畫面。
+ * 頒獎典禮的時間表（3.7；4.0.0-alpha.5 放慢；秒；r = 0 冠軍、1 亞軍、2 季軍）。人物、鏡頭、字幕、音樂都看同一份，所以任何一個時間點都能直接算出畫面。
  *
- * <p>完整（玩家前三名）約 17.5–19 秒；玩家第四名以後約 10 秒；精簡約 6 秒（一開始就站在台上拿著獎盃）。
+ * <p>完整（玩家前三名）約 25 秒；玩家第四名以後約 15 秒；精簡約 8 秒（一開始就站在台上拿著獎盃）。
+ * 走路一步 0.5 秒；遞獎盃、舉起、放下、拿香檳、開瓶的每個動作都乘上 {@link #k}（1.3–1.4 倍長），獎盃舉高停約 2 秒。
  */
 public final class PodiumCue {
-    /** 每一步的時間、開始走的時間。 */
-    public double step = 0.38;
+    /** 走路每一步的時間（秒）、手部動作放慢的倍數（1 = 3.7 的速度）。 */
+    public static final double STEP = 0.5;
+    public double step = STEP, k = 1.4;
+    /** 開始走的時間。 */
     public final double[] walk = new double[3];
     /** 介紹字幕的開始與結束；揮手的開始與結束。 */
     public final double[] cap0 = new double[3], cap1 = new double[3];
@@ -25,15 +28,12 @@ public final class PodiumCue {
         PodiumCue c = new PodiumCue();
         c.kind = kind;
         if (kind == 0) {
-            double[] w = {3.4, 1.6, 0.05}, a = {5.8, 3.8, 1.8}, b = {8.2, 5.8, 3.8};
-            for (int r = 2; r >= 0; r--) {
-                c.walk[r] = w[r];
-                c.cap0[r] = a[r];
-                c.cap1[r] = b[r];
-            }
-            c.set(8.3, 9.3, 11.5, 17.6);
+            // 每個人都先走到定位、揮完手，才換下一位
+            c.walks(-0.8, 2.0, 5.2);
+            c.caps(2.1, 4.9, 7.7, 10.7);
+            c.set(11.0, 12.35, 15.75, 23.75);
             if (me >= 0 && me < 3) { // 玩家在台上：介紹他的那一段多停一下，後面全部往後移
-                double at = b[me], x = 1.2;
+                double at = c.cap1[me], x = 1.2;
                 for (int r = 0; r < 3; r++) {
                     if (c.cap0[r] >= at - 1e-9) {
                         c.cap0[r] += x;
@@ -49,22 +49,29 @@ public final class PodiumCue {
                 c.end += x;
                 c.confetti += x;
             }
-        } else if (kind == 1) {
-            c.step = 0.34;
-            double[] w = {-0.7, -0.8, -0.9};
-            for (int r = 0; r < 3; r++) c.walk[r] = w[r];
-            c.caps(1.0, 2.1, 3.2, 4.5);
-            c.set(4.4, 5.25, 6.9, 10.6);
+        } else if (kind == 1) { // 開場時三個人已經在路上
+            c.k = 1.3;
+            c.walks(-3.6, -1.6, 0.9);
+            c.caps(0.2, 2.7, 5.2, 7.7);
+            c.set(6.75, 7.9, 10.6, 15.7);
         } else {
-            for (int r = 0; r < 3; r++) c.walk[r] = -20;
-            c.caps(0.2, 0.2, 0.2, 3.0);
-            c.set(-3, 0.5, 1.7, 6.2);
+            c.k = 1.3;
+            c.walks(-30, -30, -30);
+            c.caps(0.2, 0.2, 0.2, 4.2);
+            c.set(-3, 0.5, 2.75, 8.2);
             for (int r = 0; r < 3; r++) {
-                c.give[r] = -3;
-                c.raise[r] = 0.45 + 0.12 * (2 - r);
+                c.give[r] = -4;
+                c.raise[r] = 0.45 + 0.14 * (2 - r);
             }
         }
         return c;
+    }
+
+    /** 季軍、亞軍、冠軍開始走的時間。 */
+    private void walks(double w3, double w2, double w1) {
+        walk[2] = w3;
+        walk[1] = w2;
+        walk[0] = w1;
     }
 
     private void caps(double c3, double c2, double c1, double e) {
@@ -78,15 +85,15 @@ public final class PodiumCue {
 
     private void set(double g, double r, double p, double e) {
         give[2] = g;
-        give[1] = g + 0.1;
-        give[0] = g + 0.25;
+        give[1] = g + 0.1 * k;
+        give[0] = g + 0.25 * k;
         raise[2] = r;
-        raise[1] = r + 0.2;
-        raise[0] = r + 0.45;
+        raise[1] = r + 0.2 * k;
+        raise[0] = r + 0.45 * k;
         put = p;
-        grab = p + 1.15;
-        pop = p + 2.25;
+        grab = p + 1.15 * k;
+        pop = p + 2.25 * k;
         end = e;
-        confetti = r + 0.5;
+        confetti = r + 0.5 * k;
     }
 }

@@ -30,14 +30,14 @@ public final class PodiumScene {
     private final TrackDef def;
     private final Team[] teams;
     private final int[] nums;
-    private final PodiumCue cue;
+    private PodiumCue cue;
     private final List<JSObject> own = new ArrayList<>();
     private Three.Light key;
     private CarModel car;
     private PodiumPeople people;
     private final List<Shot> shots = new ArrayList<>();
     // 紙片與香檳
-    private JSObject confT, crowdU;
+    private JSObject confT, confE, crowdU;
     private Three.Attr sprayA;
     private float[] sprayP, sprayV;
     private double[] sprayL;
@@ -82,6 +82,10 @@ public final class PodiumScene {
         l.add(() -> { // 黑幕後面先畫一次慶祝的畫面：紙片、香檳、軟木塞的著色器與貼圖都先準備好，播放時不會卡
             tick(cue.pop + 0.2, 0);
             draw();
+            for (int i = 0; i < sprayL.length; i++) { // 這一格噴出來的先收掉
+                sprayL[i] = 0;
+                sprayP[i * 3 + 1] = -50;
+            }
             tick(0, 0);
             draw();
         });
@@ -604,14 +608,16 @@ public final class PodiumScene {
         g.setAttribute("col", Three.attrCopy(col, col.length, 3));
         Three.index(g, ix, ix.length);
         confT = Three.uniformF(-1);
+        confE = Three.uniformF(1e6);
         JSObject u = Js.obj();
         Js.set(u, "uT", confT);
+        Js.set(u, "uE", confE); // 停止撒紙片的時間：之後每一片落地就不再從上面出現，慢慢變少
         Three.Mesh cf = Three.mesh(g, own(Three.shader(Params.of().i("side", Three.DOUBLE_SIDE).o("uniforms", u)
-                .s("vertexShader", "#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec4 seed;attribute vec3 col;uniform float uT;varying vec3 vC;void main(){float y=4.6+seed.y*6.-uT*(.95+seed.z*.8);bool on=uT>0.&&y<7.6&&uT*3.>seed.x;if(y<0.)y=mod(y,7.6);"
+                .s("vertexShader", "#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec4 seed;attribute vec3 col;uniform float uT;uniform float uE;varying vec3 vC;void main(){float sp=.95+seed.z*.8,y0=4.6+seed.y*6.,y=y0-uT*sp;bool on=uT>0.&&y<7.6&&uT*3.>seed.x;if(y<0.){float n=ceil(-y/7.6);on=on&&(y0+(n-1.)*7.6)/sp<uE+seed.w*16.;y+=n*7.6;}"
                         + "vec3 p=vec3((seed.x-.5)*15.,y,(seed.w-.5)*11.+1.2);p.x+=sin(uT*(.9+seed.z)+seed.w*40.)*.35;p.z+=cos(uT*(.8+seed.x)+seed.y*40.)*.3;"
                         + "float a=uT*(3.+seed.x*5.)+seed.y*30.,b=uT*(2.5+seed.w*4.)+seed.z*30.;float ca=cos(a),sa=sin(a),cb=cos(b),sb=sin(b);"
                         + "vec3 q=vec3(position.x*ca-position.y*sa,(position.x*sa+position.y*ca)*cb,(position.x*sa+position.y*ca)*sb);vec4 m=viewMatrix*vec4(p+q,1.);"
-                        + "vC=col*(.62+.38*abs(cb*.8+sb*.3));gl_Position=on&&m.z<-1.4?projectionMatrix*m:vec4(2.,2.,2.,1.);\n#include <logdepthbuf_vertex>\n}") // 渲染器用對數深度緩衝
+                        + "vC=col*(.62+.38*abs(cb*.8+sb*.3));gl_Position=on&&(viewMatrix*vec4(p,1.)).z<-1.5?projectionMatrix*m:vec4(2.,2.,2.,1.);\n#include <logdepthbuf_vertex>\n}") // 渲染器用對數深度緩衝
                 .s("fragmentShader", "#include <logdepthbuf_pars_fragment>\nvarying vec3 vC;void main(){\n#include <logdepthbuf_fragment>\ngl_FragColor=vec4(vC,1.);}").get())));
         cf.setFrustumCulled(false);
         root.add(cf);
@@ -634,7 +640,7 @@ public final class PodiumScene {
 
     private void spray(double t, double dt) {
         int m = sprayL.length;
-        boolean on = t > cue.pop && t < cue.end + 1;
+        boolean on = t > cue.pop && idle < 0;
         if (on) {
             sprayAcc += dt * m / 0.8;
             int k = (int) sprayAcc;
@@ -667,7 +673,7 @@ public final class PodiumScene {
         sprayA.setNeedsUpdate(true);
         for (int r = 0; r < 3; r++) { // 軟木塞
             double e = t - cue.pop;
-            boolean v = e > 0 && e < 1.6;
+            boolean v = e > 0 && e < 1.6 && !(idle >= 0 && cut);
             corks[r].setVisible(v);
             if (!v) {
                 corkV[r] = null;
@@ -720,6 +726,7 @@ public final class PodiumScene {
     }
 
     private void camera() {
+        shots.clear();
         if (calm) {
             shot(0, line(0, 3.1, 9.2, 0, 2.25, 0, 0, 3.1, 9.2, 0, 2.25, 0, 36));
             return;
@@ -728,22 +735,24 @@ public final class PodiumScene {
         if (cue.kind == 0) shot(0, line(-7.5, 5.4, 15.5, 0, 1.7, 0, -2.2, 3.9, 11.5, 0.4, 2.0, 0, 40));
         else if (cue.kind == 1) shot(0, line(-4.4, 4.7, 14.2, 0, 1.7, 0, -1.6, 3.9, 11.4, 0.4, 2.0, 0, 40));
         if (cue.kind < 2) {
-            shot(a[2] - 0.35, line(0.75, 2.65, 5.4, 2.0, 1.95, 0, 1.0, 2.5, 4.3, 1.66, 2.05, 0, 34));
-            shot(a[1] - 0.35, line(-0.75, 2.8, 5.4, -2.0, 2.1, 0, -1.0, 2.65, 4.3, -1.66, 2.25, 0, 34));
-            shot(a[0] - 0.35, line(1.5, 2.75, 6.2, 0, 2.5, -0.6, 0.5, 2.95, 4.5, 0, 2.7, 0.1, 34));
+            shot(a[2] - LEAD, line(0.75, 2.65, 5.4, 2.0, 1.95, 0, 1.0, 2.5, 4.3, 1.66, 2.05, 0, 34));
+            shot(a[1] - LEAD, line(-0.75, 2.8, 5.4, -2.0, 2.1, 0, -1.0, 2.65, 4.3, -1.66, 2.25, 0, 34));
+            shot(a[0] - LEAD, line(-1.5, 2.75, 6.2, 0, 2.5, -0.6, -0.55, 2.95, 4.5, 0, 2.7, 0.1, 34));
             shot(cue.cap1[0] - 0.2, line(2.6, 3.4, 7.4, 0, 2.2, 0.3, 1.3, 3.2, 6.8, 0, 2.3, 0.2, 38));
         } else shot(-1, line(2.2, 3.2, 8.0, 0, 2.4, 0, 1.2, 3.0, 7.2, 0, 2.4, 0, 38));
-        shot(cue.raise[0] - (cue.kind == 2 ? 0.1 : 0.45), line(-1.3, 2.0, 5.9, 0, 2.95, 0, -0.55, 1.85, 5.2, 0, 3.05, 0, 36));
-        shot(cue.put + (cue.kind == 2 ? 1.6 : 0.5), orbit(cue.kind == 2 ? 8 : -30, cue.kind == 2 ? 30 : 34, cue.kind == 2 ? 9.0 : 7.4, 15.6, 3.0, 4.4, 2.3, 1.9, 38));
+        shot(cue.raise[0] - (cue.kind == 2 ? 0.1 : 0.6), line(-1.3, 2.0, 5.9, 0, 2.95, 0, -0.55, 1.85, 5.2, 0, 3.05, 0, 36));
+        shot(cue.put + (cue.kind == 2 ? 2.1 : 0.7), orbit(cue.kind == 2 ? 8 : -30, cue.kind == 2 ? 30 : 34, cue.kind == 2 ? 9.0 : 7.4, 15.6, 3.0, 4.4, 2.3, 1.9, 38));
     }
 
+    /** 換鏡頭時提早多久開始移動、移動多久（4.0.0-alpha.5 跟著典禮放慢）。 */
+    private static final double LEAD = 0.45, BLEND = 1.3;
     private final double[] c0 = new double[7], c1 = new double[7];
 
     private void aim(double t) {
         int k = 0;
         for (int i = 0; i < shots.size(); i++) if (t >= shots.get(i).t) k = i;
         shotAt(k, t, c0);
-        double b = 0.95, e = t - shots.get(k).t;
+        double b = BLEND, e = t - shots.get(k).t;
         if (k > 0 && e < b) {
             shotAt(k - 1, t, c1);
             double w = e / b;
@@ -753,11 +762,72 @@ public final class PodiumScene {
         double asp = Gfx.aspect(), f = c0[6] * Math.PI / 180;
         // 比較方的螢幕（iPad、直向）：視角放大，左右一樣裝得下
         if (asp < 1.65) f = 2 * Math.atan(Math.tan(f / 2) * 1.65 / asp);
-        cam.setFov(Math.min(95, f * 180 / Math.PI));
-        cam.setAspect(asp);
+        c0[6] = Math.min(95, f * 180 / Math.PI);
+        double ox = 0, oy = 0;
+        if (idle >= 0) {
+            rest(asp);
+            double w = cut || calm ? 1 : ez(idle / 3.6); // 典禮最後的鏡頭平順地移到待機的位置
+            for (int i = 0; i < 7; i++) c0[i] += (c1[i] - c0[i]) * w;
+            w = cut || calm ? 1 : ez(idle / 1.5); // 先讓出結算表的位置，鏡頭再慢慢靠近
+            ox = -(area[0] - 0.5) * w;
+            oy = -(area[1] - 0.5) * w;
+        }
+        cam.setFov(c0[6]);
+        Three.viewOffset(cam, asp, 1, ox * asp, oy); // 頒獎台放在沒有被結算表蓋住的那一塊
         cam.updateProjectionMatrix();
         cam.getPosition().set(c0[0], c0[1], c0[2]);
         cam.lookAt(c0[3], c0[4], c0[5]);
+    }
+
+    private static double ez(double w) {
+        w = w < 0 ? 0 : w > 1 ? 1 : w;
+        return w * w * w * (w * (w * 6 - 15) + 10);
+    }
+
+    // ================= 結算畫面的背景（4.0.0-alpha.5） =================
+    /** 待機過了幾秒（負的 = 典禮中）；cut = 直接是待機的樣子（略過、典禮關閉）。 */
+    private double idle = -1;
+    private boolean cut;
+    /** 沒有被結算表蓋住的那一塊：中心（0–1，左上是 0,0）與寬高占畫面的比例。 */
+    private final double[] area = {0.5, 0.5, 1, 1};
+
+    public void area(double cx, double cy, double w, double h) {
+        area[0] = cx;
+        area[1] = cy;
+        area[2] = w;
+        area[3] = h;
+    }
+
+    /** 待機鏡頭（寫進 c1）：剛好把三個台階放進空出來的那一塊，56 秒慢慢左右繞一輪（±12 度，最快每秒 1.3 度）。 */
+    private void rest(double asp) {
+        double fov = 30, tf = Math.tan(fov * Math.PI / 360), W = 5.9, HH = 3.5;
+        double d = Math.max(6.2, Math.max(W / (2 * tf * asp * Math.max(0.2, area[2])), HH / (2 * tf * Math.max(0.2, area[3]))));
+        d = Math.min(d, 24);
+        double a = calm ? 0 : 12 * Math.sin(idle * 2 * Math.PI / 56) * Math.PI / 180;
+        c1[0] = Math.sin(a) * d;
+        c1[1] = 2.35 + 0.125 * d; // 越遠越高：從觀眾的頭上看過去
+        c1[2] = Math.cos(a) * d;
+        c1[3] = 0;
+        c1[4] = 2.12;
+        c1[5] = 0;
+        c1[6] = fov;
+    }
+
+    /** 換一份時間表重頭播（重看頒獎）：場景、模型都不用重做。 */
+    public void recue(PodiumCue c) {
+        cue = c;
+        idle = -1;
+        cut = false;
+        people.recue(c);
+        camera();
+        for (int r = 0; r < 3; r++) corkV[r] = null;
+    }
+
+    /** 待機的一格：t = 典禮時間（從 cue.end 接著走），it = 待機過了幾秒。 */
+    public void rest(double t, double it, boolean direct, double dt) {
+        idle = it;
+        cut = direct;
+        tick(t, dt);
     }
 
     private void shotAt(int k, double t, double[] o) {
@@ -769,15 +839,17 @@ public final class PodiumScene {
     // ================= 每格 =================
     /** 典禮時間 t（秒）、這一格 dt。 */
     public void tick(double t, double dt) {
-        people.tick(t);
+        people.tick(t, idle, cut);
         ev = Math.max(bump(t, cue.raise[0] + 0.3, 2.2), t > cue.pop ? 1 : 0);
         for (int r = 0; r < 3; r++) ev = Math.max(ev, 0.75 * bump(t, cue.cap0[r] + 0.6, 1.0));
         if (!calm) {
             crowdT += dt;
             CrowdGl.setU(crowdU, "uT", crowdT);
         }
+        if (idle >= 0) ev = Math.max(0.12, (cut ? 0.6 : 1) * (1 - ez(idle / 6))); // 歡呼慢慢平息
         CrowdGl.setU(crowdU, "uEv", ev);
         Three.setUniform(confT, t < cue.confetti ? -1 : calm ? (t - cue.confetti) * 0.7 : t - cue.confetti);
+        Three.setUniform(confE, idle < 0 ? 1e6 : (calm ? 0.7 : 1) * (cue.end - cue.confetti));
         spray(t, dt);
         aim(t);
     }

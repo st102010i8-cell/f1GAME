@@ -99,6 +99,7 @@ public final class Main {
         stage = "儀表與操作";
         Hud.init();
         Controls.install();
+        com.grid2026.input.Pad.install(); // 4.0.0-alpha.5：手把
         stage = "選單";
         Game.install();
         Settings.onSave = Game::applyTouchVisibility;
@@ -272,6 +273,7 @@ public final class Main {
         last = now;
         Perf.tick(now, frameMs);
         Perf.renderScaleCheck();
+        if (com.grid2026.input.Pad.on) com.grid2026.input.Pad.frame(frameMs / 1000); // 4.0.0-alpha.5：沒有手把時不查詢
         // 向後看（3.3）：只在比賽進行中；其他時候「後方」標籤收起
         CameraRig.lookBack = Game.inRace() && !Game.paused() && "race".equals(Game.state) && LookBack.active();
         ovTick();
@@ -299,6 +301,13 @@ public final class Main {
             Perf.dynResolution(frameMs, dt, vsyncMs);
             Podium.frame(uiDt);
             Engine.tick(now, null, 0, false, 0);
+            return;
+        }
+        if (Podium.rest() && !Loader.covered()) { // 4.0.0-alpha.5：結算畫面用頒獎台當背景：不跑物理、不畫賽道，最多 30 FPS
+            if (Podium.restFrame(uiDt)) {
+                Engine.tick(now, null, 0, false, 0);
+                Snap.afterDraw(); // 換賽道時的交叉淡化要這一格的畫面
+            }
             return;
         }
         if (Loader.covered()) return; // 黑幕完全蓋住：不畫，這一格給載入工作
@@ -390,6 +399,7 @@ public final class Main {
             return "";
         }
         if ("crowd".equals(a)) return Crowd.stats(); // 測試用：看台與觀眾統計
+        if ("pad".equals(a)) return com.grid2026.input.Pad.sim(); // 測試用（4.0.0-alpha.5）：手把狀態
         if (a.startsWith("gridcheck")) return gridCheck(a); // 測試用（3.4）：每條賽道 12 台車的發車格與維修區車位
         if ("pod".equals(a) || a.startsWith("pod,")) return Podium.sim(com.grid2026.util.Str.split(a, ',')); // 測試用（3.7）
         if (S == null || S.player == null) return "";

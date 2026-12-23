@@ -424,4 +424,41 @@ public final class Dom {
     /** 元素版面位置的左緣（offsetLeft 一路加到最外層；不受 transform 影響）。 */
     @JSBody(params = {"el"}, script = "var x=0;for(var e=el;e;e=e.offsetParent)x+=e.offsetLeft;return x;")
     public static native double layoutLeft(El el);
+
+    // ---- 手把操作選單用（4.0.0-alpha.5） ----
+    /** 容器裡現在看得到、可以按的控制項。 */
+    @JSBody(params = {"root"}, script = "var r=[],q=root.querySelectorAll('button,select,summary,input,textarea,[role=button]'),i,e;for(i=0;i<q.length;i++){e=q[i];"
+            + "if(e.disabled||e.offsetWidth<2||!e.getClientRects().length)continue;if(getComputedStyle(e).visibility==='hidden')continue;r.push(e)}return r;")
+    public static native JSObject focusables(El root);
+
+    /** 還在頁面上而且看得到。 */
+    @JSBody(params = {"el"}, script = "return !!el&&el.isConnected&&el.getClientRects().length>0;")
+    public static native boolean alive(El el);
+
+    /** 會上下捲動的外層（沒有是 null）。 */
+    @JSBody(params = {"el"}, script = "for(var p=el;p&&p!==document.body;p=p.parentElement)if(p.scrollHeight>p.clientHeight+2&&/auto|scroll/.test(getComputedStyle(p).overflowY))return p;return null;")
+    public static native El scroller(El el);
+
+    /** 捲到看得到的地方（盡量在中間）。 */
+    @JSBody(params = {"el"}, script = "try{el.scrollIntoView({block:'center',inline:'nearest'})}catch(e){el.scrollIntoView(false)}")
+    public static native void center(El el);
+
+    @JSBody(params = {"el", "dy"}, script = "el.scrollTop+=dy;")
+    public static native void scrollBy(El el, double dy);
+
+    /** 小寫的標籤名；input 傳回它的 type。 */
+    @JSBody(params = {"el"}, script = "var t=el.tagName.toLowerCase();return t==='input'?(el.type||'text'):t;")
+    public static native String kind(El el);
+
+    /** 送出一個會冒泡的事件（input、change）。 */
+    @JSBody(params = {"el", "type"}, script = "el.dispatchEvent(new Event(type,{bubbles:true}));")
+    public static native void fire(El el, String type);
+
+    /** 滑桿往左右一格；有變才傳回 true。 */
+    @JSBody(params = {"el", "d"}, script = "var v=el.value;if(d>0)el.stepUp();else el.stepDown();return el.value!==v;")
+    public static native boolean stepRange(El el, int d);
+
+    /** 下拉選單換一個選項（不送出事件）；有變才傳回 true。 */
+    @JSBody(params = {"el", "d"}, script = "var i=el.selectedIndex+d;if(i<0||i>=el.options.length)return false;el.selectedIndex=i;return true;")
+    public static native boolean stepSelect(El el, int d);
 }

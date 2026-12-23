@@ -30,7 +30,7 @@ public final class SettingsView {
     private SettingsView() {
     }
 
-    private static final String[] TABS = {"quick", "keys", "assist", "setup", "aids"};
+    private static final String[] TABS = {"quick", "keys", "pad", "assist", "setup", "aids"};
     private static String curTab = "quick";
     /** 從哪個畫面打開（"menu"、"trackScreen"、"pause"）。 */
     private static String from;
@@ -67,11 +67,26 @@ public final class SettingsView {
 
     public static void close() {
         capA = null;
+        PadTab.cancel();
         Dom.body().getClassList().remove("mirPeek");
         Dom.byId("settings").setHidden(true);
     }
 
+    static String tabName() {
+        return curTab;
+    }
+
+    /** 往左／往右一個分頁（手把的 LB／RB）。 */
+    static void stepTab(int d) {
+        for (int i = 0; i < TABS.length; i++) if (TABS[i].equals(curTab)) {
+            tab(TABS[(i + d + TABS.length) % TABS.length]);
+            return;
+        }
+    }
+
     private static void tab(String t) {
+        PadTab.cancel();
+        capA = null;
         curTab = t;
         for (String x : TABS) {
             Dom.byId("tab-" + x).setAttribute("aria-selected", String.valueOf(x.equals(t)));
@@ -88,7 +103,12 @@ public final class SettingsView {
     // ================= 按鍵擷取（原 input.js 開頭） =================
     /** 等待按鍵時吃掉這個按鍵；傳回 true 表示已處理。 */
     public static boolean captureKey(Dom.Ev e) {
-        if (capA == null) return false;
+        if (capA == null) {
+            if (!"Escape".equals(e.getCode()) || !PadTab.cancel()) return false; // 正在等手把按鍵：Esc 取消
+            e.preventDefault();
+            render();
+            return true;
+        }
         e.preventDefault();
         e.stopPropagation();
         if ("Escape".equals(e.getCode())) {
@@ -215,8 +235,10 @@ public final class SettingsView {
         d.setInnerHTML("<summary>" + title + "<span class=\"cnt\">" + cnt + " 項</span></summary><div class=\"gbody\"></div>");
         Dom.El body = Dom.child(d, 1);
         for (Dom.El x : nodes) if (x != null) body.appendChild(x);
+        double born = Js.now();
         Dom.on(d, "toggle", e -> {
             GRP_OPEN.put(id, d.isOpen());
+            if (Js.now() - born < 150) return; // 重畫時預設展開也會送出這個事件：不是玩家點的，不要捲動
             // 3.4：展開後自動捲到讓展開的內容看得到（手機上最下面的區塊展開時常常在畫面外）
             if (d.isOpen()) Js.timeout(() -> {
                 Dom.El ov = Dom.byId("settings"), tabs = Dom.query("#settings .tabs");
@@ -241,6 +263,19 @@ public final class SettingsView {
             for (int i : idx) l.add(i < rows.size() ? rows.get(i) : null);
             grpWrap(pane, key, g, (String) groups[g][0], l, (Boolean) groups[g][2]);
         }
+    }
+
+    /** 「手把」分頁：即時測試留在最上面，其他分成兩組。 */
+    private static void groupPad(Dom.El p) {
+        List<Dom.El> map = new ArrayList<>(), feel = new ArrayList<>();
+        boolean end = false;
+        for (int i = 1; i < p.getChildElementCount(); i++) {
+            Dom.El c = Dom.child(p, i);
+            (end ? feel : map).add(c);
+            if ("padMapEnd".equals(c.getId())) end = true;
+        }
+        grpWrap(p, "pd", 0, "按鍵對應", map, true);
+        grpWrap(p, "pd", 1, "手感與震動", feel, true);
     }
 
     private static Object[] grp(String t, int[] idx, boolean def) {
@@ -284,7 +319,7 @@ public final class SettingsView {
 
     private static String rowPodium() {
         return "<div class=\"srow\"><div class=\"lbl\">頒獎典禮</div>" + seg("sPod", or(Settings.a("podium"), "full"), new String[][] {{"full", "完整"}, {"short", "精簡"}, {"off", "關閉"}})
-                + "<p>正賽結束後、結算表之前播放。<b>完整</b> 約 18 秒（第四名以後約 10 秒） · <b>精簡</b> 約 6 秒 · 右上角「略過」、Enter 或 Esc 直接看結算表，結算表可以重看。系統開啟「減少動態效果」時鏡頭固定、紙片變少。</p></div>";
+                + "<p>正賽結束後、結算表之前播放。<b>完整</b> 約 25 秒（第四名以後約 15 秒） · <b>精簡</b> 約 8 秒 · <b>關閉</b> 不播放，結算時前三名直接站在頒獎台上 · 右上角「略過」、Enter 或 Esc 直接看結算表，結算表可以重看。系統開啟「減少動態效果」時鏡頭固定、紙片變少。</p></div>";
     }
 
     private static String rowSteerMode() {
@@ -399,6 +434,16 @@ public final class SettingsView {
             render();
             peek();
         }, false);
+    }
+
+    /** 4.0.0-alpha.5：防鎖死煞車、鍵盤煞車漸進。 */
+    private static String rowAbs() {
+        String m = Settings.a("abs");
+        return "<div class=\"srow\"><div class=\"lbl\">防鎖死煞車</div>" + seg("sAbs", "on".equals(m) || "off".equals(m) ? m : "auto", new String[][] {{"auto", "自動"}, {"on", "開"}, {"off", "關"}})
+                + "<p>一邊煞車一邊轉彎時，自動放掉一部分煞車，讓車頭轉得進去；直線煞車不受影響。介入時煞車條旁亮「ABS」，細線是你踩的位置。"
+                + "<b>自動</b> 只在用鍵盤煞車時作用 · <b>開</b> 觸控與手把也作用 · <b>關</b> 完全照你踩的：煞車太重時轉不進彎，要在入彎前先放掉一部分煞車。計時賽成績會標出那一圈有沒有介入。</p></div>"
+                + "<div class=\"srow\"><div class=\"lbl\">鍵盤煞車漸進</div>" + seg("sBrkRamp", off("brkRamp") ? "off" : "on", new String[][] {{"off", "關（一按全煞車）"}, {"on", "開（約 0.15 秒到全煞車）"}})
+                + "<p>輕點就能只煞一點點，入彎前比較好控制；放開約 0.08 秒歸零。</p></div>";
     }
 
     private static String rowLookBack() {
@@ -522,6 +567,13 @@ public final class SettingsView {
             });
             return;
         }
+        if ("pad".equals(curTab)) {
+            Dom.El p = Dom.byId("pane-pad");
+            p.setInnerHTML(PadTab.html());
+            PadTab.bind();
+            groupPad(p);
+            return;
+        }
         if ("keys".equals(curTab)) {
             StringBuilder b = new StringBuilder("<p class=\"note\" style=\"margin-bottom:8px\">點一下按鍵格子，再按下新的鍵即可更換。Esc 取消，Backspace 清除。同一個鍵只能對應一個動作。</p>");
             JSObject keys = Js.get(Settings.s, "keys");
@@ -614,7 +666,7 @@ public final class SettingsView {
                     + "<div class=\"srow\"><div class=\"lbl\">直道模式（主動空力）</div>" + seg("sAero", Settings.a("aero"), new String[][] {{"manual", "手動"}, {"auto", "自動"}})
                     + "<p>只在直道模式區可用，踩煞車會自動收翼。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">煞車優先（防誤觸）</div>" + seg("sGuard", off("guard") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
-                    + "<p>觸控煞車超過 15% 時切斷油門，避免兩指誤觸。</p></div>" + rowMirror() + rowMirrorSize() + rowMirrorPos() + rowMirrorAlpha() + rowLookBack() + rowGhost());
+                    + "<p>觸控煞車超過 15% 時切斷油門，避免兩指誤觸。</p></div>" + rowAbs() + rowMirror() + rowMirrorSize() + rowMirrorPos() + rowMirrorAlpha() + rowLookBack() + rowGhost());
             bindSeg("sLine", v -> Js.set(A, "line", v));
             bindSeg("sLineStyle", v -> {
                 Js.set(A, "lineStyle", v);
@@ -624,6 +676,8 @@ public final class SettingsView {
             bindSeg("sGear", v -> Js.set(A, "gearbox", v));
             bindSeg("sAero", v -> Js.set(A, "aero", v));
             bindSeg("sGuard", v -> Js.set(A, "guard", "on".equals(v)));
+            bindSeg("sAbs", v -> Js.set(A, "abs", v));
+            bindSeg("sBrkRamp", v -> Js.set(A, "brkRamp", "on".equals(v)));
             bindSeg("sAutoPit", v -> Js.set(A, "autoPit", "on".equals(v)));
             bindSeg("sMirror", v -> Js.set(A, "mirror", v));
             bindSeg("sLookBack", v -> Js.set(A, "lookBack", v));
@@ -635,8 +689,8 @@ public final class SettingsView {
                 Settings.save();
             });
             bindMirrorAdj();
-            groupRows(Dom.byId("pane-aids"), "ai", new Object[][] {grp("駕駛輔助", new int[] {0, 1, 4, 5, 6}, true), grp("後照鏡與向後看", new int[] {7, 8, 9, 10, 11}, true),
-                    grp("計時賽幽靈車", new int[] {12, 13}, true), grp("起跑與進站", new int[] {2, 3}, false)});
+            groupRows(Dom.byId("pane-aids"), "ai", new Object[][] {grp("駕駛輔助", new int[] {0, 1, 7, 8, 4, 5, 6}, true), grp("後照鏡與向後看", new int[] {9, 10, 11, 12, 13}, true),
+                    grp("計時賽幽靈車", new int[] {14, 15}, true), grp("起跑與進站", new int[] {2, 3}, false)});
             return;
         }
         // 車輛調校

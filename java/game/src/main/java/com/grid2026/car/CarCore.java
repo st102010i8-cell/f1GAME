@@ -33,11 +33,34 @@ public final class CarCore {
      * com.grid2026.race.Race} 設成 true（每一步算完就清掉）；一般行駛、暖胎圈途中、正賽中按煞車都不會倒車。電腦車照舊。
      */
     public boolean revOk;
+
+    // ---- 4.0.0-alpha.5：防鎖死煞車、鍵盤煞車漸進（只有玩家的車；這些欄位不在共用陣列裡，電腦車用不到） ----
+    /** 防鎖死煞車：0 關、1 自動（只有用鍵盤煞車時）、2 開。 */
+    public int absMode;
+    /** 鍵盤煞車漸進：按下約 0.15 秒到 100%，放開約 0.08 秒歸零。 */
+    public boolean brkRampOn;
+    /** 漸進後的鍵盤煞車、目前允許的最大煞車（平順變化）、玩家踩的與實際的煞車（HUD 用）。 */
+    private double brkR, absCap = 1;
+    public double absUser, absAct;
+    /** 正在介入；從 {@link #absLap} 清掉以來有沒有介入過（計時賽成績的標籤）。 */
+    public boolean absOn, absLap;
+    private boolean kbBrake;
+
+    /** 新的一場比賽。 */
+    public void absReset() {
+        brkR = absUser = absAct = 0;
+        absCap = 1;
+        absOn = absLap = kbBrake = false;
+    }
+
     private final double[] tyT = new double[4], tyW = new double[4];
 
     public CarCore(TrackData track) {
         this.tr = track;
     }
+
+    /** 玩家正在用手把（4.0.0-alpha.5）：轉向不再套觸控的死區與曲線，煞車優先（防誤觸）也不作用。 */
+    public boolean padIn;
 
     // ---- 操作 ----
     public void controls(CarState c) {
@@ -45,13 +68,19 @@ public final class CarCore {
         double dt = c.dt;
         double kt = c.thrK;
         c.thrRamp = c.ramp ? (truthy(kt) ? Math.min(1, c.thrRamp + dt * 3.5) : Math.max(0, c.thrRamp - dt * 6)) : kt;
-        double thr = live ? Math.max(c.thrRamp, (c.guard && c.brkT > 0.15) ? 0 : c.thrT) : 0;
-        double brk = live ? Math.max(c.brkK, c.brkT) : 0;
+        double thr = live ? Math.max(c.thrRamp, (c.guard && c.brkT > 0.15 && !(padIn && c.me)) ? 0 : c.thrT) : 0;
+        double kb = c.brkK;
+        if (c.me) {
+            brkR = brkRampOn ? (truthy(kb) ? Math.min(1, brkR + dt / 0.15) : Math.max(0, brkR - dt / 0.08)) : kb;
+            kb = brkR;
+            kbBrake = kb > 0 && kb >= c.brkT;
+        }
+        double brk = live ? Math.max(kb, c.brkT) : 0;
         // steering: speed-sensitive weight. hs = 0 below 80 km/h, 1 at 300 km/h
         {
             double hs = clamp((Math.abs(c.v) * 3.6 - 80) / 220, 0, 1), W = c.weight;
             double st = c.steerTOn ? c.steerT : c.steerD;
-            if (c.steerTOn) {
+            if (c.steerTOn && !(padIn && c.me)) { // 手把已經用自己的死區與曲線算好
                 double dz = c.dead / 100 + 0.03 * hs, a = Math.abs(st);
                 st = a < dz ? 0 : Math.signum(st) * Math.pow((a - dz) / (1 - dz), 1 + 0.45 * hs); // wider, softer centre at speed
             }
@@ -98,6 +127,26 @@ public final class CarCore {
         c.tqTx = q.tx;
         c.tqTz = q.tz;
         return q;
+    }
+
+    /**
+     * 防鎖死煞車：方向盤需要的側向力占「不煞車時最大側向力」的比例 x 越大，允許的煞車越小（摩擦圓：sqrt((1 − x²) ÷ 0.7)，夾在 0.3–1），
+     * 所以一邊全煞車一邊轉彎時車頭仍然轉得進去；直線時 x 接近 0，煞車維持 100%。允許的煞車約 0.1 秒內平順變化。
+     * 自動進站、電腦帶跑時不介入。傳回實際的煞車。
+     */
+    private double antiLock(CarState c, double v, double brk, double grip) {
+        double out = brk;
+        if (absMode != 0) {
+            double yaw = v * Math.tan(c.steer * (0.34 * c.steerA / (1 + Math.abs(v) / 24))) / Phy.WB;
+            double x = clamp(Math.abs(yaw * v) / (grip + Phy.G * Math.abs(tr.lerpS(tr.bk, c.s))), 0, 1);
+            absCap += (clamp(Math.sqrt((1 - x * x) / 0.7), 0.3, 1) - absCap) * Math.min(1, c.dt * 25);
+            if (c.live && !c.uAp && !c.uFa && v > 0.5 && (absMode == 2 || kbBrake)) out = Math.min(brk, absCap);
+        } else absCap = 1;
+        absUser = brk;
+        absAct = out;
+        absOn = brk - out > 0.02;
+        if (absOn) absLap = true;
+        return out;
     }
 
     // ---- 物理一步 ----
@@ -239,8 +288,9 @@ public final class CarCore {
         double bias = c.bias, biasEff = 1 - 0.012 * Math.abs(bias - 56);
         double Fb = 0;
         boolean reversing = false;
+        double brkP = c.me ? antiLock(c, v, brk, mu * gN) : brk;
         if (truthy(brk)) {
-            if (v > 0.5) Fb = brk * mu * 1.05 * gN * Phy.M * biasEff;
+            if (v > 0.5) Fb = brkP * mu * 1.05 * gN * Phy.M * biasEff;
             else if (thr < 0.05 && (c.me ? revOk : racing || live && c.formOn && !c.uFa)) reversing = true;
             // 3.3.1：玩家的車往後滑（打滑轉向、坡道、倒車對正後離開格子）時按煞車＝正常煞車，停住就停住，不會變成倒車
             else if (c.me && v < -0.5) Fb = brk * mu * 1.05 * gN * Phy.M * biasEff;
