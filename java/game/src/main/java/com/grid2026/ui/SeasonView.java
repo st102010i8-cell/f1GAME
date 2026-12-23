@@ -40,7 +40,7 @@ public final class SeasonView {
     }
 
     /** 放在「比賽設定」最上面的錦標賽，與對手強度後面的起跑位置。 */
-    private static final String ROW = "<div id=\"ssRow\"><div class=\"optl\">錦標賽 <b id=\"ssLbl\"></b></div><div class=\"seg\" id=\"optSeason\"><button type=\"button\" id=\"ss0\" data-v=\"0\">單場比賽</button><button type=\"button\" id=\"ss5\" data-v=\"5\">5 站</button>"
+    private static final String ROW = "<div id=\"ssRow\"><div class=\"optl\">錦標賽 <b id=\"ssLbl\"></b></div><div class=\"seg\" id=\"optSeason\"><button type=\"button\" id=\"ss0\" data-v=\"0\">單場</button><button type=\"button\" id=\"ss5\" data-v=\"5\">5 站</button>"
             + "<button type=\"button\" id=\"ss10\" data-v=\"10\">10 站</button><button type=\"button\" id=\"ss18\" data-v=\"18\">18 站</button></div><p class=\"note\" id=\"ssNote\"></p>"
             + "<div id=\"ssAct\"><button class=\"mini-btn\" id=\"ssNext\" type=\"button\" hidden>回到下一站</button><button class=\"mini-btn\" id=\"ssOpen\" type=\"button\" hidden>積分榜</button></div></div>",
             GRID = "<div id=\"gpRow\"><div class=\"optl\">起跑位置</div><div class=\"seg\" id=\"optStart\"><button type=\"button\" id=\"gp1\" data-v=\"1\">桿位</button><button type=\"button\" id=\"gp4\" data-v=\"4\">第 4</button>"
