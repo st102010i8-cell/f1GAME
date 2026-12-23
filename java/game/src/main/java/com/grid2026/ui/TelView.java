@@ -21,13 +21,14 @@ public final class TelView {
 
     static final String CSS = "#tel{z-index:90}\n#tel .telBox{width:min(1100px,100%);height:min(620px,100%);box-sizing:border-box;margin:auto;display:flex;flex-direction:column;gap:6px;padding:12px 14px}\n"
             + "#tel .telTop{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}\n#tel h2{margin:0;font-size:20px;line-height:1.2;white-space:nowrap}\n"
-            + "#tel .telKey{display:flex;flex-wrap:wrap;gap:2px 14px;flex:1;min-width:0;font:600 12.5px/1.4 var(--f-body);color:var(--ink)}\n#tel .telKey span{white-space:nowrap}\n"
+            + "#tel .telKey{display:flex;flex-wrap:wrap;gap:2px 14px;flex:1 1 auto;font:600 12.5px/1.4 var(--f-body);color:var(--ink)}\n#tel .telKey span{white-space:nowrap}\n"
             + "#tel .telKey i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}\n#tel .telKey em{font-style:normal;color:#ff8f80;margin-left:6px}\n"
             + "#tel .seg{flex:none;flex-wrap:nowrap}\n#tel .seg button{min-width:44px;flex:none}\n"
             + "#telPlot{flex:1;min-height:150px;position:relative;touch-action:none;cursor:crosshair}\n#telCv{position:absolute;left:0;top:0;width:100%;height:100%;display:block;border-radius:8px}\n"
             + "#telRead{display:flex;flex-wrap:wrap;gap:0 16px;font:600 12.5px/1.6 var(--f-body);color:#aab5c1;font-variant-numeric:tabular-nums}\n#telRead span{white-space:nowrap}\n#telRead b{color:var(--ink)}\n"
             + "#telNote{margin:0;font:500 12px/1.5 var(--f-body);color:#aab5c1}\n#telNote[hidden]{display:none}\n"
             + "body.compact #tel .telBox{padding:6px 10px;gap:4px}\nbody.compact #tel h2{font-size:16px}\nbody.compact #telRead,body.compact #tel .telKey{font-size:11.5px}\n"
+            + "@media (max-width:640px){#tel .telTop{justify-content:space-between}#tel .telKey{order:3;flex:1 0 100%}}\n" // 直拿手機：圖例自己一行，不會被按鈕蓋住
             + "#telOpen:disabled{opacity:.5;cursor:default}\n";
 
     private static final String ME = "#c98500", REF = "#3987e5", INK = "#e8edf3", DIM = "#97a3b0", GRID = "#1f2933", CORNER = "#2a3642";
