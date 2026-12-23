@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.16";
+    public static final String VERSION = "4.0.0-alpha.20";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -20,7 +20,7 @@ public final class Page {
             + "#penRow ul{margin:2px 0 6px;padding-left:1.1em;font:500 12px/1.65 var(--f-body);color:var(--ink);white-space:normal}\n#results tr.more{cursor:pointer}\n#results tr#penRow td{white-space:normal}\n"
             + "#j26Ver{position:fixed;z-index:70;left:calc(8px + var(--sal));bottom:calc(4px + var(--sab));font:600 11px var(--f-mono);"
             + "letter-spacing:.06em;color:rgba(232,237,243,.6);pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.6)}\n"
-            // 4.0.0-alpha.16：手機直拿比賽（原本按鈕、儀表、無線電文字互相重疊）：踏板變矮，儀表與輪胎移到上方的天空，無線電用整個寬度
+            // 4.0.0-alpha.20：手機直拿比賽（原本按鈕、儀表、無線電文字互相重疊）：踏板變矮，儀表與輪胎移到上方的天空，無線電用整個寬度
             + "@media (orientation:portrait) and (max-width:600px){\n"
             + "  body.compact.touching:not(#z){--brkW:78px;--thrW:78px;--gapP:12px}\n"
             + "  body.compact.touching:not(#z) #touch > #tThr,body.compact.touching:not(#z) #touch > #tBrake{height:min(210px,26vh)}\n"
@@ -97,7 +97,10 @@ public final class Page {
             + "body.mirPeek #pause{visibility:hidden}\n"
             // 3.4：六個車隊：平板／電腦的選車隊清單在不高的畫面上收緊一點（引擎聲說明在右邊的面板仍然看得到），六張卡片一次看得完
             + "@media (max-height:940px){body:not(.compact) #menu .team .tv{display:none}body:not(.compact) #menu .teams{gap:6px}"
-            + "body:not(.compact) #menu .team{padding-top:6px;padding-bottom:6px}}\n";
+            + "body:not(.compact) #menu .team{padding-top:6px;padding-bottom:6px}}\n"
+            // 4.0.0-alpha.20：筆電高度：六支車隊一次看得到（原本最後兩隊要捲動才會出現）；介紹文字與重複的版本號收起來，再矮時收起卡片上的能力條（右邊有）
+            + "@media (max-height:880px){body:not(.compact) #menu .lede,body:not(.compact) #menu .topbar .verChip,body:not(.compact) #menu .driverRow .dh{display:none}body:not(.compact) #menu h1{margin-top:4px;margin-bottom:8px}}\n"
+            + "@media (max-height:740px){body:not(.compact) #menu .team .tbars,body:not(.compact) #menu .side .card .note{display:none}body:not(.compact) #menu .side .card{padding-top:8px;padding-bottom:8px;margin-bottom:8px}}\n";
 
     /** 放進字型、樣式、標記（啟動時一次）。 */
     public static void build() {

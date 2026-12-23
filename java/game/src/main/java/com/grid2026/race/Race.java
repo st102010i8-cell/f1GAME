@@ -28,7 +28,7 @@ public final class Race {
     public static final int PH_MENU = 0, PH_GRID = 1, PH_FORMATION = 2, PH_GRID_RETURN = 3, PH_LIGHTS = 4, PH_RACE = 5, PH_FINISH = 6, PH_RESULTS = 7;
     public static final double GRID_GAP = 8, END_DELAY = 3.5;
 
-    /** 每場比賽的狀態好壞（4.0.0-alpha.16）：車隊（這條賽道合不合車）與車手各自最多加減多少速度。 */
+    /** 每場比賽的狀態好壞（4.0.0-alpha.20）：車隊（這條賽道合不合車）與車手各自最多加減多少速度。 */
     static final double FORM_TEAM = 0.005, FORM_DRV = 0.007;
     /** 玩家的起跑位置（1 起算）；0 = 最後一位。預設第 8 位。 */
     public int startPos = 8;
@@ -114,7 +114,7 @@ public final class Race {
         gridLine = in[5];
         hw = in[6];
         rrs[0] = Rng.seed(seed, 999);
-        // 4.0.0-alpha.16：每場的狀態好壞（同一個種子結果相同），平均是 0，不會改變難度；用另一串亂數，不影響反應時間等
+        // 4.0.0-alpha.20：每場的狀態好壞（同一個種子結果相同），平均是 0，不會改變難度；用另一串亂數，不影響反應時間等
         double[] form = new double[ne], frs = new double[1];
         for (int e = 0; e < ne; e++) {
             frs[0] = Rng.seed(seed, 2000 + (int) in[7 + e * 3]);
