@@ -721,6 +721,13 @@ public final class Main {
             CameraRig.testCam = new double[] {c.x, c.y + q[2], c.z, e.x, e.y + q[5], e.z};
             return "";
         }
+        if (kind.startsWith("lm")) { // 測試用（4.0.0-alpha.14）："viewcam,lm0"：從賽道上看第 k 個代表景物
+            double[] v = com.grid2026.render.TrackScene.landmarkView((int) com.grid2026.util.JsMath.parse(kind.substring(2)));
+            if (v == null) return "";
+            TrackData.At c = T.at(v[0], 0, new TrackData.At());
+            CameraRig.testCam = new double[] {c.x, c.y + 2.6, c.z, v[1], v[2] + 14, v[3]};
+            return num(v[0]);
+        }
         double sCam, sLook, hCam, dCam = 0;
         if ("straight".equals(kind)) {
             int best = 0, bl = 0, run = 0, st = 0;

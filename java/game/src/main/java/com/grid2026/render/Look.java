@@ -225,7 +225,7 @@ public final class Look {
                 + (lite ? "#ifdef G_VFOG\nvGF=gA[7].x>0.5?vec4(gFogC(normalize(vGW)),gHaze()):vec4(vec3(0.0),smoothstep(fogNear,fogFar,-vGW.z));\n#endif\n#ifndef G_PIX\nhighp vec4 sp=vec4(gA[20].xyz+vGW,1.0);vSC=vec3(dot(gA[12],sp),dot(gA[13],sp),dot(gA[14],sp));\n#endif\n" : "") + "#endif");
         LookGl.chunkSet("fog_pars_fragment", "#ifdef USE_FOG\n" + df + "#ifndef TONE_MAPPING\n" + BASE + "#endif\n" + FOG + (gl2on ? (lite ? SHADE1 : SHADE) + LIT2 : "float gShade(bool car){return 1.0;}\n" + LIT1) + "#endif\n");
         LookGl.chunkSet("tonemapping_fragment", "#ifdef USE_FOG\nif(gA[7].x>0.5){\n#ifdef G_VFOG\nvec4 gf=vGF;\n#else\nvec4 gf=vec4(gFogC(normalize(vGW)),gHaze());\n#endif"
-                + "\n#ifndef TONE_MAPPING\ngf.rgb=gTone(gf.rgb);\n#endif\ngl_FragColor.rgb=mix(gl_FragColor.rgb,gf.rgb,gf.a);}\n#endif\n#ifdef TONE_MAPPING\ngl_FragColor.rgb=gTone(gl_FragColor.rgb);\n#endif");
+                + "\n#ifdef G_FAR\ngf.a*=0.62;\n#endif\n#ifndef TONE_MAPPING\ngf.rgb=gTone(gf.rgb);\n#endif\ngl_FragColor.rgb=mix(gl_FragColor.rgb,gf.rgb,gf.a);}\n#endif\n#ifdef TONE_MAPPING\ngl_FragColor.rgb=gTone(gl_FragColor.rgb);\n#endif");
     }
 
     /** 換畫質：低、中用省的算法。等級變了就讓場景裡的材質重新編譯（three.js 用色調映射的代號分辨兩種）。 */
@@ -420,6 +420,12 @@ public final class Look {
         return m;
     }
 
+    /** 遠山：霧少一點，才看得出是長著樹的山（原本幾乎整片是白的）。 */
+    static Three.Material far(Three.Material m) {
+        if (on) LookGl.define(m, "G_FAR", true);
+        return m;
+    }
+
     /** 頂點很多、畫面上很小的東西（車、觀眾）：霧固定逐像素算，不在頂點算。 */
     static Three.Material pix(Three.Material m) {
         if (on) LookGl.define(m, "G_PIX", true);
@@ -441,7 +447,7 @@ public final class Look {
     }
 
     /** 牆外的地面：車子的影子照不到，低、中畫質不用取樣。 */
-    static Three.Material far(Three.Material m) {
+    static Three.Material distant(Three.Material m) {
         if (on) LookGl.define(m, "G_NOCAR", true);
         return m;
     }

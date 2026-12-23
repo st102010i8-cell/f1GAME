@@ -152,7 +152,7 @@ final class Surface {
      * 大片色差（遠看的深淺斑塊，約 130 m、55 m、20 m 三層）：寫進路面每個頂點的顏色（0.78–1.22 倍），
      * 不必在像素著色器多取一次貼圖（手機上省效能），遠處也看不出底圖重複的花紋。
      */
-    static Three.Geometry macroColors(Three.Geometry g) {
+    static Three.Geometry macroColors(Three.Geometry g, TrackDef def, double tl) {
         if (mA == null) {
             double[] st = {907};
             mA = lattice(st, 64);
@@ -162,16 +162,37 @@ final class Surface {
         Three.Attr p = g.getAttribute("position");
         int n = p.getCount();
         float[] col = new float[n * 3];
+        double[][] sec = resurfaced(def, tl);
+        Three.Attr uv = g.getAttribute("uv");
         for (int v = 0; v < n; v++) {
             double x = p.getX(v), z = p.getZ(v);
             double m = 0.5 * vn(mA, 64, x / 130, z / 130) + 0.32 * vn(mB, 64, x / 55 + 17, z / 55 + 5) + 0.18 * vn(mC, 64, x / 20 + 3, z / 20 + 41);
-            float k = (float) (0.78 + 0.44 * m);
+            double s = uv.getX(v) * 8, age = 1; // u 每 8 公尺一次
+            for (double[] q : sec) if (s >= q[0] && s < q[1]) age = q[2];
+            float k = (float) ((0.78 + 0.44 * m) * age);
             col[v * 3] = k;
             col[v * 3 + 1] = k;
             col[v * 3 + 2] = k;
         }
         g.setAttribute("color", Three.attr(col, 3));
         return g;
+    }
+
+    /**
+     * 4.0.0-alpha.14：重鋪過的路段 {起點, 終點, 亮度倍數}：新柏油較黑、舊的較灰白。每條賽道固定；街道賽多一點、短一點。
+     * 只改顏色，抓地力不變。
+     */
+    static double[][] resurfaced(TrackDef def, double tl) {
+        double[] st = {(def.id.hashCode() ^ 0x2f5b) & 0x7fffffff};
+        boolean street = street(def);
+        List<double[]> L = new ArrayList<>();
+        double s = 60 + Rng.next(st, 0) * 200;
+        while (s < tl - 60) {
+            double len = street ? 50 + Rng.next(st, 0) * 170 : 120 + Rng.next(st, 0) * 380, e = Math.min(s + len, tl - 30);
+            L.add(new double[] {s, e, Rng.next(st, 0) < .62 ? .70 + Rng.next(st, 0) * .12 : 1.13 + Rng.next(st, 0) * .10});
+            s = e + (street ? 60 + Rng.next(st, 0) * 260 : 250 + Rng.next(st, 0) * 700);
+        }
+        return L.toArray(new double[0][]);
     }
 
     /** 每條賽道的柏油色調：依代號略亮略暗、略冷略暖；街道賽偏灰暗。 */
@@ -352,7 +373,7 @@ final class Surface {
             c.fillRect(66, 128, 4, 128);
             // 裂縫補線（右下）
             c.setStrokeStyle("rgba(8,8,8,.75)");
-            c.setLineWidth(4);
+            c.setLineWidth(1.6);
             c.beginPath();
             c.moveTo(132, 170);
             double[] cy = {168, 173, 171, 180, 186, 183, 191, 199, 196, 204, 212, 209, 216}; // 不規則的走向（原本是等距的鋸齒）
@@ -364,20 +385,76 @@ final class Surface {
         return keepTex("patch", tx);
     }
 
-    /** 彩繪緩衝區：藍底紅色塊（沿賽道 2 m 一格）。 */
-    private static Three.Texture paintTex() {
-        Three.Texture t = TEX.get("paint");
+    /** 彩繪緩衝區的配色（4.0.0-alpha.14：每個國家不同）：{底色, 色塊, 靠路緣石的細條}。 */
+    private static String[] paint(TrackDef def) {
+        switch (def.id) {
+            case "it-1922":
+                return new String[] {"#2f7d4a", "#e4e4de", "#c23339"};
+            case "at-1969":
+                return new String[] {"#c23339", "#e4e4de", "#c23339"};
+            case "be-1925":
+                return new String[] {"#26282b", "#e0b32c", "#c23339"};
+            case "es-1991":
+            case "es-2026":
+                return new String[] {"#c23339", "#e3b534", "#c23339"};
+            case "br-1940":
+                return new String[] {"#2f8a4e", "#e6c536", "#2a5cad"};
+            case "hu-1986":
+                return new String[] {"#2f7d4a", "#c23339", "#e4e4de"};
+            case "nl-1948":
+                return new String[] {"#e07a26", "#e4e4de", "#2a5cad"};
+            case "ca-1978":
+            case "jp-1962":
+                return new String[] {"#e4e4de", "#c23339", "#c23339"};
+            case "gb-1948":
+                return new String[] {"#24427e", "#e4e4de", "#c23339"};
+            case "bh-2002":
+                return new String[] {"#b3313a", "#e4e4de", "#8c6c3e"};
+            case "us-2012":
+                return new String[] {"#2a4f9d", "#c23339", "#e4e4de"};
+            default:
+                return new String[] {"#2a5cad", "#c23339", "#e4e4de"};
+        }
+    }
+
+    /** 彩繪緩衝區：色塊沿賽道 2 m 一格，靠路緣石的一邊有一道細條。 */
+    private static Three.Texture paintTex(TrackDef def) {
+        String[] pc = paint(def);
+        String key = "paint" + pc[0] + pc[1] + pc[2];
+        Three.Texture t = TEX.get(key);
         if (t != null) return t;
-        return keepTex("paint", Gfx.canvasTex(128, 32, (c, w, h) -> {
-            c.setFillStyle("#2a5cad");
+        return keepTex(key, Gfx.canvasTex(128, 32, (c, w, h) -> {
+            c.setFillStyle(pc[0]);
             c.fillRect(0, 0, w, h);
-            c.setFillStyle("#c23339");
+            c.setFillStyle(pc[1]);
             c.fillRect(0, 0, w / 2.0, h);
+            c.setFillStyle(pc[2]);
+            c.fillRect(0, 0, w, 5);
+            c.fillRect(0, h - 5, w, 5);
             c.setFillStyle("rgba(255,255,255,.08)");
             for (int i = 0; i < 300; i++) c.fillRect(Math.random() * w, Math.random() * h, 1, 1);
             c.setFillStyle("rgba(0,0,0,.12)");
             c.fillRect(0, 0, w, 2);
         }, true));
+    }
+
+    /** 長條修補：比路面深的一塊，四周是更黑的封邊膠。 */
+    private static Three.Texture repairTex() {
+        Three.Texture t = TEX.get("repair");
+        if (t != null) return t;
+        t = Gfx.canvasTex(256, 64, (c, w, h) -> {
+            c.clearRect(0, 0, w, h);
+            c.setFillStyle("rgba(12,12,14,.30)");
+            c.fillRect(0, 0, w, h);
+            c.setFillStyle("rgba(8,8,10,.42)");
+            c.fillRect(0, 0, w, 3);
+            c.fillRect(0, h - 3, w, 3);
+            c.fillRect(0, 0, 3, h);
+            c.fillRect(w - 3, 0, 3, h);
+        }, false);
+        t.setWrapS(Three.CLAMP_WRAPPING);
+        t.setWrapT(Three.CLAMP_WRAPPING);
+        return keepTex("repair", t);
     }
 
     /** 草地邊緣的磨損：偏黃褐的草、往外漸淡（v = 0 靠賽道）。 */
@@ -477,6 +554,20 @@ final class Surface {
                 TrackScene.add(TrackScene.geo(pos, uv, idx, true), pm).setRenderOrder(1);
             }
         }
+        // ---- 4.0.0-alpha.14：永久賽道的長條修補，以及新舊柏油交接的接縫 ----
+        if (Gfx.lv >= 1) {
+            FloatList pos = new FloatList(4096), uv = new FloatList(4096);
+            IntList idx = new IntList(4096);
+            double[] st = {(def.id.hashCode() ^ 0x77a1) & 0x7fffffff};
+            for (double[] q : resurfaced(def, T.tl))
+                for (int e = 0; e < 2; e++) TrackScene.strip(pos, uv, idx, q[e] - .11, q[e] + .11, s -> -T.hwAt(T.wrapS(s)) + .3, s -> T.hwAt(T.wrapS(s)) - .3, .05, .4, .6);
+            if (!street(def)) for (double s = 70; s < T.tl - 70; s += 110 + 190 * Rng.next(st, 0)) {
+                double hw = T.hwAt(s), wd = 1.5 + 1.9 * Rng.next(st, 0), d = (Rng.next(st, 0) * 2 - 1) * (hw - .5 - wd / 2), len = 7 + 22 * Rng.next(st, 0);
+                TrackScene.strip(pos, uv, idx, s, s + len, x -> d - wd / 2, x -> d + wd / 2, .05, 0, 1);
+            }
+            Three.Material rm = TrackScene.keep(Look.dark(Three.basic(Params.of().o("map", repairTex()).b("transparent", true).b("depthWrite", false).i("side", Three.DOUBLE_SIDE).get())));
+            TrackScene.add(TrackScene.geo(pos, uv, idx, false), rm).setRenderOrder(1);
+        }
         // ---- 香腸路緣石：高速彎內側（路緣石後面）；不影響車速，壓到會震動（TrackData.onKerb） ----
         {
             Three.Material ym = TrackScene.keep(Gfx.lv < 2 ? Three.lambert(Params.of().hex("color", 0xf2c21b).get())
@@ -512,8 +603,8 @@ final class Surface {
             }
         }
         // ---- 彩繪緩衝區：現代賽道（不是街道賽或老式賽道）彎道外側的柏油緩衝區 ----
-        if (!street(def) && !"city".equals(theme)) {
-            Three.Material pm = TrackScene.keep(Three.lambert(Params.of().o("map", paintTex()).i("side", Three.DOUBLE_SIDE).get()));
+        if (!street(def) && (!"city".equals(theme) || "br-1940".equals(def.id))) {
+            Three.Material pm = TrackScene.keep(Three.lambert(Params.of().o("map", paintTex(def)).i("side", Three.DOUBLE_SIDE).get()));
             // 4.0.0-alpha.6：只畫在有路緣石、緩衝區是柏油的地方（不含維修道那一側）
             for (int q = 0; q < 2; q++) {
                 boolean left = q == 0;

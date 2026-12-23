@@ -201,6 +201,11 @@ public final class TrackScene {
     }
 
     /** 測試用（3.5）：Landscape 的景物離護牆線的間距。 */
+    /** 測試用（4.0.0-alpha.14）：第 k 個代表景物看得最清楚的位置 {s, x, y, z}。 */
+    public static double[] landmarkView(int k) {
+        return Landmarks.view(k);
+    }
+
     public static String landscapeCheck() {
         return T == null ? "{}" : Landscape.check(T);
     }
@@ -509,7 +514,7 @@ public final class TrackScene {
         Three.Material roadMat = keep(Surface.road(def, true)), pitRoad = keep(Surface.road(def, false));
         Look.sheen(roadMat, .50, .60, .10);
         Look.sheen(pitRoad, .50, .60, .10);
-        lay(add(Surface.macroColors(ribbon(i -> -T.hwa[i], i -> T.hwa[i], 0.03, 8, null, 8, 2)), roadMat), "road");
+        lay(add(Surface.macroColors(ribbon(i -> -T.hwa[i], i -> T.hwa[i], 0.03, 8, null, 8, 2), def, T.tl), roadMat), "road");
         add(ribbon(i -> T.line[i] - 1.7, i -> T.line[i] + 1.7, 0.055, 16, null, 0, 3),
                 keep(Look.dark(Three.basic(Params.of().o("map", Gfx.texRubber).b("transparent", true).b("depthWrite", false).i("side", DSIDE).get()))));
         Three.Material lineMat = keep(Three.basic(Params.of().hex("color", 0xf0f0f0).i("side", DSIDE).get()));

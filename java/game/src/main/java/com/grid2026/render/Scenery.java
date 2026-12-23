@@ -72,6 +72,7 @@ final class Scenery {
         INST_FULL.clear();
         CLOUD_MATS.clear();
         POSTS.clear();
+        Landmarks.dispose();
     }
 
     /** 看板能放的位置（原 signSpot）：傳回 {離中心線距離, 額外抬高}；放不下傳回 null。 */
@@ -147,6 +148,7 @@ final class Scenery {
         double[] prof = distanceBoards();
         // ---- 看台、草坡與陽台（Crowd）：現在決定位置，讓樹木和建築避開；靜態合併之後才蓋 ----
         Crowd.plan(T, prof);
+        Landmarks.build(T, def); // 4.0.0-alpha.14：各賽道的代表景物（先佔好位置，樹木和大樓避開）
         // ---- 依畫質的裝飾（userData.q：1 = 中畫質以上，2 = 只有高畫質） ----
         extras(def, th);
         // ---- 樹木、建築、遠山 ----
@@ -368,7 +370,7 @@ final class Scenery {
                 double a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * (T.rad + 260);
                 double x = T.cx + Math.cos(a) * r, z = T.cz + Math.sin(a) * r;
                 double d = T.trackDist(x, z, 60);
-                if (d > def.wall + 18 && !crowdBlocks(x, z, 16)) bp.add(new double[]{x, z, Math.min(d - def.wall - 10, 28)});
+                if (d > def.wall + 18 && !crowdBlocks(x, z, 16) && !Landmarks.blocks(x, z, 20)) bp.add(new double[]{x, z, Math.min(d - def.wall - 10, 28)});
             }
             if (!bp.isEmpty()) {
                 Three.Geometry bx = Three.box(1, 1, 1);
@@ -396,7 +398,9 @@ final class Scenery {
             }
         }
         // 3.5：近一點的丘陵改成圓頂（原本六角錐看起來像帳篷）；更遠的山由 Landscape 的地平線剪影負責
-        Three.Material hillMat = keep(Three.lambert(Params.of().hex("color", th.hill).get()));
+        // 4.0.0-alpha.14：草地與森林主題的山是深綠色、霧少一點（原本遠看像一片雪）
+        boolean green = th.bld == 0 && !"desert".equals(def.theme) && !"dune".equals(def.theme);
+        Three.Material hillMat = keep(Look.distant(Three.lambert(Params.of().hex("color", Look.on && green ? ("prairie".equals(def.theme) ? 0x6d7246 : 0x4a5f3c) : !Look.on ? th.hill : th.bld == 420 ? 0x56625a : "dune".equals(def.theme) ? 0x9c9468 : 0x9a7a50).get())));
         Three.Geometry dome = g(Three.spherePart(1, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2));
         for (int k = 0; k < 18; k++) {
             double a = k / 18.0 * Math.PI * 2, r = T.rad + 1600 + Math.random() * 700, rw = 420 + Math.random() * 420, hh = 70 + Math.random() * 120;

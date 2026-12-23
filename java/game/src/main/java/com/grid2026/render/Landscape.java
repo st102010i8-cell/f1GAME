@@ -35,16 +35,16 @@ final class Landscape {
     /** 每個放下的景物的位置與半徑 {x, z, r}（測試用：檢查有沒有伸進賽道、緩衝區與護牆）。 */
     private static final List<double[]> FOOT = new ArrayList<>();
 
-    private static void foot(double x, double z, double r, int kind) {
+    static void foot(double x, double z, double r, int kind) {
         FOOT.add(new double[] {x, z, r, kind});
     }
 
     /**
      * 測試用（3.5）：每個景物離護牆線（中心線＋wl／wr，依它在賽道的哪一側）最近的距離（扣掉自己的半徑）。
-     * 傳回 JSON：數量、最小間距、間距小於 0 的數量、最小間距是哪一種景物（0 樹、1 遠處的樹、2 沙丘、3 崗亭、4 攝影塔、5 摩天輪、6 雲霄飛車、7 遊艇）。
+     * 傳回 JSON：數量、最小間距、間距小於 0 的數量、最小間距是哪一種景物（0 樹、1 遠處的樹、2 沙丘、3 崗亭、4 攝影塔、5 摩天輪、6 雲霄飛車、7 遊艇、8 代表景物）。
      */
     /** (x, z) 半徑 r 的東西離護牆線（每一段賽道各自的 wl／wr）的最小間距；負的 = 伸進護牆以內。 */
-    private static double wallClear(TrackData t, double x, double z, double r) {
+    static double wallClear(TrackData t, double x, double z, double r) {
         double c = 1e9;
         for (int j = 0; j < t.n; j++) {
             double dx = x - t.px[j], dz = z - t.pz[j], d = Math.sqrt(dx * dx + dz * dz);
@@ -58,7 +58,7 @@ final class Landscape {
     static String check(TrackData t) {
         double minC = 1e9;
         int bad = 0, minKind = -1;
-        int[] perKind = new int[8];
+        int[] perKind = new int[9];
         for (double[] f : FOOT) {
             double c = wallClear(t, f[0], f[1], f[2]);
             perKind[(int) f[3]]++;
@@ -104,7 +104,7 @@ final class Landscape {
             double a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * (T.rad + maxD);
             double x = T.cx + Math.cos(a) * r, z = T.cz + Math.sin(a) * r;
             double d = T.trackDist(x, z, maxD + 40);
-            if (d > minD && d < maxD && !Crowd.blocks(x, z, clear)) return new double[] {x, z, d};
+            if (d > minD && d < maxD && !Crowd.blocks(x, z, clear) && !Landmarks.blocks(x, z, clear)) return new double[] {x, z, d};
         }
         return null;
     }
@@ -123,6 +123,7 @@ final class Landscape {
         T = t;
         windows = null;
         FOOT.clear();
+        Landmarks.feet();
         NIGHT.clear();
         DAY.clear();
         skyline = null;
@@ -130,12 +131,14 @@ final class Landscape {
         horizon(def, th);
         landmarks(def, th);
         facilities(def);
+        Palms.build(t, def);
     }
 
     // ================= 樹木 =================
     private static void trees(TrackDef def, TrackScene.Theme th) {
         int want = th.trees;
         if ("be-1925".equals(def.id)) want = (int) (want * 1.4); // 斯帕：茂密森林
+        if ("it-1922".equals(def.id)) want = (int) (want * 1.8); // 蒙札：在皇家公園的樹林裡
         double wallClr = Math.min(def.wall, 24) + 14;
         List<double[]> near = new ArrayList<>(), far = new ArrayList<>();
         int tries = 0, cap = Assets.has() ? 2000 : Gfx.lv >= 2 ? 460 : Gfx.lv >= 1 ? 260 : 140; // 有素材時只畫鏡頭附近的（見 view），不必限制
@@ -159,7 +162,7 @@ final class Landscape {
                 z = at.z;
             }
             double d = T.trackDist(x, z, 120);
-            if (d <= wallClr || Crowd.blocks(x, z, 7)) continue;
+            if (d <= wallClr || Crowd.blocks(x, z, 7) || Landmarks.blocks(x, z, 6)) continue;
             double[] q = {x, z, 0.7 + Math.random() * 0.8, Math.random(), 0};
             if (d < 160 && wallClear(T, x, z, 4.5 * q[2]) < 4) continue; // 緩衝區特別寬的地方：每一段的護牆線都要避開
             if (d < 80 && near.size() < cap) near.add(q);
@@ -619,6 +622,7 @@ final class Landscape {
     static void night(boolean n) {
         if (!Look.on) for (Three.Material m : NIGHT) m.getColor().setHex(n ? 0x2a2e38 : 0xffffff);
         if (windows != null) windows.setVisible(n);
+        Landmarks.night(n);
     }
 
     // ================= 特色景物 =================
