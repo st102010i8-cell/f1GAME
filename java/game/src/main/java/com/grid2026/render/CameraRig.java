@@ -134,6 +134,8 @@ public final class CameraRig {
     public static double[] testCam;
 
     public static void update(TrackData T, RaceSession.Car p, int camMode, double dt) {
+        double blur = camFx() ? p.st.v : 0; // 地面的動態模糊（高畫質以上）跟「鏡頭速度感」一起開關
+        Look.motion(Math.sin(p.rh) * blur, Math.cos(p.rh) * blur);
         if (testCam != null) {
             Three.Camera c = Gfx.camera;
             c.getPosition().set(testCam[0], testCam[1], testCam[2]);

@@ -318,6 +318,65 @@ public final class Look {
         com.grid2026.bridge.WetGl.reflects(m);
     }
 
+    /**
+     * 動態模糊（4.0.0-alpha.15，高畫質以上）：鏡頭帶著車往前衝，快門開著的那一下，地面在畫面上滑過 gA[24].w、gA[25].w（世界座標 x、z，公尺）。
+     * 只模糊地面、路緣石與護牆，車子、看板與遠景維持清楚，不用另外畫整個畫面。三種做法，依面積大小挑省的：
+     * 路緣石、彩繪與護牆（0）把位移換算成貼圖座標，沿著它取樣 4 次；柏油（1）把顆粒沿賽道拉長 9 倍，一樣取樣 1 次；
+     * 草地、砂石與緩衝區（2）用模糊一點的貼圖。
+     */
+    static final int TAPS = 0, STREAK = 1, SOFT = 2;
+    private static final String SMEAR_HEAD = """
+            vec2 gSmD=vec2(0.0);float gSmK=0.0;
+            vec4 gSmT(sampler2D t,highp vec2 u,float k){
+              #ifndef G_LITE
+              #if G_SMEAR==1
+              return texture2D(t,vec2(gSmK>0.0?u.x*0.11:u.x,u.y));
+              #elif G_SMEAR==2
+              return texture2D(t,u,gSmK*1.6);
+              #else
+              if(gSmK>0.0){
+                vec2 d=gSmD*k;float l=gSmL;
+                return 0.25*(textureLod(t,u-d*0.375,l)+textureLod(t,u-d*0.125,l)+textureLod(t,u+d*0.125,l)+textureLod(t,u+d*0.375,l));
+              }
+              #endif
+              #endif
+              return texture2D(t,u);
+            }
+            """, SMEAR_MAP = """
+            #ifdef USE_MAP
+            #ifndef G_LITE
+            {vec2 V=vec2(gA[24].w,gA[25].w);float s=length(V);
+            if(s>0.12){
+              #if G_SMEAR==0
+              highp vec3 px=dFdx(vGW),py=dFdy(vGW),D=vec3(V.x,0.0,V.y);highp vec2 X=dFdx(vUv),Y=dFdy(vUv);
+              highp float a=dot(px,px),b=dot(px,py),c=dot(py,py),e=dot(px,D),f=dot(py,D),q=a*c-b*b;
+              if(q>a*c*1e-5){
+                gSmD=clamp(((c*e-b*f)*X+(a*f-b*e)*Y)/q,-2.0,2.0);
+                vec2 z=vec2(textureSize(map,0));
+                if(dot(gSmD*z,gSmD*z)>max(dot(X*z,X*z),dot(Y*z,Y*z))){gSmK=1.0;gSmL=max(0.0,0.5*log2(max(min(dot(X*z,X*z),dot(Y*z,Y*z)),1.0)));}
+              }
+              #else
+              gSmK=smoothstep(0.12,0.45,s);
+              #endif
+            }}
+            #endif
+            vec4 texelColor=gSmT(map,vUv,1.0);
+            texelColor=mapTexelToLinear(texelColor);
+            diffuseColor*=texelColor;
+            #endif
+            """;
+
+    static Three.Material smear(Three.Material m, int kind) {
+        if (on && gl2on) LookGl.smear(m, "#define G_SMEAR " + kind + "\nfloat gSmL=0.0;\n" + SMEAR_HEAD, SMEAR_MAP);
+        return m;
+    }
+
+    /** 這一格鏡頭跟著車移動的速度（公尺／秒，世界座標）；快門 1/110 秒。 */
+    static void motion(double vx, double vz) {
+        A[99] = (float) (vx / 110);
+        A[103] = (float) (vz / 110);
+    }
+
     /** 濕路面（4.0.0-alpha.12）：gA[21].w = 有多濕（0 = 乾，整段跳過）、gA[22].w = 雨的時間（負 = 沒下雨）、gA[23].w = 有倒影貼圖。 */
     private static final String WET_HEAD = """
             uniform sampler2D gRefl;uniform highp mat4 gRM;uniform highp vec4 gRP;

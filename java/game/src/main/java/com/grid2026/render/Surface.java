@@ -604,7 +604,7 @@ final class Surface {
         }
         // ---- 彩繪緩衝區：現代賽道（不是街道賽或老式賽道）彎道外側的柏油緩衝區 ----
         if (!street(def) && (!"city".equals(theme) || "br-1940".equals(def.id))) {
-            Three.Material pm = TrackScene.keep(Three.lambert(Params.of().o("map", paintTex(def)).i("side", Three.DOUBLE_SIDE).get()));
+            Three.Material pm = TrackScene.keep(Look.smear(Three.lambert(Params.of().o("map", paintTex(def)).i("side", Three.DOUBLE_SIDE).get()), Look.TAPS));
             // 4.0.0-alpha.6：只畫在有路緣石、緩衝區是柏油的地方（不含維修道那一側）
             for (int q = 0; q < 2; q++) {
                 boolean left = q == 0;
