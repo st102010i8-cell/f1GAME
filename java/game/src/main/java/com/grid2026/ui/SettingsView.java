@@ -156,6 +156,17 @@ public final class SettingsView {
             case "PageUp": return "PgUp";
             case "PageDown": return "PgDn";
             case "Backspace": return "Backspace";
+            case "Equal": return "=";
+            case "Minus": return "-";
+            case "Comma": return ",";
+            case "Period": return ".";
+            case "Slash": return "/";
+            case "Backslash": return "\\";
+            case "Semicolon": return ";";
+            case "Quote": return "'";
+            case "BracketLeft": return "[";
+            case "BracketRight": return "]";
+            case "Backquote": return "`";
             default: break;
         }
         if (c.startsWith("Key")) return c.substring(3);

@@ -57,7 +57,7 @@ public final class Page {
             // 手機的滑桿：上下滑仍然是捲動設定（原本 pan-x 時從滑桿開始往上滑會捲不動），左右拖才是調整數值
             + "body.compact .ov input[type=range]{touch-action:pan-y}\n"
             // 設定、暫停、排行榜、成績打開時，左下角的版本號收起來，不會疊在內容上
-            + "body.ovOpen #j26Ver{display:none}\n"
+            + "body.ovOpen #j26Ver,body.touching #j26Ver{display:none}\n"
             // 3.6：計時面板裡跟幽靈車的即時差距（領先綠、落後紅），排行榜的幽靈車那一列
             + "#gDelta{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:2px 8px;border-radius:6px;background:rgba(160,205,255,.1);"
             + "font:600 10.5px/1.4 var(--f-body);color:#b9cbe0;white-space:nowrap}\n#gDelta[hidden]{display:none}\n#gDelta b{font:700 15px/1.3 var(--f-mono);color:#cfe8ff}\n"
