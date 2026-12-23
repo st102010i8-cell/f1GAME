@@ -166,7 +166,7 @@ public final class Main {
 
     /** 3.4：設定、暫停、排行榜、成績打開時 body 加上 ovOpen（左下角的版本號收起來，不疊在內容上）。 */
     private static void ovTick() {
-        boolean on = !Dom.byId("settings").isHidden() || !Dom.byId("pause").isHidden() || !Dom.byId("lb").isHidden() || !Dom.byId("results").isHidden() || Podium.on();
+        boolean on = !Dom.byId("settings").isHidden() || !Dom.byId("pause").isHidden() || !Dom.byId("lb").isHidden() || !Dom.byId("results").isHidden() || Podium.on() || com.grid2026.ui.Replay.on();
         if (on != ovWas) {
             ovWas = on;
             Dom.body().getClassList().toggle("ovOpen", on);
@@ -318,6 +318,13 @@ public final class Main {
             Engine.tick(now, null, 0, false, 0);
             return;
         }
+        if (com.grid2026.ui.Replay.on() && !Loader.covered()) { // 4.0.0-alpha.17：賽後重播：不跑物理，車的位置來自錄影
+            Perf.dynResolution(frameMs, dt, vsyncMs);
+            com.grid2026.ui.Replay.frame(now, dt);
+            draw();
+            Snap.afterDraw();
+            return;
+        }
         if (Podium.rest() && !Loader.covered()) { // 4.0.0-alpha.5：結算畫面用頒獎台當背景：不跑物理、不畫賽道，最多 30 FPS
             if (Podium.restFrame(uiDt)) {
                 Engine.tick(now, null, 0, false, 0);
@@ -417,6 +424,7 @@ public final class Main {
         if ("pad".equals(a)) return com.grid2026.input.Pad.sim(); // 測試用（4.0.0-alpha.5）：手把狀態
         if (a.startsWith("gridcheck")) return gridCheck(a); // 測試用（3.4）：每條賽道 12 台車的發車格與維修區車位
         if ("pod".equals(a) || a.startsWith("pod,")) return Podium.sim(com.grid2026.util.Str.split(a, ',')); // 測試用（3.7）
+        if ("rep".equals(a) || a.startsWith("rep,")) return com.grid2026.ui.Replay.sim(com.grid2026.util.Str.split(a, ',')); // 測試用（4.0.0-alpha.17）
         if (S == null || S.player == null) return "";
         if (a.startsWith("fin,")) { // 測試用：玩家現在衝線、第 N 名（罰時照已經記的）
             S.testFinish((int) com.grid2026.util.JsMath.parse(a.substring(4)), 0);

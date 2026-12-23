@@ -124,6 +124,8 @@ public final class RaceSession {
     public final List<Car> cars = new ArrayList<>();
     public Car player;
     public double[] buf = new double[0];
+    /** 整場的錄影（4.0.0-alpha.17，賽後重播用；計時賽與教學沒有）。 */
+    public ReplayTape tape;
     /** 這場比賽的亂數種子。 */
     public double seed;
     /** 計時賽的賽道紀錄（傳給核心判定新紀錄）。 */
@@ -575,6 +577,10 @@ public final class RaceSession {
         in.otOn = B[o + FUOTON] != 0;
         in.thr = B[o + FTHRRAMP];
         if (race.zeroClutch) in.clutchK = in.clutchT = 0;
+        if (!race.tt && !tut) {
+            if (tape == null) tape = new ReplayTape(cars.size(), T.tl);
+            tape.step(this, h);
+        }
         events();
     }
 
@@ -585,6 +591,12 @@ public final class RaceSession {
     /** 核心的車狀態物件接到畫面這一側（start 之後、每次核心換了陣列之後）。 */
     private void bind() {
         for (int k = 0; k < cars.size() && k < world.cars.length; k++) cars.get(k).st = world.cars[k];
+    }
+
+    /** 重播結束：畫面這一側重新接回核心的車。 */
+    public void rebind() {
+        bind();
+        for (Car c : cars) c.hasPrev = false;
     }
 
     // ================= 指令 =================

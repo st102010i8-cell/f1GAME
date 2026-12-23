@@ -78,6 +78,11 @@ public final class PadNav {
 
     /** 每格（不在開車的時候、正在用手把）。 */
     public static void tick(double dt) {
+        if (Replay.on()) {
+            clear();
+            Replay.pad();
+            return;
+        }
         if (Podium.busy()) { // 頒獎典禮：A、B、選單鍵都是略過
             clear();
             if (Pad.hit(0) || Pad.hit(1) || Pad.hit(9)) Podium.skip();

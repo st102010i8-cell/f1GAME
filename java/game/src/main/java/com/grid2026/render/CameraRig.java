@@ -224,6 +224,11 @@ public final class CameraRig {
         return !com.grid2026.bridge.Js.isFalse(com.grid2026.save.Settings.assist(), "camFx");
     }
 
+    /** 重播（4.0.0-alpha.17）：錄下來的鎖死秒數與甩尾角度（每台車兩個），null = 不是重播。 */
+    public static double[] tape;
+    /** 重播的望遠鏡頭：細節等級的距離平方乘上這個（1 = 一般視野）。 */
+    public static double lodZoom = 1;
+
     private static double camT, camLag, camKerb;
 
     private static double body(RaceSession.Car c, CarState s, int k, double dt) {
@@ -249,8 +254,13 @@ public final class CameraRig {
                 vr = (Math.random() - 0.5) * 0.008;
             }
         }
-        com.grid2026.ai.World W = c.me ? null : fxWorld; // 玩家的車沒有電腦車的鎖死、甩尾、被撞提示
+        com.grid2026.ai.World W = c.me || tape != null ? null : fxWorld; // 玩家的車沒有電腦車的鎖死、甩尾、被撞提示
         double hit = W != null ? W.fx(k, 2) : 0, slide = W != null ? W.fx(k, 1) : 0, lock = W != null ? W.fx(k, 0) : 0;
+        if (tape != null) {
+            hit = 0;
+            lock = tape[k * 2];
+            slide = tape[k * 2 + 1];
+        }
         c.visT += dt;
         double wob = hit > 0 ? Math.sin(c.visT * 26) * 0.05 * Math.min(1, hit) : 0;
         sp.getRotation().set(c.visPitch, wob * 0.3, c.visRoll + vr, "YXZ");
@@ -313,7 +323,7 @@ public final class CameraRig {
                 if (dt > 1e-4) {
                     Effects.carSparks(c, s, fxTrack, dt);
                     boolean ai = !c.me && fxWorld != null;
-                    TyreMarks.car(c, s, fxTrack, ai ? fxWorld.fx(ci, 0) : 0, ai ? fxWorld.fx(ci, 1) : 0, dt);
+                    if (tape == null) TyreMarks.car(c, s, fxTrack, ai ? fxWorld.fx(ci, 0) : 0, ai ? fxWorld.fx(ci, 1) : 0, dt);
                     Weather.car(c, s, dt);
                 }
             }
@@ -321,7 +331,7 @@ public final class CameraRig {
             else {
                 if (c.model.swT.isVisible()) c.model.swT.setVisible(false); // 別人的方向盤看不到
                 double dx = c.rx - camx, dz = c.rz - camz;
-                double d2 = dx * dx + dz * dz;
+                double d2 = (dx * dx + dz * dz) * lodZoom;
                 // 三級細節：16 m（高畫質的近處最細，10 m）、55 m；換回較細的一級要再近一點，不會在邊界上來回跳
                 double nr = Gfx.lv == 2 ? 10 : 16;
                 int far = d2 > (c.lodFar >= 2 ? 52 * 52 : 55 * 55) ? 2 : d2 > (c.lodFar >= 1 ? (nr - 1.5) * (nr - 1.5) : nr * nr) ? 1 : 0;

@@ -309,6 +309,7 @@ public final class Game {
 
     /** 清掉比賽（原 clearRace）。 */
     static void clearRace() {
+        Replay.leave();
         Podium.leave();
         Tutorial.end();
         if (session != null) {
@@ -531,7 +532,7 @@ public final class Game {
             if (te.isHidden() != th) te.setHidden(th);
         }
         {
-            boolean h = "race".equals(state) || "results".equals(state) || "podium".equals(state) || !Dom.byId("menu").isHidden() || SettingsView.isOpen() || Dom.body().getClassList().contains("compact");
+            boolean h = "race".equals(state) || "results".equals(state) || "podium".equals(state) || "replay".equals(state) || !Dom.byId("menu").isHidden() || SettingsView.isOpen() || Dom.body().getClassList().contains("compact");
             Dom.El e = Dom.byId("verTag");
             if (e.isHidden() != h) e.setHidden(h);
         }
@@ -567,6 +568,7 @@ public final class Game {
                 .add("清理場景", () -> {
                     TrackPreview.leave(true);
                     Garage.leave();
+                    Replay.leave();
                     Podium.leave(); // 4.0.0-alpha.5：結算背景的頒獎台這時才釋放
                     if (session != null) session.quit();
                     session = null;
@@ -850,6 +852,7 @@ public final class Game {
         Guide.install();
         SettingsView.install();
         Podium.install();
+        Replay.install();
         Fullscreen.install();
         MobileFlow.install();
         Dom.onCapture(Dom.window(), "resize", e -> applyTouchVisibility(), false);

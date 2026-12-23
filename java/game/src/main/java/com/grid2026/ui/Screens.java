@@ -228,6 +228,7 @@ public final class Screens {
             if (o) Dom.center(pr); // 手機的表格很矮：展開後捲到看得到
         }, false);
         Dom.byId("resPod").setHidden(Game.session == null || !Podium.allowed(Game.session, R));
+        Dom.byId("resRep").setHidden(!Replay.allowed(Game.session));
         show("results");
     }
 
