@@ -64,7 +64,8 @@ public final class Options {
         if ("dry".equals(w) || "damp".equals(w) || "rain".equals(w)) wx = w;
         double cn = JsMath.parse(Storage.get("grid26.cars"));
         if (cn == 10 || cn == 12) cars = (int) cn;
-        double sp = JsMath.parse(Storage.get("grid26.start"));
+        String st = Storage.get("grid26.start"); // 沒選過時是 null，網頁版的 Number(null) 是 0，會被當成「最後一位」
+        double sp = st == null ? Double.NaN : JsMath.parse(st);
         if (sp == 0 || sp == Race.START_TT || sp == 1 || sp == 4 || sp == 8) start = (int) sp;
         double cm = JsMath.parse(Storage.get("grid26.cam"));
         camMode = cm >= 0 && cm <= 2 && cm == Math.floor(cm) ? (int) cm : 0;
