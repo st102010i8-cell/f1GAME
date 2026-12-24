@@ -694,7 +694,7 @@ public final class RaceSession {
     }
 
     // ================= 事件 =================
-    /** 計時賽獎牌（4.0.0-alpha.28）：個人最快圈更新時，說拿到哪一面、下一面還差多少。 */
+    /** 計時賽獎牌（4.0.0-alpha.32）：個人最快圈更新時，說拿到哪一面、下一面還差多少。 */
     private void medal(double t, double before) {
         if (before == before && before <= t) return; // before 是 NaN：第一次有成績
         double[] g = Medals.targets(T.def.id, T);

@@ -10,7 +10,7 @@ import com.grid2026.track.TrackDef;
 import com.grid2026.track.TrackDefs;
 import com.grid2026.util.Fmt;
 
-/** 選賽道畫面的計時賽獎牌（4.0.0-alpha.28）：賽道卡片右上角的圓點，賽道資訊裡的三個目標時間。 */
+/** 選賽道畫面的計時賽獎牌（4.0.0-alpha.32）：賽道卡片右上角的圓點，賽道資訊裡的三個目標時間。 */
 final class MedalView {
     static final String CSS = ".mdl[hidden],#tsMedal[hidden]{display:none!important}.mdl{display:inline-block;width:10px;height:10px;border-radius:50%;background:#46525f;vertical-align:-1px;margin-right:4px}.mdl.m1{background:#c67b43}.mdl.m2{background:#cfd8e2}.mdl.m3{background:#ffc93c;box-shadow:0 0 6px rgba(255,201,60,.55)}\n"
             + "#trackScreen .trk .mdl{position:absolute;top:5px;right:5px;margin:0}\n"

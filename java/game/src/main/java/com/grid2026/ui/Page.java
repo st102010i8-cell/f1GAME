@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.28";
+    public static final String VERSION = "4.0.0-alpha.32";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -82,6 +82,14 @@ public final class Page {
             + "@media (orientation:portrait){body.compact:not(#z) #trackScreen .tdPane{overflow:visible;overscroll-behavior:auto}}\n"
             + "@media (orientation:landscape) and (max-width:900px){body.compact:not(#z) #trackScreen .trks{grid-template-columns:repeat(3,minmax(0,1fr))}body.compact:not(#z) #trackScreen .trk{grid-template-columns:minmax(0,1fr)}body.compact:not(#z) #trackScreen .trk canvas,body.compact:not(#z) #trackScreen .trk .stars i{display:none}}\n"
             + "@media (orientation:landscape) and (max-width:600px){body.compact:not(#z) #trackScreen .trk .stars{display:none}}\n"
+            // 小手機（寬 320～375）：車隊卡片不超出畫面，賽道卡片讓出輪廓圖的位置給長度，選項的字不被切掉，下方的「上一步」不透出後面的字
+            + "body.compact:not(#z) #trackScreen #optMode{flex-wrap:nowrap}body.compact:not(#z) #trackScreen #optMode button{flex:1 1 auto;padding-left:0;padding-right:0;white-space:nowrap;font-size:11px}"
+            + "body.compact #mTeam:not(#z){box-sizing:border-box;width:min(356px,calc(100vw - var(--sl) - var(--sr)))}"
+            + "@media (orientation:portrait) and (max-width:379px){body.compact:not(#z) #trackScreen .trk{grid-template-columns:minmax(0,1fr)}body.compact:not(#z) #trackScreen .trk canvas{display:none}}"
+            + "@media (max-width:700px){body.compact:not(#z) #trackScreen .seg button{padding-left:2px;padding-right:2px;letter-spacing:0}body.compact:not(#z) #trackScreen :is(#optTod,#optForm) button{flex:1 1 auto;padding-left:0;padding-right:0}}"
+            + "@media (orientation:landscape) and (max-width:700px){body.compact:not(#z) #trackScreen .trk .n{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}"
+            + "@media (orientation:landscape) and (max-height:300px){body.compact:not(#z) #trackScreen .trk .m{display:none}}"
+            + "body.mflow[data-mstep~=\"2\"] #mNav:not(#z) .btn.ghost{background:#0f151d}\n"
             // 上方後視畫面的框：畫面本身由 WebGL 畫在框裡（圓角、細框線，像轉播的後視畫面）；手機較小
             + "#rMirror{position:fixed;left:50%;top:calc(var(--sat) + 66px);width:300px;height:104px;transform:translateX(-50%);box-sizing:border-box;"
             + "border:2px solid rgba(232,237,243,.62);border-radius:12px;box-shadow:0 3px 14px rgba(0,0,0,.45);pointer-events:none;z-index:5}\n"
