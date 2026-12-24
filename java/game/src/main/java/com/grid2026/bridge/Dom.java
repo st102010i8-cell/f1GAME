@@ -269,6 +269,13 @@ public final class Dom {
     @JSBody(params = {"e"}, script = "return e&&e.touches?e.touches.length:-1;")
     public static native int touchCount(Ev e);
 
+    /** 剛放開的那根手指的位置（touchend）。 */
+    @JSBody(params = {"e"}, script = "var t=e.changedTouches;return t&&t.length?t[0].clientX:-1;")
+    public static native double touchX(Ev e);
+
+    @JSBody(params = {"e"}, script = "var t=e.changedTouches;return t&&t.length?t[0].clientY:-1;")
+    public static native double touchY(Ev e);
+
     /** 觸控螢幕（粗指標）的裝置。 */
     @JSBody(script = "return matchMedia('(pointer: coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);")
     public static native boolean coarse();
