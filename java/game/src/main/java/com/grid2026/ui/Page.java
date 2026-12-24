@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.29";
+    public static final String VERSION = "4.0.0-alpha.33";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -70,7 +70,7 @@ public final class Page {
             + "@media (orientation:landscape) and (max-width:600px){body.compact.touching:not(.z):not(#z) #cluster{left:calc(50vw + 6px);bottom:var(--sb);top:auto;transform-origin:bottom center}}\n"
             + "@media (orientation:portrait) and (max-width:345px){body.compact.touching:not(#z){--brkW:68px;--thrW:68px;--gapP:10px}body.compact:not(#z) #lap{transform:scale(.8);transform-origin:top right}"
             + "body.compact.touching:not(.z):not(#z) #cluster{padding:3px 8px;left:calc(var(--sl) + 149px)}body.compact.touching:not(.z):not(#z) #cluster .u{display:none}body.compact.touching:not(.z):not(#z) #gear{font-size:24px}body.compact.touching:not(.z):not(#z) #spd{font-size:20px;min-width:35px}"
-            + "body.compact:not(#z) #trackScreen .trk{grid-template-columns:minmax(0,1fr)}body.compact:not(#z) #trackScreen .trk canvas{display:none}body.compact:not(#z) #trackScreen .tdPanel{display:block}body.compact.countdown #touch > #tBack{visibility:hidden}body.compact #launchTip{font-size:12px;white-space:nowrap}#mNav .btn{white-space:nowrap;font-size:13px;letter-spacing:0;padding-left:6px;padding-right:6px}}\n"
+            + "body.compact:not(#z) #trackScreen .trk{grid-template-columns:minmax(0,1fr)}body.compact:not(#z) #trackScreen .trk canvas{display:none}body.compact:not(#z) #trackScreen .tdPanel{display:block}body.compact.countdown #touch > #tBack{visibility:hidden}body.compact #launchTip{font-size:12px;white-space:nowrap}body.compact.touching:not(.z):not(#z) #launchTip{left:calc(50% + 32px)}#mNav .btn{white-space:nowrap;font-size:13px;letter-spacing:0;padding-left:6px;padding-right:6px}}\n"
             // 平板：無線電訊息會佔三行，起跑燈與彈射提示往下移，不要疊在一起
             + "@media (max-width:1180px){body:not(.compact).cam1 #startl{top:calc(94px + var(--sat))}body:not(.compact).cam1 #launchTip{top:calc(148px + var(--sat))}}\n"
             // 手機橫拿的駕駛艙：起跑燈、訊息、提示由上往下排
