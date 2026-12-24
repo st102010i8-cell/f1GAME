@@ -31,7 +31,9 @@ public final class TouchLayout {
     public static final String[] TC_HUD = {"cluster", "mini", "tyreHud", "perfHud", "rMirror"};
     private static final List<String> HUD_ALWAYS = Arrays.asList("perfHud", "mini", "rMirror");
     private static final List<String> FIXED = Arrays.asList("tWheel", "tLeft", "tRight", "tThr", "tBrake");
-    private static final String[] GUARD_HUD = {"tower", "lap", "mini", "cluster", "tyreHud", "startl", "launchTip", "rMirror"};
+    private static final String[] GUARD_HUD = {"tower", "lap", "mini", "cluster", "tyreHud", "rMirror"};
+    /** 只在起步時出現的面板：X、OT 起步時用不到，不為它們讓位，否則整場都停在被推開的位置。 */
+    private static final String[] GUARD_START = {"startl", "launchTip"};
     /** 項目名稱（原 TC_NAME）。 */
     public static final Map<String, String> NAME = new HashMap<>();
 
@@ -288,9 +290,9 @@ public final class TouchLayout {
         return r;
     }
 
-    private static List<double[]> hudRects() {
+    private static List<double[]> hudRects(String[] ids) {
         List<double[]> hud = new ArrayList<>();
-        for (String id : GUARD_HUD) {
+        for (String id : ids) {
             Dom.El e = $(id);
             if (e == null || !Dom.shown(e)) continue;
             double[] r = new double[4];
@@ -327,7 +329,7 @@ public final class TouchLayout {
         for (String id : FIXED) if (vis.contains(id)) order.add(id);
         for (String id : vis) if (!FIXED.contains(id) && !"tClutch".equals(id)) order.add(id);
         if (vis.contains("tClutch")) order.add("tClutch");
-        List<double[]> hud = hudRects();
+        List<double[]> hud = hudRects(GUARD_HUD), start = hudRects(GUARD_START);
         {
             // 無線電訊息的位置一直保留（沒有訊息時也是）
             Dom.El rd = $("radio");
@@ -342,7 +344,8 @@ public final class TouchLayout {
         for (String id : order) {
             Dom.El el = $(id);
             double[][] r = {ctl(el)};
-            Bad bad = q -> q[0] < sb[0] || q[1] < sb[1] || q[2] > sb[2] || q[3] > sb[3] || any(placed, q, GAP) || any(hud, q, GAP) || any(zones, q, 0);
+            Bad bad = q -> q[0] < sb[0] || q[1] < sb[1] || q[2] > sb[2] || q[3] > sb[3] || any(placed, q, GAP) || any(hud, q, GAP) || any(zones, q, 0)
+                    || !"tX".equals(id) && !"tOT".equals(id) && any(start, q, GAP);
             double[] steer = spotOf.get("tWheel");
             if (steer == null) {
                 double[] a = spotOf.get("tLeft"), b = spotOf.get("tRight");
@@ -420,7 +423,7 @@ public final class TouchLayout {
         guardT = 0.5;
         if (!active()) return;
         double[] sb = safeBox();
-        List<double[]> zones = keepOut(), hud = hudRects();
+        List<double[]> zones = keepOut(), hud = hudRects(GUARD_HUD), start = hudRects(GUARD_START);
         List<String> ids = new ArrayList<>();
         List<double[]> ctl = new ArrayList<>();
         for (String id : TC) {
@@ -433,7 +436,8 @@ public final class TouchLayout {
         for (int k = 0; k < ctl.size(); k++) {
             if (FIXED.contains(ids.get(k))) continue;
             double[] q = ctl.get(k);
-            boolean bad = q[0] < sb[0] || q[1] < sb[1] || q[2] > sb[2] || q[3] > sb[3] || any(hud, q, GAP - 0.5) || any(zones, q, 0);
+            boolean bad = q[0] < sb[0] || q[1] < sb[1] || q[2] > sb[2] || q[3] > sb[3] || any(hud, q, GAP - 0.5) || any(zones, q, 0)
+                    || !"tX".equals(ids.get(k)) && !"tOT".equals(ids.get(k)) && any(start, q, GAP - 0.5);
             for (int m = 0; m < ctl.size() && !bad; m++) if (m != k && hit(q, ctl.get(m), GAP - 0.5)) bad = true;
             if (bad) {
                 resolve();
