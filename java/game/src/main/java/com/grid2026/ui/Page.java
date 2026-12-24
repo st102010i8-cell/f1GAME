@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.38";
+    public static final String VERSION = "4.0.0-alpha.40";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -172,14 +172,14 @@ public final class Page {
         Dom.title("Grid 2026 方程式賽車");
         Dom.linkCss("https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap");
         Dom.injectCss("g26style", StyleSheet.css());
-        Dom.injectCss("g26java", EXTRA + Fail.CSS + Podium.CSS + Update.CSS + PadTab.CSS + TelView.CSS + Bench.CSS + SeasonView.CSS + QuickStart.CSS + MedalView.CSS + Replay.CSS);
+        Dom.injectCss("g26java", EXTRA + Fail.CSS + Podium.CSS + Update.CSS + PadTab.CSS + TelView.CSS + Bench.CSS + SeasonView.CSS + QuickStart.CSS + CareerView.CSS + MedalView.CSS + Replay.CSS);
         // 載入畫面（原 index.html 的 #veil）放最前面：開機時第一個畫面就蓋著
         Dom.appendHtml(Dom.body(), "<div id=\"veil\" role=\"status\" aria-live=\"polite\"><div class=\"spin\" aria-hidden=\"true\"></div>"
                 + "<div id=\"veilT\">載入中…</div><div class=\"vBar\" aria-hidden=\"true\"><i id=\"veilP\"></i></div><div id=\"veilS\" aria-hidden=\"true\"></div>" + Fail.veilHtml() + "</div>" + Fail.lostHtml() + Podium.html() + Replay.html()); // 3.5.2：出錯時的畫面
         Dom.appendHtml(Dom.body(), Markup.race());
         Dom.appendHtml(Dom.body(), Markup.screens());
         TelView.build();
-        Dom.appendHtml(Dom.body(), SeasonView.html());
+        Dom.appendHtml(Dom.body(), SeasonView.html() + CareerView.html());
         // 3.3：上方後視畫面的框、「後方」標籤（比賽畫面），向後看按鈕（觸控）
         Dom.appendHtml(Dom.body(), "<div class=\"hud\" id=\"rMirror\" aria-hidden=\"true\" hidden><span>後照鏡</span></div>"
                 + "<div class=\"hud\" id=\"backTag\" role=\"status\" hidden>後方</div>");

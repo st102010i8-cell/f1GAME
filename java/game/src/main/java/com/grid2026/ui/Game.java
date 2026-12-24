@@ -23,6 +23,7 @@ import com.grid2026.render.CameraRig;
 import com.grid2026.render.Gfx;
 import com.grid2026.render.GhostCar;
 import com.grid2026.render.TrackScene;
+import com.grid2026.save.Career;
 import com.grid2026.save.Settings;
 import com.grid2026.track.TrackBuilder;
 import com.grid2026.track.TrackData;
@@ -327,6 +328,7 @@ public final class Game {
     /** 選車畫面 → 選賽道畫面（原 flowToTracks）。 */
     public static void toTracks() {
         if (Flow.nav) return;
+        CareerView.exit();
         Engine.silence();
         boolean m = Flow.motion(), fromMenu = "menu".equals(state) && Garage.ready();
         Menus.renderTrackDetail();
@@ -393,6 +395,7 @@ public final class Game {
     /** 回選車畫面（原 flowToTeams）：從選賽道畫面車庫還在（交叉淡化）；其他情況在黑幕後建車庫。開場不再重播。 */
     public static void toTeams(boolean fromTracks) {
         if (Flow.nav) return;
+        CareerView.exit();
         QuickStart.render();
         Engine.silence();
         boolean m = Flow.motion();
@@ -619,8 +622,8 @@ public final class Game {
 
     /** 新的一場比賽（原 startRaceNow）；pool 是先做好的車（沒有的話當場做）。 */
     private static void startRaceNow(Map<Integer, CarModel> pool) {
-        Storage.set("grid26.team", String.valueOf(Options.team));
-        if (!Tutorial.saving()) Storage.set("grid26.track", TrackDefs.ALL[Options.track].id);
+        if (!Career.racing) Storage.set("grid26.team", String.valueOf(Options.team)); // 生涯的車隊與賽道不蓋掉平常的選擇
+        if (!Tutorial.saving() && !Career.racing) Storage.set("grid26.track", TrackDefs.ALL[Options.track].id);
         Garage.leave();
         ensureTrack();
         if (session != null) session.quit();
@@ -857,6 +860,7 @@ public final class Game {
         SeasonView.install();
         QuickStart.install();
         Menus.install();
+        CareerView.install();
         Screens.install();
         Guide.install();
         SettingsView.install();

@@ -37,6 +37,8 @@ public final class CarCore {
     // ---- 4.0.0-alpha.5：防鎖死煞車、鍵盤煞車漸進（只有玩家的車；這些欄位不在共用陣列裡，電腦車用不到） ----
     /** 防鎖死煞車：0 關、1 自動（只有用鍵盤煞車時）、2 開。 */
     public int absMode;
+    /** 生涯模式的「輪胎保養」：磨耗的倍率（只有玩家的車算輪胎，1 = 照原本）。 */
+    public double wearK = 1;
     /** 鍵盤煞車漸進：按下約 0.15 秒到 100%，放開約 0.08 秒歸零。 */
     public boolean brkRampOn;
     /** 漸進後的鍵盤煞車、目前允許的最大煞車（平順變化）、玩家踩的與實際的煞車（HUD 用）。 */
@@ -370,7 +372,7 @@ public final class CarCore {
                     double ld = 1 + (w % 2 != 0 ? 1 : -1) * 0.4 * sg * latN;
                     double E = (fr ? 0.55 : 0.5) * latN * ld * (1 + (fr ? 1 : 0.5) * sx) * wall + (fr ? 0.5 * bu : 0.45 * sp);
                     T[w] += dt * (Phy.TYK_H * Phy.TY_HEAT[cp] * E - Phy.TYK_C * (T[w] - 40) * (1 + vabs / 90));
-                    Wr[w] = Math.min(1, Wr[w] + dt * E * Phy.TYK_W * Phy.TY_WEAR[cp] * (T[w] > Phy.TY_BEST1 ? 1 + (T[w] - Phy.TY_BEST1) / 20 : 1));
+                    Wr[w] = Math.min(1, Wr[w] + dt * E * wearK * Phy.TYK_W * Phy.TY_WEAR[cp] * (T[w] > Phy.TY_BEST1 ? 1 + (T[w] - Phy.TY_BEST1) / 20 : 1));
                     aw += Wr[w];
                     worst = Math.max(worst, Wr[w]);
                 }
