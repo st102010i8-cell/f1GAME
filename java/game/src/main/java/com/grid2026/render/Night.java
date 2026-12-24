@@ -153,6 +153,7 @@ public final class Night {
         if (set != null) {
             set.setVisible(n);
             if (n) Three.showByQuality(set, Gfx.lv);
+            if (stars != null) stars.setOpacity(Weather.now == Weather.RAIN ? 0 : Weather.now == Weather.DAMP ? .22 : .8); // 雨雲遮住星星
         }
         Shadow.bake();
     }
@@ -164,6 +165,7 @@ public final class Night {
         GEOS.clear();
         MATS.clear();
         set = null;
+        stars = null;
     }
 
     private static <G extends Three.Geometry> G geo(G g) {
@@ -175,6 +177,9 @@ public final class Night {
         MATS.add(m);
         return m;
     }
+
+    /** 星星的材質（晴天看得到，雨後很淡，下雨看不到）。 */
+    private static Three.Material stars;
 
     private static final class Pole {
         final double x, z, base, top, h;
@@ -275,8 +280,9 @@ public final class Night {
             }
             Three.Geometry g = geo(Three.geometry());
             g.setAttribute("position", Three.attr(p, 3));
-            Three.Obj3D st = Three.points(g, mat(Three.pointsMaterial(Params.of().n("size", 1.6).b("sizeAttenuation", false).hex("color", 0xdfe6ff).b("transparent", true).n("opacity", 0.8)
-                    .b("fog", false).b("depthWrite", false).get())));
+            stars = mat(Three.pointsMaterial(Params.of().n("size", 1.6).b("sizeAttenuation", false).hex("color", 0xdfe6ff).b("transparent", true).n("opacity", 0.8)
+                    .b("fog", false).b("depthWrite", false).get()));
+            Three.Obj3D st = Three.points(g, stars);
             Three.userData(st, "q", 1);
             st.setFrustumCulled(false);
             G.add(st);
