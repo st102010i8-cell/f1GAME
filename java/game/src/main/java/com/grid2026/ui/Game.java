@@ -688,6 +688,7 @@ public final class Game {
         if (session == null || !"race".equals(state)) return;
         Controls.releasePads();
         session.pause(on);
+        Dom.byId("pReset").setHidden(!(session.race.raceT > 0));
         Screens.show(on ? "pause" : null);
         if (!on) {
             com.grid2026.input.Pad.resumed();

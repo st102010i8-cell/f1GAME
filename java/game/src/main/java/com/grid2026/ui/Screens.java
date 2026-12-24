@@ -62,6 +62,17 @@ public final class Screens {
             com.grid2026.bridge.Js.timeout(Game::startRace, 30);
         }, false);
         Dom.on(Dom.byId("resume"), "click", e -> Game.pause(false), false);
+        // 觸控沒有 R 鍵：卡住時從暫停選單把車放回賽道
+        Dom.El rs = Dom.create("button");
+        rs.setAttribute("id", "pReset");
+        rs.setAttribute("type", "button");
+        rs.setClassName("btn ghost");
+        rs.setTextContent("回到賽道");
+        Dom.byId("restart").getParentElement().insertBefore(rs, Dom.byId("restart"));
+        Dom.on(rs, "click", e -> {
+            Game.pause(false);
+            if (Game.session != null && Game.session.race.raceT > 0) Game.resetPlayer();
+        }, false);
         Dom.on(Dom.byId("restart"), "click", e -> {
             if (Tutorial.active()) Tutorial.start();
             else Game.startRace();
