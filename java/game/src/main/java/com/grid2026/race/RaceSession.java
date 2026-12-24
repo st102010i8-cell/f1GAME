@@ -694,7 +694,7 @@ public final class RaceSession {
     }
 
     // ================= 事件 =================
-    /** 計時賽獎牌（4.0.0-alpha.32）：個人最快圈更新時，說拿到哪一面、下一面還差多少。 */
+    /** 計時賽獎牌（4.0.0-alpha.34）：個人最快圈更新時，說拿到哪一面、下一面還差多少。 */
     private void medal(double t, double before) {
         if (before == before && before <= t) return; // before 是 NaN：第一次有成績
         double[] g = Medals.targets(T.def.id, T);
@@ -727,7 +727,7 @@ public final class RaceSession {
     /** 一次判罰的說明，例如「第 4 彎出界，第 2 次警告」（無線電與結算明細共用；4.0.0-alpha.6）。 */
     public String ruleText(Rules.Rec e) {
         String at = e.corner > 0 ? "第 " + e.corner + " 彎" : "直道", pen = e.sec > 0 ? "，罰 " + num(e.sec) + " 秒" : "";
-        String cnt = race.tlWarn && e.k == race.pk && e.sec <= 0 && e.count > 2 ? "，第 " + e.count + " 次，只警告不罰秒" : e.count <= 2 ? "，第 " + e.count + " 次警告" : e.count == 3 ? "，第 3 次，黑白旗：再犯罰 5 秒" : "，第 " + e.count + " 次" + pen;
+        String cnt = race.tlWarn && e.k == race.pk && e.sec <= 0 && e.count >= Rules.TL_FREE ? "，第 " + e.count + " 次，只警告不罰秒" : e.count < Rules.TL_FREE ? "，第 " + e.count + " 次警告" : e.count == Rules.TL_FREE ? "，第 " + e.count + " 次，黑白旗：再犯罰 3 秒" : "，第 " + e.count + " 次" + pen;
         switch (e.type) {
             case Rules.R_JUMP: return "搶跑：紅燈還亮著就離開停車位置" + pen;
             case Rules.R_PIT: return "維修道超速 " + Math.round(e.val) + " km/h" + pen;
@@ -839,7 +839,7 @@ public final class RaceSession {
                     break;
                 case Events.GIVE_ASK:
                     if (c == player) {
-                        ui.verdict("界線外超車，請把位置還給 " + carName((int) a) + (b > 1 ? " 等 " + num(b) + " 台" : "") + "，5 秒內讓回就不罰");
+                        ui.verdict("界線外超車，請把位置還給 " + carName((int) a) + (b > 1 ? " 等 " + num(b) + " 台" : "") + "，8 秒內讓回就不罰");
                         ui.buzz(30, 40, 30);
                     }
                     break;

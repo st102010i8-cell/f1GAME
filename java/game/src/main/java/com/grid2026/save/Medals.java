@@ -4,7 +4,7 @@ import com.grid2026.track.TrackData;
 import java.util.List;
 
 /**
- * 計時賽獎牌（4.0.0-alpha.32）：目標時間就是排行榜的基準成績（{@link Leaderboard#bench}），第 2、3、4 名分別是金、銀、銅。
+ * 計時賽獎牌（4.0.0-alpha.34）：目標時間就是排行榜的基準成績（{@link Leaderboard#bench}），第 2、3、4 名分別是金、銀、銅。
  * 獎牌不另外存檔，每次從玩家在這條賽道的最快圈算出來，所以以前跑過的成績也算。
  */
 public final class Medals {
