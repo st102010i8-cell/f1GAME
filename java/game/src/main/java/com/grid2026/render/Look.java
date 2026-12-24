@@ -476,6 +476,12 @@ public final class Look {
         return m;
     }
 
+    /** 看板的背面是素的深灰色：重播的鏡頭會從背面拍到，直接貼圖的話字是左右相反的。front = 有字的那一面是不是正面。 */
+    static Three.Material back(Three.Material m, boolean front) {
+        LookGl.swap(m, "#include <map_fragment>", "#include <map_fragment>\nif(" + (front ? "!" : "") + "gl_FrontFacing)diffuseColor.rgb=vec3(0.05,0.06,0.075);", front ? "back" : "backF");
+        return m;
+    }
+
     /** 遠山：霧少一點，才看得出是長著樹的山（原本幾乎整片是白的）。 */
     static Three.Material far(Three.Material m) {
         if (on) LookGl.define(m, "G_FAR", true);

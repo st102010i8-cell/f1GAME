@@ -199,6 +199,13 @@ public final class RaceSession {
         return !"auto".equals(Settings.a("launch")) && !Options.tt() && !tut;
     }
 
+    /** 自動起步：紅燈亮著時車會停住，先踩著油門也不會搶跑；燈滅後過一般人的反應時間才放開。 */
+    private boolean autoHold() {
+        return "auto".equals(Settings.a("launch")) && !race.tt && !tut && !race.form.on && race.raceT < AUTO_REACT;
+    }
+
+    private static final double AUTO_REACT = 0.2;
+
     // ================= 發車格與開始 =================
     /**
      * 新的一場比賽（原 spawnCars + startRaceNow 的比賽部分 + raceStart）：發車格由核心決定，造車，寫進共用陣列，開始。
@@ -533,6 +540,7 @@ public final class RaceSession {
         core.brkRampOn = !Js.isFalse(Settings.assist(), "brkRamp");
         race.tut = tut;
         race.autoPit = !Js.isFalse(Settings.assist(), "autoPit");
+        race.tlWarn = "warn".equals(Settings.a("limits"));
         race.ttRec = ttRec;
         race.cin = input.clutchK != 0 || input.clutchT != 0;
     }
@@ -563,6 +571,10 @@ public final class RaceSession {
         B[o + FTHRT] = in.thrT;
         B[o + FBRKK] = in.brkK;
         B[o + FBRKT] = in.brkT;
+        if (autoHold()) {
+            B[o + FTHRK] = B[o + FTHRRAMP] = B[o + FTHRT] = 0;
+            B[o + FBRKK] = 1;
+        }
         B[o + FSTEERD] = Math.max(in.left, in.tL) - Math.max(in.right, in.tR);
         B[o + FSTEERT] = in.steerT;
         B[o + FSTEERTON] = bb(in.steerTOn);
@@ -703,7 +715,7 @@ public final class RaceSession {
     /** 一次判罰的說明，例如「第 4 彎出界，第 2 次警告」（無線電與結算明細共用；4.0.0-alpha.6）。 */
     public String ruleText(Rules.Rec e) {
         String at = e.corner > 0 ? "第 " + e.corner + " 彎" : "直道", pen = e.sec > 0 ? "，罰 " + num(e.sec) + " 秒" : "";
-        String cnt = e.count <= 2 ? "，第 " + e.count + " 次警告" : e.count == 3 ? "，第 3 次，黑白旗：再犯罰 5 秒" : "，第 " + e.count + " 次" + pen;
+        String cnt = race.tlWarn && e.k == race.pk && e.sec <= 0 && e.count > 2 ? "，第 " + e.count + " 次，只警告不罰秒" : e.count <= 2 ? "，第 " + e.count + " 次警告" : e.count == 3 ? "，第 3 次，黑白旗：再犯罰 5 秒" : "，第 " + e.count + " 次" + pen;
         switch (e.type) {
             case Rules.R_JUMP: return "搶跑：紅燈還亮著就離開停車位置" + pen;
             case Rules.R_PIT: return "維修道超速 " + Math.round(e.val) + " km/h" + pen;

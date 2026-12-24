@@ -791,6 +791,13 @@ public final class TrackScene {
             Three.Mesh beam = Three.mesh(bg, mat);
             beam.getPosition().set((g0 + g1) / 2, 7.2, 0);
             grp.add(beam);
+            TrackData.At q = new TrackData.At();
+            T.at(gs, g0, q);
+            startPosts[0] = q.x;
+            startPosts[1] = q.z;
+            T.at(gs, g1, q);
+            startPosts[2] = q.x;
+            startPosts[3] = q.z;
             for (double x : new double[]{g0, g1}) {
                 Three.Geometry pg = Three.box(0.6, 7.8, 0.6);
                 geos.add(pg);
@@ -811,6 +818,9 @@ public final class TrackScene {
             group.add(grp);
         }
     }
+
+    /** 起跑號誌架兩根柱子的位置（x、z、x、z）：重播的鏡頭避開。 */
+    static final double[] startPosts = new double[4];
 
     /** 號誌架亮 n 顆紅燈。 */
     public static void lamps(int n) {

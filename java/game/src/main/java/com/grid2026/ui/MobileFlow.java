@@ -95,30 +95,28 @@ public final class MobileFlow {
     }
 
     static void install() {
-        Dom.on(Dom.byId("mNext"), "click", e -> {
-            if (Flow.nav) return;
+        Dom.on(Dom.byId("mNext"), "click", e -> Flow.tap(e, () -> {
             if (mstep == 0) {
                 Dom.byId("pName").blur();
                 Game.flowStep(1);
             } else if (mstep == 1) Game.toTracks();
             else if (mstep == 2) {
                 if (Options.tt()) Screens.openLB(); // 排行榜那一頁只有計時賽有
-                else Dom.byId("go").click();
+                else Game.startRace();
             } else if (mstep == 3) {
                 Dom.byId("lb").setHidden(true);
                 mstep = 2;
-                Dom.byId("go").click();
+                Game.startRace();
             }
-        }, false);
-        Dom.on(Dom.byId("mPrev"), "click", e -> {
-            if (Flow.nav) return;
+        }), false);
+        Dom.on(Dom.byId("mPrev"), "click", e -> Flow.tap(e, () -> {
             if (mstep == 1) Game.flowStep(0);
             else if (mstep == 2) Game.toTeams(true);
             else if (mstep == 3) {
                 Dom.byId("lb").setHidden(true);
                 mstep = 2;
             }
-        }, false);
+        }), false);
         // 拖曳畫面空白的地方轉動預覽的車（選單在那裡讓觸控穿過去）
         Dom.El cv = Dom.byId("gl"), mv = Dom.byId("menu");
         Dom.on(cv, "pointerdown", e -> {
