@@ -235,7 +235,9 @@ public final class Controls {
         final Runnable end;
         final double leave;
         TPad sib;
-        int id = -1;
+        /** 有沒有手指按著。不能用 id 的正負判斷：iPhone、iPad 的 Safari 會給負的 pointerId。 */
+        boolean held;
+        int id;
 
         TPad(Dom.El el, Dom.Handler move, Runnable end, double leave) {
             this.el = el;
@@ -248,8 +250,8 @@ public final class Controls {
                 take(e);
             }, false);
             Dom.on(el, "pointermove", e -> {
-                if (TouchEdit.on || e.getPointerId() != id) return;
-                if (sib != null && sib.id < 0 && Dom.hit(sib.el, e.getClientX(), e.getClientY(), 0)) {
+                if (TouchEdit.on || !held || e.getPointerId() != id) return;
+                if (sib != null && !sib.held && Dom.hit(sib.el, e.getClientX(), e.getClientY(), 0)) {
                     fin();
                     sib.take(e);
                     return;
@@ -261,7 +263,7 @@ public final class Controls {
                 move.handle(e);
             }, false);
             Dom.Handler endH = e -> {
-                if (id >= 0 && e.getPointerId() == id) fin();
+                if (held && e.getPointerId() == id) fin();
             };
             Dom.on(el, "pointerup pointercancel lostpointercapture", endH, false);
             Dom.onCapture(Dom.window(), "pointerup pointercancel", endH, true);
@@ -270,15 +272,16 @@ public final class Controls {
 
         void take(Dom.Ev e) {
             int pid = e.getPointerId();
-            if (id >= 0) {
+            if (held) {
                 if (id == pid) { // 同一根手指重複送來的 pointerdown
                     move.handle(e);
                     return;
                 }
                 // 3.3.1：舊的手指漏收 pointerup／pointercancel（iPad 邊緣手勢、系統彈窗……）：先放開舊的，再接新的手指，
-                // 不然 id 一直 >= 0，之後的按壓都被忽略，按鈕卡在按下的狀態
+                // 不然一直算按著，之後的按壓都被忽略，按鈕卡在按下的狀態
                 fin();
             }
+            held = true;
             id = pid;
             Dom.capturePointer(el, id);
             el.getClassList().add("on");
@@ -286,10 +289,9 @@ public final class Controls {
         }
 
         void fin() {
-            if (id < 0) return;
-            int p = id;
-            id = -1;
-            Dom.releasePointer(el, p);
+            if (!held) return;
+            held = false;
+            Dom.releasePointer(el, id);
             el.getClassList().remove("on");
             end.run();
         }
