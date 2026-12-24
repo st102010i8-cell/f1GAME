@@ -31,6 +31,7 @@ public final class CareerView {
             + "#career .crHist{list-style:none;margin:0;padding:0;font:500 13px/1.5 var(--f-body)}\n#career .crHist li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--rule)}\n"
             + "#career .crBar{position:sticky;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px;margin-top:12px;padding:8px 0;background:#0f151d;box-shadow:0 12px 0 #0f151d}#career .seg button{padding-left:2px;padding-right:2px;letter-spacing:0;min-width:0}\n#career .crBar .btn{width:100%;min-width:0;margin:0}\n#career .crEnd{margin-top:14px}\n"
             + "body.compact #career .crSt b{font-size:15px}\nbody.compact #career .crSt div{padding:5px 6px}\n@media (max-width:600px){#career .crCols{grid-template-columns:minmax(0,1fr)}#career .crSt span{white-space:nowrap}}\n"
+            + ".crHint{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;padding:7px 12px;border:1px solid var(--signal);border-radius:8px;background:rgba(11,16,22,.78);color:var(--ink);font:500 12px/1.4 var(--f-body);text-align:left;cursor:pointer}.crHint b{color:var(--signal);font-size:13px}.crHint[hidden]{display:none}\n@media (max-height:480px){.crHint span{display:none}}\n"
             // 選車隊畫面的按鈕：電腦版在「下一步」那一欄，手機在「直接開始」上面
             + ".cta .crBtn.crBtn{order:0;grid-column:1 / -1;padding:7px 10px}.cta .crBtn.crBtn b{display:inline;margin-right:8px}\n.crBtn.qm{display:none}\nbody.mflow[data-mstep~=\"1\"] #menu .crBtn.qm:not([hidden]){bottom:calc(var(--navH) + 112px)}\n";
 
@@ -46,7 +47,9 @@ public final class CareerView {
                 + "<div class=\"crBar\"><button class=\"btn ghost\" id=\"crClose\" type=\"button\">關閉</button><button class=\"btn\" id=\"crGo\" type=\"button\"></button></div></div></div>";
     }
 
-    private static Dom.El side, main;
+    private static Dom.El side, main, hint;
+    /** 剛離開生涯的比賽：回到車庫後打開總部。 */
+    private static boolean back;
     /** 簽約畫面選到的車隊（-1 = 還沒選）、站數。 */
     private static int pick = -1, size = 5;
     private static double askT = -1e9;
@@ -66,6 +69,9 @@ public final class CareerView {
         next.getParentElement().insertBefore(side, Dom.query(".cta .qStart"));
         main = button("qStart qm crBtn");
         Dom.byId("mTeam").getParentElement().appendChild(main);
+        hint = button("crHint"); // 選賽道畫面：提醒這裡不是生涯
+        Dom.El trks = Dom.byId("trks");
+        trks.getParentElement().insertBefore(hint, trks);
         for (String[] s : SETS) {
             Dom.El to = Dom.byId(s[0]), from = Dom.byId(s[1]);
             for (int i = 0; i < from.getChildElementCount(); i++) {
@@ -104,9 +110,20 @@ public final class CareerView {
 
     /** 選車隊畫面按鈕上的字。 */
     private static void label() {
-        String t = "<b>生涯模式</b>" + (Career.exists() ? "第 " + Career.year + " 季 · " + Team.ALL[Career.team].name : "從後段車隊開到世界冠軍");
+        String t = "<b>生涯模式</b>從後段車隊開到世界冠軍", at = "";
+        if (Career.exists()) {
+            boolean was = Season.isCareer();
+            Season.use(true);
+            int pts = 0;
+            for (Season.Row w : Season.drivers("")) if (w.me) pts = w.pts;
+            at = Season.next() < 0 ? "第 " + Career.year + " 季結束 · 選車隊" : "第 " + (Season.raced() + 1) + " / " + Season.size() + " 站 · " + TrackDefs.ALL[Season.next()].zh;
+            t = "<b>繼續生涯</b>" + at + (pts > 0 ? " · " + pts + " 分" : "");
+            Season.use(was);
+        }
         side.setInnerHTML(t);
         main.setInnerHTML(t);
+        hint.setHidden(!Career.exists());
+        hint.setInnerHTML("<span>在這裡選賽道是單場，不計入生涯</span><b>繼續生涯 · " + at + "</b>");
     }
 
     // ================= 開關 =================
@@ -142,11 +159,23 @@ public final class CareerView {
     static void exit() {
         if (!Career.racing) return;
         Career.racing = false;
+        back = true;
         Dom.byId("career").setHidden(true);
         Options.team = wasTeam;
         Options.track = wasTrack;
         Options.mode = wasMode;
         release();
+    }
+
+    /** 從生涯的比賽回到車庫：打開總部，接著跑下一站。 */
+    static void reopen() {
+        if (back) open();
+        back = false;
+    }
+
+    /** 結算畫面的「下一站」：不經過總部，直接出賽。 */
+    static void next() {
+        if (!Flow.nav) go();
     }
 
     /** 沒有生涯，或這一季跑完了：要簽約。 */

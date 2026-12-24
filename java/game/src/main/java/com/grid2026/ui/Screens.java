@@ -74,10 +74,13 @@ public final class Screens {
             if (Game.session != null && Game.session.race.raceT > 0) Game.resetPlayer();
         }, false);
         Dom.on(Dom.byId("restart"), "click", e -> {
+            if (SeasonView.finishing()) return;
             if (Tutorial.active()) Tutorial.start();
             else Game.startRace();
         }, false);
-        Dom.on(Dom.byId("quit"), "click", e -> Game.toTeams(false), false);
+        Dom.on(Dom.byId("quit"), "click", e -> {
+            if (!SeasonView.finishing()) Game.toTeams(false);
+        }, false);
         Dom.on(Dom.byId("again"), "click", e -> {
             if (!SeasonView.again()) Game.startRace();
         }, false);
@@ -167,6 +170,7 @@ public final class Screens {
 
     /** 暫停選單按鈕的狀態（原 renderTyrePick 的暫停部分 + renderPauseLine）。 */
     public static void renderPause() {
+        Dom.query("#pause .eyebrow").setTextContent(SeasonView.pauseText());
         boolean tt = "tt".equals(Options.mode);
         String cur;
         if (tt && Game.session != null && Game.session.player != null) {
