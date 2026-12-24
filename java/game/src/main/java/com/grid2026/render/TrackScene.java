@@ -132,6 +132,15 @@ public final class TrackScene {
         boolean at(int i);
     }
 
+    /**
+     * 兩個取樣點之間沿著彎道的弧線（4.0.0-alpha.24，三次 Hermite）：直線內插會讓急彎內側的白線與路緣石出現一格一格的尖角。
+     * 只影響畫出來的帶子，物理仍用 {@link TrackData#at}，最急的彎差幾公分。
+     */
+    private static double curve(double a, double b, double ta, double tb, double t) {
+        double q = t * t, c = q * t;
+        return a * (2 * c - 3 * q + 1) + b * (3 * q - 2 * c) + DS * (ta * (c - 2 * q + t) + tb * (c - q));
+    }
+
     static double bankY(double bk, double d) {
         return bk != 0 && !Double.isNaN(bk) ? bk * d : 0;
     }
@@ -156,8 +165,8 @@ public final class TrackScene {
                 double u = (c == NROW - 1 ? T.tl : (i + t) * DS) / uLen;
                 double px = T.px[i], pz = T.pz[i], nx = T.nx[i], nz = T.nz[i];
                 if (t != 0) {
-                    px = lerp(T.px[i], T.px[j], t);
-                    pz = lerp(T.pz[i], T.pz[j], t);
+                    px = curve(T.px[i], T.px[j], T.tx[i], T.tx[j], t);
+                    pz = curve(T.pz[i], T.pz[j], T.tz[i], T.tz[j], t);
                     nx = lerp(T.nx[i], T.nx[j], t);
                     nz = lerp(T.nz[i], T.nz[j], t);
                     double l = JsMath.hypot(nx, nz);
@@ -253,8 +262,8 @@ public final class TrackScene {
                 double u = (c == NROW - 1 ? T.tl : (i + t) * DS) / uLen;
                 double px = T.px[i], pz = T.pz[i], nx = T.nx[i], nz = T.nz[i];
                 if (t != 0) {
-                    px = lerp(T.px[i], T.px[j], t);
-                    pz = lerp(T.pz[i], T.pz[j], t);
+                    px = curve(T.px[i], T.px[j], T.tx[i], T.tx[j], t);
+                    pz = curve(T.pz[i], T.pz[j], T.tz[i], T.tz[j], t);
                     nx = lerp(T.nx[i], T.nx[j], t);
                     nz = lerp(T.nz[i], T.nz[j], t);
                     double l = JsMath.hypot(nx, nz);
