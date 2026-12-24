@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.22";
+    public static final String VERSION = "4.0.0-alpha.23";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -36,6 +36,8 @@ public final class Page {
             + "  body.compact.touching:not(#z) #startl{top:calc(var(--st) + 344px)}\n"
             + "  body.compact.touching:not(#z) #launchTip{top:calc(var(--st) + 390px);left:50%;max-width:calc(100vw - 24px)}\n"
             + "}\n"
+            // 電腦把視窗縮很窄（沒有觸控）：無線電放到面板下面一行，不擠成直的
+            + "@media (orientation:portrait) and (max-width:600px){body.compact:not(.touching):not(#z) #radio,body.compact:not(.touching):not(#z) #toast{top:calc(var(--st) + 188px);left:50%;width:max-content;max-width:calc(100vw - 24px);white-space:normal}body.compact:not(.touching):not(#z) #tyreHud{top:calc(var(--st) + 140px);left:var(--sl)}body.compact:not(.touching):not(#z) #startl{top:calc(var(--st) + 240px)}body.compact:not(.touching):not(#z) #launchTip{top:calc(var(--st) + 286px);max-width:calc(100vw - 24px)}}\n"
             // 平板直拿：無線電放到計時面板下面、用一行的寬度，不折行壓到後照鏡（後照鏡會跟著往下）
             + "@media (orientation:portrait) and (min-width:601px){body.compact:not(#z) #radio,body.compact:not(#z) #toast{top:calc(var(--st) + 104px);width:max-content;max-width:calc(100vw - 240px)}}\n"
             // 小螢幕手機橫拿：兩側面板中間太窄，無線電放到計時面板下面一行、不顯示 RADIO 標籤（後照鏡跟著往下）
