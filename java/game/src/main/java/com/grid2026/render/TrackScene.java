@@ -133,7 +133,7 @@ public final class TrackScene {
     }
 
     /**
-     * 兩個取樣點之間沿著彎道的弧線（4.0.0-alpha.30，三次 Hermite）：直線內插會讓急彎內側的白線與路緣石出現一格一格的尖角。
+     * 兩個取樣點之間沿著彎道的弧線（4.0.0-alpha.35，三次 Hermite）：直線內插會讓急彎內側的白線與路緣石出現一格一格的尖角。
      * 只影響畫出來的帶子，物理仍用 {@link TrackData#at}，最急的彎差幾公分。
      */
     private static double curve(double a, double b, double ta, double tb, double t) {

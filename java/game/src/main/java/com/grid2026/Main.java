@@ -489,7 +489,7 @@ public final class Main {
                     S.input.steerTOn = true;
                 } else autoInput(S);
                 S.step(PHYS_DT);
-                Effects.afterStep(S.player.st, S.T, "race".equals(Game.state)); // 4.0.0-alpha.30：連續截圖也看得到煙
+                Effects.afterStep(S.player.st, S.T, "race".equals(Game.state)); // 4.0.0-alpha.35：連續截圖也看得到煙
             }
             CameraRig.syncModels(S.cars, 1, Options.camMode, n * PHYS_DT);
             carCam(S, "carcam," + k + ",chase");
@@ -515,7 +515,7 @@ public final class Main {
             return b.append(']').toString();
         }
         if ("pitT".equals(a)) return num(S.player.st.pitT);
-        if ("burn".equals(a)) { // 測試用（4.0.0-alpha.30）：玩家的車起步打滑（和離合器轉速過高一樣）
+        if ("burn".equals(a)) { // 測試用（4.0.0-alpha.35）：玩家的車起步打滑（和離合器轉速過高一樣）
             S.world.loadAll();
             S.player.st.lTr = .5;
             S.player.st.lT = 1.8;
@@ -829,7 +829,7 @@ public final class Main {
                 sCam = bi * DS - 15;
                 sLook = apex * DS;
                 hCam = 2.2;
-            } else if ("kerb".equals(kind)) { // 4.0.0-alpha.30：近看彎頂的路緣石
+            } else if ("kerb".equals(kind)) { // 4.0.0-alpha.35：近看彎頂的路緣石
                 double in = T.ks[apex] > 0 ? -1 : 1;
                 TrackData.At c = T.at(T.wrapS(apex * DS - 9), in * (T.hwa[apex] - 2.6), new TrackData.At()), l = T.at(T.wrapS(apex * DS), in * (T.hwa[apex] + .5), new TrackData.At());
                 CameraRig.testCam = new double[] {c.x, c.y + 1.7, c.z, l.x, l.y, l.z};

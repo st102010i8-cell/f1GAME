@@ -16,18 +16,18 @@ import static com.grid2026.util.JsMath.wrapPi;
  * 玩家與電腦車用同一套標準。4.0.0-alpha.6 重寫賽道界線與搶跑。
  *
  * <ul>
- *   <li>搶跑：紅燈亮著時離開停車位置超過 {@link #JUMP_D} 公尺，罰 5 秒。</li>
- *   <li>賽道界線：用位置、車頭方向、軸距與輪胎外緣算出四個輪子，四輪都完全在白線外（路緣石不算賽道內）連續 {@link #TL_MIN} 秒才算；
- *       只要有一個輪子壓到白線就不算。回到線內 1 秒後才算下一次。正賽第 1、2 次警告，第 3 次黑白旗，第 4 次起每次罰 5 秒；
+ *   <li>搶跑：紅燈亮著時離開停車位置超過 {@link #JUMP_D} 公尺，罰 {@link #JUMP_PEN} 秒。</li>
+ *   <li>賽道界線：用位置、車頭方向、軸距與輪胎外緣算出四個輪子，四輪都完全在白線外（路緣石不算賽道內）連續 {@link #TL_MIN} 秒（計時賽 {@link #TL_MIN_TT} 秒）才算；
+ *       只要有一個輪子壓到白線就不算，正賽再放寬 {@link #TL_SLACK} 公尺。回到線內 1 秒後才算下一次。正賽第 1 到 4 次警告，第 5 次黑白旗，第 6 次起每次罰 3 秒（4.0.0-alpha.33 放寬，原本第 4 次起罰 5 秒），一圈最多記 {@link #TL_LAP} 次；
  *       出界超過 {@link #TL_LONG} 秒而且還在加速，再記一次。計時賽這一圈不算成績。</li>
  *   <li>免罰（只有正賽）：{@link #PUSH_T} 秒內被別台車撞出去（看是誰往誰靠近，自己去撞別人的不免）、失控或撞牆而且明顯損失時間、
  *       閃避前方停住或打滑的車。</li>
- *   <li>抄捷徑：實際走的距離比賽車線短 {@link #CUT_D} 公尺以上，直接罰 5 秒。</li>
- *   <li>在界線外超車：{@link #GIVE_T} 秒內把位置還給對方就不罰，沒有還罰 5 秒。電腦車會自己放慢讓回去。</li>
+ *   <li>抄捷徑：實際走的距離比賽車線短 {@link #CUT_D} 公尺以上，直接罰 3 秒。</li>
+ *   <li>在界線外超車：{@link #GIVE_T} 秒內把位置還給對方就不罰，沒有還罰 3 秒。電腦車會自己放慢讓回去。</li>
  *   <li>維修區：真的進了維修道的車不判；入口與出口的開口處，沒有進維修道的車只有占到便宜（省距離、超車）或一直開在外面才判。</li>
  *   <li>半徑小於 {@link #TL_TIGHT_R} 公尺的髮夾彎前後 {@link #TL_TIGHT_W} 公尺不判（車的最小迴轉半徑約 12–15 公尺，
  *       摩納哥 Fairmont 髮夾彎中心線半徑 11.8 公尺、內側 7 公尺，車身不可能完全留在白線內；目前只有這一個彎）。</li>
- *   <li>維修道超速：開進維修道（過了維修牆起點）那一刻的車速超過 {@link #PIT_TOL} m/s（約 85 km/h），正賽罰 5 秒，計時賽警告；
+ *   <li>維修道超速：開進維修道（過了維修牆起點）那一刻的車速超過 {@link #PIT_TOL} m/s（90 km/h），正賽罰 3 秒，計時賽警告；
  *       自動進站由車隊控制速度，不會被罰。維修道內的 80 km/h 限速器本身在車輛物理（CarCore）。</li>
  *   <li>自動進站（原 js/physics.js autoPitCheck／autoPitDrive，逐行移植）：只有整台車都進了維修道才接手；油門 85% 以上或轉向 60% 以上
  *       持續 0.25 秒可取消；換胎在車輛物理裡（停在自己的維修位 2.2 秒）。</li>
@@ -35,16 +35,22 @@ import static com.grid2026.util.JsMath.wrapPi;
  */
 public final class Rules {
     /** 搶跑：紅燈時離開停車位置多遠（公尺）、罰秒。 */
-    public static final double JUMP_D = 0.2, JUMP_PEN = 5;
-    /** 界線：連續出界多久才算（秒）、回到線內多久後算下一次、多久算一直開在外面、低於這個車速（m/s）不計、罰秒。 */
-    public static final double TL_MIN = 0.15, TL_REARM = 1.0, TL_LONG = 3, TL_MINV = 8, TL_PEN = 5;
+    public static final double JUMP_D = 0.5, JUMP_PEN = 3;
+    /** 界線：連續出界多久才算（秒；正賽、計時賽。計時賽維持原本的標準，舊的圈速紀錄才能比）、回到線內多久後算下一次、多久算一直開在外面、低於這個車速（m/s）不計、罰秒。 */
+    public static final double TL_MIN = 0.3, TL_MIN_TT = 0.15, TL_REARM = 1.0, TL_LONG = 3, TL_MINV = 8, TL_PEN = 3;
+    /** 界線（只有正賽）：四個輪子都超出白線這麼多公尺才算出界，壓著路緣石開不算；計時賽是 0。 */
+    public static final double TL_SLACK = 1.0;
+    /** 界線：前幾次只警告（最後一次是黑白旗），再多才罰秒。 */
+    public static final int TL_FREE = 5;
+    /** 界線：一圈最多記幾次；再出界不記，但抄捷徑、界線外超車、一直開在外面照樣判。 */
+    public static final int TL_LAP = 2;
     /** 輪胎接地面：離車身中心最前（後）與最外側的距離（公尺；軸距 3.4、車寬 1.9）。 */
     public static final double WHEEL_L = Phy.WB / 2 + 0.1, WHEEL_W = 0.95;
     /** 抄捷徑省下的距離（公尺）、讓回位置的期限（秒）、被推出去的時限（秒）、失控至少要損失幾秒。 */
-    public static final double CUT_D = 15, GIVE_T = 5, PUSH_T = 1.5, LOSS_T = 0.8;
+    public static final double CUT_D = 25, GIVE_T = 8, PUSH_T = 1.5, LOSS_T = 0.8;
     /** 不判賽道界線的髮夾彎：中心線半徑（公尺）與前後範圍（公尺）。 */
     public static final double TL_TIGHT_R = 15, TL_TIGHT_W = 30;
-    public static final double PIT_LIMIT = 22.2, PIT_TOL = 23.6, PIT_PEN = 5;
+    public static final double PIT_LIMIT = 22.2, PIT_TOL = 25, PIT_PEN = 3;
     /** 自動進站狀態（CarState.ap）。 */
     public static final int AP_NONE = 0, AP_IN = 1, AP_OUT = 2;
 
@@ -149,7 +155,7 @@ public final class Rules {
     // ================= 賽道界線 =================
     /** 一台車的出界狀態。 */
     private static final class Off {
-        /** 四輪都在線外連續多久、已經成立（出界超過 0.15 秒，還沒回到線內滿 1 秒）、判過了、不追究。 */
+        /** 四輪都在線外連續多久、已經成立（出界夠久，還沒回到線內滿 1 秒）、判過了、不追究。 */
         double t;
         boolean ep, dec, free;
         /** 回到線內多久、出去的位置與時間、哪一側。 */
@@ -169,6 +175,9 @@ public final class Rules {
         /** 要讓回位置的車（位元）、剩幾秒、在第幾彎。 */
         int give;
         double giveT, giveS;
+        /** 這一圈（第幾圈）已經記了幾次出界。 */
+        double capLap = -99;
+        int capN;
         /** 剛從維修道出來，還沒回到賽道上。 */
         boolean fromPit;
         /** 上一步的進度（算賽車線長度用）。 */
@@ -186,7 +195,7 @@ public final class Rules {
         for (int w = 0; w < 4; w++) {
             double l = (w & 1) == 0 ? WHEEL_L : -WHEEL_L, q = w < 2 ? WHEEL_W : -WHEEL_W;
             tr.trackPos(c.x + fx * l + fz * q, c.z + fz * l - fx * q, c.idx, wp);
-            if (wp.d * sd <= tr.hwAt(wp.s)) return false;
+            if (wp.d * sd <= tr.hwAt(wp.s) + (r.tt ? 0 : TL_SLACK)) return false;
         }
         return true;
     }
@@ -271,7 +280,7 @@ public final class Rules {
             f.back = false;
         } else f.on += dt;
         if (!f.ep) {
-            if (f.t < TL_MIN || Math.abs(c.v) < TL_MINV) return;
+            if (f.t < (r.tt ? TL_MIN_TT : TL_MIN) || Math.abs(c.v) < TL_MINV) return;
             f.ep = true;
             c.tlOff = true;
             f.since = 0;
@@ -362,14 +371,20 @@ public final class Rules {
             return;
         }
         if (f.pit && f.t < TL_LONG && f.line - f.dist < 5) return; // 維修道開口：沒有占到便宜就不算
+        if (f.capLap != c.laps) {
+            f.capLap = c.laps;
+            f.capN = 0;
+        }
+        if (f.capN >= TL_LAP) return;
+        f.capN++;
         count(k, c, f, R_LIMIT);
     }
 
-    /** 記一次界線違規：第 1、2 次警告，第 3 次黑白旗，第 4 次起罰 5 秒。 */
+    /** 記一次界線違規：前 {@link #TL_FREE} 次警告（最後一次黑白旗），之後每次罰秒。 */
     private void count(int k, CarState c, Off f, int type) {
         c.tlN++;
         f.since = 0;
-        double pen = c.tlN > 3 && !(r.tlWarn && k == r.pk) ? TL_PEN : 0;
+        double pen = c.tlN > TL_FREE && !(r.tlWarn && k == r.pk) ? TL_PEN : 0;
         if (pen > 0) {
             c.tlPen++;
             f.pen = true;
@@ -414,7 +429,7 @@ public final class Rules {
         return m == 0 ? -1 : Integer.numberOfTrailingZeros(m);
     }
 
-    /** 等他把位置讓回去；5 秒內沒有讓罰 5 秒。對方進站、完賽或停下來就不用讓了。 */
+    /** 等他把位置讓回去；{@link #GIVE_T} 秒內沒有讓就罰秒。對方進站、完賽或停下來就不用讓了。 */
     private void giveStep(int k, Off f, double dt) {
         if (f.give == 0) {
             r.world.yieldTo[k] = -1;
@@ -461,7 +476,7 @@ public final class Rules {
             count(k, c, off[k], R_LIMIT);
             return;
         }
-        Rec e = rec(k, type, c.s, type == R_FREE || type == R_TT ? 0 : 5);
+        Rec e = rec(k, type, c.s, type == R_FREE || type == R_TT ? 0 : TL_PEN);
         e.other = o;
         e.why = F_PUSH;
         e.val = 22.6;
