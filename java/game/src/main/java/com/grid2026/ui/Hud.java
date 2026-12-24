@@ -494,6 +494,15 @@ public final class Hud {
                 : touchOn && com.grid2026.input.Pad.touchHints() ? "彈射起步：按住<b>離合器</b>再踩油門" : "彈射起步：按住 " + keyHtml("aero") + " 再踩油門");
     }
 
+    /** 不在比賽畫面（起步時離開、暫停、結算、重播）：起步提示與離合器按鈕收起來，回到比賽時會再出現。 */
+    static void launchOff() {
+        if (launchShown <= 0 || TouchEdit.on) return;
+        launchShown = 0;
+        $("tClutch").setHidden(true);
+        $("launchTip").setHidden(true);
+        $("launchArc").setAttribute("visibility", "hidden");
+    }
+
     /** 換了操作裝置（鍵盤、觸控、手把）：提示重寫一次。 */
     public static void hintsChanged() {
         launchShown = -1;

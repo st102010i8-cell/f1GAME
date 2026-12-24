@@ -1,6 +1,7 @@
 package com.grid2026.render;
 
 import com.grid2026.ai.RacingLine;
+import com.grid2026.bridge.Canvas2D;
 import com.grid2026.bridge.Params;
 import com.grid2026.bridge.Three;
 import com.grid2026.car.Team;
@@ -127,7 +128,7 @@ final class Scenery {
             c.setFont("800 74px \"Saira Condensed\",Arial Narrow,sans-serif");
             c.setTextAlign("center");
             c.setTextBaseline("middle");
-            c.fillText(text, w / 2.0, h / 2.0 + 4);
+            Canvas2D.fillTextMax(c, text, w / 2.0, h / 2.0 + 4, w - 20); // 字型沒載到時用比較寬的字，也不會被切掉
         }, false));
         return Three.mesh(g(Three.plane(4, 2)), keep(Look.back(Look.sign(Three.basic(Params.of().o("map", t).i("side", Three.DOUBLE_SIDE).get())), true)));
     }

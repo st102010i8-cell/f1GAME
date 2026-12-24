@@ -44,6 +44,11 @@ public final class Page {
             + "@media (orientation:portrait) and (max-width:600px){body.compact:not(.touching):not(#z) #radio,body.compact:not(.touching):not(#z) #toast{top:calc(var(--st) + 200px);left:50%;width:max-content;max-width:calc(100vw - 24px);white-space:normal}body.compact:not(.touching):not(#z) #tyreHud{top:calc(var(--st) + 140px);left:var(--sl)}body.compact:not(.touching):not(#z) #startl{top:calc(var(--st) + 240px)}body.compact:not(.touching):not(#z) #launchTip{top:calc(var(--st) + 286px);max-width:calc(100vw - 24px)}}\n"
             // 平板直拿：無線電放到計時面板下面、用一行的寬度，不折行壓到後照鏡（後照鏡會跟著往下）
             + "@media (orientation:portrait) and (min-width:601px){body.compact:not(#z) #radio,body.compact:not(#z) #toast{top:calc(var(--st) + 104px);width:max-content;max-width:calc(100vw - 240px)}}\n"
+            // 直拿：讓位、暖胎圈的提示框不蓋住名次、計時與暫停鍵，改放在無線電的位置
+            + "@media (orientation:portrait) and (max-width:600px){body.compact:not(#z) #gridCue{top:calc(var(--st) + 172px);width:max-content;max-width:calc(100vw - 24px);padding:4px 12px 5px}body.compact:not(#z) #gridCue .gcRow{font-size:15px}body.compact.gcOn:not(#z) #toast{top:calc(var(--st) + 232px)}}\n"
+            + "@media (orientation:portrait) and (min-width:601px){body.compact:not(#z) #gridCue{top:calc(var(--st) + 96px)}body.compact.gcOn:not(#z) #toast{top:calc(var(--st) + 156px)}}\n"
+            + "@media (orientation:landscape) and (max-width:760px){body.compact:not(.cam1):not(#z) #gridCue{top:calc(max(var(--st) + 55px,var(--lapB,61px)) + 5px);left:calc(50vw + 16px);max-width:calc(100vw - 260px)}}\n"
+            + "@media (orientation:landscape){body.compact.cam1:not(#z) #gridCue{top:calc(var(--st) + 64px);width:max-content;max-width:calc(100vw - var(--sl) - var(--sr) - 340px)}}\n"
             // 小螢幕手機橫拿：兩側面板中間太窄，無線電放到計時面板下面一行、不顯示 RADIO 標籤（後照鏡跟著往下）
             + "@media (orientation:landscape) and (max-width:760px){body.compact:not(.cam1):not(#z) #radio,body.compact:not(.cam1):not(#z) #toast{top:calc(max(var(--st) + 55px,var(--lapB,61px)) + 5px);left:calc(50vw + 16px);width:max-content;max-width:calc(100vw - 260px);white-space:normal}"
             + "body.compact:not(.cam1) #radio .tag{display:none}body.compact.touching:not(.cam1):not(#z) #touch > #tMode{left:var(--sl);right:auto;top:calc(var(--st) + 146px);bottom:auto}}\n"
@@ -66,6 +71,11 @@ public final class Page {
             + "@media (orientation:portrait) and (max-width:345px){body.compact.touching:not(#z){--brkW:68px;--thrW:68px;--gapP:10px}body.compact:not(#z) #lap{transform:scale(.8);transform-origin:top right}"
             + "body.compact.touching:not(.z):not(#z) #cluster{padding:3px 8px;left:calc(var(--sl) + 149px)}body.compact.touching:not(.z):not(#z) #cluster .u{display:none}body.compact.touching:not(.z):not(#z) #gear{font-size:24px}body.compact.touching:not(.z):not(#z) #spd{font-size:20px;min-width:35px}"
             + "body.compact:not(#z) #trackScreen .trk{grid-template-columns:minmax(0,1fr)}body.compact:not(#z) #trackScreen .trk canvas{display:none}body.compact:not(#z) #trackScreen .tdPanel{display:block}body.compact.countdown #touch > #tBack{visibility:hidden}body.compact #launchTip{font-size:12px;white-space:nowrap}#mNav .btn{white-space:nowrap;font-size:13px;letter-spacing:0;padding-left:6px;padding-right:6px}}\n"
+            // 平板：無線電訊息會佔三行，起跑燈與彈射提示往下移，不要疊在一起
+            + "@media (max-width:1180px){body:not(.compact).cam1 #startl{top:calc(94px + var(--sat))}body:not(.compact).cam1 #launchTip{top:calc(148px + var(--sat))}}\n"
+            // 手機橫拿的駕駛艙：起跑燈、訊息、提示由上往下排
+            + "@media (orientation:landscape){body.compact.cam1.countdown:not(#z) #radio,body.compact.cam1.countdown:not(#z) #toast{top:calc(var(--st) + 72px)}body.compact.cam1.countdown:not(#z) #launchTip{top:calc(var(--st) + 98px);max-width:calc(100vw - 340px)}}\n"
+            + "@media (orientation:portrait) and (min-width:601px){body.compact:not(#z) #launchTip{top:calc(var(--st) + 146px)}}\n"
             + "@media (orientation:portrait) and (max-width:600px) and (max-height:620px){body.compact.touching:not(.z):not(#z) #startl{top:calc(var(--st) + 306px)}body.compact.touching:not(.z):not(#z) #launchTip{top:calc(var(--st) + 346px)}}\n"
             // 暫停鍵很矮：可以按的範圍往上下延伸，外觀不變
             + "body.compact #pauseBtn{position:relative}body.compact #pauseBtn::after{content:\"\";position:absolute;inset:-9px -4px -11px}\n"

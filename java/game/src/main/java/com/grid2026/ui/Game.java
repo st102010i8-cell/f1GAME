@@ -539,6 +539,7 @@ public final class Game {
             Dom.El e = Dom.byId("verTag");
             if (e.isHidden() != h) e.setHidden(h);
         }
+        if (!"race".equals(state)) Hud.launchOff();
         MobileFlow.tick();
         Guide.tick(frameMs / 1000);
         Update.tick(now, "menu".equals(state) || "tracks".equals(state));

@@ -1452,9 +1452,17 @@ public final class Crowd {
             }
             // 前牆上的贊助看板（頂棚前緣也有）
             {
-                double gl = Math.max(gnd(a, 0), gnd(b, 0)) + 0.3, ya = Math.min(a.y, b.y) + HB - 0.25;
+                // 兩段一面：上下緣取兩段共同的範圍，才不會在中間錯開
+                int p0 = k >> 1 << 1, p1 = Math.min(p0 + 2, n - 1);
+                while ("stair".equals(st.get(p0).t)) p0++;
+                while ("stair".equals(st.get(p1 - 1).t)) p1--;
+                double gl = -1e9, ya = 1e9;
+                for (int q = p0; q <= p1; q++) {
+                    gl = Math.max(gl, gnd(st.get(q), 0) + 0.3);
+                    ya = Math.min(ya, st.get(q).y + HB - 0.25);
+                }
                 int bd = (S.id * 3 + (k >> 1)) % 8;
-                double u0 = a.u / 16, u1 = b.u / 16, v0 = 1 - (bd + 1) / 8.0 + 0.01, v1 = 1 - bd / 8.0 - 0.01;
+                double u0 = adU(st, p0, p1, a), u1 = adU(st, p0, p1, b), v0 = 1 - (bd + 1) / 8.0 + 0.01, v1 = 1 - bd / 8.0 - 0.01;
                 if (ya - gl > 0.7) quad(B.sp, Pa(a, -0.03, gl), Pa(b, -0.03, gl), Pa(b, -0.03, ya), Pa(a, -0.03, ya), null, f, uv4(u0, v0, u1, v1));
                 if (roof) {
                     int b2 = (bd + 3) % 8;
@@ -1600,6 +1608,17 @@ public final class Crowd {
         bar(g, Pa(e, v0, yb + step + 1.0), Pa(e, v1, yt + 1.0), 0.07, cSteel);
         bar(g, Pa(e, v0, yb + step), Pa(e, v0, yb + step + 1.0), 0.07, cSteel);
         bar(g, Pa(e, v1, yt), Pa(e, v1, yt + 1.0), 0.07, cSteel);
+    }
+
+    /** 從賽道看過去，沿看台的方向是往右（1）還是往左（-1）；往左時看板的貼圖反著取，字才不會左右相反。 */
+    private static double side(St a) {
+        return a.tz * a.ox - a.tx * a.oz >= 0 ? 1 : -1;
+    }
+
+    /** 看板貼圖的橫向位置：站點 p0 到 p1 是一面看板，剛好放一個完整的名字（貼圖的左半）。 */
+    private static double adU(List<St> st, int p0, int p1, St a) {
+        double f = (a.u - st.get(p0).u) / Math.max(1e-6, st.get(p1).u - st.get(p0).u);
+        return .5 * (side(a) > 0 ? f : 1 - f);
     }
 
     /** 看台上弧長 u 處的位置與方向（原 crFrame）。 */
@@ -1758,7 +1777,7 @@ public final class Crowd {
                 quad(g, P(a, -1.5, h + 1.0), P(b, -1.5, h + 1.0), P(b, -1.4, h + 1.0), P(a, -1.4, h + 1.0), white, UP);
                 if (li == 0 && (k >> 1) % 2 == 0) {
                     int bd = (S.id + k) % 8;
-                    double u0 = a.u / 16, u1 = b.u / 16, v0 = 1 - (bd + 1) / 8.0 + 0.01, v1 = 1 - bd / 8.0 - 0.01;
+                    double u0 = adU(st, k, k + 1, a), u1 = adU(st, k, k + 1, b), v0 = 1 - (bd + 1) / 8.0 + 0.01, v1 = 1 - bd / 8.0 - 0.01;
                     quad(B.sp, P(a, -1.53, h + 0.05), P(b, -1.53, h + 0.05), P(b, -1.53, h + 0.95), P(a, -1.53, h + 0.95), null, f, uv4(u0, v0, u1, v1));
                 }
             }
