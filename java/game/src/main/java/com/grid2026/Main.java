@@ -169,7 +169,7 @@ public final class Main {
 
     /** 3.4：設定、暫停、排行榜、成績打開時 body 加上 ovOpen（左下角的版本號收起來，不疊在內容上）。 */
     private static void ovTick() {
-        boolean on = !Dom.byId("settings").isHidden() || !Dom.byId("pause").isHidden() || !Dom.byId("lb").isHidden() || TelView.isOpen() || com.grid2026.ui.SeasonView.isOpen() || !Dom.byId("results").isHidden() || Podium.on() || com.grid2026.ui.Replay.on();
+        boolean on = !Dom.byId("settings").isHidden() || !Dom.byId("pause").isHidden() || !Dom.byId("lb").isHidden() || TelView.isOpen() || com.grid2026.ui.SeasonView.isOpen() || com.grid2026.ui.CareerView.isOpen() || !Dom.byId("results").isHidden() || Podium.on() || com.grid2026.ui.Replay.on();
         if (on != ovWas) {
             ovWas = on;
             Dom.body().getClassList().toggle("ovOpen", on);

@@ -8,6 +8,7 @@ import com.grid2026.race.Race;
 import com.grid2026.save.Leaderboard;
 import com.grid2026.util.Fmt;
 import com.grid2026.util.JsMath;
+import com.grid2026.save.Career;
 import com.grid2026.save.Season;
 import com.grid2026.car.Team;
 import com.grid2026.track.TrackDef;
@@ -151,6 +152,7 @@ public final class SeasonView {
             o[i] = Season.id(w.me, t, w.num == w.team.nums[0] ? 0 : 1);
         }
         Season.record(o);
+        if (Season.isCareer()) Career.raced(r.me + 1);
         scored = true;
     }
 
@@ -164,13 +166,22 @@ public final class SeasonView {
     static void results() {
         Dom.byId("resSeason").setHidden(!scored || Season.done());
         Dom.byId("again").setTextContent(!scored ? "再跑一次" : Season.done() ? "錦標賽結果" : "下一站 · " + TrackDefs.ALL[Season.next()].zh);
+        Dom.byId("toTrackSel").setHidden(Career.racing); // 生涯：下一站固定，不能自己選賽道
+        if (Career.racing) {
+            Dom.byId("resSeason").setHidden(true); // 積分榜在生涯總部裡
+            Dom.byId("again").setTextContent(Season.done() ? "賽季結束" : "繼續生涯");
+        }
         if (!scored) return;
         Dom.El e = Dom.byId("resTrack");
-        e.setTextContent("錦標賽第 " + Season.raced() + " / " + Season.size() + " 站 · " + e.getTextContent());
+        e.setTextContent((Career.racing ? "生涯第 " + Career.year + " 季 · 第 " : "錦標賽第 ") + Season.raced() + " / " + Season.size() + " 站 · " + e.getTextContent());
     }
 
     /** 結算畫面的主按鈕：計分的那一場是去下一站（或看最後結果）；不是的話回傳 false（照原本再跑一次）。 */
     static boolean again() {
+        if (Career.racing) {
+            CareerView.open();
+            return true;
+        }
         if (!scored) return false;
         if (Season.done()) {
             open();
@@ -201,7 +212,7 @@ public final class SeasonView {
         int n = Season.size(), r = Season.raced(), my = 0;
         while (my < d.size() && !d.get(my).me) my++;
         boolean done = Season.done();
-        Dom.byId("ssEye").setTextContent("錦標賽 · " + (done ? "最終成績" : "跑完 " + r + " / " + n + " 站"));
+        Dom.byId("ssEye").setTextContent((Season.isCareer() ? "生涯第 " + Career.year + " 季 · " : "錦標賽 · ") + (done ? "最終成績" : "跑完 " + r + " / " + n + " 站"));
         Dom.byId("ssTitle").setTextContent(my < d.size() ? "第 " + (my + 1) + " 名 · " + d.get(my).pts + " 分" : "積分榜");
         Dom.El c = Dom.byId("ssChamp");
         c.setHidden(!done || d.isEmpty());

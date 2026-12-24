@@ -19,6 +19,9 @@ public final class Season {
     }
 
     public static final String KEY = "grid26.season";
+    /** 生涯模式的賽季（格式相同，另外存一本；4.0.0-alpha.40）。 */
+    public static final String CAREER_KEY = "grid26.career.season";
+    private static boolean career;
     /** 前十名的積分（2025 年起最快圈不加分）。 */
     static final int[] PTS = {25, 18, 15, 12, 10, 8, 6, 4, 2, 1};
     /** 可以選的站數與賽道（由簡單到難）。 */
@@ -26,6 +29,9 @@ public final class Season {
     private static final String[][] CAL = {
             {"at-1969", "it-1922", "gb-1948", "jp-1962", "mc-1929"},
             {"at-1969", "it-1922", "bh-2002", "ca-1978", "gb-1948", "br-1940", "be-1925", "jp-1962", "sg-2008", "mc-1929"}};
+    /** 生涯每一季輪流用的賽道：5 站三組、10 站兩組。 */
+    private static final String[][] CAREER5 = {CAL[0], {"bh-2002", "ca-1978", "br-1940", "be-1925", "sg-2008"}, {"es-1991", "hu-1986", "us-2012", "nl-1948", "az-2016"}},
+            CAREER10 = {CAL[1], {"es-1991", "gb-1948", "be-1925", "hu-1986", "jp-1962", "es-2026", "us-2012", "nl-1948", "az-2016", "sa-2021"}};
 
     /** 現在要不要計分（關掉時進度保留）。 */
     public static boolean on;
@@ -50,9 +56,21 @@ public final class Season {
     }
 
     // ================= 存檔 =================
+    /** 換成生涯的賽季，或換回錦標賽。 */
+    public static void use(boolean c) {
+        if (career == c) return;
+        career = c;
+        load();
+    }
+
+    /** 現在用的是生涯的賽季。 */
+    public static boolean isCareer() {
+        return career;
+    }
+
     public static void load() {
         clear();
-        String v = Storage.get(KEY);
+        String v = Storage.get(career ? CAREER_KEY : KEY);
         if (v == null) return;
         try {
             String[] f = Str.split(v, ';');
@@ -96,7 +114,7 @@ public final class Season {
             int[] o = rounds.get(r);
             for (int i = 0; i < o.length; i++) b.append(i > 0 ? "." : "").append(o[i] >= 100 ? "m" + (o[i] - 100) : String.valueOf(o[i]));
         }
-        Storage.set(KEY, b.toString());
+        Storage.set(career ? CAREER_KEY : KEY, b.toString());
     }
 
     // ================= 進度 =================
@@ -134,15 +152,19 @@ public final class Season {
 
     /** 開新的一季。 */
     public static void create(int n) {
+        create(n >= TrackDefs.ALL.length ? null : CAL[n <= 5 ? 0 : 1]);
+    }
+
+    /** 生涯的新一季：每一季換一組賽道。 */
+    public static void createCareer(int n, int year) {
+        create(n >= TrackDefs.ALL.length ? null : n <= 5 ? CAREER5[(year - 1) % CAREER5.length] : CAREER10[(year - 1) % CAREER10.length]);
+    }
+
+    /** c = 賽道 id；null = 全部賽道。 */
+    private static void create(String[] c) {
         clear();
-        if (n >= TrackDefs.ALL.length) {
-            tracks = new int[TrackDefs.ALL.length];
-            for (int i = 0; i < tracks.length; i++) tracks[i] = i;
-        } else {
-            String[] c = CAL[n <= 5 ? 0 : 1];
-            tracks = new int[c.length];
-            for (int i = 0; i < c.length; i++) tracks[i] = TrackDefs.indexOf(c[i]);
-        }
+        tracks = new int[c == null ? TrackDefs.ALL.length : c.length];
+        for (int i = 0; i < tracks.length; i++) tracks[i] = c == null ? i : TrackDefs.indexOf(c[i]);
         on = true;
         save();
     }
