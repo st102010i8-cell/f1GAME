@@ -12,9 +12,9 @@ import java.util.List;
  */
 public final class ReplayTape {
     public static final int HZ = 15;
-    private static final int CH = 23, FR = HZ * 30, MAX = 16;
+    private static final int CH = 24, FR = HZ * 30, MAX = 16;
     private static final int X = 0, Y = 1, Z = 2, H = 3, V = 4, YAW = 5, STEER = 6, PITCH = 7, ROLL = 8, AERO = 9, BRK = 10, THR = 11, S = 12, D = 13, LAPS = 14, ERS = 15, RPM = 16,
-            LOCK = 17, SLIDE = 18, GEAR = 19, PSIDE = 20, TYRE = 21, FLAGS = 22;
+            LOCK = 17, SLIDE = 18, GEAR = 19, PSIDE = 20, TYRE = 21, FLAGS = 22, PIT = 23;
 
     private final int nc, size;
     private final double tl;
@@ -74,7 +74,8 @@ public final class ReplayTape {
             b[o + GEAR] = s.gear;
             b[o + PSIDE] = f(s.pside);
             b[o + TYRE] = s.tyComp;
-            b[o + FLAGS] = (s.inPit ? 1 : 0) | (s.otActive ? 2 : 0) | (s.finished ? 4 : 0);
+            b[o + FLAGS] = (s.inPit ? 1 : 0) | (s.otActive ? 2 : 0) | (s.finished ? 4 : 0) | (s.pitDone ? 8 : 0);
+            b[o + PIT] = f(s.pitT);
         }
     }
 
@@ -138,6 +139,9 @@ public final class ReplayTape {
         c.gear = (int) at(m, k, GEAR);
         c.pside = at(m, k, PSIDE);
         c.tyComp = (int) at(m, k, TYRE);
+        c.pitT = at(i, k, PIT) > 0 && at(j, k, PIT) > 0 ? lin(i, j, k, PIT, u) : at(m, k, PIT); // 4.0.0-alpha.22：換胎動作
+        c.pitDone = ((int) at(m, k, FLAGS) & 8) != 0;
+        c.pitTyre = (int) at(Math.min(n - 1, m + 14 * HZ), k, TYRE); // 等一下會換上的配方
         int g = (int) at(m, k, FLAGS);
         c.inPit = (g & 1) != 0;
         c.otActive = (g & 2) != 0;

@@ -936,6 +936,11 @@ public final class Three {
             + "im.instanceMatrix.needsUpdate=true;")
     public static native void instFromParts(Instanced im, JSObject objs, JSObject locals);
 
+    /** 物件 o 的矩陣 = 骨頭的世界矩陣 × 零件的位置、轉角與大小（維修人員合併成一個幾何時用）。 */
+    @JSBody(params = {"o", "bone", "px", "py", "pz", "rx", "sx", "sy", "sz"}, script = "o.matrixAutoUpdate=false;o.matrix.compose(new THREE.Vector3(px,py,pz),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,0,0)),"
+            + "new THREE.Vector3(sx,sy,sz)).premultiply(bone.matrixWorld);")
+    public static native void partMatrix(Obj3D o, Obj3D bone, double px, double py, double pz, double rx, double sx, double sy, double sz);
+
     /** 實例顏色改過了。 */
     @JSBody(params = {"im"}, script = "if(im.instanceColor)im.instanceColor.needsUpdate=true;")
     public static native void instColorDirty(Instanced im);

@@ -820,6 +820,7 @@ public final class TrackScene {
     /** 只顯示玩家車隊車位的琥珀色外框。 */
     public static void markTeam(int team) {
         for (int k = 0; k < teamMarks.length; k++) if (teamMarks[k] != null) teamMarks[k].setVisible(k == team);
+        Scenery.pitMen(team);
     }
 
     private static double pitTT(int i) {

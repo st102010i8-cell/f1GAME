@@ -66,7 +66,28 @@ final class Scenery {
     /** 雲的貼圖：只有雲用、換賽道不釋放（原 CLOUD_TEX）。 */
     private static Three.Texture[] cloudTex;
 
+    private static final Three.Instanced[] PITMEN = new Three.Instanced[3];
+
+    /** 各車位前站著的維修員；第 team 隊（玩家的）不站人。 */
+    static void pitMen(int team) {
+        if (PITMEN[0] == null) return;
+        Three.Obj3D o = Three.obj3d();
+        TrackData.At q = new TrackData.At();
+        for (int t = 0; t < T.pitBoxes.length; t++)
+            for (int e = 0; e < 4; e++) {
+                T.at(T.pitBoxes[t] + -3.4 + e * 2.27 + (e % 2) * .3, T.pitSide * (T.pitFront - .75 + (e % 2) * .15), q);
+                o.getPosition().set(q.x, q.y, q.z);
+                o.getRotation().set(0, q.h - Math.PI / 2 * T.pitSide + (e - 1.5) * -.22 * T.pitSide, 0, "XYZ");
+                double k = t == team ? 0 : .97 + e % 3 * .03;
+                o.getScale().set(k, k, k);
+                o.updateMatrix();
+                for (Three.Instanced m : PITMEN) m.setMatrixAt(t * 4 + e, o.getMatrix());
+            }
+        for (Three.Instanced m : PITMEN) Three.instUpdate(m);
+    }
+
     static void dispose() {
+        java.util.Arrays.fill(PITMEN, null);
         for (Three.Instanced m : INST) m.dispose();
         INST.clear();
         INST_FULL.clear();
@@ -305,35 +326,21 @@ final class Scenery {
         Barrier.boards(def);
         // 每個車位前的維修員
         {
-            List<TrackData.At> L = new ArrayList<>();
             List<Integer> LT = new ArrayList<>();
-            for (int t = 0; t < T.pitBoxes.length; t++)
-                for (double e : new double[]{-3.4, -1.2, 1.2, 3.4}) {
-                    L.add(T.at(T.pitBoxes[t] + e, T.pitSide * (T.pitFront - 0.9), new TrackData.At()));
-                    LT.add(t);
-                }
-            if (!L.isEmpty()) {
-                Three.Geometry body = Three.box(0.46, 1.25, 0.3);
-                body.translate(0, 0.78, 0);
-                Three.Geometry head = Three.sphere(0.17, 8, 6);
-                head.translate(0, 1.58, 0);
-                Three.Instanced ib = inst(body, Three.lambert(Params.of().hex("color", 0xffffff).get()), L.size());
-                Three.Instanced ih = inst(head, Three.lambert(Params.of().hex("color", 0x22262b).get()), L.size());
-                for (int k = 0; k < L.size(); k++) {
-                    TrackData.At q = L.get(k);
-                    o.getPosition().set(q.x, q.y, q.z);
-                    o.getRotation().set(0, q.h + Math.PI / 2 * T.pitSide, 0, "XYZ");
-                    o.updateMatrix();
-                    ib.setMatrixAt(k, o.getMatrix());
-                    ih.setMatrixAt(k, o.getMatrix());
-                    col.set(Team.ALL[LT.get(k)].base);
+            for (int t = 0; t < T.pitBoxes.length * 4; t++) LT.add(t / 4);
+            // 4.0.0-alpha.22：改用車庫人員的身體（原本是一個方塊加一顆球）；玩家的車位不站人，進站時由 PitCrew 出場
+            Three.Geometry[] g = PitCrew.standing();
+            for (int j = 0; j < 3 && !LT.isEmpty(); j++) {
+                Three.Instanced ib = PITMEN[j] = inst(g[j], Three.lambert(Params.of().hex("color", 0xffffff).get()), LT.size());
+                for (int k = 0; k < LT.size(); k++) {
+                    col.set(j == 0 ? Team.ALL[LT.get(k)].base : j == 1 ? "#1d2126" : k % 3 == 1 ? "#8b5b3d" : "#d8a885");
+                    col.convertSRGBToLinear();
                     ib.setColorAt(k, col);
                 }
                 Three.userData(ib, "q", 2);
-                Three.userData(ih, "q", 2);
                 TrackScene.group.add(ib);
-                TrackScene.group.add(ih);
             }
+            pitMen(-1);
         }
         // 雲與第二層較朦朧的遠山
         {

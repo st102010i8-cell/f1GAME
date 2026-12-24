@@ -104,6 +104,15 @@ public final class TvCam {
         return r >= -ca[c] && r <= cb[c] - pad;
     }
 
+    /** 玩家的車在自己車位附近：攝影機在維修道牆邊、車位前面 8 公尺（位置寫進 P）。 */
+    private static boolean pit(TrackData t, RaceSession.Car c) {
+        if (!c.me || !t.hasPit || c.st.pside != 1) return false;
+        double box = t.pitRel(t.pitBoxes[c.ti]), r = t.pitRel(c.st.s) - box;
+        if (r < -45 || r > 32) return false;
+        t.at(t.pitA + box + 8, t.pitSide * (t.pitL0 + .2), P);
+        return true;
+    }
+
     /** 每格：dt = 畫面過了多久（鏡頭晃動），sim = 重播前進了多久，auto = 電視（false = 一直空拍）。 */
     public static void update(TrackData t, RaceSession.Car c, boolean auto, double dt, double sim) {
         if (T != t || cx == null) build(t);
@@ -112,8 +121,14 @@ public final class TvCam {
         Look.motion(Math.sin(c.rh) * v, Math.cos(c.rh) * v);
         boolean fresh = who != c;
         who = c;
+        boolean pit = auto && pit(t, c); // 4.0.0-alpha.22：進站時切到車位旁的攝影機
+        if (pit) {
+            fresh |= cur != -2;
+            cur = -2;
+            heli = 0;
+        }
         if (auto && heli > 0 && (heli -= sim) <= 0) cur = -1;
-        if (auto && heli <= 0 && (cur < 0 || !covers(cur, c.st.s, 0))) {
+        if (auto && !pit && heli <= 0 && (cur < 0 || !covers(cur, c.st.s, 0))) {
             int best = -1;
             double far = -1e9;
             for (int k = 0; k < n; k++) {
@@ -138,12 +153,13 @@ public final class TvCam {
             cam.lookAt(c.rx + fx * 7, c.ry, c.rz + fz * 7);
             fov = 38;
         } else {
-            double dx = c.rx - cx[cur], dy = c.ry + .5 - cy[cur], dz = c.rz - cz[cur], l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            double px = pit ? P.x : cx[cur], py = pit ? P.y + 2.5 : cy[cur], pz = pit ? P.z : cz[cur];
+            double dx = c.rx - px, dy = c.ry + .5 - py, dz = c.rz - pz, l = Math.sqrt(dx * dx + dy * dy + dz * dz);
             double want = Math.max(6, Math.min(52, Math.toDegrees(2 * Math.atan(3.9 / l))));
             fov = fresh ? want : fov + (want - fov) * (1 - Math.exp(-sim * 5));
             double k = l * fov * .000045; // 手持的輕微晃動（畫面上的大小固定）
             double sx = k * (Math.sin(time * 1.7) + .5 * Math.sin(time * 4.1)), sy = k * (Math.sin(time * 1.3 + 1) + .5 * Math.sin(time * 3.7));
-            cam.getPosition().set(cx[cur], cy[cur], cz[cur]);
+            cam.getPosition().set(px, py, pz);
             cam.lookAt(c.rx - dz / l * sx, c.ry + .5 + sy, c.rz + dx / l * sx);
         }
         cam.setFov(fov);

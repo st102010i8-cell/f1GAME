@@ -349,5 +349,6 @@ public final class CameraRig {
             for (Three.Obj3D st : c.model.steer) st.getRotation().setY(sa);
             c.model.sw.getRotation().setZ(-sa * 4.2);
         }
+        PitCrew.tick(cars, fxTrack, dt);
     }
 }
