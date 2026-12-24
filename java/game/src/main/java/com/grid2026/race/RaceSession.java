@@ -13,6 +13,7 @@ import com.grid2026.render.CarModel;
 import com.grid2026.render.PitCrew;
 import com.grid2026.save.GhostStore;
 import com.grid2026.save.Leaderboard;
+import com.grid2026.save.Medals;
 import com.grid2026.save.Settings;
 import com.grid2026.track.TrackData;
 import com.grid2026.tyre.Tyres;
@@ -696,6 +697,17 @@ public final class RaceSession {
     }
 
     // ================= 事件 =================
+    /** 計時賽獎牌（4.0.0-alpha.34）：個人最快圈更新時，說拿到哪一面、下一面還差多少。 */
+    private void medal(double t, double before) {
+        if (before == before && before <= t) return; // before 是 NaN：第一次有成績
+        double[] g = Medals.targets(T.def.id, T);
+        if (g == null) return;
+        int m = Medals.of(g, t), was = Medals.of(g, before);
+        String next = m == Medals.GOLD ? "" : "再快 " + Js.fixed(Math.ceil((t - g[m + 1]) * 100 - 1e-6) / 100, 2) + " 秒就是" + Medals.NAME[m + 1];
+        if (m > was) radio("拿到" + Medals.NAME[m] + "！" + next, "medal", 1);
+        else if (!next.isEmpty()) radio(next, "medal", 1);
+    }
+
     private void radio(String msg, String key, double cool) {
         if (tut) return;
         if (key != null) {
@@ -819,6 +831,7 @@ public final class RaceSession {
                         if (r == 0) ui.toast("NEW PB · " + Settings.playerName() + " · " + Fmt.lap(a) + gh);
                         else if (r > 0) ui.toast(Settings.playerName() + " · 這條賽道第 " + (r + 1) + " 快 · " + Fmt.lap(a) + gh);
                         else if (!gh.isEmpty()) ui.toast(Fmt.lap(a) + gh);
+                        medal(a, best);
                     } else {
                         lapDone = null; // 無效圈不會變成幽靈車
                         ui.toast("超出賽道界線 · 這一圈不計（" + Fmt.lap(a) + "）");
