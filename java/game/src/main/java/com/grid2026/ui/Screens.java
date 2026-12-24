@@ -252,6 +252,7 @@ public final class Screens {
         Dom.byId("resRep").setHidden(!Replay.allowed(Game.session));
         SeasonView.results();
         show("results");
+        Dom.centerIn(Dom.query("#resBody tr.me"), Dom.byId("results")); // 名次在後面時，手機的表格很矮、看不到自己
     }
 
     /** 玩家名稱（給其他畫面用）。 */

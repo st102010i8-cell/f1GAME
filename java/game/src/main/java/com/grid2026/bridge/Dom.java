@@ -453,6 +453,11 @@ public final class Dom {
     @JSBody(params = {"el"}, script = "try{el.scrollIntoView({block:'center',inline:'nearest'})}catch(e){el.scrollIntoView(false)}")
     public static native void center(El el);
 
+    /** 只捲動清單自己的外框，讓這一列在中間（外框就是整個畫面時不捲，標題才不會跑掉）。 */
+    @JSBody(params = {"el", "root"}, script = "for(var p=el&&el.parentElement;p&&p!==root&&p!==document.body;p=p.parentElement)if(p.scrollHeight>p.clientHeight+2&&/auto|scroll/.test(getComputedStyle(p).overflowY)){"
+            + "var a=el.getBoundingClientRect(),b=p.getBoundingClientRect();if(a.bottom>b.bottom||a.top<b.top)p.scrollTop+=a.top+a.height/2-b.top-b.height/2;return}")
+    public static native void centerIn(El el, El root);
+
     @JSBody(params = {"el", "dy"}, script = "el.scrollTop+=dy;")
     public static native void scrollBy(El el, double dy);
 
