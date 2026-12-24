@@ -166,6 +166,7 @@ cd java/web/build/site && python3 -m http.server 8000
 | **4.0.0-alpha.6**（測試） | 判罰重寫（`Rules`：四輪界線、免罰、持續出界、抄捷徑、讓位、搶跑）與顯示；賽道分段路寬（`Widths`）、連續護牆（`TrackBuilder.smoothWalls`，扇形內場刪掉）、緩衝區與路緣石（`Runoff`，畫面與物理同一份資料）、傾斜彎的漸變；排行榜新舊賽道分開（`Leaderboard`，key 加「.w1」） |
 | **4.0.0-alpha.7**（測試） | 好幾支手把（`Pad.plug`、`adopt`、`lost`、`pressed`；`Pads.scan`）：開車中不換、斷線一律暫停、按下按鍵才換、設定分頁選手把（`PadTab`） |
 | **4.0.0-alpha.40**（這一版，測試） | 生涯模式（`Career`、`CareerView`；賽季沿用 `Season`，另外存一本） |
+| 4.0.0-alpha.38 | 沒選過起跑位置時從第 8 位起跑 |
 | 4.0.0-alpha.37 | 矮的手機直拿時 X 與 OT 按鈕的位置 |
 | 4.0.0-alpha.34 | 計時賽獎牌（`Medals`、`MedalView`） |
 | 4.0.0-alpha.33 | 罰時放寬（`Rules`）：出界多 1 公尺才算、第 6 次起罰 3 秒、一圈最多記兩次 |
