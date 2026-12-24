@@ -266,12 +266,12 @@ public final class CameraRig {
         sp.getRotation().set(c.visPitch, wob * 0.3, c.visRoll + vr, "YXZ");
         sp.getPosition().setY(vib);
         if (lock > 0 && v > 10) { // 鎖死：前輪冒煙
-            c.visSmoke += dt * 30;
+            c.visSmoke += dt * 26;
             double fx = Math.sin(c.rh), fz = Math.cos(c.rh);
             while (c.visSmoke >= 1) {
                 c.visSmoke -= 1;
                 double sd = Math.random() < 0.5 ? -0.8 : 0.8;
-                Effects.emitSmoke(c.rx + fx * 1.75 + fz * sd, c.ry + 0.25, c.rz + fz * 1.75 - fx * sd);
+                Effects.emitSmoke(c.rx + fx * 1.75 + fz * sd, c.ry + 0.25, c.rz + fz * 1.75 - fx * sd, fx * v, fz * v);
             }
         }
         return slide + wob;

@@ -10,7 +10,7 @@ import com.grid2026.track.TrackData;
  * 輪胎煙與排氣管回火（移植自原 js/graphics.js）。
  *
  * <ul>
- * <li>輪胎煙：96 個柔邊點的循環池（3.5 起電腦車鎖死也會冒）；起步轉速過高時兩個後輪冒煙，高畫質時重煞加大轉向或開出路面也會冒（只有玩家的車）。
+ * <li>輪胎煙：256 團的循環池（3.5 起電腦車鎖死也會冒）；4.0.0-alpha.24 起每一團會長大、翻滾、被車帶著走，向陽面亮、背陽面暗；起步轉速過高時兩個後輪冒煙，高畫質時重煞加大轉向（前輪）或開出路面也會冒（只有玩家的車）。
  * 數量依畫質（低畫質沒有煙、中畫質一半）。</li>
  * <li>回火：引擎聲發出回火聲時，車尾亮一下 0.09 秒的橘色光（只在高畫質）。</li>
  * </ul>
@@ -19,13 +19,14 @@ public final class Effects {
     private Effects() {
     }
 
-    private static final int SM_N = 160; // 3.5：電腦車鎖死也會冒煙，池子加大
-    private static final float[] smPos = new float[SM_N * 3], smCol = new float[SM_N * 4], smTint = new float[SM_N * 3];
-    private static final double[] life = new double[SM_N], vx = new double[SM_N], vy = new double[SM_N], vz = new double[SM_N];
+    private static final int SM_N = 256;
+    private static final float[] smPos = new float[SM_N * 3], smCol = new float[SM_N * 4], smTint = new float[SM_N * 3], smShape = new float[SM_N * 2];
+    private static final double[] life = new double[SM_N], vx = new double[SM_N], vy = new double[SM_N], vz = new double[SM_N],
+            fade = new double[SM_N], big = new double[SM_N], size0 = new double[SM_N], spin = new double[SM_N];
     private static int smNext = 0;
     private static double smSkip = 0, popFlash = 0;
     private static Three.Obj3D smokePts, flame;
-    private static Three.Attr posAttr, colAttr;
+    private static Three.Attr posAttr, colAttr, shapeAttr;
 
     /** 啟動時建立（Gfx.init 之後）。 */
     /** 柔和的圓形光點貼圖（煙、尾焰、選賽道畫面的光點共用）。 */
@@ -46,7 +47,10 @@ public final class Effects {
         colAttr = Three.attr(smCol, 4);
         geo.setAttribute("position", posAttr);
         geo.setAttribute("color", colAttr);
-        smokePts = Three.points(geo, Three.pointsMaterial(Params.of().n("size", 1.5).o("map", smokeTex).b("transparent", true).b("depthWrite", false)
+        shapeAttr = Three.attr(smShape, 2);
+        geo.setAttribute("aS", shapeAttr);
+        for (Three.Attr a : new Three.Attr[] {posAttr, colAttr, shapeAttr}) Three.dynamic(a);
+        smokePts = Three.points(geo, Look.on ? puffMat() : Three.pointsMaterial(Params.of().n("size", 1.5).o("map", smokeTex).b("transparent", true).b("depthWrite", false)
                 .b("vertexColors", true).b("sizeAttenuation", true).get()));
         smokePts.setFrustumCulled(false);
         smokePts.setRenderOrder(4);
@@ -63,19 +67,61 @@ public final class Effects {
         applyQuality();
     }
 
+    private static final float[] half = new float[1];
+
+    /**
+     * 有體積感的煙（4.0.0-alpha.24）：每一團有自己的大小與角度，用雲狀的貼圖，當成一顆球算向陽面與背陽面的亮度；
+     * 靠近鏡頭時淡出，貼到地面的地方往鏡頭拉近一點，不會切出直線。
+     */
+    private static Three.Material puffMat() {
+        org.teavm.jso.JSObject u = com.grid2026.bridge.LookGl.uniforms(Surface.puffTex());
+        com.grid2026.bridge.WetGl.uniform(u, "gH", half);
+        return Three.shader(Params.of().b("transparent", true).b("depthWrite", false).b("fog", false).b("toneMapped", false).o("uniforms", u)
+                .s("vertexShader", "#define G_LITE\nattribute vec4 color;attribute vec2 aS;uniform float gH[1];varying vec4 vC;varying vec3 vD,vL;varying vec2 vR;\n" + Look.COLOR + Weather.DEPTH_V + """
+                        void main(){
+                          vec4 mv=viewMatrix*vec4(position+vec3(0.0,aS.x*0.27,0.0),1.0); // 越大團、中心越高，像是堆在地上
+                          float d=-mv.z;
+                          vec3 amb=mix(gA[11].rgb,gA[10].rgb,0.75);
+                          vC=vec4(gOut(color.rgb*(amb*0.95+gA[9].rgb*0.62)),color.a*smoothstep(1.0,7.0,d)*exp(-gA[20].w*max(d,0.0)));
+                          vD=gOut(color.rgb*(amb*0.72+gA[9].rgb*0.10));
+                          vL=mat3(viewMatrix)*gA[0].xyz;
+                          vR=vec2(cos(aS.y),sin(aS.y));
+                          gl_Position=projectionMatrix*mv;
+                          gl_PointSize=min(aS.x*projectionMatrix[1][1]*gH[0]/max(d,0.1),gH[0]*1.2);
+                          #include <logdepthbuf_vertex>
+                          #ifdef USE_LOGDEPTHBUF_EXT
+                          vFragDepth=max(1.0,vFragDepth-aS.x*0.7);
+                          #endif
+                        }
+                        """)
+                .s("fragmentShader", Weather.DEPTH_F + """
+                        uniform sampler2D map;varying vec4 vC;varying vec3 vD,vL;varying vec2 vR;
+                        void main(){
+                          #include <logdepthbuf_fragment>
+                          vec2 q=gl_PointCoord-0.5;
+                          vec4 t=texture2D(map,vec2(q.x*vR.x-q.y*vR.y,q.x*vR.y+q.y*vR.x)+0.5);
+                          float a=vC.a*t.r*step(dot(q,q),0.245);if(a<0.004)discard;
+                          vec3 n=vec3(q.x,-q.y,0.0)*2.0;n.z=sqrt(max(0.0,1.0-dot(n,n)));
+                          float l=clamp(dot(n,vL)*0.5+0.5+(t.g-0.5)*0.7,0.0,1.0);
+                          gl_FragColor=vec4(mix(vD,vC.rgb,l),a);
+                        }
+                        """).get());
+    }
+
     /** 畫質改變（低畫質沒有煙）。 */
     static void applyQuality() {
         if (smokePts != null) smokePts.setVisible(Gfx.smoke > 0);
         Weather.quality();
     }
 
-    /** 冒一團煙（原 emitSmoke）：依畫質跳過一部分。 */
-    public static void emitSmoke(double x, double y, double z) {
-        emit(x, y, z, .92, .92, .92);
+    /** 冒一團輪胎煙：依畫質跳過一部分；wx、wz 是車子的速度，煙會被帶著往前一小段。 */
+    static void emitSmoke(double x, double y, double z, double wx, double wz) {
+        if (Weather.now != Weather.DRY && Math.random() < .7) return; // 路面濕：輪胎不太冒煙
+        emit(x, y, z, .92, .92, .92, wx * .24, wz * .24, 2.1 + Math.random() * 1.2, .44);
     }
 
     /** 冒一團有顏色的煙塵（4.0.0-alpha.8：砂石、草地揚起的塵土）。 */
-    private static void emit(double x, double y, double z, double r0, double g0, double b0) {
+    private static void emit(double x, double y, double z, double r0, double g0, double b0, double wx, double wz, double size, double alpha) {
         double r = Gfx.smoke;
         if (r <= 0) return;
         smSkip += r;
@@ -87,9 +133,13 @@ public final class Effects {
         smTint[i * 3 + 1] = (float) g0;
         smTint[i * 3 + 2] = (float) b0;
         life[i] = 1;
-        vx[i] = (Math.random() - .5) * 1.6;
-        vy[i] = 0.9 + Math.random() * 0.8;
-        vz[i] = (Math.random() - .5) * 1.6;
+        vx[i] = wx + (Math.random() - .5) * 2.4;
+        vy[i] = 0.25 + Math.random() * .8;
+        vz[i] = wz + (Math.random() - .5) * 2.4;
+        big[i] = size;
+        size0[i] = .5 + Math.min(1, Math.hypot(wx, wz) * .06); // 車越快，煙一離開輪胎就散得越開
+        fade[i] = alpha * (.8 + Math.random() * .4);
+        spin[i] = Math.random() * 6.283;
         smPos[i * 3] = (float) x;
         smPos[i * 3 + 1] = (float) y;
         smPos[i * 3 + 2] = (float) z;
@@ -98,7 +148,7 @@ public final class Effects {
     /** 剛從草地、砂石回到柏油的車，後輪甩出一點塵土（4.0.0-alpha.12）。 */
     static void dirt(com.grid2026.race.RaceSession.Car c, double fx, double fz) {
         double sd = Math.random() < .5 ? -.8 : .8;
-        emit(c.rx - fx * 2 + fz * sd, c.ry + .15, c.rz - fz * 2 - fx * sd, .50, .43, .31);
+        emit(c.rx - fx * 2 + fz * sd, c.ry + .15, c.rz - fz * 2 - fx * sd, .50, .43, .31, fx * c.st.v * .2, fz * c.st.v * .2, 1.6, .4);
     }
 
     /**
@@ -107,16 +157,20 @@ public final class Effects {
      */
     public static void afterStep(CarState c, TrackData T, boolean live) {
         double fx = Math.sin(c.h), fz = Math.cos(c.h);
-        if (c.lSpin > 0) {
-            for (double sd : new double[]{-0.8, 0.8}) emitSmoke(c.x - fx * 1.75 + fz * sd, c.y + 0.25, c.z - fz * 1.75 - fx * sd);
+        double wx = fx * c.v, wz = fz * c.v;
+        // 每秒 120 步：平均三、四步冒一團，每一團大而慢，不是一堆小點
+        if (c.lSpin > 0 && Math.random() < .6) {
+            double sd = Math.random() < .5 ? -.8 : .8;
+            emitSmoke(c.x - fx * 1.9 + fz * sd, c.y + .3, c.z - fz * 1.9 - fx * sd, wx, wz);
         }
         if (live && Gfx.lv >= 2 && c.v > 22) {
-            double ad = Math.abs(c.d), hwc = T.hwAt(c.s);
+            double ad = Math.abs(c.d), hwc = T.hwAt(c.s), sd = Math.random() < .5 ? -.8 : .8;
             double paved = hwc + (c.d > 0 ? T.apl[c.idx] : T.apr[c.idx]);
             if (ad > paved + .4) { // 柏油緩衝區外面：砂石或草地，後輪揚起塵土
-                for (double sd : new double[]{-0.8, 0.8}) emit(c.x - fx * 2.1 + fz * sd, c.y + 0.2, c.z - fz * 2.1 - fx * sd, .62, .54, .40);
-            } else if ((c.uBrk > 0.9 && Math.abs(c.steer) > 0.45) || ad > hwc + 1.4)
-                emitSmoke(c.x - fx * 1.75 + fz * (Math.random() < .5 ? -0.8 : 0.8), c.y + 0.2, c.z - fz * 1.75);
+                if (Math.random() < .6) emit(c.x - fx * 2.1 + fz * sd, c.y + .25, c.z - fz * 2.1 - fx * sd, .62, .54, .40, wx * .2, wz * .2, 3.2 + Math.random() * 1.6, .7);
+            } else if (c.uBrk > .8 && Math.abs(c.steer) > .4 && Math.random() < .45) // 重煞又轉向：前輪鎖死（和地上的胎痕同一個條件）
+                emitSmoke(c.x + fx * 1.75 + fz * sd, c.y + .2, c.z + fz * 1.75 - fx * sd, wx, wz);
+            else if (ad > hwc + 1.4 && Math.random() < .3) emitSmoke(c.x - fx * 1.75 + fz * sd, c.y + .2, c.z - fz * 1.75 - fx * sd, wx, wz);
         }
     }
 
@@ -230,18 +284,26 @@ public final class Effects {
         for (int i = 0; i < SM_N; i++) {
             if (life[i] <= 0) continue;
             any = true;
-            life[i] -= dt * 0.9;
+            life[i] -= dt * .5;
+            double age = 1 - Math.max(0, life[i]), slow = Math.exp(-1.7 * dt);
+            vx[i] *= slow;
+            vz[i] *= slow;
+            vy[i] *= Math.exp(-.6 * dt);
             smPos[i * 3] += (float) (vx[i] * dt);
             smPos[i * 3 + 1] += (float) (vy[i] * dt);
             smPos[i * 3 + 2] += (float) (vz[i] * dt);
             double a = Math.max(0, life[i]);
             for (int q = 0; q < 3; q++) smCol[i * 4 + q] = smTint[i * 3 + q];
-            smCol[i * 4 + 3] = (float) (a * 0.38);
+            smCol[i * 4 + 3] = (float) (fade[i] * a * Math.sqrt(a) * Math.min(1, age * 60));
+            smShape[i * 2] = (float) (size0[i] + big[i] * Math.sqrt(age));
+            smShape[i * 2 + 1] = (float) (spin[i] + (i % 2 == 0 ? .9 : -.9) * age);
             if (life[i] <= 0) smPos[i * 3 + 1] = -999;
         }
         if (any) {
             posAttr.setNeedsUpdate(true);
             colAttr.setNeedsUpdate(true);
+            shapeAttr.setNeedsUpdate(true);
+            half[0] = (float) (com.grid2026.bridge.WetGl.height(Gfx.renderer) * .5);
         }
         tickSparks(dt);
         TyreMarks.flush();

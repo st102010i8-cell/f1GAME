@@ -525,7 +525,7 @@ public final class TrackScene {
         add(latAttr(ribbon(i -> T.hwa[i] - 0.25, i -> T.hwa[i], 0.065, 10, null, 0, 1)), edgeMat);
         add(latAttr(ribbon(i -> -T.hwa[i], i -> -T.hwa[i] + 0.25, 0.065, 10, null, 0, 1)), edgeMat);
         // 3.5：凸起的路緣石（內側斜面、頂面、外側斜面）；4.0.0-alpha.6：入口、彎頂、出口各自的寬度，兩端寬度與高度一起漸變到 0
-        Three.Material kerbMat = keep(Look.smear(Surface.kerb(), Look.TAPS));
+        Three.Material kerbMat = keep(Look.smear(Surface.kerb(def), Look.TAPS));
         double[] kfr = Surface.KERB_FR, ky = Surface.KERB_Y, kfrR = {0, 1 - kfr[2], 1 - kfr[1], 1}, kyR = {ky[3], ky[2], ky[1], ky[0]};
         On kl = i -> T.kbl[i] > 0 || T.kbl[(i + 1) % N] > 0 || T.kbl[(i - 1 + N) % N] > 0, kr = i -> T.kbr[i] > 0 || T.kbr[(i + 1) % N] > 0 || T.kbr[(i - 1 + N) % N] > 0;
         lay(add(ribbonProfile(i -> T.hwa[i], i -> T.hwa[i] + T.kbl[i], kfr, ky, 3, kl, i -> Math.min(1, T.kbl[i])), kerbMat), "kerb");

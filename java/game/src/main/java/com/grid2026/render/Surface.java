@@ -233,29 +233,99 @@ final class Surface {
         return m;
     }
 
-    // ================= 路緣石 =================
-    private static Three.Texture kerbTex() {
-        Three.Texture t = TEX.get("kerb");
+    /** 一團煙的貼圖（4.0.0-alpha.24）：紅 = 濃度（邊緣不規則的雲狀），綠 = 明暗的細節。 */
+    static Three.Texture puffTex() {
+        Three.Texture t = TEX.get("puff");
         if (t != null) return t;
-        return keepTex("kerb", Gfx.canvasTex(128, 32, (c, w, h) -> {
-            c.setFillStyle("#ececea");
-            c.fillRect(0, 0, w, h);
-            c.setFillStyle("#d0262b");
-            c.fillRect(0, 0, w / 2.0, h);
-            // 頂面的亮邊、內外斜面較暗，沾一點胎痕
+        int R = 128;
+        double[] st = {4242}, A = lattice(st, 5), B = lattice(st, 11), C = lattice(st, 23);
+        byte[] px = new byte[R * R * 4];
+        for (int y = 0; y < R; y++) for (int x = 0; x < R; x++) {
+            double u = (x + .5) / R, v = (y + .5) / R, n = vn(A, 5, u * 5, v * 5) * .5 + vn(B, 11, u * 11, v * 11) * .32 + vn(C, 23, u * 23, v * 23) * .18;
+            double r = Math.hypot(u - .5, v - .5) * 2, k = Math.max(0, Math.min(1, (1 - r) * 1.7 + (n - .5) * 1.5 * Math.min(1, r * 1.6))), e = Math.max(0, Math.min(1, (1 - r) * 6));
+            int i = (y * R + x) * 4;
+            px[i] = (byte) cl(255 * k * k * (3 - 2 * k) * e * (.7 + .3 * n));
+            px[i + 1] = (byte) cl(255 * (.5 + (n - .5) * 1.8));
+            px[i + 3] = (byte) 255;
+        }
+        return keepTex("puff", fromBytes(px, R, R, false));
+    }
+
+    // ================= 路緣石 =================
+    private static final String K_RED = "#c9252b", K_WHITE = "#ececea", K_BLUE = "#2456a8", K_GREEN = "#1f8048", K_YELLOW = "#f0c02c";
+
+    /** 路緣石的配色（4.0.0-alpha.24）：依國家的代表色設計，不是照著實際賽道量的；沒有列的是紅白。第一項是 "saw" 時交界是鋸齒，"slant" 是斜的。 */
+    private static String[] kerbCols(TrackDef def) {
+        switch (def.id) {
+            case "it-1922":
+            case "hu-1986":
+                return new String[] {"", K_GREEN, K_WHITE, K_RED};
+            case "nl-1948":
+            case "us-2012":
+                return new String[] {"", K_RED, K_WHITE, K_BLUE};
+            case "az-2016":
+                return new String[] {"", K_BLUE, K_RED, K_GREEN};
+            case "br-1940":
+                return new String[] {"", K_GREEN, K_YELLOW, K_BLUE};
+            case "gb-1948":
+                return new String[] {"", K_BLUE, K_WHITE};
+            case "sa-2021":
+                return new String[] {"slant", K_GREEN, K_WHITE};
+            case "be-1925":
+            case "es-1991":
+                return new String[] {"", K_RED, K_YELLOW};
+            case "es-2026":
+                return new String[] {"slant", K_RED, K_YELLOW};
+            case "ca-1978":
+                return new String[] {"slant", K_RED, K_WHITE};
+            case "bh-2002":
+                return new String[] {"saw", K_RED, K_WHITE};
+            default:
+                return new String[] {"", K_RED, K_WHITE};
+        }
+    }
+
+    /** 路緣石的貼圖：沿賽道 3 m 重複一次。色塊、一道道橫向的凸紋、磨掉的漆與胎痕。 */
+    private static Three.Texture kerbTex(TrackDef def) {
+        String[] k = kerbCols(def);
+        StringBuilder key = new StringBuilder("kerb");
+        for (String q : k) key.append(q);
+        Three.Texture t = TEX.get(key.toString());
+        if (t != null) return t;
+        return keepTex(key.toString(), Gfx.canvasTex(256, 64, (c, w, h) -> {
+            int n = k.length - 1;
+            double bw = (double) w / n;
+            for (int y = 0; y < h; y++) { // 一列一列畫：斜的與鋸齒的交界每列位置不同
+                double f = (double) y / h, off = "slant".equals(k[0]) ? (f - .5) * 40 : "saw".equals(k[0]) ? (Math.abs(f * 3 % 1 - .5) * 2 - .5) * 34 : 0;
+                for (int q = -1; q <= n; q++) {
+                    c.setFillStyle(k[1 + (q + n) % n]);
+                    c.fillRect(q * bw + off, y, bw + .5, 1);
+                }
+            }
+            // 橫向的凸紋：每 0.19 m 一道，一邊亮一邊暗
+            for (int x = 0; x < w; x += 16) {
+                c.setFillStyle("rgba(0,0,0,.26)");
+                c.fillRect(x, 0, 3, h);
+                c.setFillStyle("rgba(255,255,255,.16)");
+                c.fillRect(x + 4, 0, 3, h);
+            }
+            // 頂面的亮邊、內外斜面較暗
             c.setFillStyle("rgba(0,0,0,.18)");
-            c.fillRect(0, 0, w, 4);
-            c.fillRect(0, h - 5, w, 5);
+            c.fillRect(0, 0, w, 8);
+            c.fillRect(0, h - 10, w, 10);
             c.setFillStyle("rgba(255,255,255,.12)");
-            c.fillRect(0, 6, w, 3);
-            c.setFillStyle("rgba(30,30,30,.1)");
-            for (int i = 0; i < 40; i++) c.fillRect(Math.random() * w, 4 + Math.random() * (h - 9), 2 + Math.random() * 6, 1);
+            c.fillRect(0, 12, w, 6);
+            // 磨掉的漆與胎痕
+            for (int i = 0; i < 110; i++) {
+                c.setFillStyle(i % 3 == 0 ? "rgba(120,118,112,.20)" : "rgba(30,30,30,.13)");
+                c.fillRect(Math.random() * w, 6 + Math.random() * (h - 14), 4 + Math.random() * 22, 1 + Math.random());
+            }
         }, true));
     }
 
-    static Three.Material kerb() {
-        if (Gfx.lv < 2) return Three.lambert(Params.of().o("map", kerbTex()).i("side", Three.DOUBLE_SIDE).get());
-        return Three.standard(Params.of().o("map", kerbTex()).n("roughness", 0.62).n("metalness", 0).i("side", Three.DOUBLE_SIDE).get());
+    static Three.Material kerb(TrackDef def) {
+        if (Gfx.lv < 2) return Three.lambert(Params.of().o("map", kerbTex(def)).i("side", Three.DOUBLE_SIDE).get());
+        return Three.standard(Params.of().o("map", kerbTex(def)).n("roughness", 0.62).n("metalness", 0).i("side", Three.DOUBLE_SIDE).get());
     }
 
     /** 凸起的路緣石的橫斷面：內側斜面、頂面、外側斜面（位置 0–1、離路面的高度）；內緣貼著路面、外緣埋進緩衝區，沒有縫隙。 */
@@ -326,7 +396,7 @@ final class Surface {
                 double v = y / (double) (H - 1), u = x / (double) (W - 1);
                 double tr = Math.exp(-Math.pow((v - 0.28) / 0.1, 2)) + Math.exp(-Math.pow((v - 0.72) / 0.1, 2));
                 double nz = 0.6 + 0.4 * vn(L, 32, u * 32, v * 4);
-                double a = tr * nz * Math.pow(u, 1.3) * 0.62;
+                double a = tr * nz * Math.pow(u, 1.3) * 0.62 * Math.min(1, (1 - u) * 7); // 最濃的一端也有漸淡，不會切出一條橫線
                 int o = (y * W + x) * 4;
                 px[o] = px[o + 1] = px[o + 2] = (byte) 14;
                 px[o + 3] = (byte) cl(a * 255);
@@ -518,7 +588,7 @@ final class Surface {
                 double side = T.ks[apex] > 0 ? -1 : 1;
                 for (double off : new double[] {0.35, -0.5}) {
                     double o2 = off * side;
-                    TrackScene.strip(pos, uv, idx, s1 + 2, s1 + 42, s -> T.lerpS(T.line, T.wrapS(s)) + o2 - 1.0, s -> T.lerpS(T.line, T.wrapS(s)) + o2 + 1.0, 0.06, 0.8, 0);
+                    TrackScene.strip(pos, uv, idx, s1 + 2, s1 + 42, s -> T.lerpS(T.line, T.wrapS(s)) + o2 - 1.0, s -> T.lerpS(T.line, T.wrapS(s)) + o2 + 1.0, 0.06, 1, 0);
                 }
             }
             if (idx.size() > 0) {
