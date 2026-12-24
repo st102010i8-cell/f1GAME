@@ -31,7 +31,7 @@ public final class SeasonView {
             + "#season li b{font-family:var(--f-mono)}\n#season li.nx{color:var(--signal)}\n#season li.wt{color:var(--dim)}\n#season .champ{margin:8px 0 0;padding:10px 12px;border:1px solid var(--signal);border-radius:8px;background:rgba(242,179,61,.12);font:600 15px/1.5 var(--f-body)}\n"
             + "#season .champ[hidden]{display:none}\n#ssRow .mini-btn{margin-top:4px}\n#ssRow .mini-btn[hidden]{display:none}\n#ssAct{display:flex;gap:6px;flex-wrap:wrap}\n"
             + "#resBody .ssP{display:inline-block;margin-left:7px;padding:0 5px;border-radius:4px;background:rgba(242,179,61,.18);color:var(--signal);font:700 11px/1.5 var(--f-mono)}\n"
-            + "@media (orientation:portrait) and (max-width:600px){body:not(#z) #results .resAct{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row;gap:6px}body:not(#z) #results .resAct .btn{width:100%;min-width:0;margin:0}}\n@media (orientation:landscape) and (max-width:760px){body:not(#z) #results .res{width:62vw}body:not(#z) #results .res>:first-child{white-space:nowrap;letter-spacing:0;overflow:hidden;text-overflow:ellipsis}body:not(#z) #results .resAct{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row;gap:5px;margin-top:5px}body:not(#z) #results .resAct .btn{width:100%;min-width:0;margin:0;min-height:36px;height:36px;padding-top:0;padding-bottom:0}}\nbody.compact #season .ssCols{grid-template-columns:minmax(0,1fr)}\nbody.compact #season td,body.compact #season th{padding:4px 5px;font-size:12px}\n";
+            + "#results.ssOn #again{white-space:nowrap}\n@media (max-width:960px){body:not(#z) #results.ssOn .resAct #again{grid-column:span 2}}\n@media (orientation:portrait) and (max-width:600px){body:not(#z) #results .resAct{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row;gap:6px}body:not(#z) #results .resAct .btn{width:100%;min-width:0;margin:0}}\n@media (orientation:landscape) and (max-width:760px){body:not(#z) #results .res{width:62vw}body:not(#z) #results .res>:first-child{white-space:nowrap;letter-spacing:0;overflow:hidden;text-overflow:ellipsis}body:not(#z) #results .resAct{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row;gap:5px;margin-top:5px}body:not(#z) #results .resAct .btn{width:100%;min-width:0;margin:0;min-height:36px;height:36px;padding-top:0;padding-bottom:0}}\nbody.compact #season .ssCols{grid-template-columns:minmax(0,1fr)}\nbody.compact #season td,body.compact #season th{padding:4px 5px;font-size:12px}\n";
 
     static String html() {
         return "<div class=\"ov dim\" id=\"season\" hidden><div class=\"res card\"><div class=\"eyebrow\" id=\"ssEye\">錦標賽</div><h2 id=\"ssTitle\"></h2><p class=\"champ\" id=\"ssChamp\" hidden></p>"
@@ -68,6 +68,13 @@ public final class SeasonView {
         sb.setTextContent("積分榜");
         sb.setHidden(true);
         pod.getParentElement().insertBefore(sb, pod);
+        Dom.El up = Dom.create("button"); // 生涯：升級再去下一站
+        up.setAttribute("id", "resUp");
+        up.setAttribute("type", "button");
+        up.setClassName("btn ghost");
+        up.setHidden(true);
+        pod.getParentElement().insertBefore(up, sb);
+        Dom.on(up, "click", e -> CareerView.open(), false);
         bind("optSeason", SeasonView::pick);
         bind("optStart", v -> {
             Options.start = Integer.parseInt(v);
@@ -167,11 +174,21 @@ public final class SeasonView {
         Dom.byId("resSeason").setHidden(!scored || Season.done());
         Dom.byId("again").setTextContent(!scored ? "再跑一次" : Season.done() ? "錦標賽結果" : "下一站 · " + TrackDefs.ALL[Season.next()].zh);
         Dom.byId("toTrackSel").setHidden(Career.racing); // 生涯：下一站固定，不能自己選賽道
+        Dom.byId("resUp").setHidden(!Career.racing || Season.done());
         if (Career.racing) {
             Dom.byId("resSeason").setHidden(true); // 積分榜在生涯總部裡
-            Dom.byId("again").setTextContent(Season.done() ? "賽季結束" : "繼續生涯");
+            Dom.byId("resUp").setTextContent("升級 · " + Career.money + " 萬");
+            if (Season.done()) Dom.byId("again").setTextContent("賽季結束 · 選下一季的車隊");
         }
+        Dom.byId("results").getClassList().toggle("ssOn", scored);
         if (!scored) return;
+        // 這一站與累計的積分放在最上面（最快圈與差距在下面的表格裡看得到）
+        List<Season.Row> d = Season.drivers(Screens.playerName());
+        int my = 0;
+        while (my < d.size() - 1 && !d.get(my).me) my++;
+        Dom.El sum = Dom.byId("resSum");
+        Dom.child(sum, 1).setInnerHTML("<span>這一站積分</span><b>+" + Season.points(d.get(my).pos[Season.raced() - 1]) + "</b>");
+        Dom.child(sum, 2).setInnerHTML("<span>累計 · 第 " + (my + 1) + " 名</span><b>" + d.get(my).pts + " 分</b>");
         Dom.El e = Dom.byId("resTrack");
         e.setTextContent((Career.racing ? "生涯第 " + Career.year + " 季 · 第 " : "錦標賽第 ") + Season.raced() + " / " + Season.size() + " 站 · " + e.getTextContent());
     }
@@ -179,7 +196,8 @@ public final class SeasonView {
     /** 結算畫面的主按鈕：計分的那一場是去下一站（或看最後結果）；不是的話回傳 false（照原本再跑一次）。 */
     static boolean again() {
         if (Career.racing) {
-            CareerView.open();
+            if (scored && !Season.done()) CareerView.next(); // 直接去下一站；要升級的按「升級賽車」
+            else CareerView.open();
             return true;
         }
         if (!scored) return false;
@@ -190,6 +208,19 @@ public final class SeasonView {
         leave();
         Game.startRace();
         return true;
+    }
+
+    /** 已經衝線、成績還沒出來（3.5 秒）：這時按「重新開始」或「回到車庫」，先把成績算完，這一站才不會白跑。 */
+    static boolean finishing() {
+        if (!live || Game.session == null || Game.session.race.phase != Race.PH_FINISH) return false;
+        Game.pause(false);
+        Game.session.race.endTimer = 0.01;
+        return true;
+    }
+
+    /** 暫停畫面最上面的字：這一場計不計分。 */
+    static String pauseText() {
+        return !live ? "暫停" : "暫停 · " + (Career.racing ? "生涯 " : "錦標賽 ") + (Season.raced() + 1) + "/" + Season.size() + " 站，跑完計分";
     }
 
     /** 離開結算畫面：賽道換成下一站。 */

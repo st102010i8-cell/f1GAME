@@ -439,7 +439,10 @@ public final class Game {
                 .add("車庫", (Loader.Step) Garage::build)
                 .hid("車庫的車", (Loader.Step) Garage::buildStep)
                 .opt("賽道預覽", Game::ensureTrack)
-                .hid("進入車庫", () -> Garage.enter(false, 0)), false, null);
+                .hid("進入車庫", () -> {
+                    Garage.enter(false, 0);
+                    CareerView.reopen(); // 從生涯的比賽回來：回到生涯總部，看得到積分與下一站
+                }), false, null);
     }
 
     /** 3.5.2：進比賽（或換畫面）失敗後「回主選單」：丟掉做到一半的車與比賽，在黑幕後重建車庫。 */
