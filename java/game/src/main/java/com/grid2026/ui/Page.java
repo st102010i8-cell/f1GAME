@@ -38,6 +38,8 @@ public final class Page {
             + "}\n"
             // 手機第一步：步驟文字不折行，直拿時按鈕靠右排
             + "body.mflow #menu .topbar .eyebrow{white-space:nowrap}\n"
+            // 1080p 螢幕的瀏覽器視窗（高度約 970）：收起說明文字與重複的版本號，六支車隊不用捲就看得到
+            + "@media (max-height:1010px){body:not(.compact) #menu .lede,body:not(.compact) #menu .verChip{display:none}}\n"
             // 電腦把視窗縮很窄（沒有觸控）：無線電放到面板下面一行，不擠成直的
             + "@media (orientation:portrait) and (max-width:600px){body.compact:not(.touching):not(#z) #radio,body.compact:not(.touching):not(#z) #toast{top:calc(var(--st) + 200px);left:50%;width:max-content;max-width:calc(100vw - 24px);white-space:normal}body.compact:not(.touching):not(#z) #tyreHud{top:calc(var(--st) + 140px);left:var(--sl)}body.compact:not(.touching):not(#z) #startl{top:calc(var(--st) + 240px)}body.compact:not(.touching):not(#z) #launchTip{top:calc(var(--st) + 286px);max-width:calc(100vw - 24px)}}\n"
             // 平板直拿：無線電放到計時面板下面、用一行的寬度，不折行壓到後照鏡（後照鏡會跟著往下）

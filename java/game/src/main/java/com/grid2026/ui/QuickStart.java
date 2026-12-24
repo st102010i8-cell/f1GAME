@@ -18,6 +18,9 @@ final class QuickStart {
             + ".qStart b{color:var(--signal);font-weight:700;margin-right:6px}\n.qStart[hidden],.qStart.qm{display:none}\n"
             + "body.mflow[data-mstep~=\"1\"] #menu .qStart.qm:not([hidden]){display:block;position:fixed;pointer-events:auto;width:auto;max-width:calc(100vw - var(--sl) - var(--sr));white-space:nowrap;"
             + "left:50%;transform:translateX(-50%);bottom:calc(var(--navH) + 64px);min-height:42px}\n"
+            // 電腦與平板橫拿：和「下一步」排成一列，矮的視窗也看得到
+            + ".cta.two{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.cta.two .ctaSum,.cta.two .disclaim{grid-column:1 / -1}.cta.two #toTracks{padding:10px 6px;font-size:16px;letter-spacing:.06em}"
+            + ".cta.two .qStart{order:0;padding:8px 6px;font-size:13px;line-height:1.35}.cta.two .qStart b{display:block;margin:0;font-size:15px}\n"
             // 橫拿：靠右，不擋住中間的車
             + "@media (orientation:landscape){body.mflow[data-mstep~=\"1\"] #menu .qStart.qm:not([hidden]){left:auto;right:var(--sr);transform:none}}\n";
 
@@ -26,7 +29,7 @@ final class QuickStart {
     static void install() {
         side = make("qStart");
         Dom.El next = Dom.byId("toTracks");
-        next.getParentElement().insertBefore(side, Dom.query("#menu .cta .disclaim"));
+        next.getParentElement().insertBefore(side, next);
         main = make("qStart qm");
         Dom.byId("mTeam").getParentElement().appendChild(main);
         render();
@@ -54,5 +57,6 @@ final class QuickStart {
             b.setInnerHTML(t);
             b.setHidden(!known && !cup);
         }
+        side.getParentElement().getClassList().toggle("two", known || cup);
     }
 }
