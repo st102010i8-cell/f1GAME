@@ -101,6 +101,13 @@ public final class Controls {
             com.grid2026.ui.SeasonView.close();
             return;
         }
+        if (com.grid2026.ui.CareerView.isOpen()) { // 生涯總部
+            if ("Escape".equals(e.getCode())) {
+                e.preventDefault();
+                com.grid2026.ui.CareerView.close();
+            }
+            return;
+        }
         String act = Settings.KEYMAP.get(e.getCode());
         if ("fullscreen".equals(act)) { // 選單裡也能用
             e.preventDefault();

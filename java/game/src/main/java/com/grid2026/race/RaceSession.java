@@ -10,6 +10,7 @@ import com.grid2026.car.Phy;
 import com.grid2026.car.Team;
 import com.grid2026.energy.Ers;
 import com.grid2026.render.CarModel;
+import com.grid2026.save.Career;
 import com.grid2026.save.GhostStore;
 import com.grid2026.save.Leaderboard;
 import com.grid2026.save.Medals;
@@ -257,7 +258,7 @@ public final class RaceSession {
         for (int i = 0; i < list.size(); i++) {
             io[7 + i * 3] = list.get(i)[0];
             io[8 + i * 3] = list.get(i)[1];
-            io[9 + i * 3] = Team.ALL[list.get(i)[0]].pace;
+            io[9 + i * 3] = Team.ALL[list.get(i)[0]].pace + Career.pace(list.get(i)[0]);
         }
         race.startPos = Options.start;
         race.ttBest = JsMath.parse(com.grid2026.bridge.Storage.get(com.grid2026.save.Leaderboard.ttKey()));
@@ -306,6 +307,7 @@ public final class RaceSession {
         r.aiPhys = "1".equals(Js.query("aiphys"));
         String rec = Options.tt() ? Storage.get(Leaderboard.ttKey()) : null;
         ttRec = rec == null ? Double.NaN : JsMath.parse(rec);
+        core.wearK = Career.wear();
         core.absReset();
         lapAbs = false;
         liveIn();
@@ -440,8 +442,8 @@ public final class RaceSession {
             put(o, "tyComp", -1);
         }
         put(o, "tyWarned", 0);
-        put(o, "teamGrip", c.team.grip);
-        put(o, "teamPower", c.team.power);
+        put(o, "teamGrip", c.me ? c.team.grip * Career.grip() : c.team.grip); // 生涯：玩家的車有升級
+        put(o, "teamPower", c.me ? c.team.power * Career.power() : c.team.power);
         packSet(o, c);
         put(o, "ev", 0);
         // packAI
@@ -513,7 +515,7 @@ public final class RaceSession {
         put(o, "df", or(Settings.un("df"), 0));
         put(o, "ratio", Ers.ratio(Settings.u("gearing")));
         put(o, "bias", or(Settings.un("bias"), 56));
-        put(o, "charge", or(Settings.un("charge"), 2));
+        put(o, "charge", or(Settings.un("charge"), 2) * Career.charge());
         put(o, "modeKW", Ers.KW[ersMode()]);
         String pt = Settings.u("pitTyre");
         put(o, "pitTyre", pt != null && !pt.isEmpty() ? indexOfComp(pt) : -1);
