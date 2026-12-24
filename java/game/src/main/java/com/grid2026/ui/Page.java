@@ -46,6 +46,13 @@ public final class Page {
             + "@media (orientation:landscape){body.compact.cam1:not(#z) #radio,body.compact.cam1:not(#z) #toast{top:calc(var(--st) + 64px);left:50%;width:max-content;max-width:calc(100vw - var(--sl) - var(--sr) - 340px);white-space:normal}body.compact.cam1 #radio .tag{display:none}}\n"
             // iPhone 的 Safari：100vh 包含網址列，用實際看得到的高度（--vvh）算踏板
             + "@media (max-height:340px){body.compact #touch:not(#z) > #tThr{height:calc(var(--vvh,100vh) - var(--sb) - 140px)}body.compact #touch:not(#z) > #tBrake{height:calc(var(--vvh,100vh) - var(--sb) - 158px)}body.compact.cam1 #touch:not(#z) > #tMode{bottom:calc(var(--vvh,100vh) - 122px)}}\n"
+            // 手機選賽道：比賽設定比畫面高時可以往下捲（下緣淡出＝下面還有）；賽道卡片縮小時不顯示輪廓圖與灰色的星，長度不超出卡片
+            + "@media (orientation:landscape){body.compact:not(#z) #trackScreen .tdPane{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}"
+            + "body.compact:not(#z) #trackScreen #tdPaneSet{padding-bottom:18px;-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}}\n"
+            // 直拿是整頁一起捲：面板自己不能是捲動區，否則手指放在面板上會捲不動
+            + "@media (orientation:portrait){body.compact:not(#z) #trackScreen .tdPane{overflow:visible;overscroll-behavior:auto}}\n"
+            + "@media (orientation:landscape) and (max-width:900px){body.compact:not(#z) #trackScreen .trks{grid-template-columns:repeat(3,minmax(0,1fr))}body.compact:not(#z) #trackScreen .trk{grid-template-columns:minmax(0,1fr)}body.compact:not(#z) #trackScreen .trk canvas,body.compact:not(#z) #trackScreen .trk .stars i{display:none}}\n"
+            + "@media (orientation:landscape) and (max-width:600px){body.compact:not(#z) #trackScreen .trk .stars{display:none}}\n"
             // 上方後視畫面的框：畫面本身由 WebGL 畫在框裡（圓角、細框線，像轉播的後視畫面）；手機較小
             + "#rMirror{position:fixed;left:50%;top:calc(var(--sat) + 66px);width:300px;height:104px;transform:translateX(-50%);box-sizing:border-box;"
             + "border:2px solid rgba(232,237,243,.62);border-radius:12px;box-shadow:0 3px 14px rgba(0,0,0,.45);pointer-events:none;z-index:5}\n"
