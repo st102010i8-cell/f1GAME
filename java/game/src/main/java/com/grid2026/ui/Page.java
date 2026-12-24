@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.20";
+    public static final String VERSION = "4.0.0-alpha.21";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -40,6 +40,19 @@ public final class Page {
             // 小螢幕手機橫拿：兩側面板中間太窄，無線電放到計時面板下面一行、不顯示 RADIO 標籤（後照鏡跟著往下）
             + "@media (orientation:landscape) and (max-width:760px){body.compact:not(.cam1):not(#z) #radio,body.compact:not(.cam1):not(#z) #toast{top:calc(max(var(--st) + 55px,var(--lapB,61px)) + 5px);left:calc(50vw + 16px);width:max-content;max-width:calc(100vw - 260px);white-space:normal}"
             + "body.compact:not(.cam1) #radio .tag{display:none}body.compact.touching:not(.cam1):not(#z) #touch > #tMode{left:var(--sl);right:auto;top:calc(var(--st) + 146px);bottom:auto}}\n"
+            // 有瀏海的手機橫拿：放在名次塔的「視角」與計時面板正中間，用滿中間的寬度，一行放得下
+            + "@media (orientation:landscape) and (min-width:761px) and (max-width:960px){body.compact:not(.cam1):not(#z) #radio,body.compact:not(.cam1):not(#z) #toast{left:calc((var(--sl) - var(--sr) + 100vw - 78px) / 2);width:max-content;max-width:calc(100vw - var(--sl) - var(--sr) - 460px)}body.compact:not(.cam1) #radio .tag{display:none}}\n"
+            // 手機橫拿的駕駛艙視角：上排中間太窄、訊息會被截斷，移到上排面板下面
+            + "@media (orientation:landscape){body.compact.cam1:not(#z) #radio,body.compact.cam1:not(#z) #toast{top:calc(var(--st) + 64px);left:50%;width:max-content;max-width:calc(100vw - var(--sl) - var(--sr) - 340px);white-space:normal}body.compact.cam1 #radio .tag{display:none}}\n"
+            // iPhone 的 Safari：100vh 包含網址列，用實際看得到的高度（--vvh）算踏板
+            + "@media (max-height:340px){body.compact #touch:not(#z) > #tThr{height:calc(var(--vvh,100vh) - var(--sb) - 140px)}body.compact #touch:not(#z) > #tBrake{height:calc(var(--vvh,100vh) - var(--sb) - 158px)}body.compact.cam1 #touch:not(#z) > #tMode{bottom:calc(var(--vvh,100vh) - 122px)}}\n"
+            // 手機選賽道：比賽設定比畫面高時可以往下捲（下緣淡出＝下面還有）；賽道卡片縮小時不顯示輪廓圖與灰色的星，長度不超出卡片
+            + "@media (orientation:landscape){body.compact:not(#z) #trackScreen .tdPane{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}"
+            + "body.compact:not(#z) #trackScreen #tdPaneSet{padding-bottom:18px;-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}}\n"
+            // 直拿是整頁一起捲：面板自己不能是捲動區，否則手指放在面板上會捲不動
+            + "@media (orientation:portrait){body.compact:not(#z) #trackScreen .tdPane{overflow:visible;overscroll-behavior:auto}}\n"
+            + "@media (orientation:landscape) and (max-width:900px){body.compact:not(#z) #trackScreen .trks{grid-template-columns:repeat(3,minmax(0,1fr))}body.compact:not(#z) #trackScreen .trk{grid-template-columns:minmax(0,1fr)}body.compact:not(#z) #trackScreen .trk canvas,body.compact:not(#z) #trackScreen .trk .stars i{display:none}}\n"
+            + "@media (orientation:landscape) and (max-width:600px){body.compact:not(#z) #trackScreen .trk .stars{display:none}}\n"
             // 上方後視畫面的框：畫面本身由 WebGL 畫在框裡（圓角、細框線，像轉播的後視畫面）；手機較小
             + "#rMirror{position:fixed;left:50%;top:calc(var(--sat) + 66px);width:300px;height:104px;transform:translateX(-50%);box-sizing:border-box;"
             + "border:2px solid rgba(232,237,243,.62);border-radius:12px;box-shadow:0 3px 14px rgba(0,0,0,.45);pointer-events:none;z-index:5}\n"
