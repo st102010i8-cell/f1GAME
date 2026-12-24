@@ -449,7 +449,7 @@ public final class Hud {
             if (left > 0) {
                 int o = S.race.rules.giveTo(me);
                 t = "請把位置還給 " + (o >= 0 && o < S.cars.size() ? S.cars.get(o).name : "前車");
-                sub = "剩 " + (int) Math.ceil(left) + " 秒 · 沒有讓回罰 5 秒";
+                sub = "剩 " + (int) Math.ceil(left) + " 秒 · 沒有讓回罰 3 秒";
                 k = "warn";
             }
         }
@@ -780,8 +780,8 @@ public final class Hud {
 
     /** 4.0.0-alpha.6：名次塔下面的賽道界線次數（例如 2/3）與自己的罰時；計時賽在這一圈不算時提示。 */
     private static void limits(RaceSession S, CarState p, boolean tt) {
-        String t = S.formOn() || S.tut ? "" : tt ? p.laps >= 0 && !p.lapValid ? "界線 · 這一圈不計" : "" : "界線 " + (int) Math.min(p.tlN, 99) + ("warn".equals(Settings.a("limits")) ? " · 只警告" : "/3") + (p.penalty > 0 ? " · 罰 +" + Standings.num(p.penalty) + " 秒" : "");
-        int lv = tt ? 2 : p.tlN >= 3 || p.penalty > 0 ? 2 : p.tlN > 0 ? 1 : 0;
+        String t = S.formOn() || S.tut ? "" : tt ? p.laps >= 0 && !p.lapValid ? "界線 · 這一圈不計" : "" : "界線 " + (int) Math.min(p.tlN, 99) + ("warn".equals(Settings.a("limits")) ? " · 只警告" : "/" + com.grid2026.race.Rules.TL_FREE) + (p.penalty > 0 ? " · 罰 +" + Standings.num(p.penalty) + " 秒" : "");
+        int lv = tt ? 2 : p.tlN >= com.grid2026.race.Rules.TL_FREE || p.penalty > 0 ? 2 : p.tlN > 0 ? 1 : 0;
         if ((t + lv).equals(lastTl)) return;
         lastTl = t + lv;
         Dom.El e = $("tlCnt");
