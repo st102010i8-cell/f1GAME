@@ -54,7 +54,7 @@ public final class Weather {
     }
 
     /** 主畫面用對數深度：自己寫的著色器要跟著算，才不會被所有東西擋住。 */
-    private static final String DEPTH_V = "#include <common>\n#include <logdepthbuf_pars_vertex>\n", DEPTH_F = "#include <common>\n#include <logdepthbuf_pars_fragment>\n";
+    static final String DEPTH_V = "#include <common>\n#include <logdepthbuf_pars_vertex>\n", DEPTH_F = "#include <common>\n#include <logdepthbuf_pars_fragment>\n";
 
     // ================= 雨絲 =================
     private static final int DROPS = 3600;

@@ -10,6 +10,7 @@ import com.grid2026.car.Phy;
 import com.grid2026.car.Team;
 import com.grid2026.energy.Ers;
 import com.grid2026.render.CarModel;
+import com.grid2026.render.PitCrew;
 import com.grid2026.save.Career;
 import com.grid2026.save.GhostStore;
 import com.grid2026.save.Leaderboard;
@@ -214,6 +215,7 @@ public final class RaceSession {
      * pool 可以給預先造好的車（依 車隊×2+第幾台），沒有時這裡造。
      */
     public void start(Map<Integer, CarModel> pool, com.grid2026.bridge.Three.Obj3D scene) {
+        PitCrew.dispose();
         for (Car c : cars) c.model.dispose();
         cars.clear();
         player = null;
@@ -631,6 +633,7 @@ public final class RaceSession {
 
     public void quit() {
         race.quit();
+        PitCrew.dispose();
         for (Car c : cars) c.model.dispose();
         cars.clear();
         player = null;

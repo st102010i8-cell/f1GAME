@@ -132,6 +132,15 @@ public final class TrackScene {
         boolean at(int i);
     }
 
+    /**
+     * 兩個取樣點之間沿著彎道的弧線（4.0.0-alpha.39，三次 Hermite）：直線內插會讓急彎內側的白線與路緣石出現一格一格的尖角。
+     * 只影響畫出來的帶子，物理仍用 {@link TrackData#at}，最急的彎差幾公分。
+     */
+    private static double curve(double a, double b, double ta, double tb, double t) {
+        double q = t * t, c = q * t;
+        return a * (2 * c - 3 * q + 1) + b * (3 * q - 2 * c) + DS * (ta * (c - 2 * q + t) + tb * (c - q));
+    }
+
     static double bankY(double bk, double d) {
         return bk != 0 && !Double.isNaN(bk) ? bk * d : 0;
     }
@@ -156,8 +165,8 @@ public final class TrackScene {
                 double u = (c == NROW - 1 ? T.tl : (i + t) * DS) / uLen;
                 double px = T.px[i], pz = T.pz[i], nx = T.nx[i], nz = T.nz[i];
                 if (t != 0) {
-                    px = lerp(T.px[i], T.px[j], t);
-                    pz = lerp(T.pz[i], T.pz[j], t);
+                    px = curve(T.px[i], T.px[j], T.tx[i], T.tx[j], t);
+                    pz = curve(T.pz[i], T.pz[j], T.tz[i], T.tz[j], t);
                     nx = lerp(T.nx[i], T.nx[j], t);
                     nz = lerp(T.nz[i], T.nz[j], t);
                     double l = JsMath.hypot(nx, nz);
@@ -253,8 +262,8 @@ public final class TrackScene {
                 double u = (c == NROW - 1 ? T.tl : (i + t) * DS) / uLen;
                 double px = T.px[i], pz = T.pz[i], nx = T.nx[i], nz = T.nz[i];
                 if (t != 0) {
-                    px = lerp(T.px[i], T.px[j], t);
-                    pz = lerp(T.pz[i], T.pz[j], t);
+                    px = curve(T.px[i], T.px[j], T.tx[i], T.tx[j], t);
+                    pz = curve(T.pz[i], T.pz[j], T.tz[i], T.tz[j], t);
                     nx = lerp(T.nx[i], T.nx[j], t);
                     nz = lerp(T.nz[i], T.nz[j], t);
                     double l = JsMath.hypot(nx, nz);
@@ -525,7 +534,7 @@ public final class TrackScene {
         add(latAttr(ribbon(i -> T.hwa[i] - 0.25, i -> T.hwa[i], 0.065, 10, null, 0, 1)), edgeMat);
         add(latAttr(ribbon(i -> -T.hwa[i], i -> -T.hwa[i] + 0.25, 0.065, 10, null, 0, 1)), edgeMat);
         // 3.5：凸起的路緣石（內側斜面、頂面、外側斜面）；4.0.0-alpha.6：入口、彎頂、出口各自的寬度，兩端寬度與高度一起漸變到 0
-        Three.Material kerbMat = keep(Look.smear(Surface.kerb(), Look.TAPS));
+        Three.Material kerbMat = keep(Look.smear(Surface.kerb(def), Look.TAPS));
         double[] kfr = Surface.KERB_FR, ky = Surface.KERB_Y, kfrR = {0, 1 - kfr[2], 1 - kfr[1], 1}, kyR = {ky[3], ky[2], ky[1], ky[0]};
         On kl = i -> T.kbl[i] > 0 || T.kbl[(i + 1) % N] > 0 || T.kbl[(i - 1 + N) % N] > 0, kr = i -> T.kbr[i] > 0 || T.kbr[(i + 1) % N] > 0 || T.kbr[(i - 1 + N) % N] > 0;
         lay(add(ribbonProfile(i -> T.hwa[i], i -> T.hwa[i] + T.kbl[i], kfr, ky, 3, kl, i -> Math.min(1, T.kbl[i])), kerbMat), "kerb");
@@ -830,6 +839,7 @@ public final class TrackScene {
     /** 只顯示玩家車隊車位的琥珀色外框。 */
     public static void markTeam(int team) {
         for (int k = 0; k < teamMarks.length; k++) if (teamMarks[k] != null) teamMarks[k].setVisible(k == team);
+        Scenery.pitMen(team);
     }
 
     private static double pitTT(int i) {

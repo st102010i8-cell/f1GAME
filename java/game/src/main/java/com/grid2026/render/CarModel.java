@@ -451,6 +451,27 @@ public final class CarModel {
         }
     }
 
+    /** 4.0.0-alpha.22：換胎時四個輪子從車上拆下來（畫面上由維修人員拿著的輪子代替，見 {@link PitCrew}）。 */
+    void wheelsOff(boolean off) {
+        if (off == wheelsOff) return;
+        wheelsOff = off;
+        for (Three.Obj3D w : wheels) w.getParent().setVisible(!off);
+    }
+
+    private boolean wheelsOff;
+
+    /** 第 i 個輪子的幾何（三種配方、色環），維修人員拿的輪子用。 */
+    static Three.Geometry[] wheelGeo(int i) {
+        CarShape.Set g = CarShape.get(1);
+        Three.Geometry[] w = i < 2 ? g.wheelF : g.wheelR;
+        return new Three.Geometry[] {w[0], w[1], w[2], i < 2 ? g.bandF : g.bandR};
+    }
+
+    /** 配方 c 的色環材質（共用，不釋放）。 */
+    static Three.Material compMat(int c) {
+        return bandMats[c];
+    }
+
     /** 地面陰影要不要畫（檢視頁拍輪廓時關掉）。 */
     public void shade(boolean on) {
         shade.setVisible(on);

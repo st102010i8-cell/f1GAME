@@ -146,7 +146,9 @@ public final class Main {
         lineTick();
         Hud.update(S, 0);
         Crowd.tick(0, S, Game.state);
+        com.grid2026.render.PitCrew.warm(true);
         draw();
+        com.grid2026.render.PitCrew.warm(false);
     }
 
     /** 賽車線（每格；原 updateLine）。 */
@@ -487,6 +489,7 @@ public final class Main {
                     S.input.steerTOn = true;
                 } else autoInput(S);
                 S.step(PHYS_DT);
+                Effects.afterStep(S.player.st, S.T, "race".equals(Game.state)); // 4.0.0-alpha.39：連續截圖也看得到煙
             }
             CameraRig.syncModels(S.cars, 1, Options.camMode, n * PHYS_DT);
             carCam(S, "carcam," + k + ",chase");
@@ -510,6 +513,40 @@ public final class Main {
                         .append(num(S.world.progress(st))).append(",\"d\":").append(num(st.d)).append(",\"s\":").append(num(st.s)).append('}');
             }
             return b.append(']').toString();
+        }
+        if ("pitT".equals(a)) return num(S.player.st.pitT);
+        if ("burn".equals(a)) { // 測試用（4.0.0-alpha.39）：玩家的車起步打滑（和離合器轉速過高一樣）
+            S.world.loadAll();
+            S.player.st.lTr = .5;
+            S.player.st.lT = 1.8;
+            S.player.st.lSpin = 1.8;
+            S.world.storeAll();
+            return "";
+        }
+        if (a.startsWith("pitin,")) { // 測試用（4.0.0-alpha.22）："pitin,m"：玩家的車放到自己車位前 m 公尺的維修道，交給自動進站
+            TrackData T = S.T;
+            S.world.loadAll();
+            com.grid2026.car.CarState c = S.player.st;
+            double back = JsMath.parse(a.substring(6)), sB = T.wrapS(c.boxS - back), d = T.pitSide * (T.pitL0 + T.pitL1) / 2;
+            TrackData.At q = T.at(sB, d, new TrackData.At());
+            c.x = q.x;
+            c.z = q.z;
+            c.y = q.y;
+            c.h = q.h;
+            c.s = sB;
+            c.d = d;
+            c.idx = q.i;
+            c.v = 15;
+            c.yaw = c.steer = 0;
+            c.pside = 1;
+            c.ap = 1;
+            c.apBlock = c.pitDone = false;
+            c.apIn = T.pitSide * d;
+            c.apR0 = T.pitT;
+            c.pitT = 0;
+            S.player.hasPrev = false;
+            S.world.storeAll();
+            return num(T.pitRel(sB));
         }
         if (a.startsWith("place,")) { // 測試用：第 k 台車放到玩家後方 back 公尺、左方 side 公尺（負數 = 右方），方向與玩家相同
             String[] f = com.grid2026.util.Str.split(a, ',');
@@ -697,6 +734,14 @@ public final class Main {
         double fx = Math.sin(c.rh), fz = Math.cos(c.rh), lx = fz, lz = -fx, x = c.rx, y = c.ry, z = c.rz;
         double[] cam;
         switch (f[2]) {
+            case "lane": // 4.0.0-alpha.22：從維修道看換胎
+                double g = -S.T.pitSide;
+                cam = new double[] {x + lx * 5 * g + fx * 4, y + 1.7, z + lz * 5 * g + fz * 4, x + fx * .3, y + .55, z + fz * .3};
+                break;
+            case "wheel":
+                g = -S.T.pitSide;
+                cam = new double[] {x + lx * 2.9 * g + fx * 4.6, y + 1.5, z + lz * 2.9 * g + fz * 4.6, x + lx * 1.2 * g + fx * 1.7, y + .55, z + lz * 1.2 * g + fz * 1.7};
+                break;
             case "front":
                 cam = new double[] {x + fx * 7 + lx * 3.2, y + 1.0, z + fz * 7 + lz * 3.2, x, y + 0.35, z};
                 break;
@@ -784,6 +829,11 @@ public final class Main {
                 sCam = bi * DS - 15;
                 sLook = apex * DS;
                 hCam = 2.2;
+            } else if ("kerb".equals(kind)) { // 4.0.0-alpha.39：近看彎頂的路緣石
+                double in = T.ks[apex] > 0 ? -1 : 1;
+                TrackData.At c = T.at(T.wrapS(apex * DS - 9), in * (T.hwa[apex] - 2.6), new TrackData.At()), l = T.at(T.wrapS(apex * DS), in * (T.hwa[apex] + .5), new TrackData.At());
+                CameraRig.testCam = new double[] {c.x, c.y + 1.7, c.z, l.x, l.y, l.z};
+                return "";
             } else {
                 sCam = apex * DS - 45;
                 sLook = apex * DS + 15;
