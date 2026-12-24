@@ -675,7 +675,7 @@ public final class SettingsView {
         if ("aids".equals(curTab)) {
             Dom.byId("pane-aids").setInnerHTML("<p class=\"note\" style=\"margin-bottom:8px\">可以依習慣開關的輔助都集中在這裡。</p>" + rowLine() + rowLineStyle()
                     + "<div class=\"srow\"><div class=\"lbl\">起跑方式</div>" + seg("sLaunch", or(Settings.a("launch"), "manual"), new String[][] {{"manual", "手動離合器彈射"}, {"auto", "自動起步"}})
-                    + "<p>手動：紅燈時按住離合器、轉速停在綠區，燈滅放開（完美起步抓地 +30%）。自動：燈滅踩油門。</p></div>"
+                    + "<p>手動：紅燈時按住離合器、轉速停在綠區，燈滅放開（完美起步抓地 +30%）。自動：紅燈時車會停住，先踩著油門也不會搶跑，燈滅就起步。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">自動進站</div>" + seg("sAutoPit", off("autoPit") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
                     + "<p>駛入維修道後由車隊限速、換胎、出站，再交還控制。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">變速箱</div>" + seg("sGear", Settings.a("gearbox"), new String[][] {{"auto", "自動換檔"}, {"manual", "手動換檔"}})

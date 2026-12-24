@@ -199,6 +199,13 @@ public final class RaceSession {
         return !"auto".equals(Settings.a("launch")) && !Options.tt() && !tut;
     }
 
+    /** 自動起步：紅燈亮著時車會停住，先踩著油門也不會搶跑；燈滅後過一般人的反應時間才放開。 */
+    private boolean autoHold() {
+        return "auto".equals(Settings.a("launch")) && !race.tt && !tut && !race.form.on && race.raceT < AUTO_REACT;
+    }
+
+    private static final double AUTO_REACT = 0.2;
+
     // ================= 發車格與開始 =================
     /**
      * 新的一場比賽（原 spawnCars + startRaceNow 的比賽部分 + raceStart）：發車格由核心決定，造車，寫進共用陣列，開始。
@@ -563,6 +570,10 @@ public final class RaceSession {
         B[o + FTHRT] = in.thrT;
         B[o + FBRKK] = in.brkK;
         B[o + FBRKT] = in.brkT;
+        if (autoHold()) {
+            B[o + FTHRK] = B[o + FTHRRAMP] = B[o + FTHRT] = 0;
+            B[o + FBRKK] = 1;
+        }
         B[o + FSTEERD] = Math.max(in.left, in.tL) - Math.max(in.right, in.tR);
         B[o + FSTEERT] = in.steerT;
         B[o + FSTEERTON] = bb(in.steerTOn);
