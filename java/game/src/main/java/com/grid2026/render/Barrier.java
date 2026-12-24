@@ -213,7 +213,7 @@ final class Barrier {
             }
         }
         if (idx.size() == 0) return;
-        Three.Mesh m = TrackScene.add(TrackScene.geo(pos, uv, idx, true), TrackScene.keep(Three.lambert(Params.of().o("map", adTex()).i("side", Three.DOUBLE_SIDE).get())));
+        Three.Mesh m = TrackScene.add(TrackScene.geo(pos, uv, idx, true), TrackScene.keep(Look.back(Three.lambert(Params.of().o("map", adTex()).i("side", Three.DOUBLE_SIDE).get()), false)));
         Three.userData(m, "q", 1);
     }
 

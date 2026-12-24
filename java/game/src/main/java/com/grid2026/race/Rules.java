@@ -369,7 +369,7 @@ public final class Rules {
     private void count(int k, CarState c, Off f, int type) {
         c.tlN++;
         f.since = 0;
-        double pen = c.tlN > 3 ? TL_PEN : 0;
+        double pen = c.tlN > 3 && !(r.tlWarn && k == r.pk) ? TL_PEN : 0;
         if (pen > 0) {
             c.tlPen++;
             f.pen = true;

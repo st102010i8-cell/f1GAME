@@ -62,6 +62,17 @@ public final class Screens {
             com.grid2026.bridge.Js.timeout(Game::startRace, 30);
         }, false);
         Dom.on(Dom.byId("resume"), "click", e -> Game.pause(false), false);
+        // 觸控沒有 R 鍵：卡住時從暫停選單把車放回賽道
+        Dom.El rs = Dom.create("button");
+        rs.setAttribute("id", "pReset");
+        rs.setAttribute("type", "button");
+        rs.setClassName("btn ghost");
+        rs.setTextContent("回到賽道");
+        Dom.byId("restart").getParentElement().insertBefore(rs, Dom.byId("restart"));
+        Dom.on(rs, "click", e -> {
+            Game.pause(false);
+            if (Game.session != null && Game.session.race.raceT > 0) Game.resetPlayer();
+        }, false);
         Dom.on(Dom.byId("restart"), "click", e -> {
             if (Tutorial.active()) Tutorial.start();
             else Game.startRace();
@@ -78,9 +89,9 @@ public final class Screens {
             SeasonView.leave();
             Game.toTeams(false);
         }, false);
-        Dom.on(Dom.byId("toTracks"), "click", e -> Game.toTracks(), false);
-        Dom.on(Dom.byId("backTeams"), "click", e -> Game.toTeams(true), false);
-        Dom.on(Dom.byId("go"), "click", e -> Game.startRace(), false);
+        Dom.on(Dom.byId("toTracks"), "click", e -> Flow.tap(e, () -> Game.toTracks()), false);
+        Dom.on(Dom.byId("backTeams"), "click", e -> Flow.tap(e, () -> Game.toTeams(true)), false);
+        Dom.on(Dom.byId("go"), "click", e -> Flow.tap(e, () -> Game.startRace()), false);
         // pointerdown 而不是 click：iOS 在另一指還按著螢幕時（例如維修道按著油門）不會送出 click，
         // 暫停鈕在維修區看起來會沒反應（原 pauseBtn 的註解）
         Dom.El pb = Dom.byId("pauseBtn");

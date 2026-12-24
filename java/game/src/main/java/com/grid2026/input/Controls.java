@@ -143,6 +143,7 @@ public final class Controls {
                 break;
         }
         if (e.isRepeat()) return;
+        if (Game.paused() && ("reset".equals(act) || "overtake".equals(act) || "aero".equals(act) || act.startsWith("shift") || act.startsWith("ers"))) return; // 暫停中按到 R 不會把車停下來重置，也不換檔、不換電能
         switch (act) {
             case "aero":
                 i.xPress = true;

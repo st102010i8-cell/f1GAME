@@ -91,6 +91,25 @@ public final class TvCam {
         return true;
     }
 
+    /** 接下來 30 公尺，攝影機 c 和車之間有沒有號誌架的粗柱子。 */
+    private static boolean posted(int c, double s0) {
+        double[] g = TrackScene.startPosts;
+        for (double q = 0; q <= 30; q += 6) {
+            double s = T.wrapS(s0 + q);
+            T.at(s, T.lerpS(T.line, s), P);
+            for (int k = 0; k < 4; k += 2) if (between(c, g[k], g[k + 1])) return true;
+            for (Scenery.Post o : Scenery.POSTS) if (o.kind.endsWith("gantry") && between(c, o.x, o.z)) return true;
+        }
+        return false;
+    }
+
+    private static boolean between(int c, double x, double z) {
+        double vx = P.x - cx[c], vz = P.z - cz[c], l = Math.hypot(vx, vz);
+        if (l < 1) return false;
+        double u = ((x - cx[c]) * vx + (z - cz[c]) * vz) / l, w = ((x - cx[c]) * vz - (z - cz[c]) * vx) / l;
+        return u > 1 && u < l && Math.abs(w) < Math.max(2, u * .07);
+    }
+
     /** 車相對攝影機 c 走了多遠（負 = 還沒到）。 */
     private static double rel(int c, double s) {
         double r = (s - cs[c]) % T.tl;
@@ -133,7 +152,7 @@ public final class TvCam {
             double far = -1e9;
             for (int k = 0; k < n; k++) {
                 if (k == cur || !covers(k, c.st.s, 30)) continue;
-                double left = cb[k] - rel(k, c.st.s), use = Math.min(left, 260); // 還能拍多久
+                double left = cb[k] - rel(k, c.st.s), use = Math.min(left, 260) * (posted(k, c.st.s) ? .3 : 1); // 還能拍多久；有柱子擋在車前面的排後面
                 if (use > far) {
                     far = use;
                     best = k;

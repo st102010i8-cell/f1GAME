@@ -28,18 +28,60 @@ public final class Page {
             + "  body.compact.touching:not(#z) #cluster{top:calc(var(--st) + 232px);bottom:auto;left:50%;right:auto;transform:translateX(-50%) scale(.5);transform-origin:top center}\n"
             + "  body.compact.touching:not(#z) #tyreHud{top:calc(var(--st) + 232px);bottom:auto;left:var(--sl);right:auto;transform-origin:top left}\n"
             + "  body.compact.touching:not(#z) #touch > #tCam{top:calc(var(--st) + 140px);left:var(--sl);right:auto;bottom:auto}\n"
-            + "  body.compact.touching:not(#z) #touch > #tMode{top:calc(var(--st) + 154px);right:var(--sr);left:auto;bottom:auto}\n"
+            + "  body.compact.touching:not(#z) #touch > #tMode{top:calc(var(--st) + 134px);left:calc(var(--sl) + 140px);right:auto;bottom:auto}\n"
+            + "  body.compact.touching:not(#z) #touch > #tUp{top:calc(var(--st) + 304px);left:var(--sl);right:auto;bottom:auto}body.compact.touching:not(#z) #touch > #tDn{top:calc(var(--st) + 304px);left:calc(var(--sl) + 58px);right:auto;bottom:auto}\n"
             + "  body.compact.touching:not(#z) #touch > #tOT{right:var(--sr);bottom:calc(var(--sb) + min(210px,26vh) + 14px);left:auto;top:auto}\n"
             + "  body.compact.touching:not(#z) #touch > #tX{right:calc(var(--sr) + 56px);bottom:calc(var(--sb) + min(210px,26vh) + 14px);left:auto;top:auto}\n"
             + "  body.compact.touching.cam1:not(#z) #mini{top:calc(max(var(--st) + 56px,var(--lapB,60px)) + 6px);right:var(--sr);left:auto;bottom:auto}\n"
             + "  body.compact.touching:not(#z) #startl{top:calc(var(--st) + 344px)}\n"
             + "  body.compact.touching:not(#z) #launchTip{top:calc(var(--st) + 390px);left:50%;max-width:calc(100vw - 24px)}\n"
             + "}\n"
+            // 手機第一步：步驟文字不折行，直拿時按鈕靠右排
+            + "body.mflow #menu .topbar .eyebrow{white-space:nowrap}\n"
+            // 1080p 螢幕的瀏覽器視窗（高度約 970）：收起說明文字與重複的版本號，六支車隊不用捲就看得到
+            + "@media (max-height:1010px){body:not(.compact) #menu .lede,body:not(.compact) #menu .verChip{display:none}}\n"
+            // 電腦把視窗縮很窄（沒有觸控）：無線電放到面板下面一行，不擠成直的
+            + "@media (orientation:portrait) and (max-width:600px){body.compact:not(.touching):not(#z) #radio,body.compact:not(.touching):not(#z) #toast{top:calc(var(--st) + 200px);left:50%;width:max-content;max-width:calc(100vw - 24px);white-space:normal}body.compact:not(.touching):not(#z) #tyreHud{top:calc(var(--st) + 140px);left:var(--sl)}body.compact:not(.touching):not(#z) #startl{top:calc(var(--st) + 240px)}body.compact:not(.touching):not(#z) #launchTip{top:calc(var(--st) + 286px);max-width:calc(100vw - 24px)}}\n"
             // 平板直拿：無線電放到計時面板下面、用一行的寬度，不折行壓到後照鏡（後照鏡會跟著往下）
             + "@media (orientation:portrait) and (min-width:601px){body.compact:not(#z) #radio,body.compact:not(#z) #toast{top:calc(var(--st) + 104px);width:max-content;max-width:calc(100vw - 240px)}}\n"
             // 小螢幕手機橫拿：兩側面板中間太窄，無線電放到計時面板下面一行、不顯示 RADIO 標籤（後照鏡跟著往下）
             + "@media (orientation:landscape) and (max-width:760px){body.compact:not(.cam1):not(#z) #radio,body.compact:not(.cam1):not(#z) #toast{top:calc(max(var(--st) + 55px,var(--lapB,61px)) + 5px);left:calc(50vw + 16px);width:max-content;max-width:calc(100vw - 260px);white-space:normal}"
             + "body.compact:not(.cam1) #radio .tag{display:none}body.compact.touching:not(.cam1):not(#z) #touch > #tMode{left:var(--sl);right:auto;top:calc(var(--st) + 146px);bottom:auto}}\n"
+            // 有瀏海的手機橫拿：放在名次塔的「視角」與計時面板正中間，用滿中間的寬度，一行放得下
+            + "@media (orientation:landscape) and (min-width:761px) and (max-width:960px){body.compact:not(.cam1):not(#z) #radio,body.compact:not(.cam1):not(#z) #toast{left:calc((var(--sl) - var(--sr) + 100vw - 78px) / 2);width:max-content;max-width:calc(100vw - var(--sl) - var(--sr) - 460px)}body.compact:not(.cam1) #radio .tag{display:none}}\n"
+            // 手機橫拿的駕駛艙視角：上排中間太窄、訊息會被截斷，移到上排面板下面
+            + "@media (orientation:landscape){body.compact.cam1:not(#z) #radio,body.compact.cam1:not(#z) #toast{top:calc(var(--st) + 64px);left:50%;width:max-content;max-width:calc(100vw - var(--sl) - var(--sr) - 340px);white-space:normal}body.compact.cam1 #radio .tag{display:none}}\n"
+            // 手機、平板的儀表會縮小顯示：轉速數字小到看不清（外圈就是轉速），改把時速、單位與胎溫放大
+            + "body.compact:not(.cam1.cpbar) #rpm{display:none}body.compact:not(.cam1.cpbar) #spd{font-size:40px}body.compact:not(.cam1.cpbar) #gearMode,body.compact:not(.cam1.cpbar) .gcenter .u{font-size:15px}"
+            + "body.compact #tyT,body.compact #bkT{font-size:11px}body.compact .tyg i{font-size:12px}\n"
+            // 手機的第三人稱視角：圓形儀表原本蓋住自己的車（橫拿）或前面的賽道（直拿）。橫拿移到車的右邊、輪胎移到左邊；直拿改成一條檔位＋時速
+            + "@media (orientation:landscape) and (max-width:960px){body.compact.touching:not(.cam1):not(#z) #cluster{left:calc(50vw + 78px);right:auto;top:auto;bottom:var(--sb);transform:scale(.54);transform-origin:bottom left}body.compact.touching:not(.cam1):not(#z) #cluster .pedbars{display:none}"
+            + "body.compact.touching:not(.cam1):not(#z) #tyreHud{left:calc(var(--sl) + var(--wh) + 8px);right:auto;top:auto;bottom:var(--sb);transform-origin:bottom left}}\n"
+            + "@media (orientation:landscape) and (max-width:760px){body.compact.touching:not(.cam1):not(#z) #cluster{left:calc(50vw + 62px);transform:scale(.44)}body.compact.touching:not(.cam1):not(#z) #cluster :is(#gearMode,.u){display:none}body.compact.touching:not(.cam1):not(#z) #spd{font-size:46px}}\n"
+            + "@media (max-width:600px){body.compact.touching:not(.z):not(#z) #cluster{align-items:center;padding:3px 12px;background:var(--panel);border:1px solid var(--rule);border-radius:var(--r-m);transform:translateX(-50%)}"
+            + "body.compact.touching:not(.z):not(#z) #cluster :is(.pedbars,#gauge,#gearMode){display:none}body.compact.touching:not(.z):not(#z) #cluster .gwrap{width:auto;height:auto}"
+            + "body.compact.touching:not(.z):not(#z) #cluster .gcenter{position:static;flex-direction:row;align-items:baseline;gap:7px}body.compact.touching:not(.z):not(#z) #gear{font-size:30px}body.compact.touching:not(.z):not(#z) #spd{font-size:24px;min-width:42px;text-align:right}body.compact.touching:not(.z):not(#z) #cluster .u{font-size:10px;letter-spacing:.08em;margin:0}}\n"
+            // 最小的手機（寬 320，或 iPhone 開「放大顯示」）：計時面板、檔位條、踏板都縮一點，不互相蓋住
+            + "@media (orientation:landscape) and (max-width:600px){body.compact.touching:not(.z):not(#z) #cluster{left:calc(50vw + 6px);bottom:var(--sb);top:auto;transform-origin:bottom center}}\n"
+            + "@media (orientation:portrait) and (max-width:345px){body.compact.touching:not(#z){--brkW:68px;--thrW:68px;--gapP:10px}body.compact:not(#z) #lap{transform:scale(.8);transform-origin:top right}"
+            + "body.compact.touching:not(.z):not(#z) #cluster{padding:3px 8px;left:calc(var(--sl) + 149px)}body.compact.touching:not(.z):not(#z) #cluster .u{display:none}body.compact.touching:not(.z):not(#z) #gear{font-size:24px}body.compact.touching:not(.z):not(#z) #spd{font-size:20px;min-width:35px}"
+            + "body.compact:not(#z) #trackScreen .trk{grid-template-columns:minmax(0,1fr)}body.compact:not(#z) #trackScreen .trk canvas{display:none}body.compact:not(#z) #trackScreen .tdPanel{display:block}body.compact.countdown #touch > #tBack{visibility:hidden}body.compact #launchTip{font-size:12px;white-space:nowrap}#mNav .btn{white-space:nowrap;font-size:13px;letter-spacing:0;padding-left:6px;padding-right:6px}}\n"
+            + "@media (orientation:portrait) and (max-width:600px) and (max-height:620px){body.compact.touching:not(.z):not(#z) #startl{top:calc(var(--st) + 306px)}body.compact.touching:not(.z):not(#z) #launchTip{top:calc(var(--st) + 346px)}}\n"
+            // 暫停鍵很矮：可以按的範圍往上下延伸，外觀不變
+            + "body.compact #pauseBtn{position:relative}body.compact #pauseBtn::after{content:\"\";position:absolute;inset:-9px -4px -11px}\n"
+            // 比賽設定的選項：平板有空間，按鈕做高；手機可以捲動了，也不用再擠
+            + "body.compact:not(#z) #trackScreen .seg button{min-height:33px}\n@media (min-width:601px) and (min-height:601px){body.compact:not(#z) #trackScreen .seg button{min-height:40px;font-size:13px}}\n"
+            // iPhone 的 Safari：100vh 包含網址列，用實際看得到的高度（--vvh）算踏板
+            + "@media (max-height:340px){body.compact #touch:not(#z) > #tThr{height:calc(var(--vvh,100vh) - var(--sb) - 140px)}body.compact #touch:not(#z) > #tBrake{height:calc(var(--vvh,100vh) - var(--sb) - 158px)}body.compact.cam1 #touch:not(#z) > #tMode{bottom:calc(var(--vvh,100vh) - 122px)}}\n"
+            // iPad 橫拿的 Safari（高度約 746）：賽道卡片放不下三行，收起中間那行
+            + "@media (max-height:760px){#trackScreen .trk .c{display:none}}\n"
+            // 手機選賽道：比賽設定比畫面高時可以往下捲（下緣淡出＝下面還有）；賽道卡片縮小時不顯示輪廓圖與灰色的星，長度不超出卡片
+            + "@media (orientation:landscape){body.compact:not(#z) #trackScreen .tdPane{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}"
+            + "body.compact:not(#z) #trackScreen #tdPaneSet{padding-bottom:18px;-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}}\n"
+            // 直拿是整頁一起捲：面板自己不能是捲動區，否則手指放在面板上會捲不動
+            + "@media (orientation:portrait){body.compact:not(#z) #trackScreen .tdPane{overflow:visible;overscroll-behavior:auto}}\n"
+            + "@media (orientation:landscape) and (max-width:900px){body.compact:not(#z) #trackScreen .trks{grid-template-columns:repeat(3,minmax(0,1fr))}body.compact:not(#z) #trackScreen .trk{grid-template-columns:minmax(0,1fr)}body.compact:not(#z) #trackScreen .trk canvas,body.compact:not(#z) #trackScreen .trk .stars i{display:none}}\n"
+            + "@media (orientation:landscape) and (max-width:600px){body.compact:not(#z) #trackScreen .trk .stars{display:none}}\n"
             // 上方後視畫面的框：畫面本身由 WebGL 畫在框裡（圓角、細框線，像轉播的後視畫面）；手機較小
             + "#rMirror{position:fixed;left:50%;top:calc(var(--sat) + 66px);width:300px;height:104px;transform:translateX(-50%);box-sizing:border-box;"
             + "border:2px solid rgba(232,237,243,.62);border-radius:12px;box-shadow:0 3px 14px rgba(0,0,0,.45);pointer-events:none;z-index:5}\n"
@@ -77,7 +119,7 @@ public final class Page {
             // 手機的滑桿：上下滑仍然是捲動設定（原本 pan-x 時從滑桿開始往上滑會捲不動），左右拖才是調整數值
             + "body.compact .ov input[type=range]{touch-action:pan-y}\n"
             // 設定、暫停、排行榜、成績打開時，左下角的版本號收起來，不會疊在內容上
-            + "body.ovOpen #j26Ver,body.touching #j26Ver{display:none}\n"
+            + "body.ovOpen #j26Ver,body.touching #j26Ver,#trackScreen:not([hidden]) ~ #j26Ver,body.mflow #j26Ver{display:none}\n"
             // 3.6：計時面板裡跟幽靈車的即時差距（領先綠、落後紅），排行榜的幽靈車那一列
             + "#gDelta{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:2px 8px;border-radius:6px;background:rgba(160,205,255,.1);"
             + "font:600 10.5px/1.4 var(--f-body);color:#b9cbe0;white-space:nowrap}\n#gDelta[hidden]{display:none}\n#gDelta b{font:700 15px/1.3 var(--f-mono);color:#cfe8ff}\n"
@@ -107,7 +149,7 @@ public final class Page {
         Dom.title("Grid 2026 方程式賽車");
         Dom.linkCss("https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap");
         Dom.injectCss("g26style", StyleSheet.css());
-        Dom.injectCss("g26java", EXTRA + Fail.CSS + Podium.CSS + Update.CSS + PadTab.CSS + TelView.CSS + Bench.CSS + SeasonView.CSS + Replay.CSS);
+        Dom.injectCss("g26java", EXTRA + Fail.CSS + Podium.CSS + Update.CSS + PadTab.CSS + TelView.CSS + Bench.CSS + SeasonView.CSS + QuickStart.CSS + Replay.CSS);
         // 載入畫面（原 index.html 的 #veil）放最前面：開機時第一個畫面就蓋著
         Dom.appendHtml(Dom.body(), "<div id=\"veil\" role=\"status\" aria-live=\"polite\"><div class=\"spin\" aria-hidden=\"true\"></div>"
                 + "<div id=\"veilT\">載入中…</div><div class=\"vBar\" aria-hidden=\"true\"><i id=\"veilP\"></i></div><div id=\"veilS\" aria-hidden=\"true\"></div>" + Fail.veilHtml() + "</div>" + Fail.lostHtml() + Podium.html() + Replay.html()); // 3.5.2：出錯時的畫面

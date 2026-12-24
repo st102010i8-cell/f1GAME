@@ -58,6 +58,34 @@ public final class Flow {
     /** 換畫面中（原 FL.nav）：這段時間不接受新的換畫面。 */
     public static boolean nav;
 
+    private static Runnable tapRun;
+    private static String tapState;
+    private static double tapAt = -1e9, tapT;
+
+    /**
+     * 換畫面的按鈕：動畫中按的先記住，動畫做完再執行（慢的手機動畫會拖長，以前按了沒有反應）。
+     * 和上一次按隔不到 0.6 秒的當成連按，不記，免得按兩下就直接開始比賽。
+     */
+    static void tap(Dom.Ev e, Runnable r) {
+        double gap = e.getTimeStamp() - tapAt;
+        tapAt = e.getTimeStamp();
+        if (!nav) {
+            tapRun = null;
+            r.run();
+        } else if (!(gap < 600)) {
+            tapRun = r;
+            tapState = Game.state;
+            tapT = Js.now();
+        }
+    }
+
+    private static void tapTick() {
+        if (tapRun == null || nav) return;
+        Runnable r = tapRun;
+        tapRun = null;
+        if (Js.now() - tapT < 5000 && tapState.equals(Game.state)) r.run();
+    }
+
     /** 上一格的過場步驟到現在的時間（步驟進行中是 0）：兩格之間要求的動畫從那時開始算（原 flSince）。 */
     static double since() {
         return inTick || frameT == 0 ? 0 : Math.min(0.25, Math.max(0, (Js.now() - frameT) / 1000));
@@ -272,5 +300,6 @@ public final class Flow {
         seqTick(dt);
         inTick = false;
         frameT = Js.now();
+        tapTick();
     }
 }

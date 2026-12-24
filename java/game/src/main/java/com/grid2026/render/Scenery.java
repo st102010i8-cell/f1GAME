@@ -129,7 +129,7 @@ final class Scenery {
             c.setTextBaseline("middle");
             c.fillText(text, w / 2.0, h / 2.0 + 4);
         }, false));
-        return Three.mesh(g(Three.plane(4, 2)), keep(Look.sign(Three.basic(Params.of().o("map", t).i("side", Three.DOUBLE_SIDE).get()))));
+        return Three.mesh(g(Three.plane(4, 2)), keep(Look.back(Look.sign(Three.basic(Params.of().o("map", t).i("side", Three.DOUBLE_SIDE).get())), true)));
     }
 
     private static Three.Mesh post(double w, double h, Three.Material m) {
@@ -255,7 +255,7 @@ final class Scenery {
                         c.setTextBaseline("middle");
                         c.fillText(txt, w / 2.0, h / 2.0 + 8);
                     }, false));
-                    m = keep(Look.sign(Three.basic(Params.of().o("map", tx).i("side", Three.DOUBLE_SIDE).get())));
+                    m = keep(Look.back(Look.sign(Three.basic(Params.of().o("map", tx).i("side", Three.DOUBLE_SIDE).get())), true));
                     dmat.put(dist, m);
                 }
                 Three.Mesh b = add(panel, m);

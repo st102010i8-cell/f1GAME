@@ -675,9 +675,11 @@ public final class SettingsView {
         if ("aids".equals(curTab)) {
             Dom.byId("pane-aids").setInnerHTML("<p class=\"note\" style=\"margin-bottom:8px\">可以依習慣開關的輔助都集中在這裡。</p>" + rowLine() + rowLineStyle()
                     + "<div class=\"srow\"><div class=\"lbl\">起跑方式</div>" + seg("sLaunch", or(Settings.a("launch"), "manual"), new String[][] {{"manual", "手動離合器彈射"}, {"auto", "自動起步"}})
-                    + "<p>手動：紅燈時按住離合器、轉速停在綠區，燈滅放開（完美起步抓地 +30%）。自動：燈滅踩油門。</p></div>"
+                    + "<p>手動：紅燈時按住離合器、轉速停在綠區，燈滅放開（完美起步抓地 +30%）。自動：紅燈時車會停住，先踩著油門也不會搶跑，燈滅就起步。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">自動進站</div>" + seg("sAutoPit", off("autoPit") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
                     + "<p>駛入維修道後由車隊限速、換胎、出站，再交還控制。</p></div>"
+                    + "<div class=\"srow\"><div class=\"lbl\">賽道界線</div>" + seg("sLimits", or(Settings.a("limits"), "pen"), new String[][] {{"pen", "第 4 次起罰 5 秒"}, {"warn", "只警告"}})
+                    + "<p>四輪都開出白線算一次。只警告適合還在練習的人；抄捷徑、搶跑、維修道超速照樣會罰，計時賽出界的那一圈一樣不計。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">變速箱</div>" + seg("sGear", Settings.a("gearbox"), new String[][] {{"auto", "自動換檔"}, {"manual", "手動換檔"}})
                     + "<p>手動用 E／Q 換檔；換檔燈閃紫色時升檔。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">直道模式（主動空力）</div>" + seg("sAero", Settings.a("aero"), new String[][] {{"manual", "手動"}, {"auto", "自動"}})
@@ -695,6 +697,7 @@ public final class SettingsView {
             bindSeg("sGuard", v -> Js.set(A, "guard", "on".equals(v)));
             bindSeg("sAbs", v -> Js.set(A, "abs", v));
             bindSeg("sBrkRamp", v -> Js.set(A, "brkRamp", "on".equals(v)));
+            bindSeg("sLimits", v -> Js.set(A, "limits", v));
             bindSeg("sAutoPit", v -> Js.set(A, "autoPit", "on".equals(v)));
             bindSeg("sMirror", v -> Js.set(A, "mirror", v));
             bindSeg("sLookBack", v -> Js.set(A, "lookBack", v));
@@ -706,8 +709,8 @@ public final class SettingsView {
                 Settings.save();
             });
             bindMirrorAdj();
-            groupRows(Dom.byId("pane-aids"), "ai", new Object[][] {grp("駕駛輔助", new int[] {0, 1, 7, 8, 4, 5, 6}, true), grp("後照鏡與向後看", new int[] {9, 10, 11, 12, 13}, true),
-                    grp("計時賽幽靈車", new int[] {14, 15}, true), grp("起跑與進站", new int[] {2, 3}, false)});
+            groupRows(Dom.byId("pane-aids"), "ai", new Object[][] {grp("駕駛輔助", new int[] {0, 1, 8, 9, 5, 6, 7}, true), grp("後照鏡與向後看", new int[] {10, 11, 12, 13, 14}, true),
+                    grp("計時賽幽靈車", new int[] {15, 16}, true), grp("起跑、進站與判罰", new int[] {2, 3, 4}, false)});
             return;
         }
         // 車輛調校

@@ -144,6 +144,10 @@ public final class Dom {
 
     /** 鍵盤、指標（滑鼠／觸控筆／手指）與一般事件共用的欄位。 */
     public interface Ev extends JSObject {
+        /** 手指按下的時間（毫秒）：畫面慢、事件晚處理時也準。 */
+        @JSProperty
+        double getTimeStamp();
+
         @JSProperty
         String getType();
 

@@ -110,6 +110,7 @@ public final class SeasonView {
 
     /** 兩排選項、說明與「上場」按鈕的字（Menus.renderMode 之後）。 */
     static void render() {
+        QuickStart.render();
         Dom.El s = Dom.byId("optSeason");
         for (int i = 0; i < s.getChildElementCount(); i++) press(Dom.child(s, i), Season.on ? Season.size() : 0);
         Dom.El g = Dom.byId("optStart");
