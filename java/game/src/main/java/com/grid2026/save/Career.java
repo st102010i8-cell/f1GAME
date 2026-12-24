@@ -130,6 +130,19 @@ public final class Career {
         return out;
     }
 
+    /** 下一支還不願意簽你、但比目前能選的都好的車隊（{@link Team#ALL} 的位置）；每一支都願意了是 -1。 */
+    public static int nextOffer() {
+        for (int r = NEED.length; r >= 1; r--)
+            for (int t = 0; t < Team.ALL.length; t++)
+                if (Team.ALL[t].rank == r && r < Team.ALL[team].rank && rep < NEED[r - 1]) return t;
+        return -1;
+    }
+
+    /** 那支車隊還要多少聲望才願意簽你。 */
+    public static int repShort(int t) {
+        return Math.max(0, NEED[Team.ALL[t].rank - 1] - rep);
+    }
+
     /** 簽約，開始新的一季；換車隊時每項升級少一級（新車隊要重新適應）。 */
     public static void sign(int t, int races) {
         if (!exists()) money = START_MONEY;

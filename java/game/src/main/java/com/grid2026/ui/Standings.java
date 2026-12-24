@@ -34,6 +34,8 @@ final class Standings {
     final int laps;
     /** 玩家的名次（0 起算；-1 = 沒有）。 */
     int me = -1;
+    /** 玩家從第幾位起跑（0 = 不知道）。 */
+    int grid;
 
     Standings(RaceSession S) {
         track = TrackDefs.ALL[Options.track];
@@ -54,7 +56,10 @@ final class Standings {
             r.laps = (int) c.st.lapsDown;
             r.fastest = fk >= 0 && fk < S.cars.size() && S.cars.get(fk) == c;
             r.gap = (k == 0 ? Fmt.lap(r.time) : r.laps != 0 ? "+" + r.laps + " 圈" : "+" + Js.fixed(r.time - order.get(0).st.estT, 3) + "s") + (r.finished ? "" : "*");
-            if (r.me) me = k;
+            if (r.me) {
+                me = k;
+                grid = c.st.gp + 1;
+            }
             penalties(S, S.cars.indexOf(c), r);
             rows.add(r);
         }
