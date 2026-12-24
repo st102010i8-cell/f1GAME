@@ -678,8 +678,8 @@ public final class SettingsView {
                     + "<p>手動：紅燈時按住離合器、轉速停在綠區，燈滅放開（完美起步抓地 +30%）。自動：紅燈時車會停住，先踩著油門也不會搶跑，燈滅就起步。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">自動進站</div>" + seg("sAutoPit", off("autoPit") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
                     + "<p>駛入維修道後由車隊限速、換胎、出站，再交還控制。</p></div>"
-                    + "<div class=\"srow\"><div class=\"lbl\">賽道界線</div>" + seg("sLimits", or(Settings.a("limits"), "pen"), new String[][] {{"pen", "第 4 次起罰 5 秒"}, {"warn", "只警告"}})
-                    + "<p>四輪都開出白線算一次。只警告適合還在練習的人；抄捷徑、搶跑、維修道超速照樣會罰，計時賽出界的那一圈一樣不計。</p></div>"
+                    + "<div class=\"srow\"><div class=\"lbl\">賽道界線</div>" + seg("sLimits", or(Settings.a("limits"), "pen"), new String[][] {{"pen", "第 6 次起罰 3 秒"}, {"warn", "只警告"}})
+                    + "<p>四輪都超出白線 1 公尺以上算一次，一圈最多記兩次。只警告適合還在練習的人；抄捷徑、搶跑、維修道超速照樣會罰，計時賽出界的那一圈一樣不計。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">變速箱</div>" + seg("sGear", Settings.a("gearbox"), new String[][] {{"auto", "自動換檔"}, {"manual", "手動換檔"}})
                     + "<p>手動用 E／Q 換檔；換檔燈閃紫色時升檔。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">直道模式（主動空力）</div>" + seg("sAero", Settings.a("aero"), new String[][] {{"manual", "手動"}, {"auto", "自動"}})
