@@ -531,7 +531,7 @@ public final class Hud {
 
     /** 駕駛艙視角：方向盤的螢幕顯示換檔燈、檔位、時速、電量（原 wheelScreen）。 */
     private static void wheelScreen(RaceSession.Car p, boolean otOn) {
-        if (Options.camMode != 1 || p == null || p.model.scr == null) return;
+        if (Options.camMode == 0 || p == null || p.model.scr == null) return; // 車載視角也看得到方向盤的螢幕，不更新的話會停在舊的速度
         CarModel m = p.model;
         Object[] s = SCR.get(m);
         if (s == null) {
