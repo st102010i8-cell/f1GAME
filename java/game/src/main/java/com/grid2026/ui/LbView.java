@@ -124,13 +124,13 @@ public final class LbView {
             String who = r.ai ? "<span class=\"lbName\">基準 · " + Screens.esc(tm.drivers[0]) + "</span>"
                     : "<span class=\"lbName\">" + Screens.esc(r.name) + "</span>" + (r.old ? "<span class=\"oldTag\">舊版賽道</span>" : "") + coreTag(r) + (mine ? "<span class=\"meTag\">目前玩家</span>" : "");
             TrackDef rd = def(r.trk);
-            b.append("<tr class=\"").append(r.ai ? "ai" : "me").append(mine ? " mine" : "").append(isNew ? " new" : "").append(r.old ? " old" : "").append("\"><td>").append(r.old ? k - newN + 1 : k + 1).append("</td><td>").append(who).append("</td>");
-            if (all) b.append("<td>").append(Screens.esc(rd != null ? rd.zh : r.trk)).append("</td>");
-            b.append("<td>").append(Fmt.lap(r.t)).append(r.abs ? "<span class=\"absTag\" title=\"這一圈防鎖死煞車介入過\">ABS</span>" : "").append(tag).append("</td>");
-            if (!all) b.append("<td>").append(r.sec).append("</td>");
-            b.append("<td><i class=\"tdot\" style=\"background:").append(tm.base).append("\"></i>").append(tm.code)
+            b.append("<tr class=\"").append(r.ai ? "ai" : "me").append(mine ? " mine" : "").append(isNew ? " new" : "").append(r.old ? " old" : "").append("\"><td>").append(r.old ? k - newN + 1 : k + 1).append("</td><td class=\"cN\">").append(who).append("</td>");
+            if (all) b.append("<td class=\"cS\">").append(Screens.esc(rd != null ? rd.zh : r.trk)).append("</td>");
+            b.append("<td class=\"cL\">").append(Fmt.lap(r.t)).append(r.abs ? "<span class=\"absTag\" title=\"這一圈防鎖死煞車介入過\">ABS</span>" : "").append(tag).append("</td>");
+            if (!all) b.append("<td class=\"cS\">").append(r.sec).append("</td>");
+            b.append("<td class=\"cT\"><i class=\"tdot\" style=\"background:").append(tm.base).append("\"></i>").append(tm.code)
                     .append(r.num == r.num && r.num != 0 ? " #" + (long) r.num : "").append("</td>")
-                    .append("<td><i class=\"tdot\" style=\"background:").append(Tyres.COL[ti]).append("\"></i>").append(Tyres.NAME[ti]).append("</td></tr>");
+                    .append("<td class=\"cY\"><i class=\"tdot\" style=\"background:").append(Tyres.COL[ti]).append("\"></i>").append(Tyres.NAME[ti]).append("</td></tr>");
         }
         Dom.byId("lbBody").setInnerHTML(b.toString());
         int mineN = 0;
