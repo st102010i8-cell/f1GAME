@@ -142,6 +142,7 @@ public final class Menus {
         segBind("optLaps", v -> {
             Options.laps = (int) JsMath.parse(v);
             Storage.set("grid26.laps", v);
+            QuickStart.render();
             Dom.byId("raceKm").setTextContent(raceKm(TrackDefs.ALL[Options.track]));
         });
         segBind("optDiff", v -> {
@@ -363,6 +364,7 @@ public final class Menus {
         if (i == Options.track && TrackPreview.want == i) return;
         Options.track = i;
         if (!Tutorial.saving()) Storage.set("grid26.track", TrackDefs.ALL[i].id);
+        QuickStart.render();
         TrackPreview.want = i;
         TrackPreview.calm = 0;
         renderTrackDetail();

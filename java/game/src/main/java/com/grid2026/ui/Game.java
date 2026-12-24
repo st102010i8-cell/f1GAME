@@ -392,6 +392,7 @@ public final class Game {
     /** 回選車畫面（原 flowToTeams）：從選賽道畫面車庫還在（交叉淡化）；其他情況在黑幕後建車庫。開場不再重播。 */
     public static void toTeams(boolean fromTracks) {
         if (Flow.nav) return;
+        QuickStart.render();
         Engine.silence();
         boolean m = Flow.motion();
         boolean ready = "tracks".equals(state) && Garage.current() && fromTracks;
@@ -852,6 +853,7 @@ public final class Game {
         TouchLayout.toast = Hud::toast;
         flowInit();
         SeasonView.install();
+        QuickStart.install();
         Menus.install();
         Screens.install();
         Guide.install();
