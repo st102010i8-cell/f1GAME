@@ -10,7 +10,7 @@ import org.teavm.jso.JSObject;
  * 後照鏡（3.3）。
  *
  * <ul>
- *   <li>設定 assist.mirror：「off」關閉；「auto」駕駛艙視角用車上的左右後照鏡、追尾與車頂視角在畫面上方顯示寬幅後視畫面；
+ *   <li>設定 assist.mirror：「off」關閉；「auto」駕駛艙視角用車上的左右後照鏡（直拿時在畫面外，改用上方後視畫面）、追尾與車頂視角在畫面上方顯示寬幅後視畫面；
  *       「top」所有視角都在畫面上方顯示。</li>
  *   <li>往後看的攝影機（視角 50°）在駕駛頭部後上方、尾翼後面，拍不到自己的車；畫進一張低解析度的 render target
  *       （上方後視畫面約為框的 CSS 大小，手機較小）。駕駛艙的兩面鏡片貼這張圖的左右兩段；上方後視畫面在主畫面畫完後
@@ -126,7 +126,8 @@ public final class Mirror {
             // 倒數紅燈、起跑提示（離合器）、暖胎圈的上方提示（回發車格、停太久倒數）出現時不顯示上方後視畫面，不會蓋到它們
             blocked = Dom.shown($("startl")) || Dom.shown($("launchTip")) || Dom.shown($("gridCue")); // 3.3.1：暖胎圈的上方提示也一樣
         }
-        side = on && "auto".equals(m) && camMode == 1 && !preview;
+        // 直拿時駕駛艙左右的鏡子在畫面外：改用上方的後視畫面
+        side = on && "auto".equals(m) && camMode == 1 && !preview && Dom.width() > Dom.height() * 1.05;
         top = on && !side && (!blocked || preview);
         want = side || top;
         if (want) {

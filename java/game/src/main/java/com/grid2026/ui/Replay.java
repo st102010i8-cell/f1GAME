@@ -69,6 +69,7 @@ public final class Replay {
             + "body.podRes #results .resAct,body.podRes.compact #results .resAct{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}\n"
             + "body.podRes #results .resAct .btn{padding-left:2px;padding-right:2px;letter-spacing:0}\n"
             + "@media (max-width:900px){#repC{gap:6px}#repC button{font-size:13px}#repT span{font-size:17px}#repM{font-size:14px;padding:7px 14px}}\n"
+            + "@media (min-width:621px) and (max-width:1020px){#repM{left:auto;right:max(18px,calc(var(--sar) + 12px));transform:none;max-width:calc(100vw - 330px)}}\n"
             + "@media (max-width:620px){#repC{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}#repM{top:max(96px,calc(var(--sat) + 90px));max-width:86vw}"
             + "body.podRes #results .resAct,body.podRes.compact #results .resAct{display:grid;grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}}\n@media (prefers-reduced-motion:reduce){#repB{transition:none}}\n";
 
