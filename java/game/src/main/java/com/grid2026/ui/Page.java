@@ -46,6 +46,8 @@ public final class Page {
             + "@media (orientation:landscape){body.compact.cam1:not(#z) #radio,body.compact.cam1:not(#z) #toast{top:calc(var(--st) + 64px);left:50%;width:max-content;max-width:calc(100vw - var(--sl) - var(--sr) - 340px);white-space:normal}body.compact.cam1 #radio .tag{display:none}}\n"
             // iPhone 的 Safari：100vh 包含網址列，用實際看得到的高度（--vvh）算踏板
             + "@media (max-height:340px){body.compact #touch:not(#z) > #tThr{height:calc(var(--vvh,100vh) - var(--sb) - 140px)}body.compact #touch:not(#z) > #tBrake{height:calc(var(--vvh,100vh) - var(--sb) - 158px)}body.compact.cam1 #touch:not(#z) > #tMode{bottom:calc(var(--vvh,100vh) - 122px)}}\n"
+            // iPad 橫拿的 Safari（高度約 746）：賽道卡片放不下三行，收起中間那行
+            + "@media (max-height:760px){#trackScreen .trk .c{display:none}}\n"
             // 手機選賽道：比賽設定比畫面高時可以往下捲（下緣淡出＝下面還有）；賽道卡片縮小時不顯示輪廓圖與灰色的星，長度不超出卡片
             + "@media (orientation:landscape){body.compact:not(#z) #trackScreen .tdPane{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}"
             + "body.compact:not(#z) #trackScreen #tdPaneSet{padding-bottom:18px;-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}}\n"
@@ -90,7 +92,7 @@ public final class Page {
             // 手機的滑桿：上下滑仍然是捲動設定（原本 pan-x 時從滑桿開始往上滑會捲不動），左右拖才是調整數值
             + "body.compact .ov input[type=range]{touch-action:pan-y}\n"
             // 設定、暫停、排行榜、成績打開時，左下角的版本號收起來，不會疊在內容上
-            + "body.ovOpen #j26Ver,body.touching #j26Ver{display:none}\n"
+            + "body.ovOpen #j26Ver,body.touching #j26Ver,#trackScreen:not([hidden]) ~ #j26Ver,body.mflow #j26Ver{display:none}\n"
             // 3.6：計時面板裡跟幽靈車的即時差距（領先綠、落後紅），排行榜的幽靈車那一列
             + "#gDelta{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:2px 8px;border-radius:6px;background:rgba(160,205,255,.1);"
             + "font:600 10.5px/1.4 var(--f-body);color:#b9cbe0;white-space:nowrap}\n#gDelta[hidden]{display:none}\n#gDelta b{font:700 15px/1.3 var(--f-mono);color:#cfe8ff}\n"
