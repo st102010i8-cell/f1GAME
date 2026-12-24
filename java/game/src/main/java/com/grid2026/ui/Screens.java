@@ -89,9 +89,9 @@ public final class Screens {
             SeasonView.leave();
             Game.toTeams(false);
         }, false);
-        Dom.on(Dom.byId("toTracks"), "click", e -> Game.toTracks(), false);
-        Dom.on(Dom.byId("backTeams"), "click", e -> Game.toTeams(true), false);
-        Dom.on(Dom.byId("go"), "click", e -> Game.startRace(), false);
+        Dom.on(Dom.byId("toTracks"), "click", e -> Flow.tap(e, () -> Game.toTracks()), false);
+        Dom.on(Dom.byId("backTeams"), "click", e -> Flow.tap(e, () -> Game.toTeams(true)), false);
+        Dom.on(Dom.byId("go"), "click", e -> Flow.tap(e, () -> Game.startRace()), false);
         // pointerdown 而不是 click：iOS 在另一指還按著螢幕時（例如維修道按著油門）不會送出 click，
         // 暫停鈕在維修區看起來會沒反應（原 pauseBtn 的註解）
         Dom.El pb = Dom.byId("pauseBtn");
