@@ -233,7 +233,7 @@ final class Surface {
         return m;
     }
 
-    /** 一團煙的貼圖（4.0.0-alpha.38）：紅 = 濃度（邊緣不規則的雲狀），綠 = 明暗的細節。 */
+    /** 一團煙的貼圖（4.0.0-alpha.39）：紅 = 濃度（邊緣不規則的雲狀），綠 = 明暗的細節。 */
     static Three.Texture puffTex() {
         Three.Texture t = TEX.get("puff");
         if (t != null) return t;
@@ -254,7 +254,7 @@ final class Surface {
     // ================= 路緣石 =================
     private static final String K_RED = "#c9252b", K_WHITE = "#ececea", K_BLUE = "#2456a8", K_GREEN = "#1f8048", K_YELLOW = "#f0c02c";
 
-    /** 路緣石的配色（4.0.0-alpha.38）：依國家的代表色設計，不是照著實際賽道量的；沒有列的是紅白。第一項是 "saw" 時交界是鋸齒，"slant" 是斜的。 */
+    /** 路緣石的配色（4.0.0-alpha.39）：依國家的代表色設計，不是照著實際賽道量的；沒有列的是紅白。第一項是 "saw" 時交界是鋸齒，"slant" 是斜的。 */
     private static String[] kerbCols(TrackDef def) {
         switch (def.id) {
             case "it-1922":
