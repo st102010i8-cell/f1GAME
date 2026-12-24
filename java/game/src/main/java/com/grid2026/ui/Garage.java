@@ -459,6 +459,11 @@ public final class Garage {
             if (vis != lane[T] || !"parked".equals(vis.mode) || bt >= 0) snapTeam(T);
         }
         G.clock += dt;
+        // 開場播到一半變成手機分步、又不在車隊那一步（例如平板轉直、視窗縮小）：選單先放回來，等到車隊那一步再播
+        if (intro != null && intro.ui > 0 && away()) {
+            if (intro.ui < 3) Game.introUI(3, 0);
+            intro.ui = 0;
+        }
         // 開場
         if (intro != null && !held) {
             Intro I = intro;

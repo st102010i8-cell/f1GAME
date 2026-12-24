@@ -153,6 +153,9 @@ public final class MirrorBox {
             double cx = Js.num(l, "cx") * W, cy = Js.num(l, "cy") * H;
             x = cx - w / 2;
             top = cy - h / 2;
+        } else if (ph && H > W && W <= 600) { // 4.0.0-alpha.20：手機直拿：上方放不下，固定在儀表右邊（和 Page 的直拿配置同一列）
+            x = sb[2] - 8 - w;
+            top = sb[1] + 238;
         } else if ("tl".equals(p)) x = towerR + 8;
         else if ("tr".equals(p)) x = lapL - 8 - w;
         else {

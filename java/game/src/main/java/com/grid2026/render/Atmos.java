@@ -197,7 +197,8 @@ public final class Atmos {
         now = k;
         if (!Look.on) return;
         if (PS[k] == null) PS[k] = make(k);
-        P p = PS[k];
+        Weather.apply();
+        P p = Weather.now == Weather.DRY ? PS[k] : overcast(make(k), k, Weather.now == Weather.RAIN);
         double hd = Math.atan2(T.tx[0], T.tz[0]), side = T.hasPit ? -T.pitSide : 1; // 太陽在維修區的對面，不會被維修大樓擋住
         double az = hd + side * Math.toRadians(p.az), el = Math.toRadians(p.el), sx = Math.sin(az), sz = Math.cos(az);
         SUN[0] = sx * Math.cos(el);
@@ -229,6 +230,53 @@ public final class Atmos {
         Gfx.hemi.setIntensity(1);
         Gfx.fill.setIntensity(0);
         Shadow.strength(p.shade);
+    }
+
+    private static double lum(double[] c) {
+        return c[0] * .2126 + c[1] * .7152 + c[2] * .0722;
+    }
+
+    private static void grey(double[] c, double l, double r) {
+        c[0] += (l * .95 - c[0]) * r;
+        c[1] += (l - c[1]) * r;
+        c[2] += (l * 1.10 - c[2]) * r;
+    }
+
+    /** 雨後、下雨（4.0.0-alpha.12）：同一個時段的光線往陰天混。雨後的雲還有縫，保留一部分陽光與天色；夜間的主光是照明燈，只有天空與霧改變。 */
+    private static P overcast(P p, int k, boolean rain) {
+        double r = rain ? 1 : .55, L = lum(p.horA) * .5 + lum(p.horS) * .5;
+        if (k == NIGHT) {
+            p.fog *= rain ? 2.6 : 1.5;
+            p.cloud = rain ? .8 : .6;
+            p.lamp *= 1.25;
+            p.sunI *= rain ? .9 : 1;
+            return p;
+        }
+        if (k == DAY) L *= .72;
+        grey(p.zen, L * .62, r * .94);
+        grey(p.horA, L * .88, r * .94);
+        grey(p.horS, L * .95, r * .85);
+        for (int i = 0; i < 3; i++) p.halo[i] *= 1 - .92 * r;
+        grey(p.sun, 1, r * .8);
+        p.sunI *= 1 - .84 * r;
+        grey(p.up, lum(p.up) * (1 + .28 * r), r * .85);
+        grey(p.down, lum(p.down), r * .6);
+        grey(p.ground, lum(p.ground) * .7, r);
+        p.disc *= rain ? 0 : .5;
+        p.fog = rain ? Math.max(p.fog * 1.5, .0014) : p.fog * 1.5;
+        p.fogK = Math.min(p.fogK, 1 / 70.0);
+        p.fogMax = Math.max(p.fogMax, .94);
+        p.ring = Math.min(1, p.ring + .3 * r);
+        p.exp *= 1 + .26 * r;
+        p.sat = 1.08 - .12 * r;
+        p.shade *= 1 - .62 * r;
+        p.env = Math.max(p.env, .9);
+        p.win = Math.max(p.win, .16 * r);
+        grey(p.cloudL, L * 1.05, r * .95);
+        grey(p.cloudD, L * .62, r * .95);
+        p.cloud = rain ? .82 : .68;
+        p.cloudA = .92;
+        return p;
     }
 
     /** 各地的空氣：森林與海邊比較濃，沙漠有沙塵。 */

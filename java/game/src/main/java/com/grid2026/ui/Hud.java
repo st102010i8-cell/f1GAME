@@ -523,31 +523,7 @@ public final class Hud {
 
     /** 按鍵代碼的顯示名稱（原 keyName）。 */
     static String keyName(String c) {
-        if (c == null) return "未設定";
-        switch (c) {
-            case "Space": return "空白鍵";
-            case "ShiftLeft": return "左 Shift";
-            case "ShiftRight": return "右 Shift";
-            case "ControlLeft": return "左 Ctrl";
-            case "ControlRight": return "右 Ctrl";
-            case "AltLeft": return "左 Alt";
-            case "AltRight": return "右 Alt";
-            case "ArrowUp": return "↑";
-            case "ArrowDown": return "↓";
-            case "ArrowLeft": return "←";
-            case "ArrowRight": return "→";
-            case "Escape": return "Esc";
-            case "Enter": return "Enter";
-            case "Tab": return "Tab";
-            case "PageUp": return "PgUp";
-            case "PageDown": return "PgDn";
-            case "Backspace": return "Backspace";
-            default: break;
-        }
-        if (c.startsWith("Key")) return c.substring(3);
-        if (c.startsWith("Digit")) return c.substring(5);
-        if (c.startsWith("Numpad")) return "數字鍵 " + c.substring(6);
-        return c;
+        return SettingsView.keyName(c);
     }
 
     // ================= 駕駛艙方向盤螢幕 =================

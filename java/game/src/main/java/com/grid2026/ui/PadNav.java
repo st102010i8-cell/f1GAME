@@ -23,7 +23,7 @@ public final class PadNav {
 
     /** 由上到下的畫面：元素、第一次進來先選哪一個（依序找看得到的）、返回按哪一個。 */
     private static final String[][] LAYERS = {{"veil", "", ""}, {"fsHelp", "fsHelpClose", "fsHelpClose"}, {"tutAsk", "tutYes", "tutNo"}, {"guide", "gdNext", "gdPrev,gdSkip"}, {"touchBar", "tbDone", "tbDone"},
-            {"settings", "", "closeSet"}, {"lb", "mNext,lbClose", "mPrev,lbClose"}, {"results", "again", ""}, {"pause", "resume", "resume"}, {"trackScreen", "mNext,go", "mPrev,backTeams"},
+            {"settings", "", "closeSet"}, {"tel", "telClose", "telClose"}, {"lb", "mNext,lbClose", "mPrev,lbClose"}, {"season", "ssClose", "ssClose"}, {"results", "again", ""}, {"pause", "resume", "resume"}, {"trackScreen", "mNext,go", "mPrev,backTeams"},
             {"menu", "mNext,toTracks", "mPrev"}};
 
     private static Dom.El cur;
@@ -78,6 +78,11 @@ public final class PadNav {
 
     /** 每格（不在開車的時候、正在用手把）。 */
     public static void tick(double dt) {
+        if (Replay.on()) {
+            clear();
+            Replay.pad();
+            return;
+        }
         if (Podium.busy()) { // 頒獎典禮：A、B、選單鍵都是略過
             clear();
             if (Pad.hit(0) || Pad.hit(1) || Pad.hit(9)) Podium.skip();
@@ -117,6 +122,7 @@ public final class PadNav {
             if (sc == null) sc = Dom.scroller("results".equals(layer) ? Dom.byId("resBody") : Dom.byId(layer));
             if (sc != null) Dom.scrollBy(sc, y * Math.abs(y) * 1100 * dt);
         }
+        if (Pad.standard() && Math.abs(x) > 0.2 && "tel".equals(layer)) TelView.nudge(x * Math.abs(x) * dt * 0.6);
         if (Pad.standard() && Math.abs(x) > 0.2 && "menu".equals(layer)) {
             MobileFlow.yaw += x * dt * 2.4;
             MobileFlow.dragT = Js.now();
@@ -237,7 +243,12 @@ public final class PadNav {
             double s = Math.max(0, a) + side * 3 + off * 0.12;
             if (d >= 2 && side > 0) s += 600; // 左右先找同一排
             Dom.El se = Dom.scroller(e);
-            if (d < 2 && !(sc == null ? se == null : se != null && Js.same(sc, se))) s += 4000; // 上下先在同一塊捲動區裡找
+            if (sc == null && se != null) { // 4.0.0-alpha.20：從外面進捲動區：只看現在露出來的（原本會整塊跳過，賽道畫面的分頁按下直接到「上場」）
+                double[] v = new double[4];
+                Dom.rect(se, v);
+                double my = (q[1] + q[3]) / 2;
+                if (my < v[1] || my > v[3]) continue;
+            } else if (d < 2 && sc != null && !(se != null && Js.same(sc, se))) s += 4000; // 上下先在同一塊捲動區裡找
             if (s < bs) {
                 bs = s;
                 best = e;

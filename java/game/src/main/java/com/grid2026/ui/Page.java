@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.10";
+    public static final String VERSION = "4.0.0-alpha.20";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -20,6 +20,26 @@ public final class Page {
             + "#penRow ul{margin:2px 0 6px;padding-left:1.1em;font:500 12px/1.65 var(--f-body);color:var(--ink);white-space:normal}\n#results tr.more{cursor:pointer}\n#results tr#penRow td{white-space:normal}\n"
             + "#j26Ver{position:fixed;z-index:70;left:calc(8px + var(--sal));bottom:calc(4px + var(--sab));font:600 11px var(--f-mono);"
             + "letter-spacing:.06em;color:rgba(232,237,243,.6);pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.6)}\n"
+            // 4.0.0-alpha.20：手機直拿比賽（原本按鈕、儀表、無線電文字互相重疊）：踏板變矮，儀表與輪胎移到上方的天空，無線電用整個寬度
+            + "@media (orientation:portrait) and (max-width:600px){\n"
+            + "  body.compact.touching:not(#z){--brkW:78px;--thrW:78px;--gapP:12px}\n"
+            + "  body.compact.touching:not(#z) #touch > #tThr,body.compact.touching:not(#z) #touch > #tBrake{height:min(210px,26vh)}\n"
+            + "  body.compact.touching:not(#z) #radio,body.compact.touching:not(#z) #toast{top:calc(var(--st) + 188px);left:50%;width:max-content;max-width:calc(100vw - 24px);white-space:normal}\n"
+            + "  body.compact.touching:not(#z) #cluster{top:calc(var(--st) + 232px);bottom:auto;left:50%;right:auto;transform:translateX(-50%) scale(.5);transform-origin:top center}\n"
+            + "  body.compact.touching:not(#z) #tyreHud{top:calc(var(--st) + 232px);bottom:auto;left:var(--sl);right:auto;transform-origin:top left}\n"
+            + "  body.compact.touching:not(#z) #touch > #tCam{top:calc(var(--st) + 140px);left:var(--sl);right:auto;bottom:auto}\n"
+            + "  body.compact.touching:not(#z) #touch > #tMode{top:calc(var(--st) + 154px);right:var(--sr);left:auto;bottom:auto}\n"
+            + "  body.compact.touching:not(#z) #touch > #tOT{right:var(--sr);bottom:calc(var(--sb) + min(210px,26vh) + 14px);left:auto;top:auto}\n"
+            + "  body.compact.touching:not(#z) #touch > #tX{right:calc(var(--sr) + 56px);bottom:calc(var(--sb) + min(210px,26vh) + 14px);left:auto;top:auto}\n"
+            + "  body.compact.touching.cam1:not(#z) #mini{top:calc(max(var(--st) + 56px,var(--lapB,60px)) + 6px);right:var(--sr);left:auto;bottom:auto}\n"
+            + "  body.compact.touching:not(#z) #startl{top:calc(var(--st) + 344px)}\n"
+            + "  body.compact.touching:not(#z) #launchTip{top:calc(var(--st) + 390px);left:50%;max-width:calc(100vw - 24px)}\n"
+            + "}\n"
+            // 平板直拿：無線電放到計時面板下面、用一行的寬度，不折行壓到後照鏡（後照鏡會跟著往下）
+            + "@media (orientation:portrait) and (min-width:601px){body.compact:not(#z) #radio,body.compact:not(#z) #toast{top:calc(var(--st) + 104px);width:max-content;max-width:calc(100vw - 240px)}}\n"
+            // 小螢幕手機橫拿：兩側面板中間太窄，無線電放到計時面板下面一行、不顯示 RADIO 標籤（後照鏡跟著往下）
+            + "@media (orientation:landscape) and (max-width:760px){body.compact:not(.cam1):not(#z) #radio,body.compact:not(.cam1):not(#z) #toast{top:calc(max(var(--st) + 55px,var(--lapB,61px)) + 5px);left:calc(50vw + 16px);width:max-content;max-width:calc(100vw - 260px);white-space:normal}"
+            + "body.compact:not(.cam1) #radio .tag{display:none}body.compact.touching:not(.cam1):not(#z) #touch > #tMode{left:var(--sl);right:auto;top:calc(var(--st) + 146px);bottom:auto}}\n"
             // 上方後視畫面的框：畫面本身由 WebGL 畫在框裡（圓角、細框線，像轉播的後視畫面）；手機較小
             + "#rMirror{position:fixed;left:50%;top:calc(var(--sat) + 66px);width:300px;height:104px;transform:translateX(-50%);box-sizing:border-box;"
             + "border:2px solid rgba(232,237,243,.62);border-radius:12px;box-shadow:0 3px 14px rgba(0,0,0,.45);pointer-events:none;z-index:5}\n"
@@ -46,7 +66,7 @@ public final class Page {
             + ".pb s{position:absolute;left:0;right:0;height:2px;background:#fff}\n.pb s[hidden]{display:none}\n"
             + ".absTag{margin-left:6px;padding:1px 5px;border-radius:4px;border:1px solid rgba(242,179,61,.5);color:var(--signal);font:700 10px var(--f-mono)}\n"
             + ".oldTag{margin-left:6px;padding:1px 5px;border-radius:4px;border:1px solid rgba(255,255,255,.25);color:var(--dim);font:600 10px var(--f-body);white-space:nowrap}\n#lb tr.lbSep td{padding-top:16px;color:var(--dim);font:600 12px var(--f-body);text-align:left;white-space:normal}\n#lb tr.old{opacity:.72}\n"
-            + "#optTod button{padding-left:3px;padding-right:3px}\n" // 4.0：五個時段，手機上字不貼邊
+            + "#optTod button,#optWx button{padding-left:3px;padding-right:3px}\n" // 4.0：五個時段，手機上字不貼邊
             // 3.4：全螢幕的選單面板（設定、暫停、排行榜…）高度＝實際看得到的畫面（visualViewport，iOS 的網址列、工具列不算），
             // 不用 inset:0（iOS 上可能比看得到的範圍高，最下面的內容藏在工具列後面、捲到底又彈回去）；高度含上下內距（border-box，
             // 原本 content-box 時手機上的面板比畫面高 12 px）；捲到底不帶動整頁回彈
@@ -57,7 +77,7 @@ public final class Page {
             // 手機的滑桿：上下滑仍然是捲動設定（原本 pan-x 時從滑桿開始往上滑會捲不動），左右拖才是調整數值
             + "body.compact .ov input[type=range]{touch-action:pan-y}\n"
             // 設定、暫停、排行榜、成績打開時，左下角的版本號收起來，不會疊在內容上
-            + "body.ovOpen #j26Ver{display:none}\n"
+            + "body.ovOpen #j26Ver,body.touching #j26Ver{display:none}\n"
             // 3.6：計時面板裡跟幽靈車的即時差距（領先綠、落後紅），排行榜的幽靈車那一列
             + "#gDelta{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:2px 8px;border-radius:6px;background:rgba(160,205,255,.1);"
             + "font:600 10.5px/1.4 var(--f-body);color:#b9cbe0;white-space:nowrap}\n#gDelta[hidden]{display:none}\n#gDelta b{font:700 15px/1.3 var(--f-mono);color:#cfe8ff}\n"
@@ -77,19 +97,24 @@ public final class Page {
             + "body.mirPeek #pause{visibility:hidden}\n"
             // 3.4：六個車隊：平板／電腦的選車隊清單在不高的畫面上收緊一點（引擎聲說明在右邊的面板仍然看得到），六張卡片一次看得完
             + "@media (max-height:940px){body:not(.compact) #menu .team .tv{display:none}body:not(.compact) #menu .teams{gap:6px}"
-            + "body:not(.compact) #menu .team{padding-top:6px;padding-bottom:6px}}\n";
+            + "body:not(.compact) #menu .team{padding-top:6px;padding-bottom:6px}}\n"
+            // 4.0.0-alpha.20：筆電高度：六支車隊一次看得到（原本最後兩隊要捲動才會出現）；介紹文字與重複的版本號收起來，再矮時收起卡片上的能力條（右邊有）
+            + "@media (max-height:880px){body:not(.compact) #menu .lede,body:not(.compact) #menu .topbar .verChip,body:not(.compact) #menu .driverRow .dh{display:none}body:not(.compact) #menu h1{margin-top:4px;margin-bottom:8px}}\n"
+            + "@media (max-height:740px){body:not(.compact) #menu .team .tbars,body:not(.compact) #menu .side .card .note{display:none}body:not(.compact) #menu .side .card{padding-top:8px;padding-bottom:8px;margin-bottom:8px}}\n";
 
     /** 放進字型、樣式、標記（啟動時一次）。 */
     public static void build() {
         Dom.title("Grid 2026 方程式賽車");
         Dom.linkCss("https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap");
         Dom.injectCss("g26style", StyleSheet.css());
-        Dom.injectCss("g26java", EXTRA + Fail.CSS + Podium.CSS + Update.CSS + PadTab.CSS + Bench.CSS);
+        Dom.injectCss("g26java", EXTRA + Fail.CSS + Podium.CSS + Update.CSS + PadTab.CSS + TelView.CSS + Bench.CSS + SeasonView.CSS + Replay.CSS);
         // 載入畫面（原 index.html 的 #veil）放最前面：開機時第一個畫面就蓋著
         Dom.appendHtml(Dom.body(), "<div id=\"veil\" role=\"status\" aria-live=\"polite\"><div class=\"spin\" aria-hidden=\"true\"></div>"
-                + "<div id=\"veilT\">載入中…</div><div class=\"vBar\" aria-hidden=\"true\"><i id=\"veilP\"></i></div><div id=\"veilS\" aria-hidden=\"true\"></div>" + Fail.veilHtml() + "</div>" + Fail.lostHtml() + Podium.html()); // 3.5.2：出錯時的畫面
+                + "<div id=\"veilT\">載入中…</div><div class=\"vBar\" aria-hidden=\"true\"><i id=\"veilP\"></i></div><div id=\"veilS\" aria-hidden=\"true\"></div>" + Fail.veilHtml() + "</div>" + Fail.lostHtml() + Podium.html() + Replay.html()); // 3.5.2：出錯時的畫面
         Dom.appendHtml(Dom.body(), Markup.race());
         Dom.appendHtml(Dom.body(), Markup.screens());
+        TelView.build();
+        Dom.appendHtml(Dom.body(), SeasonView.html());
         // 3.3：上方後視畫面的框、「後方」標籤（比賽畫面），向後看按鈕（觸控）
         Dom.appendHtml(Dom.body(), "<div class=\"hud\" id=\"rMirror\" aria-hidden=\"true\" hidden><span>後照鏡</span></div>"
                 + "<div class=\"hud\" id=\"backTag\" role=\"status\" hidden>後方</div>");

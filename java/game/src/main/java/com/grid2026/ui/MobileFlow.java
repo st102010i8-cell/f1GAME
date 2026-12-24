@@ -40,7 +40,7 @@ public final class MobileFlow {
 
     /** 上面有視窗（教學詢問、設定、全螢幕說明、不是自己那一頁的排行榜）時藏起按鈕列，不會有第二個主按鈕和視窗搶。 */
     static boolean modal() {
-        return SettingsView.isOpen() || !Dom.byId("fsHelp").isHidden() || !Dom.byId("tutAsk").isHidden() || (LbView.isOpen() && mstep != 3);
+        return SettingsView.isOpen() || !Dom.byId("fsHelp").isHidden() || !Dom.byId("tutAsk").isHidden() || (LbView.isOpen() && mstep != 3) || SeasonView.isOpen();
     }
 
     private static final String[][] EYE = {{"#menu .topbar .eyebrow", "步驟 1 / 4 · 車手名稱", "步驟 2 / 4 · 選擇車隊"}, {"#trackScreen .topbar .eyebrow", "步驟 3 / 4 · 選擇賽道"},

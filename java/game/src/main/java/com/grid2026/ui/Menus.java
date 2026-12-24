@@ -158,6 +158,12 @@ public final class Menus {
             renderTod();
             if (Game.track != null) Night.apply();
         });
+        segBind("optWx", v -> {
+            Options.wx = v;
+            Storage.set("grid26.wx", v);
+            renderTod();
+            if (Game.track != null) Night.apply();
+        });
         segBind("optTyre", v -> {
             Settings.setU("tyre", v);
             Settings.setU("pitTyre", v);
@@ -462,6 +468,12 @@ public final class Menus {
             b.setAttribute("aria-pressed", String.valueOf(v.equals(Options.tod)));
             b.setHidden(!com.grid2026.render.Look.on && ("dawn".equals(v) || "dusk".equals(v))); // 原本的畫法只有白天與夜間
         }
+        Dom.El wx = Dom.byId("optWx");
+        for (int i = 0; i < wx.getChildElementCount(); i++) {
+            Dom.El b = Dom.child(wx, i);
+            b.setAttribute("aria-pressed", String.valueOf(b.getAttribute("data-v").equals(Options.wx)));
+        }
+        Dom.byId("wxOpts").setHidden(!com.grid2026.render.Look.on); // 原本的畫法沒有濕路面
         Dom.byId("todLbl").setTextContent("· 這條賽道預設" + com.grid2026.render.Atmos.NAME[com.grid2026.render.Look.on ? com.grid2026.render.Atmos.preset(def) : def.night ? 3 : 1]);
     }
 
@@ -482,6 +494,7 @@ public final class Menus {
                 + (rec != 0 ? " 這條賽道的紀錄：" + Fmt.lap(rec) + "（" + recBy + "）" : " 這條賽道還沒有紀錄。"));
         Dom.byId("go").setTextContent(tt ? "開始計時" : "上場");
         segSyncAll();
+        SeasonView.render();
     }
 
     static String tyreNote(String t) {

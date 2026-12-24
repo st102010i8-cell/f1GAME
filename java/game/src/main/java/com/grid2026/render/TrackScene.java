@@ -201,6 +201,11 @@ public final class TrackScene {
     }
 
     /** 測試用（3.5）：Landscape 的景物離護牆線的間距。 */
+    /** 測試用（4.0.0-alpha.14）：第 k 個代表景物看得最清楚的位置 {s, x, y, z}。 */
+    public static double[] landmarkView(int k) {
+        return Landmarks.view(k);
+    }
+
     public static String landscapeCheck() {
         return T == null ? "{}" : Landscape.check(T);
     }
@@ -411,11 +416,19 @@ public final class TrackScene {
         return o;
     }
 
+    /** 地面（路面、緩衝區、砂石、地形）藏起來或還原：畫濕路面的倒影時不用畫。 */
+    static void ground(boolean on) {
+        for (Three.Mesh m : grounds) m.setVisible(on);
+    }
+
+    private static final List<Three.Mesh> grounds = new ArrayList<>();
+
     static Three.Mesh lay(Three.Mesh m, String layer) {
         Three.userDataStr(m, "layer", layer);
         layered.add(m);
         // 4.0.0-alpha.9：地面由上往下畫（車、牆、建築先畫，地形最後），被蓋住的地方顯示卡直接跳過
         m.setRenderOrder("terrain".equals(layer) ? .6 : "runoff".equals(layer) || "gravel".equals(layer) ? .4 : "road".equals(layer) ? .2 : 0);
+        if (!"wall".equals(layer) && !"kerb".equals(layer)) grounds.add(m);
         if (!"wall".equals(layer)) Three.userData(m, "flat", 1); // 貼地的面：只接影子、不投影子
         return m;
     }
@@ -430,6 +443,8 @@ public final class TrackScene {
         mats.clear();
         texs.clear();
         layered.clear();
+        grounds.clear();
+        TyreMarks.clear();
         gantryLamps.clear();
         Scenery.dispose();
         Landscape.dispose();
@@ -499,7 +514,8 @@ public final class TrackScene {
         Three.Material roadMat = keep(Surface.road(def, true)), pitRoad = keep(Surface.road(def, false));
         Look.sheen(roadMat, .50, .60, .10);
         Look.sheen(pitRoad, .50, .60, .10);
-        lay(add(Surface.macroColors(ribbon(i -> -T.hwa[i], i -> T.hwa[i], 0.03, 8, null, 8, 2)), roadMat), "road");
+        Look.smear(roadMat, Look.STREAK);
+        lay(add(Surface.macroColors(ribbon(i -> -T.hwa[i], i -> T.hwa[i], 0.03, 8, null, 8, 2), def, T.tl), roadMat), "road");
         add(ribbon(i -> T.line[i] - 1.7, i -> T.line[i] + 1.7, 0.055, 16, null, 0, 3),
                 keep(Look.dark(Three.basic(Params.of().o("map", Gfx.texRubber).b("transparent", true).b("depthWrite", false).i("side", DSIDE).get()))));
         Three.Material lineMat = keep(Three.basic(Params.of().hex("color", 0xf0f0f0).i("side", DSIDE).get()));
@@ -509,7 +525,7 @@ public final class TrackScene {
         add(latAttr(ribbon(i -> T.hwa[i] - 0.25, i -> T.hwa[i], 0.065, 10, null, 0, 1)), edgeMat);
         add(latAttr(ribbon(i -> -T.hwa[i], i -> -T.hwa[i] + 0.25, 0.065, 10, null, 0, 1)), edgeMat);
         // 3.5：凸起的路緣石（內側斜面、頂面、外側斜面）；4.0.0-alpha.6：入口、彎頂、出口各自的寬度，兩端寬度與高度一起漸變到 0
-        Three.Material kerbMat = keep(Surface.kerb());
+        Three.Material kerbMat = keep(Look.smear(Surface.kerb(), Look.TAPS));
         double[] kfr = Surface.KERB_FR, ky = Surface.KERB_Y, kfrR = {0, 1 - kfr[2], 1 - kfr[1], 1}, kyR = {ky[3], ky[2], ky[1], ky[0]};
         On kl = i -> T.kbl[i] > 0 || T.kbl[(i + 1) % N] > 0 || T.kbl[(i - 1 + N) % N] > 0, kr = i -> T.kbr[i] > 0 || T.kbr[(i + 1) % N] > 0 || T.kbr[(i - 1 + N) % N] > 0;
         lay(add(ribbonProfile(i -> T.hwa[i], i -> T.hwa[i] + T.kbl[i], kfr, ky, 3, kl, i -> Math.min(1, T.kbl[i])), kerbMat), "kerb");
@@ -646,6 +662,7 @@ public final class TrackScene {
         geos.add(g);
         Three.Mesh m = add(g, gm);
         m.setRenderOrder(.7);
+        grounds.add(m);
         m.getPosition().set((xa + xb) / 2, T.havg - 0.35, (za + zb) / 2);
     }
 

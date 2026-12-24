@@ -309,6 +309,7 @@ public final class Game {
 
     /** 清掉比賽（原 clearRace）。 */
     static void clearRace() {
+        Replay.leave();
         Podium.leave();
         Tutorial.end();
         if (session != null) {
@@ -518,6 +519,7 @@ public final class Game {
         state = "menu";
         showOnly("menu");
         applyTouchVisibility();
+        MobileFlow.tick(); // 先標好手機分步：第一次玩（從車手名稱那一步開始）時開場才知道要等，不會把選單藏起來又停住
         Garage.enter(true, 0);
         Bench.boot();
     }
@@ -531,7 +533,7 @@ public final class Game {
             if (te.isHidden() != th) te.setHidden(th);
         }
         {
-            boolean h = "race".equals(state) || "results".equals(state) || "podium".equals(state) || !Dom.byId("menu").isHidden() || SettingsView.isOpen() || Dom.body().getClassList().contains("compact");
+            boolean h = "race".equals(state) || "results".equals(state) || "podium".equals(state) || "replay".equals(state) || !Dom.byId("menu").isHidden() || SettingsView.isOpen() || Dom.body().getClassList().contains("compact");
             Dom.El e = Dom.byId("verTag");
             if (e.isHidden() != h) e.setHidden(h);
         }
@@ -567,6 +569,7 @@ public final class Game {
                 .add("清理場景", () -> {
                     TrackPreview.leave(true);
                     Garage.leave();
+                    Replay.leave();
                     Podium.leave(); // 4.0.0-alpha.5：結算背景的頒獎台這時才釋放
                     if (session != null) session.quit();
                     session = null;
@@ -621,6 +624,7 @@ public final class Game {
         session = new RaceSession(track, UI);
         session.tut = Tutorial.active();
         session.start(pool, Gfx.scene);
+        SeasonView.raceStart(!Options.tt() && !session.tut && !Bench.on());
         for (CarModel m : pool.values()) m.dispose();
         pool.clear();
         state = "race";
@@ -657,6 +661,7 @@ public final class Game {
         session.input.clear();
         Controls.releasePads();
         standings = new Standings(session);
+        SeasonView.finish(standings);
         state = "results"; // 黑幕淡入的這段時間：賽道畫面與車子照常
         hudShow(false);
         applyTouchVisibility();
@@ -845,11 +850,13 @@ public final class Game {
         };
         TouchLayout.toast = Hud::toast;
         flowInit();
+        SeasonView.install();
         Menus.install();
         Screens.install();
         Guide.install();
         SettingsView.install();
         Podium.install();
+        Replay.install();
         Fullscreen.install();
         MobileFlow.install();
         Dom.onCapture(Dom.window(), "resize", e -> applyTouchVisibility(), false);

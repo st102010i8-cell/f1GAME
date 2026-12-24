@@ -2,7 +2,7 @@
 
 《Grid 2026》整個改寫成 Java 17，用 TeaVM 0.13 編譯成網頁執行。3.2.0 起這一版就是網站首頁（`https://st102010i8-cell.github.io/f1GAME/`）；經典版 2.x（純 JavaScript）保留在 `/classic/`，兩版存檔共用。
 
-目前版本：**4.0.0-alpha.10**（測試版：車身細節與燈號；4.0.0-alpha.9：實拍貼圖與樹木模型；4.0.0-alpha.8：賽道、車輛與動畫升級第一批；4.0.0-alpha.7：手把修正；4.0.0-alpha.6：判罰系統、賽道路寬與護牆；4.0.0-alpha.5：防鎖死煞車、手把、放慢頒獎典禮、結算用頒獎台當背景；4.0.0-alpha.4：畫面質感第一步，光線、時段與影子；4.0.0-alpha.3：修正低畫質的駕駛艙視角；4.0.0-alpha.2：更新檢查；4.0.0-alpha.1：賽車 3D 模型重做；3.7.0：正賽結束後的頒獎典禮；3.6.0：計時賽的幽靈車；3.5.2：啟動與載入失敗的錯誤畫面、3D 中斷處理、效能資訊框與 FPS 數字；3.5.1：修正電腦車過彎不順與出彎後偏移；3.5.0：電腦車的個性與車身動態、賽道路面材質與貼花、各賽道的周邊造景；五個改寫階段在 3.2.0 全部完成）。畫面左下角顯示版本。
+目前版本：**4.0.0-alpha.20**（測試版：錦標賽、起跑位置、電腦車狀態；4.0.0-alpha.13：試玩修正；4.0.0-alpha.10：車身細節與燈號；4.0.0-alpha.9：實拍貼圖與樹木模型；4.0.0-alpha.8：賽道、車輛與動畫升級第一批；4.0.0-alpha.7：手把修正；4.0.0-alpha.6：判罰系統、賽道路寬與護牆；4.0.0-alpha.5：防鎖死煞車、手把、放慢頒獎典禮、結算用頒獎台當背景；4.0.0-alpha.4：畫面質感第一步，光線、時段與影子；4.0.0-alpha.3：修正低畫質的駕駛艙視角；4.0.0-alpha.2：更新檢查；4.0.0-alpha.1：賽車 3D 模型重做；3.7.0：正賽結束後的頒獎典禮；3.6.0：計時賽的幽靈車；3.5.2：啟動與載入失敗的錯誤畫面、3D 中斷處理、效能資訊框與 FPS 數字；3.5.1：修正電腦車過彎不順與出彎後偏移；3.5.0：電腦車的個性與車身動態、賽道路面材質與貼花、各賽道的周邊造景；五個改寫階段在 3.2.0 全部完成）。畫面左下角顯示版本。
 
 規格參考：v2.22.1（repo 的 `classic/`）。外觀、數值、手感、功能照原版；註解裡的「原 xxx.js」是指 `classic/js/` 裡對應的檔案。
 
@@ -35,8 +35,8 @@
 | `energy` | ERS 模式與 Overtake 功率（`Ers`） |
 | `ai` | 賽車線與速度曲線（`RacingLine`）、電腦車與碰撞（`World`）、電腦車手的個性與行為（`Drivers`：煞車點、走線、跟車吸尾流、超車與放棄、防守、OT／ERS、輪胎磨耗、失誤、起步反應、統計；3.5.0） |
 | `race` | 比賽流程狀態機（`Race`）、計時（`Timing`）、判罰（`Rules`）、暖胎圈（`Formation`）、事件（`Events`）、比賽設定（`Options`）、一場比賽的畫面端（`RaceSession`：建車、每一步的輸入、無線電與提示文字） |
+| `ui` | 樣式與標記（`StyleSheet`、`Markup`、`Page`）、HUD（`Hud`：名次塔、轉速、輪胎、ERS、小地圖、無線電、提示、紅燈、暖胎圈提示）、選單（`Menus`：選車隊、選賽道、比賽設定）、設定畫面（`SettingsView`：各分頁、按鍵、設定代碼匯出與套用）、暫停／結算（`Screens`）、選車畫面的 3D 車庫（`Garage`）、選賽道畫面的 3D 空拍（`TrackPreview`）與聚光燈引導（`Guide`）、新手教學（`Tutorial`）、轉場與載入黑幕（`Flow`、`Snap`、`Loader`）、手機分步選單（`MobileFlow`）、全螢幕（`Fullscreen`）、效能面板與動態解析度（`Perf`）、計時賽排行榜視窗（`LbView`）、計時賽的遙測比較（`TelView`；4.0.0-alpha.11）、比賽結果的快照（`Standings`，結算表與頒獎典禮共用；3.7.0）、頒獎典禮的流程與字幕（`Podium`；3.7.0）、遊戲流程（`Game`） |
 | `render` | 渲染器與畫質（`Gfx`）、光線與著色器（`Look`：色調映射、天空、霧、反光；`Atmos`：四個時段的參數與每條賽道的預設；`Shadow`：車子與場景的影子；`Contact`：接觸陰影）、賽道場景（`TrackScene`）、賽道旁的看板／號誌架／距離牌／建築／雲（`Scenery`）、路面材質與貼花（`Surface`：柏油、路緣石、碎石、煞車痕、街道補丁、彩繪緩衝區；3.5.0）、樹木／地平線剪影／各賽道特色景物／崗亭與攝影塔（`Landscape`；3.5.0）、看台與觀眾（`Crowd`）、夜間照明（`Night`）、賽車線顯示（`RacingLineView`）、路面上的發車格與暖胎圈的格框／箭頭（`GridMarks`）、輪胎煙與回火（`Effects`）、車的模型（`CarModel` 組裝、細節等級與材質，`CarShape` 尺寸與車身斷面，`CarBuild` 各部位的幾何，`CarMesh` 網格工具，`CarPaint` 車隊塗裝貼圖；4.0）、車庫佈景與房間（`GarageSet`、`GarageRoom`）、人物的共用骨架與手腳 IK（`Human`）、維修人員（`Crew`）、頒獎典禮（`PodiumCue` 時間表、`PodiumWalk` 走路的落腳點、`PodiumPeople` 車手與頒獎人員、`PodiumScene` 場景與鏡頭；3.7.0）、鏡頭（`CameraRig`：追尾、駕駛艙、車頂） |
-| `ui` | 樣式與標記（`StyleSheet`、`Markup`、`Page`）、HUD（`Hud`：名次塔、轉速、輪胎、ERS、小地圖、無線電、提示、紅燈、暖胎圈提示）、選單（`Menus`：選車隊、選賽道、比賽設定）、設定畫面（`SettingsView`：各分頁、按鍵、設定代碼匯出與套用）、暫停／結算（`Screens`）、選車畫面的 3D 車庫（`Garage`）、選賽道畫面的 3D 空拍（`TrackPreview`）與聚光燈引導（`Guide`）、新手教學（`Tutorial`）、轉場與載入黑幕（`Flow`、`Snap`、`Loader`）、手機分步選單（`MobileFlow`）、全螢幕（`Fullscreen`）、效能面板與動態解析度（`Perf`）、計時賽排行榜視窗（`LbView`）、比賽結果的快照（`Standings`，結算表與頒獎典禮共用；3.7.0）、頒獎典禮的流程與字幕（`Podium`；3.7.0）、遊戲流程（`Game`） |
 | `input` | 鍵盤（照設定的按鍵對應）與觸控（踏板、方向盤三種模式、按鈕）（`Controls`）、觸控按鍵位置（`TouchLayout`）、觸控配置編輯器（`TouchEdit`）、手把的對應／死區曲線／震動／裝置切換（`Pad`；4.0.0-alpha.5） |
 | `audio` | 引擎聲（五個車隊各自的聲音）、換檔與回火聲、觀眾聲（`Engine`）、頒獎典禮的音樂與歡呼（`PodiumMusic`，全部即時合成；3.7.0） |
 | `save` | 設定（`Settings`，`grid26.settings`）、幽靈車（`GhostStore`，`grid26.ghost.*`，3.6.0）與計時賽排行榜（`Leaderboard`，`grid26.lb.*`、`grid26.tt.*`、`grid26.bench.*`；4.0.0-alpha.6 改過路寬的賽道 key 後面加 `.w1`） |
@@ -69,7 +69,7 @@ java/
 │       ├── ai/       Drivers、RacingLine、World
 │       ├── race/     Events、Formation、Ghost、Options、Race、RaceSession、Rules、Timing
 │       ├── render/   Atmos、Barrier、CameraRig、CarBuild、CarMesh、CarModel、CarPaint、CarShape、Contact、Crew、Crowd、Effects、Foliage、GarageRoom、GarageSet、Gfx、GhostCar、GridMarks、Human、Landscape、Look、Night、PodiumCue、PodiumPeople、PodiumScene、PodiumWalk、RacingLineView、Scenery、Shadow、Surface、TrackScene
-│       ├── ui/       Bench、CarViewer、Fail、Flow、Fullscreen、Game、Garage、Guide、Hud、LbView、Loader、Markup、Menus、MobileFlow、PadNav、PadTab、Page、Perf、Podium、Screens、SettingsView、Snap、Standings、StyleSheet、TrackPreview、Tutorial、Update
+│       ├── ui/       Bench、CarViewer、Fail、Flow、Fullscreen、Game、Garage、Guide、Hud、LbView、Loader、Markup、Menus、MobileFlow、PadNav、PadTab、Page、Perf、Podium、Screens、SettingsView、Snap、Standings、StyleSheet、TelView、TrackPreview、Tutorial、Update
 │       ├── input/    Controls、LookBack、MirrorBox、Pad、TouchEdit、TouchLayout
 │       ├── audio/    Engine、PodiumMusic
 │       ├── save/     GhostStore、Leaderboard、Settings
@@ -165,7 +165,17 @@ cd java/web/build/site && python3 -m http.server 8000
 | **4.0.0-alpha.5**（測試） | 防鎖死煞車與鍵盤煞車漸進（`CarCore.antiLock`）、手把（`Pads` 讀取、`Pad` 對應與裝置切換、`PadNav` 選單操作、`PadTab` 設定）、頒獎典禮放慢（`PodiumCue`）、結算畫面用頒獎台當背景（`Podium`、`PodiumScene.rest`） |
 | **4.0.0-alpha.6**（測試） | 判罰重寫（`Rules`：四輪界線、免罰、持續出界、抄捷徑、讓位、搶跑）與顯示；賽道分段路寬（`Widths`）、連續護牆（`TrackBuilder.smoothWalls`，扇形內場刪掉）、緩衝區與路緣石（`Runoff`，畫面與物理同一份資料）、傾斜彎的漸變；排行榜新舊賽道分開（`Leaderboard`，key 加「.w1」） |
 | **4.0.0-alpha.7**（測試） | 好幾支手把（`Pad.plug`、`adopt`、`lost`、`pressed`；`Pads.scan`）：開車中不換、斷線一律暫停、按下按鍵才換、設定分頁選手把（`PadTab`） |
-| **4.0.0-alpha.10**（這一版，測試） | 車身細節（`CarBuild`：前翼、導流板 `boardTop`／`boardSide`、底板 `floorEdge`、後翼端板；`CarPaint`：百葉、接縫、贊助商貼片）與燈號（`CarModel.rearLight`、`sideLight`） |
+| **4.0.0-alpha.20**（這一版，測試） | 錦標賽（5／10／18 站、車手與車隊積分）、可選起跑位置、電腦車每場狀態不同 |
+| **4.0.0-alpha.18**（這一版，測試） | 動態模糊只留柏油與路緣石 |
+| **4.0.0-alpha.17**（這一版，測試） | 賽後重播：`race/ReplayTape`（每秒 15 格的錄影、名次與精彩時刻）、`render/TvCam`（電視鏡頭的位置與切換）、`ui/Replay`（操作與畫面；`rep,…` 測試指令） |
+| **4.0.0-alpha.16**（這一版，測試） | 錦標賽（5／10／18 站、車手與車隊積分）、可選起跑位置、電腦車每場狀態不同 |
+| **4.0.0-alpha.15**（這一版，測試） | 地面動態模糊（只改畫面，高畫質以上）：`Look.smear` 依面積大小用三種取樣方式，`Look.motion` 由 `CameraRig` 給速度 |
+| 4.0.0-alpha.12（測試） | 天氣（只改畫面）：`Weather`（狀態、雨絲、水花、倒影的時機）、`bridge/WetGl`（鏡射攝影機、倒影貼圖、部分上傳）、`Atmos.overcast`（陰天的光線）、`Look.sheen` 的濕路面段落；即時胎痕（`TyreMarks`）；自己寫的著色器要加 three.js 的對數深度片段，否則會被場景擋住 |
+| **4.0.0-alpha.14**（測試） | 各賽道的特色（只改畫面）：`Landmarks`（找得到空地、最常出現在正前方的位置；造型；`viewcam,lm0` 測試視角）、`Palms`（棕櫚，一次繪製）、`Surface.resurfaced`（重鋪路段）與 `paint`（各國配色）、`Look.distant`（遠山少一點霧） |
+| **4.0.0-alpha.13**（這一版，測試） | 試玩修正（手機第一次玩的選單）；alpha.11 遙測比較、alpha.12 畫面特效在另外的分支 |
+| 4.0.0-alpha.12（測試） | 天氣（只改畫面）：`Weather`（狀態、雨絲、水花、倒影的時機）、`bridge/WetGl`（鏡射攝影機、倒影貼圖、部分上傳）、`Atmos.overcast`（陰天的光線）、`Look.sheen` 的濕路面段落；即時胎痕（`TyreMarks`）；自己寫的著色器要加 three.js 的對數深度片段，否則會被場景擋住 |
+| **4.0.0-alpha.11**（這一版，測試） | 遙測比較：每一筆行車紀錄加上速度、油門、煞車、檔位、轉向（`Ghost.tel`，存檔的 `q` 欄位，可以沒有），比較畫面（`ui/TelView`） |
+| **4.0.0-alpha.10**（測試） | 車身細節（`CarBuild`：前翼、導流板 `boardTop`／`boardSide`、底板 `floorEdge`、後翼端板；`CarPaint`：百葉、接縫、贊助商貼片）與燈號（`CarModel.rearLight`、`sideLight`） |
 | **4.0.0-alpha.9**（測試） | 外部素材（CC0）：`tools/build_assets.py` 把下載的貼圖與模型縮小成 `web/src/main/webapp/lib/assets.js`，`bridge/Assets.java` 讀取；柏油、草地、砂地、水泥護牆、樹木與灌木；樹林沿賽道成片；樹依距離切換立體與貼片，地形分塊，地面最後畫。`?assets=0` 改用程式產生的畫法 |
 | **4.0.0-alpha.8**（測試） | 合併 alpha.4；賽道：細顆粒柏油、立體樹冠、連續看板、護欄與防撞墊貼圖、街道賽圍網；車輛：開放式輪圈、煞車碟發熱、轉速模糊；動畫：玩家車身姿態、火花、揚塵、追尾鏡頭速度感（`assist.camFx` 可關） |
 
