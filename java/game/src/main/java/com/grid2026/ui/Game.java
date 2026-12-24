@@ -317,6 +317,7 @@ public final class Game {
             session = null;
         }
         GhostCar.dispose();
+        Hud.radioClear(); // 還沒播完的無線電不要留到選單上
         Hud.formHudClear();
         hudShow(false);
         Dom.byId("startl").setHidden(true);
