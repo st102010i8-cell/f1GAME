@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.35";
+    public static final String VERSION = "4.0.0-alpha.38";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -76,7 +76,8 @@ public final class Page {
             // 手機橫拿的駕駛艙：起跑燈、訊息、提示由上往下排
             + "@media (orientation:landscape){body.compact.cam1.countdown:not(#z) #radio,body.compact.cam1.countdown:not(#z) #toast{top:calc(var(--st) + 72px)}body.compact.cam1.countdown:not(#z) #launchTip{top:calc(var(--st) + 98px);max-width:calc(100vw - 340px)}}\n"
             + "@media (orientation:portrait) and (min-width:601px){body.compact:not(#z) #launchTip{top:calc(var(--st) + 146px)}}\n"
-            + "@media (orientation:portrait) and (max-width:600px) and (max-height:620px){body.compact.touching:not(.z):not(#z) #startl{top:calc(var(--st) + 306px)}body.compact.touching:not(.z):not(#z) #launchTip{top:calc(var(--st) + 346px)}}\n"
+            + "@media (orientation:portrait) and (max-width:600px) and (max-height:700px){body.compact.touching:not(.z):not(#z) #startl{top:calc(var(--st) + 306px)}body.compact.touching:not(.z):not(#z) #launchTip{top:calc(var(--st) + 346px)}}\n"
+            + "@media (orientation:portrait) and (max-width:345px){body.compact.countdown #touch > #tX,body.compact.countdown #touch > #tOT{opacity:0}}\n"
             // 暫停鍵很矮：可以按的範圍往上下延伸，外觀不變
             + "body.compact #pauseBtn{position:relative}body.compact #pauseBtn::after{content:\"\";position:absolute;inset:-9px -4px -11px}\n"
             // 比賽設定的選項：平板有空間，按鈕做高；手機可以捲動了，也不用再擠
