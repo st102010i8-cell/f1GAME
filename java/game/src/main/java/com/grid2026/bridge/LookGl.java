@@ -80,6 +80,16 @@ public final class LookGl {
             + "var k0=m.customProgramCacheKey();m.customProgramCacheKey=function(){return key+k0};")
     public static native void patch(Three.Material m, String head, String before, String vHead, String vEnd, String key);
 
+    /**
+     * 地面、路緣石與護牆的動態模糊：head 是函式，map 是底圖那一段的替代程式；細節貼圖也改用同一個函式取樣，法線在高速時變平。
+     * 要在 {@link Assets#detail} 之後呼叫。
+     */
+    @JSBody(params = {"m", "head", "map"}, script = "var p=m.onBeforeCompile;m.onBeforeCompile=function(sh,r){p.call(m,sh,r);var f=sh.fragmentShader;"
+            + "f=f.replace('#include <map_pars_fragment>','#include <map_pars_fragment>\\n'+head).replace('#include <map_fragment>',map)"
+            + ".replace(/texture2D\\(gDet,vUv\\*([0-9.]+)\\)/g,'gSmT(gDet,vUv*$1,$1)').replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;','mapN.xy *= normalScale*(1.0-gSmK);'));"
+            + "sh.fragmentShader=f};var k0=m.customProgramCacheKey();m.customProgramCacheKey=function(){return 'smear'+head.charAt(16)+k0};")
+    public static native void smear(Three.Material m, String head, String map);
+
     /** 片段著色器裡的一段文字換成另一段（在 patch 之前或之後都可以；找不到就不換）。 */
     @JSBody(params = {"m", "from", "to", "key"}, script = "var p=m.onBeforeCompile;m.onBeforeCompile=function(sh,r){p.call(m,sh,r);sh.fragmentShader=sh.fragmentShader.replace(from,to)};"
             + "var k0=m.customProgramCacheKey();m.customProgramCacheKey=function(){return key+k0};")

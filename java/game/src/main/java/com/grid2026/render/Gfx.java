@@ -370,9 +370,11 @@ public final class Gfx {
         Landscape.view();
         if (Look.on) {
             Shadow.frame(com.grid2026.ui.Game.session);
+            Weather.reflect();
             Look.main(camera);
             renderer.render(scene, camera);
             Look.raw();
+            Look.A[95] = 0; // 倒影只屬於主鏡頭，後照鏡不能用
         } else renderer.render(scene, camera);
     }
 

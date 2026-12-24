@@ -14,6 +14,7 @@ import com.grid2026.render.CameraRig;
 import com.grid2026.render.Gfx;
 import com.grid2026.render.Mirror;
 import com.grid2026.ui.Screens;
+import com.grid2026.ui.TelView;
 import com.grid2026.ui.Perf;
 import com.grid2026.ui.Podium;
 import com.grid2026.render.RacingLineView;
@@ -166,7 +167,7 @@ public final class Main {
 
     /** 3.4：設定、暫停、排行榜、成績打開時 body 加上 ovOpen（左下角的版本號收起來，不疊在內容上）。 */
     private static void ovTick() {
-        boolean on = !Dom.byId("settings").isHidden() || !Dom.byId("pause").isHidden() || !Dom.byId("lb").isHidden() || !Dom.byId("results").isHidden() || com.grid2026.ui.SeasonView.isOpen() || Podium.on();
+        boolean on = !Dom.byId("settings").isHidden() || !Dom.byId("pause").isHidden() || !Dom.byId("lb").isHidden() || TelView.isOpen() || com.grid2026.ui.SeasonView.isOpen() || !Dom.byId("results").isHidden() || Podium.on() || com.grid2026.ui.Replay.on();
         if (on != ovWas) {
             ovWas = on;
             Dom.body().getClassList().toggle("ovOpen", on);
@@ -318,6 +319,13 @@ public final class Main {
             Engine.tick(now, null, 0, false, 0);
             return;
         }
+        if (com.grid2026.ui.Replay.on() && !Loader.covered()) { // 4.0.0-alpha.17：賽後重播：不跑物理，車的位置來自錄影
+            Perf.dynResolution(frameMs, dt, vsyncMs);
+            com.grid2026.ui.Replay.frame(now, dt);
+            draw();
+            Snap.afterDraw();
+            return;
+        }
         if (Podium.rest() && !Loader.covered()) { // 4.0.0-alpha.5：結算畫面用頒獎台當背景：不跑物理、不畫賽道，最多 30 FPS
             if (Podium.restFrame(uiDt)) {
                 Engine.tick(now, null, 0, false, 0);
@@ -364,7 +372,7 @@ public final class Main {
                     Controls.tickWheel(dt, p.st.v);
                     TouchLayout.guardTick(dt);
                     Engine.tick(now, p.st, Math.max(S.input.thr, S.input.thrT), S.formOn(), Crowd.level("race".equals(Game.state) && !Game.paused()));
-                    Effects.tick(dt, true, true, p.rx, p.ry, p.rz, p.rh);
+                    Effects.tick(simFreeze ? 0 : dt, true, true, p.rx, p.ry, p.rz, p.rh);
                     Hud.tickLaunchUI(S, Game.touchOn());
                     Tutorial.tick(dt);
                 }
@@ -417,6 +425,7 @@ public final class Main {
         if ("pad".equals(a)) return com.grid2026.input.Pad.sim(); // 測試用（4.0.0-alpha.5）：手把狀態
         if (a.startsWith("gridcheck")) return gridCheck(a); // 測試用（3.4）：每條賽道 12 台車的發車格與維修區車位
         if ("pod".equals(a) || a.startsWith("pod,")) return Podium.sim(com.grid2026.util.Str.split(a, ',')); // 測試用（3.7）
+        if ("rep".equals(a) || a.startsWith("rep,")) return com.grid2026.ui.Replay.sim(com.grid2026.util.Str.split(a, ',')); // 測試用（4.0.0-alpha.17）
         if (S == null || S.player == null) return "";
         if (a.startsWith("fin,")) { // 測試用：玩家現在衝線、第 N 名（罰時照已經記的）
             S.testFinish((int) com.grid2026.util.JsMath.parse(a.substring(4)), 0);
@@ -471,13 +480,19 @@ public final class Main {
             int k = (int) JsMath.parse(f[1]), n = (int) JsMath.parse(f[2]);
             simDrive = true;
             for (int i = 0; i < n && Game.session == S; i++) {
-                autoInput(S);
+                if (f.length > 5) { // 4.0.0-alpha.12："film,k,n,油門,煞車,方向盤"：用固定的輸入開（截出賽道的圖）
+                    S.input.thrK = JsMath.parse(f[3]);
+                    S.input.brkK = JsMath.parse(f[4]);
+                    S.input.steerT = JsMath.parse(f[5]);
+                    S.input.steerTOn = true;
+                } else autoInput(S);
                 S.step(PHYS_DT);
             }
             CameraRig.syncModels(S.cars, 1, Options.camMode, n * PHYS_DT);
             carCam(S, "carcam," + k + ",chase");
             Gfx.sunFollow(S.cars.get(k).rx, S.cars.get(k).ry, S.cars.get(k).rz);
             CameraRig.update(S.T, S.player, Options.camMode, n * PHYS_DT);
+            Effects.tick(n * PHYS_DT, true, true, S.player.rx, S.player.ry, S.player.rz, S.player.rh);
             draw();
             com.grid2026.car.CarState c = S.world.cars[k];
             return num(c.s) + "," + num(c.d) + "," + num(c.v) + "," + num(S.cars.get(k).visRoll);
@@ -719,6 +734,13 @@ public final class Main {
             TrackData.At c = T.at(q[0], q[1], new TrackData.At()), e = T.at(q[3], q[4], new TrackData.At());
             CameraRig.testCam = new double[] {c.x, c.y + q[2], c.z, e.x, e.y + q[5], e.z};
             return "";
+        }
+        if (kind.startsWith("lm")) { // 測試用（4.0.0-alpha.14）："viewcam,lm0"：從賽道上看第 k 個代表景物
+            double[] v = com.grid2026.render.TrackScene.landmarkView((int) com.grid2026.util.JsMath.parse(kind.substring(2)));
+            if (v == null) return "";
+            TrackData.At c = T.at(v[0], 0, new TrackData.At());
+            CameraRig.testCam = new double[] {c.x, c.y + 2.6, c.z, v[1], v[2] + 14, v[3]};
+            return num(v[0]);
         }
         double sCam, sLook, hCam, dCam = 0;
         if ("straight".equals(kind)) {

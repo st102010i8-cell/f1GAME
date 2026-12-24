@@ -23,7 +23,7 @@ public final class PadNav {
 
     /** 由上到下的畫面：元素、第一次進來先選哪一個（依序找看得到的）、返回按哪一個。 */
     private static final String[][] LAYERS = {{"veil", "", ""}, {"fsHelp", "fsHelpClose", "fsHelpClose"}, {"tutAsk", "tutYes", "tutNo"}, {"guide", "gdNext", "gdPrev,gdSkip"}, {"touchBar", "tbDone", "tbDone"},
-            {"settings", "", "closeSet"}, {"lb", "mNext,lbClose", "mPrev,lbClose"}, {"season", "ssClose", "ssClose"}, {"results", "again", ""}, {"pause", "resume", "resume"}, {"trackScreen", "mNext,go", "mPrev,backTeams"},
+            {"settings", "", "closeSet"}, {"tel", "telClose", "telClose"}, {"lb", "mNext,lbClose", "mPrev,lbClose"}, {"season", "ssClose", "ssClose"}, {"results", "again", ""}, {"pause", "resume", "resume"}, {"trackScreen", "mNext,go", "mPrev,backTeams"},
             {"menu", "mNext,toTracks", "mPrev"}};
 
     private static Dom.El cur;
@@ -78,6 +78,11 @@ public final class PadNav {
 
     /** 每格（不在開車的時候、正在用手把）。 */
     public static void tick(double dt) {
+        if (Replay.on()) {
+            clear();
+            Replay.pad();
+            return;
+        }
         if (Podium.busy()) { // 頒獎典禮：A、B、選單鍵都是略過
             clear();
             if (Pad.hit(0) || Pad.hit(1) || Pad.hit(9)) Podium.skip();
@@ -117,6 +122,7 @@ public final class PadNav {
             if (sc == null) sc = Dom.scroller("results".equals(layer) ? Dom.byId("resBody") : Dom.byId(layer));
             if (sc != null) Dom.scrollBy(sc, y * Math.abs(y) * 1100 * dt);
         }
+        if (Pad.standard() && Math.abs(x) > 0.2 && "tel".equals(layer)) TelView.nudge(x * Math.abs(x) * dt * 0.6);
         if (Pad.standard() && Math.abs(x) > 0.2 && "menu".equals(layer)) {
             MobileFlow.yaw += x * dt * 2.4;
             MobileFlow.dragT = Js.now();

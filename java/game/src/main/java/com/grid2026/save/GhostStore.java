@@ -12,7 +12,8 @@ import org.teavm.jso.JSObject;
 
 /**
  * 幽靈車的存檔（3.6）：每條賽道一筆，key 是 grid26.ghost.&lt;賽道 id&gt;，內容是 JSON
- * {v:1, g:賽道版本, t:圈速, n:筆數, pb:是不是個人最佳, team, name, ver, d:日期, p:壓縮的行車紀錄}。
+ * {v:1, g:賽道版本, t:圈速, n:筆數, pb:是不是個人最佳, team, name, ver, d:日期, p:壓縮的行車紀錄, q:壓縮的遙測}。
+ * q 是 4.0.0-alpha.11 加的（可以沒有）；以前的版本不讀它，照樣播放。
  * 與計時賽排行榜一樣不分定點起步與飛行圈。空間不足時只有這一筆寫不進去，其他存檔不受影響。
  */
 public final class GhostStore {
@@ -62,6 +63,7 @@ public final class GhostStore {
         g.geo = Js.strv(o, "g");
         double n = Js.numv(o, "n");
         if (Double.isNaN(n) || n < 2 || !g.decode(Js.strv(o, "p"), (int) n)) return null;
+        g.decodeTel(Js.strv(o, "q"));
         return g;
     }
 
@@ -83,8 +85,8 @@ public final class GhostStore {
         Storage.remove(K + id);
     }
 
-    /** 存這一圈；空間不足（或瀏覽器不給存）時傳回 false，原本的那一筆與其他存檔都不動。 */
-    public static boolean save(TrackData T, Ghost g) {
+    /** 存這一圈，傳回 2；空間不夠放遙測時只存行車紀錄，傳回 1；還是放不下（或瀏覽器不給存）時傳回 0，原本的那一筆與其他存檔都不動。 */
+    public static int save(TrackData T, Ghost g) {
         g.geo = geo(T);
         g.ver = Page.VERSION;
         g.date = Js.dateNow();
@@ -99,7 +101,13 @@ public final class GhostStore {
         Js.set(o, "ver", g.ver);
         Js.set(o, "d", g.date);
         Js.set(o, "p", g.encode());
-        return Storage.trySet(K + T.def.id, Json.stringify(o));
+        String q = g.encodeTel();
+        if (q != null) {
+            Js.set(o, "q", q);
+            if (Storage.trySet(K + T.def.id, Json.stringify(o))) return 2;
+            Js.del(o, "q");
+        }
+        return Storage.trySet(K + T.def.id, Json.stringify(o)) ? 1 : 0;
     }
 
     /**

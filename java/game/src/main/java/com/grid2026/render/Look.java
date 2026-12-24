@@ -83,6 +83,9 @@ public final class Look {
     /** 線性 → sRGB。 */
     private static final String ENC = "vec3 gEnc(vec3 c){vec3 s=sqrt(clamp(c,0.0,1.0));return s*(-0.0518931+s*(20.4663851+s*74.8792345))/(1.0+s*(9.7484323+s*84.2982535));}\n";
 
+    /** 自己寫的著色器（雨絲、水花）：線性的顏色 → 畫面上的顏色。 */
+    static final String COLOR = SKY + TONE + ENC + "vec3 gOut(vec3 c){return gEnc(gTone(c));}\n";
+
     private static final String HAZE = """
             vec3 gFogC(vec3 d){return gSky(vec3(d.x,max(d.y,0.0)*0.5,d.z));}
             float gHaze(){
@@ -222,7 +225,7 @@ public final class Look {
                 + (lite ? "#ifdef G_VFOG\nvGF=gA[7].x>0.5?vec4(gFogC(normalize(vGW)),gHaze()):vec4(vec3(0.0),smoothstep(fogNear,fogFar,-vGW.z));\n#endif\n#ifndef G_PIX\nhighp vec4 sp=vec4(gA[20].xyz+vGW,1.0);vSC=vec3(dot(gA[12],sp),dot(gA[13],sp),dot(gA[14],sp));\n#endif\n" : "") + "#endif");
         LookGl.chunkSet("fog_pars_fragment", "#ifdef USE_FOG\n" + df + "#ifndef TONE_MAPPING\n" + BASE + "#endif\n" + FOG + (gl2on ? (lite ? SHADE1 : SHADE) + LIT2 : "float gShade(bool car){return 1.0;}\n" + LIT1) + "#endif\n");
         LookGl.chunkSet("tonemapping_fragment", "#ifdef USE_FOG\nif(gA[7].x>0.5){\n#ifdef G_VFOG\nvec4 gf=vGF;\n#else\nvec4 gf=vec4(gFogC(normalize(vGW)),gHaze());\n#endif"
-                + "\n#ifndef TONE_MAPPING\ngf.rgb=gTone(gf.rgb);\n#endif\ngl_FragColor.rgb=mix(gl_FragColor.rgb,gf.rgb,gf.a);}\n#endif\n#ifdef TONE_MAPPING\ngl_FragColor.rgb=gTone(gl_FragColor.rgb);\n#endif");
+                + "\n#ifdef G_FAR\ngf.a*=0.62;\n#endif\n#ifndef TONE_MAPPING\ngf.rgb=gTone(gf.rgb);\n#endif\ngl_FragColor.rgb=mix(gl_FragColor.rgb,gf.rgb,gf.a);}\n#endif\n#ifdef TONE_MAPPING\ngl_FragColor.rgb=gTone(gl_FragColor.rgb);\n#endif");
     }
 
     /** 換畫質：低、中用省的算法。等級變了就讓場景裡的材質重新編譯（three.js 用色調映射的代號分辨兩種）。 */
@@ -307,11 +310,119 @@ public final class Look {
         if (!on || m == null) return;
         String calc = "vec3 gSheen(vec3 v){vec3 sv=-normalize(v);float sf=1.0-clamp(sv.y,0.0,1.0);sf*=sf;sf*=sf;vec3 sr=normalize(vec3(-sv.x,max(sv.y,0.0)+" + f(rough) + ",-sv.z));vec3 sc=gSky(sr);return mix(sc,vec3(dot(sc,vec3(0.2126,0.7152,0.0722))),0.5)*sf*gA[8].z*" + f(k) + ";}\n"
                 + "float gGlint(vec3 v){vec3 sv=-normalize(v);vec3 sh=normalize(sv+gA[0].xyz);float a=max(sh.y,0.0),b=1.0-clamp(sv.y,0.0,1.0);a*=a;float a8=a*a*a*a;b*=b;return a*a8*a8*a8*b*b*" + f(sun) + ";}\n";
-        LookGl.patch(m, "varying vec4 vSh;\n", "if(gA[7].x>0.5){float st=min(0.45+5.0*dot(diffuseColor.rgb,vec3(0.3333)),1.6);\n#ifdef G_LITE\ngl_FragColor.rgb+=(vSh.rgb+gA[9].rgb*(vSh.a*gShv))*st;\n#else\n"
-                + "gl_FragColor.rgb+=(gSheen(vGW)+gA[9].rgb*(gGlint(vGW)*gShv))*st;\n#endif\n}", "varying vec4 vSh;\n", "\n#ifdef G_LITE\nvSh=vec4(gSheen(vGW),gGlint(vGW));\n#else\nvSh=vec4(0.0);\n#endif\n",
+        LookGl.patch(m, WET_HEAD + "varying vec4 vSh;\n", "if(gA[7].x>0.5){float st=min(0.45+5.0*dot(diffuseColor.rgb,vec3(0.3333)),1.6);\n#ifdef G_LITE\ngl_FragColor.rgb+=(vSh.rgb+gA[9].rgb*(vSh.a*gShv))*st;\n#else\n"
+                + "gl_FragColor.rgb+=(gSheen(vGW)+gA[9].rgb*(gGlint(vGW)*gShv))*st;\n#endif\n}" + WET, "varying vec4 vSh;\n", "\n#ifdef G_LITE\nvSh=vec4(gSheen(vGW),gGlint(vGW));\n#else\nvSh=vec4(0.0);\n#endif\n",
                 "sheen" + f(k) + "," + f(sun) + "," + f(rough));
         LookGl.after(m, "#include <fog_pars_vertex>", "#include <fog_pars_fragment>", calc, "s");
+        LookGl.swap(m, "#include <encodings_fragment>", "#include <encodings_fragment>\n" + WET_REFL, "r");
+        com.grid2026.bridge.WetGl.reflects(m);
     }
+
+    /**
+     * 動態模糊（4.0.0-alpha.15，高畫質以上）：鏡頭帶著車往前衝，快門開著的那一下，地面在畫面上滑過 gA[24].w、gA[25].w（世界座標 x、z，公尺）。
+     * 只模糊柏油與路緣石，車子、看板與遠景維持清楚，不用另外畫整個畫面（alpha.18 拿掉護牆、草地與緩衝區：看不太出來，卻佔了大部分的時間）。
+     * 路緣石（0）把位移換算成貼圖座標，沿著它取樣 4 次；柏油（1）把顆粒沿賽道拉長 9 倍，一樣取樣 1 次。
+     */
+    static final int TAPS = 0, STREAK = 1;
+    private static final String SMEAR_HEAD = """
+            vec2 gSmD=vec2(0.0);float gSmK=0.0;
+            vec4 gSmT(sampler2D t,highp vec2 u,float k){
+              #ifndef G_LITE
+              #if G_SMEAR==1
+              return texture2D(t,vec2(gSmK>0.0?u.x*0.11:u.x,u.y));
+              #else
+              if(gSmK>0.0){
+                vec2 d=gSmD*k;float l=gSmL;
+                return 0.25*(textureLod(t,u-d*0.375,l)+textureLod(t,u-d*0.125,l)+textureLod(t,u+d*0.125,l)+textureLod(t,u+d*0.375,l));
+              }
+              #endif
+              #endif
+              return texture2D(t,u);
+            }
+            """, SMEAR_MAP = """
+            #ifdef USE_MAP
+            #ifndef G_LITE
+            {vec2 V=vec2(gA[24].w,gA[25].w);float s=length(V);
+            if(s>0.12){
+              #if G_SMEAR==0
+              highp vec3 px=dFdx(vGW),py=dFdy(vGW),D=vec3(V.x,0.0,V.y);highp vec2 X=dFdx(vUv),Y=dFdy(vUv);
+              highp float a=dot(px,px),b=dot(px,py),c=dot(py,py),e=dot(px,D),f=dot(py,D),q=a*c-b*b;
+              if(q>a*c*1e-5){
+                gSmD=clamp(((c*e-b*f)*X+(a*f-b*e)*Y)/q,-2.0,2.0);
+                vec2 z=vec2(textureSize(map,0));
+                if(dot(gSmD*z,gSmD*z)>max(dot(X*z,X*z),dot(Y*z,Y*z))){gSmK=1.0;gSmL=max(0.0,0.5*log2(max(min(dot(X*z,X*z),dot(Y*z,Y*z)),1.0)));}
+              }
+              #else
+              gSmK=smoothstep(0.12,0.45,s);
+              #endif
+            }}
+            #endif
+            vec4 texelColor=gSmT(map,vUv,1.0);
+            texelColor=mapTexelToLinear(texelColor);
+            diffuseColor*=texelColor;
+            #endif
+            """;
+
+    static Three.Material smear(Three.Material m, int kind) {
+        if (on && gl2on) LookGl.smear(m, "#define G_SMEAR " + kind + "\nfloat gSmL=0.0;\n" + SMEAR_HEAD, SMEAR_MAP);
+        return m;
+    }
+
+    /** 這一格鏡頭跟著車移動的速度（公尺／秒，世界座標）；快門 1/110 秒。 */
+    static void motion(double vx, double vz) {
+        A[99] = (float) (vx / 110);
+        A[103] = (float) (vz / 110);
+    }
+
+    /** 濕路面（4.0.0-alpha.12）：gA[21].w = 有多濕（0 = 乾，整段跳過）、gA[22].w = 雨的時間（負 = 沒下雨）、gA[23].w = 有倒影貼圖。 */
+    private static final String WET_HEAD = """
+            uniform sampler2D gRefl;uniform highp mat4 gRM;uniform highp vec4 gRP;
+            vec4 gWt=vec4(0.0);
+            highp float gH2(highp vec2 p){highp vec3 q=fract(vec3(p.xyx)*0.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+            float gN2(highp vec2 p){highp vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gH2(i),gH2(i+vec2(1.0,0.0)),f.x),mix(gH2(i+vec2(0.0,1.0)),gH2(i+vec2(1.0,1.0)),f.x),f.y);}
+            """;
+    /** 變暗、映出天空；積水的地方（大片的雜訊）更亮、更像鏡子。下雨時水面有細碎的漣漪。 */
+    private static final String WET = """
+
+            if(gA[7].x>0.5&&gA[21].w>0.0){
+              highp vec2 wp=gA[20].xz+vGW.xz;
+              float wd=length(vGW),wn=gN2(wp*0.17);
+              #ifndef G_LITE
+              wn=wn*0.62+gN2(wp*vec2(0.61,0.57))*0.26+gN2(wp*1.9)*0.12;
+              #endif
+              float pd=smoothstep(0.50,0.68,wn+(gA[22].w>=0.0?0.07:-0.02));
+              vec3 v=-normalize(vGW);
+              vec2 rp=vec2(0.0);
+              #ifndef G_LITE
+              if(wd<45.0){
+                float rk=(1.0-wd/45.0)*(gA[22].w>=0.0?0.020:0.006);
+                highp vec2 wt=wp*9.0+vec2(gA[22].w*3.1,-gA[22].w*2.3);
+                rp=(vec2(gN2(wt),gN2(wt.yx+17.0))-0.5)*rk*(0.5+pd);
+              }
+              #endif
+              float c1=1.0-clamp(v.y,0.0,1.0),c2=c1*c1,F=0.025+0.975*c2*c2*c1;
+              vec3 wr=normalize(vec3(-v.x+rp.x,max(v.y,0.0)+mix(0.10,0.01,pd),-v.z+rp.y));
+              float wk=F*mix(0.50,0.92,pd)*gA[21].w;
+              gl_FragColor.rgb=gl_FragColor.rgb*mix(1.0,mix(0.58,0.36,pd),gA[21].w)*(1.0-wk)+gSky(wr)*wk*0.80;
+              gWt=vec4(rp,pd,wk);
+            }
+            """;
+    /** 倒影貼圖（已經是畫面上的顏色）：粗糙的地方上下拉長、糊開；離鏡射的平面太遠的坡道不套。 */
+    private static final String WET_REFL = """
+            #ifndef G_LITE
+            if(gA[23].w>0.5&&gWt.w>0.004){
+              highp vec3 rw=gA[20].xyz+vGW;
+              float rh=abs(dot(gRP.xyz,rw)+gRP.w),rf=smoothstep(1.6,0.35,rh)*smoothstep(220.0,120.0,length(vGW));
+              if(rf>0.0){
+                highp vec4 rc=gRM*vec4(rw,1.0);vec2 ru=rc.xy/rc.w+gWt.xy*vec2(0.7,1.2);
+                float rs=mix(0.030,0.004,gWt.z);
+                vec4 rt=texture2D(gRefl,ru)*0.34+texture2D(gRefl,ru+vec2(rs*0.12,rs))*0.24+texture2D(gRefl,ru-vec2(rs*0.12,rs))*0.24+texture2D(gRefl,ru+vec2(-rs*0.1,rs*2.1))*0.18;
+                float rk=rf*min(1.0,sqrt(gWt.w)*1.05)*mix(0.72,0.95,gWt.z);
+                gl_FragColor.rgb=gl_FragColor.rgb*(1.0-rt.a*rk)+rt.rgb*rk;
+              }
+            }
+            #endif
+            """;
 
     /** 大樓的外牆：樓層與窗戶用算的（不用貼圖），玻璃映出天空，牆腳較暗；黃昏與夜間有些窗戶亮著。 */
     static void facade(Three.Material m) {
@@ -365,6 +476,12 @@ public final class Look {
         return m;
     }
 
+    /** 遠山：霧少一點，才看得出是長著樹的山（原本幾乎整片是白的）。 */
+    static Three.Material far(Three.Material m) {
+        if (on) LookGl.define(m, "G_FAR", true);
+        return m;
+    }
+
     /** 頂點很多、畫面上很小的東西（車、觀眾）：霧固定逐像素算，不在頂點算。 */
     static Three.Material pix(Three.Material m) {
         if (on) LookGl.define(m, "G_PIX", true);
@@ -375,7 +492,7 @@ public final class Look {
     static Three.Material dark(Three.Material m) {
         if (!on) return m;
         LookGl.glow(m);
-        LookGl.swap(m, "#include <tonemapping_fragment>", "\n#ifdef G_VFOG\ngl_FragColor.a*=1.0-vGF.a;\n#else\ngl_FragColor.a*=1.0-gHaze();\n#endif\n", "dark");
+        LookGl.swap(m, "#include <tonemapping_fragment>", "\ngl_FragColor.a*=1.0-0.55*gA[21].w;\n#ifdef G_VFOG\ngl_FragColor.a*=1.0-vGF.a;\n#else\ngl_FragColor.a*=1.0-gHaze();\n#endif\n", "dark");
         return m;
     }
 
@@ -386,7 +503,7 @@ public final class Look {
     }
 
     /** 牆外的地面：車子的影子照不到，低、中畫質不用取樣。 */
-    static Three.Material far(Three.Material m) {
+    static Three.Material distant(Three.Material m) {
         if (on) LookGl.define(m, "G_NOCAR", true);
         return m;
     }

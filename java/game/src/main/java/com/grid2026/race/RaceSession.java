@@ -84,7 +84,9 @@ public final class RaceSession {
         public int lodFar = -1;
         public int lastPos;
         /** 3.5：電腦車的車身動態（畫面用）：上一格的速度、平滑後的縱向／側向加速度、車身俯仰與側傾、震動、晃動的時間。 */
-        public double visV = Double.NaN, visA, visLat, visPitch, visRoll, visT, visSmoke, visB, visSpark, visBurst;
+        public double visV = Double.NaN, visA, visLat, visPitch, visRoll, visT, visSmoke, visB, visSpark, visBurst, visSpray, visDirt;
+        /** 四個輪子的胎痕接到哪裡（{@code render.TyreMarks}）。 */
+        public double[] visMark;
         /** 3.5.1：上一步「被推開還沒畫出來的位移」（內插用，見 World.fx 的 3、4）。 */
         public double pshX, pshZ;
 
@@ -122,6 +124,8 @@ public final class RaceSession {
     public final List<Car> cars = new ArrayList<>();
     public Car player;
     public double[] buf = new double[0];
+    /** 整場的錄影（4.0.0-alpha.17，賽後重播用；計時賽與教學沒有）。 */
+    public ReplayTape tape;
     /** 這場比賽的亂數種子。 */
     public double seed;
     /** 計時賽的賽道紀錄（傳給核心判定新紀錄）。 */
@@ -132,6 +136,9 @@ public final class RaceSession {
     public Ghost ghost;
     private final Ghost.Recorder ghRec = new Ghost.Recorder();
     private Ghost lapDone;
+    /** 4.0.0-alpha.11：遙測比較：剛跑完的一圈（還沒跑完是 null）、跑完那一刻的最快圈（沒有是 null）、那一圈算不算成績。 */
+    public Ghost telLap, telRef;
+    public boolean telValid;
     /** 結果（Timing.results 的順序）。 */
     public final List<Car> results = new ArrayList<>();
     private double offWarned = -99;
@@ -297,7 +304,7 @@ public final class RaceSession {
         r.cin = false;
         r.start(buf, n);
         ghRec.stop();
-        lapDone = null;
+        lapDone = telLap = telRef = null;
         ghost = ghostMode() ? GhostStore.load(T) : null;
         if (ghost != null) ghost.prepare(T);
         events();
@@ -330,9 +337,13 @@ public final class RaceSession {
     private void ghostStep(double laps0) {
         CarState p = player.st;
         if (p.laps > laps0) {
-            lapDone = p.laps >= 1 ? ghRec.end(p.x, p.z, p.h, p.lastLap) : null;
-            ghRec.begin(p.x, p.z, p.h);
-        } else ghRec.step(p.x, p.z, p.h);
+            lapDone = p.laps >= 1 ? ghRec.end(p, p.lastLap) : null;
+            if (lapDone != null) {
+                telLap = lapDone;
+                telRef = ghost; // 之後刷新最快圈也還是和刷新前的那一圈比
+            }
+            ghRec.begin(p);
+        } else ghRec.step(p);
     }
 
     /** 有效圈跑完：需要時存成新的幽靈車（下一圈就追它）。傳回要接在提示後面的字。 */
@@ -346,11 +357,11 @@ public final class RaceSession {
         g.pb = Double.isNaN(best) || lap < best;
         g.team = Options.team;
         g.name = me;
-        boolean ok = GhostStore.save(T, g);
+        int ok = GhostStore.save(T, g);
         g.prepare(T);
         ghost = g;
         if (Js.isFalse(Settings.assist(), "ghost")) return "";
-        return !ok ? " · 存檔空間不足，幽靈車沒有存到" : first ? " · 已存成幽靈車" : " · 幽靈車已更新";
+        return ok == 0 ? " · 存檔空間不足，幽靈車沒有存到" : ok == 1 ? " · 存檔空間不足，幽靈車沒有存到油門與煞車" : first ? " · 已存成幽靈車" : " · 幽靈車已更新";
     }
 
     private static double toUint32(double v) {
@@ -575,6 +586,10 @@ public final class RaceSession {
         in.otOn = B[o + FUOTON] != 0;
         in.thr = B[o + FTHRRAMP];
         if (race.zeroClutch) in.clutchK = in.clutchT = 0;
+        if (!race.tt && !tut) {
+            if (tape == null) tape = new ReplayTape(cars.size(), T.tl);
+            tape.step(this, h);
+        }
         events();
     }
 
@@ -585,6 +600,12 @@ public final class RaceSession {
     /** 核心的車狀態物件接到畫面這一側（start 之後、每次核心換了陣列之後）。 */
     private void bind() {
         for (int k = 0; k < cars.size() && k < world.cars.length; k++) cars.get(k).st = world.cars[k];
+    }
+
+    /** 重播結束：畫面這一側重新接回核心的車。 */
+    public void rebind() {
+        bind();
+        for (Car c : cars) c.hasPrev = false;
     }
 
     // ================= 指令 =================
@@ -773,6 +794,7 @@ public final class RaceSession {
                     break;
                 }
                 case Events.TT_LAP:
+                    telValid = b != 0;
                     if (b != 0 && c != null) {
                         CarState s = c.st;
                         int comp = (int) s.tyComp;
