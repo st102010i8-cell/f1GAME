@@ -47,7 +47,10 @@ public final class Controls {
         }, false);
         // 3.3.1：切到背景、換方向、視窗寬度改變（旋轉、分割畫面）時一律放開，不會卡住
         Dom.onCapture(Dom.document(), "visibilitychange", e -> {
-            if (Dom.pageHidden()) releaseAll();
+            if (!Dom.pageHidden()) return;
+            releaseAll();
+            // 手機切到別的程式、來電、鎖螢幕時不一定會送出 blur：在這裡也暫停，回來時車子才不會自己往前衝
+            if (Game.inRace() && (Game.session.race.raceT > 0 || Game.session.formOn()) && !Game.paused()) Game.pause(true);
         }, false);
         Dom.onCapture(Dom.window(), "orientationchange", e -> releaseAll(), false);
         Dom.onCapture(Dom.window(), "resize", e -> {
