@@ -82,6 +82,19 @@ public final class Controls {
         Dom.onCapture(Dom.document(), "contextmenu selectstart gesturestart gesturechange dragstart", e -> {
             if (Dom.closest(e.getTarget(), "textarea,input,select") == null) e.preventDefault();
         }, false);
+        // 點兩下不要放大：同一個地方很快點第二下時擋掉瀏覽器的動作；按鈕與選項照常連點（樣式已經用 touch-action 關掉放大）
+        final double[] last = {-1e9, 0, 0};
+        Dom.on(Dom.document(), "touchend", e -> {
+            double t = e.getTimeStamp(), x = Dom.touchX(e), y = Dom.touchY(e);
+            boolean twice = t - last[0] < 350 && Math.abs(x - last[1]) < 40 && Math.abs(y - last[2]) < 40;
+            last[0] = t;
+            last[1] = x;
+            last[2] = y;
+            if (twice && Dom.closest(e.getTarget(), "button,a,label,input,select,textarea,summary,[role=button],[tabindex]") == null) e.preventDefault();
+        }, false);
+        Dom.on(Dom.document(), "dblclick", e -> {
+            if (Dom.closest(e.getTarget(), "textarea,input,select") == null) e.preventDefault();
+        }, false);
         Dom.on(Dom.document(), "touchmove", e -> {
             if (Game.inRace() && !TouchEdit.on && Dom.closest(e.getTarget(), ".ov,#touchBar,input,select") == null) e.preventDefault();
         }, false);
@@ -354,6 +367,15 @@ public final class Controls {
         }, false);
     }
 
+    private static TPad clutchPad;
+    /** 燈滅後最多等幾秒：螢幕上的離合器還按著就自動放開。比自己放開慢很多，占不到便宜，但車子不會一直停在起跑格。 */
+    private static final double CLUTCH_MAX = 1;
+
+    /** 起步階段每格：燈滅太久還按著螢幕上的離合器，就幫玩家放開。 */
+    public static void tickClutch(double raceT) {
+        if (raceT > CLUTCH_MAX && clutchPad.held) clutchPad.fin();
+    }
+
     /** 觸控方向盤正被握著（3.3.1：電腦帶跑時的接手判斷）。 */
     public static boolean wheelHeld() {
         return wHeld;
@@ -388,7 +410,7 @@ public final class Controls {
         }, 48);
         pThr.sib = pBrk;
         pBrk.sib = pThr;
-        new TPad(Dom.byId("tClutch"), e -> in().clutchT = 1, () -> in().clutchT = 0, 0);
+        clutchPad = new TPad(Dom.byId("tClutch"), e -> in().clutchT = 1, () -> in().clutchT = 0, 0);
         // 方向盤：在任何地方抓住，繞中心轉；放開回正
         Dom.El wheel = Dom.byId("tWheel");
         Dom.El svg = Dom.byId("wheelSvg");

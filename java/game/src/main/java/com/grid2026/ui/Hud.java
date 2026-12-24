@@ -1,5 +1,6 @@
 package com.grid2026.ui;
 
+import com.grid2026.input.Controls;
 import com.grid2026.input.TouchEdit;
 import com.grid2026.input.TouchLayout;
 import com.grid2026.bridge.Canvas2D;
@@ -479,7 +480,9 @@ public final class Hud {
     public static void tickLaunchUI(RaceSession S, boolean touchOn) {
         boolean on = Game.clutchPhase();
         boolean held = on && (S.input.clutchK != 0 || S.input.clutchT != 0);
-        int key = on ? (held ? 2 : 1) : 0;
+        boolean late = held && S.race.raceT >= 0;
+        if (on) Controls.tickClutch(S.race.raceT);
+        int key = on ? (late ? 3 : held ? 2 : 1) : 0;
         Dom.El cl = $("tClutch");
         if (!TouchEdit.on && cl.isHidden() == on) {
             cl.setHidden(!on);
@@ -489,7 +492,7 @@ public final class Hud {
         launchShown = key;
         $("launchTip").setHidden(!on);
         $("launchArc").setAttribute("visibility", on ? "visible" : "hidden");
-        if (on) $("launchTip").setInnerHTML(held ? "踩油門，把轉速停在<b>綠色區</b>，燈滅就放開"
+        if (on) $("launchTip").setInnerHTML(late ? "燈滅了，<b>放開離合器</b>！" : held ? "踩油門，把轉速停在<b>綠色區</b>，燈滅就放開"
                 : com.grid2026.input.Pad.active() ? "彈射起步：按住 " + keyHtml("clutch") + " 再踩油門"
                 : touchOn && com.grid2026.input.Pad.touchHints() ? "彈射起步：按住<b>離合器</b>再踩油門" : "彈射起步：按住 " + keyHtml("aero") + " 再踩油門");
     }
