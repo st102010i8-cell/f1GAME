@@ -781,10 +781,10 @@ public final class Hud {
 
     private static String lastTl = "";
 
-    /** 4.0.0-alpha.6：名次塔下面的賽道界線次數（例如 2/3）與自己的罰時；計時賽在這一圈不算時提示。 */
+    /** 4.0.0-alpha.6：名次塔下面的賽道界線次數（例如 2/3）與自己的罰時；計時賽顯示下一面獎牌的目標時間，這一圈不算時改成提示。 */
     private static void limits(RaceSession S, CarState p, boolean tt) {
-        String t = S.formOn() || S.tut ? "" : tt ? p.laps >= 0 && !p.lapValid ? "界線 · 這一圈不計" : "" : "界線 " + (int) Math.min(p.tlN, 99) + ("warn".equals(Settings.a("limits")) ? " · 只警告" : "/" + com.grid2026.race.Rules.TL_FREE) + (p.penalty > 0 ? " · 罰 +" + Standings.num(p.penalty) + " 秒" : "");
-        int lv = tt ? 2 : p.tlN >= com.grid2026.race.Rules.TL_FREE || p.penalty > 0 ? 2 : p.tlN > 0 ? 1 : 0;
+        String t = S.formOn() || S.tut ? "" : tt ? p.laps >= 0 && !p.lapValid ? "界線 · 這一圈不計" : MedalView.goal(p.nLaps) : "界線 " + (int) Math.min(p.tlN, 99) + ("warn".equals(Settings.a("limits")) ? " · 只警告" : "/" + com.grid2026.race.Rules.TL_FREE) + (p.penalty > 0 ? " · 罰 +" + Standings.num(p.penalty) + " 秒" : "");
+        int lv = tt ? p.laps >= 0 && !p.lapValid ? 2 : 0 : p.tlN >= com.grid2026.race.Rules.TL_FREE || p.penalty > 0 ? 2 : p.tlN > 0 ? 1 : 0;
         if ((t + lv).equals(lastTl)) return;
         lastTl = t + lv;
         Dom.El e = $("tlCnt");

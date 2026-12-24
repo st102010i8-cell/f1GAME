@@ -248,6 +248,8 @@ public final class Controls {
         final Runnable end;
         final double leave;
         TPad sib;
+        /** 滑到旁邊那一顆的判斷：true = 比較靠近哪一顆（轉向鍵），false = 要真的滑到上面（踏板）。 */
+        boolean near;
         /** 有沒有手指按著。不能用 id 的正負判斷：iPhone、iPad 的 Safari 會給負的 pointerId。 */
         boolean held;
         int id;
@@ -264,7 +266,7 @@ public final class Controls {
             }, false);
             Dom.on(el, "pointermove", e -> {
                 if (TouchEdit.on || !held || e.getPointerId() != id) return;
-                if (sib != null && !sib.held && Dom.hit(sib.el, e.getClientX(), e.getClientY(), 0)) {
+                if (sib != null && !sib.held && (near ? sib.dist(e) + 4 < dist(e) : Dom.hit(sib.el, e.getClientX(), e.getClientY(), 0))) {
                     fin();
                     sib.take(e);
                     return;
@@ -281,6 +283,14 @@ public final class Controls {
             Dom.on(el, "pointerup pointercancel lostpointercapture", endH, false);
             Dom.onCapture(Dom.window(), "pointerup pointercancel", endH, true);
             pads.add(this);
+        }
+
+        /** 手指離控制項的外框多遠（像素；在裡面是 0）。 */
+        double dist(Dom.Ev e) {
+            Dom.Rect r = el.getBoundingClientRect();
+            double dx = Math.max(0, Math.max(r.getLeft() - e.getClientX(), e.getClientX() - r.getRight()));
+            double dy = Math.max(0, Math.max(r.getTop() - e.getClientY(), e.getClientY() - r.getBottom()));
+            return Math.sqrt(dx * dx + dy * dy);
         }
 
         void take(Dom.Ev e) {
@@ -308,6 +318,43 @@ public final class Controls {
             el.getClassList().remove("on");
             end.run();
         }
+    }
+
+    /** 轉向（方向盤、左右鍵）的觸控範圍比看得到的外框大這麼多（像素）；靠螢幕邊緣的那一側更大，因為外面沒有別的東西。 */
+    private static final double REACH = 48, REACH_EDGE = 110;
+
+    /** 手指落在轉向控制項旁邊的空地：當成按到最近的那一個。按到別的按鈕時照那個按鈕的。 */
+    private static void nearSteer(Dom.Ev e, TPad... steer) {
+        if (TouchEdit.on || !Game.inRace() || Game.paused() || "mouse".equals(e.getPointerType()) || Dom.closest(e.getTarget(), "#gl") == null) return;
+        double x = e.getClientX(), y = e.getClientY(), w = Dom.width();
+        TPad best = null;
+        double bd = 1e9;
+        for (TPad p : steer) {
+            if (!Dom.shown(p.el)) continue;
+            Dom.Rect r = p.el.getBoundingClientRect();
+            boolean leftSide = r.getLeft() + r.getRight() < w;
+            double ml = leftSide ? REACH_EDGE : REACH, mr = leftSide ? REACH : REACH_EDGE;
+            if (x < r.getLeft() - ml || x > r.getRight() + mr || y < r.getTop() - REACH || y > r.getBottom() + REACH_EDGE) continue;
+            double d = p.dist(e);
+            if (d < bd) {
+                bd = d;
+                best = p;
+            }
+        }
+        if (best == null) return;
+        e.preventDefault();
+        best.take(e);
+    }
+
+    /** 左右鍵按著沒有、最後按的是哪一顆：兩根手指同時按著時照最後按的，放開後回到還按著的那一顆。 */
+    private static final boolean[] key = new boolean[2];
+    private static int keyLast;
+
+    private static void steerKey(int k, boolean on) {
+        if (on && !key[k]) keyLast = k;
+        key[k] = on;
+        in().tL = key[0] && (!key[1] || keyLast == 0) ? 1 : 0;
+        in().tR = key[1] && (!key[0] || keyLast == 1) ? 1 : 0;
     }
 
     /** 放開所有觸控控制項（原 releasePads）。 */
@@ -415,7 +462,7 @@ public final class Controls {
         Dom.El wheel = Dom.byId("tWheel");
         Dom.El svg = Dom.byId("wheelSvg");
         if (svg != null) svg.setInnerHTML(WHEEL_SVG);
-        new TPad(wheel, e -> {
+        TPad pWheel = new TPad(wheel, e -> {
             String m = steerMode();
             Dom.Rect r = wheel.getBoundingClientRect();
             double L = wheelLock();
@@ -455,16 +502,12 @@ public final class Controls {
             wheelBtnRender();
         }, 0);
         // 左右兩顆轉向鍵：手指從一顆滑到另一顆直接換過去
-        TPad sl = new TPad(Dom.byId("tLeft"), e -> {
-            in().tL = 1;
-            in().tR = 0;
-        }, () -> in().tL = 0, 0);
-        TPad sr = new TPad(Dom.byId("tRight"), e -> {
-            in().tR = 1;
-            in().tL = 0;
-        }, () -> in().tR = 0, 0);
+        TPad sl = new TPad(Dom.byId("tLeft"), e -> steerKey(0, true), () -> steerKey(0, false), 0);
+        TPad sr = new TPad(Dom.byId("tRight"), e -> steerKey(1, true), () -> steerKey(1, false), 0);
         sl.sib = sr;
         sr.sib = sl;
+        sl.near = sr.near = true;
+        Dom.on(Dom.document(), "pointerdown", e -> nearSteer(e, pWheel, sl, sr), false);
         tap("tUp", () -> in().shiftReq = 1);
         tap("tDn", () -> in().shiftReq = -1);
         tap("tX", () -> in().xPress = true);

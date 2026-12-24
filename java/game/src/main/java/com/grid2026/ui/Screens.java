@@ -221,7 +221,7 @@ public final class Screens {
         String pos = "P" + (R.me + 1);
         Dom.byId("resTrack").setTextContent("正式成績 · " + R.track.name + " · " + R.laps + " 圈");
         Dom.byId("resTitle").setTextContent(pos + (me.pen != 0 ? " · +" + Standings.num(me.pen) + "s 罰時" : ""));
-        Dom.byId("resSum").setInnerHTML("<div><span>名次</span><b>" + pos + "</b></div><div><span>我的最快圈</span><b class=\"" + (me.fastest ? "purple" : "") + "\">" + Fmt.lap(me.best)
+        Dom.byId("resSum").setInnerHTML((R.grid > 0 ? "<div><span>起跑 → 完賽</span><b>P" + R.grid + " → " + pos : "<div><span>名次</span><b>" + pos) + "</b></div><div><span>我的最快圈</span><b class=\"" + (me.fastest ? "purple" : "") + "\">" + Fmt.lap(me.best)
                 + "</b></div><div><span>與冠軍差距</span><b>" + (R.me == 0 ? "冠軍" : me.finished ? me.gap : me.gap.substring(0, me.gap.length() - 1)) + "</b></div>");
         StringBuilder b = new StringBuilder();
         for (int k = 0; k < R.rows.size(); k++) {

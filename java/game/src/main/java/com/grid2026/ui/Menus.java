@@ -477,7 +477,7 @@ public final class Menus {
             b.setAttribute("aria-pressed", String.valueOf(b.getAttribute("data-v").equals(Options.wx)));
         }
         Dom.byId("wxOpts").setHidden(!com.grid2026.render.Look.on); // 原本的畫法沒有濕路面
-        Dom.byId("todLbl").setTextContent("· 這條賽道預設" + com.grid2026.render.Atmos.NAME[com.grid2026.render.Look.on ? com.grid2026.render.Atmos.preset(def) : def.night ? 3 : 1]);
+        Dom.byId("todLbl").setTextContent("這條賽道預設" + com.grid2026.render.Atmos.NAME[com.grid2026.render.Look.on ? com.grid2026.render.Atmos.preset(def) : def.night ? 3 : 1]);
     }
 
     /** 正賽／計時賽的選項與說明（原 renderMode）。 */
