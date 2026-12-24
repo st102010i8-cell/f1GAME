@@ -390,6 +390,7 @@ public final class Menus {
         if (!TrackPreview.on || olDef != def) olFull();
         Dom.byId("raceKm").setTextContent(raceKm(def));
         renderMode();
+        MedalView.render();
     }
 
     // ---- 一排選項按鈕（原 seg／segSync） ----
