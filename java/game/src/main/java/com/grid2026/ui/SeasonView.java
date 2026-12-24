@@ -213,7 +213,7 @@ public final class SeasonView {
         while (my < d.size() && !d.get(my).me) my++;
         boolean done = Season.done();
         Dom.byId("ssEye").setTextContent((Season.isCareer() ? "生涯第 " + Career.year + " 季 · " : "錦標賽 · ") + (done ? "最終成績" : "跑完 " + r + " / " + n + " 站"));
-        Dom.byId("ssTitle").setTextContent(my < d.size() ? "第 " + (my + 1) + " 名 · " + d.get(my).pts + " 分" : "積分榜");
+        Dom.byId("ssTitle").setTextContent(r == 0 ? "這一季的賽程" : my < d.size() ? "第 " + (my + 1) + " 名 · " + d.get(my).pts + " 分" : "積分榜");
         Dom.El c = Dom.byId("ssChamp");
         c.setHidden(!done || d.isEmpty());
         if (done && !d.isEmpty()) c.setTextContent((my == 0 ? "恭喜！你是世界冠軍，拿下 " + d.get(0).wins() + " 站勝利。" : "世界冠軍：" + d.get(0).name + "（" + d.get(0).pts + " 分）。")
@@ -233,6 +233,7 @@ public final class SeasonView {
     }
 
     private static String table(List<Season.Row> l, boolean drv) {
+        if (l.isEmpty()) return "<tr><td>跑完第一站就會有積分</td></tr>";
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < l.size(); i++) {
             Season.Row w = l.get(i);

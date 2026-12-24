@@ -20,7 +20,7 @@ public final class CareerView {
     }
 
     static final String CSS = "#career{z-index:88}\n#career .res{max-width:860px;width:100%}\n#career h2{margin-bottom:2px}\n#career .crCols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 22px;align-items:start}\n"
-            + "#career h3{margin:12px 0 6px;font:700 14px var(--f-display);letter-spacing:.1em;color:var(--signal)}\n#career .crGain{margin:8px 0 0;padding:8px 12px;border:1px solid var(--signal);border-radius:8px;background:rgba(242,179,61,.12);font:600 14px/1.5 var(--f-body)}\n"
+            + "#career #crNext{margin:6px 0 0}\n#career h3{margin:12px 0 6px;font:700 14px var(--f-display);letter-spacing:.1em;color:var(--signal)}\n#career .crGain{margin:8px 0 0;padding:8px 12px;border:1px solid var(--signal);border-radius:8px;background:rgba(242,179,61,.12);font:600 14px/1.5 var(--f-body)}\n"
             + "#career [hidden]{display:none!important}\n#career .crSt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}\n#career .crSt div{padding:6px 8px;border:1px solid var(--rule);border-radius:8px;min-width:0}\n"
             + "#career .crSt span{display:block;font:500 11px var(--f-body);color:var(--dim)}\n#career .crSt b{font:700 17px var(--f-mono)}\n"
             + "#career .crUp{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}\n#career .crUp b{font:600 14px var(--f-body)}\n#career .crUp small{display:block;font:500 11.5px var(--f-body);color:var(--dim)}\n"
@@ -36,13 +36,13 @@ public final class CareerView {
 
     static String html() {
         return "<div class=\"ov dim\" id=\"career\" hidden><div class=\"res card\"><div class=\"eyebrow\" id=\"crEye\">生涯模式</div><h2 id=\"crTitle\"></h2><p class=\"note\" id=\"crLede\"></p><p class=\"crGain\" id=\"crGain\" hidden></p>"
-                + "<div class=\"crSt\" id=\"crSt\"></div><div class=\"crCols\"><div><div id=\"crSign\"><h3 id=\"crSignT\"></h3><div id=\"crTeams\"></div>"
+                + "<div class=\"crSt\" id=\"crSt\"></div><p class=\"note\" id=\"crNext\"></p><div class=\"crCols\"><div><div id=\"crSign\"><h3 id=\"crSignT\"></h3><div id=\"crTeams\"></div>"
                 + "<h3>這一季跑幾站</h3><div class=\"seg\" id=\"crSize\"><button type=\"button\" data-v=\"5\">5 站</button><button type=\"button\" data-v=\"10\">10 站</button><button type=\"button\" data-v=\"18\">18 站</button></div></div>"
                 + "<div id=\"crUps\"><h3>升級賽車</h3><div id=\"crUpL\"></div><p class=\"note\">只在生涯的比賽有效。換車隊時每項會少一級。</p></div></div>"
                 + "<div><div id=\"crSet\"><h3>比賽設定</h3><div class=\"optl\">圈數</div><div class=\"seg\" id=\"crLaps\"></div><div class=\"optl\">對手強度（越強獎金越多）</div><div class=\"seg\" id=\"crDiff\"></div>"
-                + "<div class=\"optl\">起跑位置</div><div class=\"seg\" id=\"crStart\"></div><div class=\"optl\">起跑輪胎</div><div class=\"seg\" id=\"crTyre\"></div></div>"
+                + "<div class=\"optl\">起跑位置</div><div class=\"seg\" id=\"crStart\"></div><div class=\"optl\">起跑輪胎</div><div class=\"seg\" id=\"crTyre\"></div><div id=\"crWxBox\"><div class=\"optl\">天氣（只改畫面）</div><div class=\"seg\" id=\"crWx\"></div></div></div>"
                 + "<div id=\"crPast\"><h3>歷年成績</h3><ul class=\"crHist\" id=\"crHist\"></ul></div>"
-                + "<div class=\"crEnd\" id=\"crEnd\"><button class=\"mini-btn\" id=\"crTable\" type=\"button\">積分榜</button> <button class=\"mini-btn\" id=\"crQuit\" type=\"button\">放棄這段生涯</button></div></div></div>"
+                + "<div class=\"crEnd\" id=\"crEnd\"><button class=\"mini-btn\" id=\"crTable\" type=\"button\">積分榜與賽程</button> <button class=\"mini-btn\" id=\"crQuit\" type=\"button\">放棄這段生涯</button></div></div></div>"
                 + "<div class=\"crBar\"><button class=\"btn ghost\" id=\"crClose\" type=\"button\">關閉</button><button class=\"btn\" id=\"crGo\" type=\"button\"></button></div></div></div>";
     }
 
@@ -55,7 +55,7 @@ public final class CareerView {
     private static String wasMode;
 
     /** 總部裡的比賽設定直接按原本的選項：id、原本的 id。 */
-    private static final String[][] SETS = {{"crLaps", "optLaps"}, {"crDiff", "optDiff"}, {"crStart", "optStart"}, {"crTyre", "optTyre"}};
+    private static final String[][] SETS = {{"crLaps", "optLaps"}, {"crDiff", "optDiff"}, {"crStart", "optStart"}, {"crTyre", "optTyre"}, {"crWx", "optWx"}};
 
     // ================= 安裝 =================
     /** SeasonView、QuickStart、Menus 安裝之後。 */
@@ -116,7 +116,8 @@ public final class CareerView {
 
     static void open() {
         Season.use(true);
-        Menus.renderMode(); // 選賽道畫面還沒打開過時，原本的選項還沒標出目前的選擇
+        Menus.renderMode();
+        Menus.renderTod(); // 選賽道畫面還沒打開過時，原本的選項還沒標出目前的選擇
         pick = Career.exists() ? Career.team : -1;
         if (Season.size() > 0) size = Season.size();
         askT = -1e9;
@@ -206,6 +207,12 @@ public final class CareerView {
         if (Career.gain != null) Dom.byId("crGain").setTextContent(Career.gain);
         Dom.byId("crSt").setHidden(!has);
         Dom.byId("crSt").setInnerHTML(stat("資金", Career.money + " 萬") + stat("聲望", String.valueOf(Career.rep)) + stat("車手排名", ranked ? "P" + (my + 1) : "—") + stat("積分", String.valueOf(ranked ? d.get(my).pts : 0)));
+        Dom.El nx = Dom.byId("crNext");
+        nx.setHidden(!has);
+        if (has) {
+            int t = Career.nextOffer();
+            nx.setTextContent(t >= 0 ? "聲望再 +" + Career.repShort(t) + "，" + Team.ALL[t].name + "（車隊排名第 " + Team.ALL[t].rank + "）就願意在季末簽你。" : Team.ALL[Career.team].rank == 1 ? "你已經在最強的車隊。" : "更強的車隊都願意簽你了，季末可以換過去。");
+        }
         // 簽約
         Dom.byId("crSign").setHidden(!sign);
         if (sign) {
@@ -243,7 +250,6 @@ public final class CareerView {
         Dom.byId("crPast").setHidden(Career.past.isEmpty());
         Dom.byId("crHist").setInnerHTML(b.toString());
         Dom.byId("crEnd").setHidden(!has);
-        Dom.byId("crTable").setHidden(r == 0);
         Dom.byId("crQuit").setTextContent("放棄這段生涯");
         Dom.byId("crGo").setTextContent(sign ? pick < 0 ? "先選一支車隊" : has ? "簽約 · 開始第 " + (Career.year + 1) + " 季" : "簽約 · 開始生涯" : "出賽 · 第 " + (r + 1) + " 站");
         Dom.setDisabled(Dom.byId("crGo"), sign && pick < 0);
@@ -280,6 +286,7 @@ public final class CareerView {
 
     /** 比賽設定的按鈕和原本的選項一致。 */
     private static void sets() {
+        Dom.byId("crWxBox").setHidden(Dom.byId("wxOpts").isHidden());
         for (String[] s : SETS) {
             Dom.El to = Dom.byId(s[0]), from = Dom.byId(s[1]);
             for (int i = 0; i < from.getChildElementCount(); i++) Dom.child(to, i).setAttribute("aria-pressed", String.valueOf(Dom.child(from, i).getAttribute("aria-pressed")));

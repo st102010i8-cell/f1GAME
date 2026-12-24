@@ -61,6 +61,20 @@ final class MedalView {
         box.setInnerHTML(b.toString());
     }
 
+    private static String goalKey = "", goalText = "";
+
+    /** 計時賽名次框下面的一行：下一面獎牌的目標時間（每跑完一圈才重算，laps 是跑完的圈數）。 */
+    static String goal(int laps) {
+        TrackDef def = TrackDefs.ALL[Options.track];
+        String me = Screens.playerName(), k = def.id + "|" + laps + "|" + me;
+        if (k.equals(goalKey)) return goalText;
+        goalKey = k;
+        double[] t = Medals.targets(def.id, Game.track);
+        int got = Medals.of(t, Leaderboard.bestOf(def.id, me));
+        goalText = t == null ? "" : got == Medals.GOLD ? "金牌已拿到" : Medals.NAME[got + 1] + "目標 " + Fmt.lap(t[got + 1]);
+        return goalText;
+    }
+
     /** 差距，無條件進位到 0.01 秒（剛好差一點點時不會顯示 0.00）。 */
     static String gap(double d) {
         return Js.fixed(Math.ceil(Math.max(0, d) * 100 - 1e-6) / 100, 2);
