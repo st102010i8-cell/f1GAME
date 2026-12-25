@@ -8,8 +8,10 @@ import com.grid2026.race.Options;
 import com.grid2026.save.Settings;
 
 /**
- * 引擎聲與群眾聲（原 js/audio.js）：三個振盪器經失真與低通濾波，加上渦輪嘯叫、電動機高頻、收油回火、群眾的粉紅雜訊。
- * 五個車隊各有自己的聲線（第二振盪器波形與倍率、低頻、濾波、失真、渦輪、電動機、回火機率）。
+ * 引擎聲與群眾聲。引擎聲用 {@link EngineModel}（V6 的物理聲音模型）先算好五種轉速、全油門與收油各一段的無縫循環，
+ * 播放時依轉速變速、在相鄰兩段之間混合，再依油門在「全油門」與「收油」之間混合，最後經過輕微失真與低通濾波。
+ * 另外加上渦輪嘯叫、電動機高頻、收油回火、換檔的排氣聲、群眾的粉紅雜訊。
+ * 六個車隊各有自己的引擎構造（點火間隔、管長、進排氣比例）與濾波、失真、渦輪、電動機、回火機率。
  *
  * <p>靜音開關存在 grid26.mute（"1" / "0"），音量是設定的 assist.vol（0–100）。瀏覽器只允許在使用者操作中啟動聲音，
  * 所以第一次點擊或按鍵時才建立。沒有聲音要播一陣子（暫停、結算、選單）就暫停音訊時鐘。
@@ -18,11 +20,22 @@ public final class Engine {
     private Engine() {
     }
 
-    /** 六種聲線（每個車隊一種）：第二振盪器波形、倍率、低頻量、濾波基準 Hz、失真、渦輪、電動機、回火。 */
-    private static final Object[][] VOICE = {{"square", 2.0, 0.5, 900.0, 8.0, 0.15, 0.2, 0.2}, {"sawtooth", 3.0, 0.2, 1750.0, 4.0, 0.5, 0.15, 0.05},
-            {"triangle", 2.0, 0.3, 1300.0, 3.0, 0.2, 0.7, 0.0}, {"square", 1.5, 0.8, 740.0, 14.0, 0.1, 0.1, 0.8}, {"sawtooth", 2.5, 0.4, 1100.0, 20.0, 0.3, 0.25, 0.4},
-            // 3.4：Solenne Racing——高倍率的三角波（尖銳的高轉金屬聲）、濾波開得最高、渦輪嘯聲明顯、低頻少、偶爾回火
-            {"triangle", 4.0, 0.15, 2300.0, 6.0, 0.6, 0.35, 0.15}};
+    /** 六種引擎構造（每個車隊一種），參數的意思見 {@link EngineModel.Spec}。 */
+    private static final EngineModel.Spec[] SPEC = {
+            new EngineModel.Spec(0.6, 0.12, 0.42, 0.9, 0.12, 0.07, 5.0, 2.2, 0.35, 0.60, 0.10, 0.35),
+            new EngineModel.Spec(0.35, 0.07, 0.34, 0.7, 0.10, 0.07, 5.0, 1.8, 0.70, 0.40, 0.05, 0.35),
+            new EngineModel.Spec(0.1, 0.10, 0.38, 0.8, 0.04, 0.09, 4.5, 2.4, 0.40, 0.50, 0.10, 0.20),
+            new EngineModel.Spec(0.9, 0.20, 0.60, 1.3, 0.15, 0.09, 5.5, 2.6, 0.25, 0.75, 0.20, 0.30),
+            new EngineModel.Spec(1.0, 0.15, 0.48, 1.0, 0.25, 0.06, 6.0, 2.0, 0.40, 0.65, 0.10, 0.60),
+            new EngineModel.Spec(0.2, 0.05, 0.28, 0.55, 0.08, 0.05, 5.5, 1.5, 0.60, 0.50, 0.03, 0.40)};
+    /** 六種聲線：濾波基準 Hz、失真、渦輪、電動機、回火。 */
+    private static final double[][] VOICE = {{2600, 1.6, 0.15, 0.2, 0.2}, {3900, 1.2, 0.5, 0.15, 0.05}, {3000, 0.8, 0.2, 0.7, 0.0},
+            {2000, 2.4, 0.1, 0.1, 0.8}, {2800, 4.0, 0.3, 0.25, 0.4}, {4600, 1.4, 0.6, 0.35, 0.15}};
+    /** 先算好的轉速；播放時用最接近的兩段混合，變速幅度小，音色才不會走樣。 */
+    private static final double[] BAND = {4000, 5600, 7600, 9800, 12200};
+    private static final int NB = BAND.length;
+    /** 引擎聲的整體大小。 */
+    private static final double LEVEL = 0.15;
     /** 各車隊的基頻倍率。 */
     private static final double[] VOICE_MUL = {1.0, 1.07, 1.03, 0.93, 0.98, 1.12};
     /** 各車隊踩油門時轉速上升的快慢（車庫裡「按住催油門」）。 */
@@ -37,14 +50,17 @@ public final class Engine {
 
     public static boolean muted = "1".equals(Storage.get("grid26.mute"));
     private static WebAudio.Ctx ac;
-    private static WebAudio.Osc o1, o2, o3, ow, om, clfo;
-    private static WebAudio.Gain g2, g3, g, master, gw, gm, cg, clg;
+    private static WebAudio.Osc ow, om, clfo;
+    private static WebAudio.Gain g, master, gw, gm, cg, clg;
     private static WebAudio.Shaper sh;
     private static WebAudio.Filter f, cbp;
     private static WebAudio.Buffer nb;
     private static int team = -1;
     private static double[] v;
-    private static double prevThr, audT, audioIdle;
+    /** 播放中的引擎循環（前 NB 段全油門、後 NB 段收油）；bank = 每個車隊算好的循環，換回來時不必重算。 */
+    private static Bank cur;
+    private static final Bank[] bank = new Bank[SPEC.length];
+    private static double prevCut, prevThr, audT, audioIdle;
 
     private static float[] distCurve(double k) {
         int n = 256;
@@ -80,22 +96,12 @@ public final class Engine {
         if (ac != null || muted) return;
         ac = WebAudio.create();
         if (ac == null) return;
-        o1 = mk("sawtooth");
-        o2 = mk("square");
-        o3 = mk("sine");
-        g2 = gn(0.6);
-        g3 = gn(0.5);
         sh = ac.createWaveShaper();
         f = ac.createBiquadFilter();
         g = gn(0);
         master = gn(1);
         f.setType("lowpass");
-        f.getQ().setValue(1.2);
-        o1.connect(sh);
-        o2.connect(g2);
-        g2.connect(sh);
-        o3.connect(g3);
-        g3.connect(sh);
+        f.getQ().setValue(0.8);
         sh.connect(f);
         f.connect(g);
         g.connect(master);
@@ -146,7 +152,7 @@ public final class Engine {
         clg.connect(cg.getGain());
         cs.start(0);
         team = -1;
-        WebAudio.expose(o1, o2, o3, g3, sh, f, g, gw, gm, cg);
+        WebAudio.expose(ac, sh, f, g, gw, gm, cg, master);
     }
 
     /** 3.7：頒獎典禮的聲音（{@link PodiumMusic}）接在總音量後面；keep = 典禮進行中，沒有引擎聲也不暫停音訊時鐘。 */
@@ -165,31 +171,105 @@ public final class Engine {
         return crowdBuf;
     }
 
-    private static void setVoice(int k) {
-        Object[] vo = VOICE[k >= 0 && k < VOICE.length ? k : 0];
+    /** 一個車隊的引擎循環：緩衝區、實際轉速、算好的段數，以及播放中的節點。 */
+    private static final class Bank {
+        final WebAudio.Buffer[] buf = new WebAudio.Buffer[2 * NB];
+        final double[] rpm = new double[2 * NB];
+        final WebAudio.Source[] src = new WebAudio.Source[2 * NB];
+        final WebAudio.Gain[] gain = new WebAudio.Gain[2 * NB];
+        final double[] want = new double[2 * NB];
+        final EngineModel.Loop[] loop = new EngineModel.Loop[2 * NB];
+        int done;
+
+        /** 算下一段（一段約數毫秒，每格只算一段，畫面不會頓）。 */
+        void step(EngineModel.Spec s) {
+            int b = done % NB;
+            // 各段長度不同，混合時不會同時回到開頭，聽不出循環
+            // 全油門的各段對齊前一段轉速，收油的對齊同轉速的全油門
+            EngineModel.Loop l = EngineModel.render(s, BAND[b], done < NB ? 1 : 0, 0.5 + 0.07 * ((b * 2) % NB), done == 0 ? null : loop[done < NB ? done - 1 : b]);
+            loop[done] = l;
+            buf[done] = WebAudio.buffer(ac, l.data, EngineModel.RATE);
+            rpm[done++] = l.rpm;
+            if (done == 2 * NB) java.util.Arrays.fill(loop, null); // 緩衝區已經有一份，不必再留
+        }
+
+        /** 全部同時開始、都從曲軸 0° 起，之後依同一個轉速變速，相位才會一直對齊。 */
+        void play(double r) {
+            double t = ac.getCurrentTime() + 0.02;
+            for (int i = 0; i < 2 * NB; i++) {
+                src[i] = ac.createBufferSource();
+                gain[i] = gn(0);
+                src[i].setBuffer(buf[i]);
+                src[i].setLoop(true);
+                src[i].getPlaybackRate().setValue(r / rpm[i]);
+                want[i] = 0;
+                src[i].connect(gain[i]);
+                gain[i].connect(sh);
+                src[i].start(t);
+            }
+        }
+
+        void stop() {
+            for (int i = 0; i < 2 * NB; i++) {
+                WebAudio.stopNow(src[i]);
+                gain[i].disconnect();
+            }
+        }
+
+        /** r = 轉速、load = 油門 0..1。 */
+        void set(double r, double load, double t) {
+            int b = 0;
+            while (b < NB - 2 && r > BAND[b + 1]) b++;
+            double x = clamp((r - BAND[b]) / (BAND[b + 1] - BAND[b]), 0, 1);
+            for (int i = 0; i < 2 * NB; i++) {
+                int j = i % NB;
+                double w = (j == b ? 1 - x : j == b + 1 ? x : 0) * (i < NB ? load : 1 - load);
+                // 沒在播的也要一起變速，所有循環的相位才會一直對齊
+                src[i].getPlaybackRate().setTargetAtTime(r / rpm[i], t, 0.03);
+                if (Math.abs(w - want[i]) < 1e-3 && (w > 0 || want[i] == 0)) continue; // 沒變就不排事件
+                want[i] = w;
+                gain[i].getGain().setTargetAtTime(w, t, 0.03);
+            }
+        }
+    }
+
+    /** 換成車隊 k 的聲音；還沒算好就先算一段、繼續播原本的。回傳是否已經換好。 */
+    private static boolean setVoice(int k, double r) {
+        int n = k >= 0 && k < SPEC.length ? k : 0;
+        if (bank[n] == null) bank[n] = new Bank();
+        if (bank[n].done < 2 * NB) {
+            bank[n].step(SPEC[n]);
+            if (bank[n].done < 2 * NB) return false;
+        }
+        if (cur != null) cur.stop();
+        cur = bank[n];
+        cur.play(r);
         team = k;
-        v = new double[8];
-        for (int i = 1; i < 8; i++) v[i] = (Double) vo[i];
-        o2.setType((String) vo[0]);
-        g3.getGain().setValue(v[2]);
-        WebAudio.curve(sh, distCurve(v[4]));
+        v = VOICE[n];
+        WebAudio.curve(sh, distCurve(v[1]));
+        return true;
     }
 
     private static void pop() {
+        burst(500 + Math.random() * 900, 0.5, Math.random() * 0.05);
+        if (onPop != null) onPop.run();
+    }
+
+    /** 一小段排氣爆聲：中心頻率、音量、延遲秒數。 */
+    private static void burst(double hz, double vol, double delay) {
         if (ac == null) return;
         WebAudio.Source src = ac.createBufferSource();
         WebAudio.Filter bp = ac.createBiquadFilter();
         WebAudio.Gain gg = ac.createGain();
         src.setBuffer(nb);
         bp.setType("bandpass");
-        bp.getFrequency().setValue(500 + Math.random() * 900);
+        bp.getFrequency().setValue(hz);
         bp.getQ().setValue(0.8);
-        gg.getGain().setValue(0.5);
+        gg.getGain().setValue(vol);
         src.connect(bp);
         bp.connect(gg);
         gg.connect(master);
-        src.start(ac.getCurrentTime() + Math.random() * 0.05);
-        if (onPop != null) onPop.run();
+        src.start(ac.getCurrentTime() + delay);
     }
 
     /** 回火時通知畫面（排氣管冒一下火，原 popFlash）。 */
@@ -259,8 +339,11 @@ public final class Engine {
         if (ac == null) return;
         double t = ac.getCurrentTime(), dt = Math.min(0.1, audT != 0 ? (nowMs - audT) / 1000 : 0.016);
         audT = nowMs;
-        if (team != Options.team) setVoice(Options.team);
         int k = Options.team;
+        // 換車隊時聲音還在準備（約 10 格）：先安靜，試聽等準備好才開始，不會少掉開頭，也不會聽到上一隊的聲音
+        boolean wait = team != k && !setVoice(k, 4000);
+        if (wait && previewT != 0) previewT = nowMs;
+        if (cur == null) return;
         double r = 4000, thr = 0, spd = 0, ers = 0, tension = 0;
         boolean on = false, ot = false;
         if (p != null) {
@@ -272,7 +355,11 @@ public final class Engine {
             spd = Math.abs(p.v);
             ers = Math.max(0, Double.isNaN(p.ersP) ? 0 : p.ersP) / Phy.ERS;
             if (p.launchPend) thr = Math.max(thr, 0.5);
-            if (p.shiftCut > 0) thr *= 0.15; // 換檔斷火：聲音短暫降下來
+            if (p.shiftCut > 0) {
+                if (prevCut <= 0 && thr > 0.6) burst(420 + r * 0.05, 0.16, 0); // 全油門換檔的排氣聲
+                thr *= 0.15; // 換檔斷火：聲音短暫降下來
+            }
+            prevCut = p.shiftCut;
             tension = (p.gear == 0 ? 1 : p.gear) / 8.0 * 0.6 + (p.aero > 0.5 ? 0.4 : 0);
             ot = p.otActive;
         } else {
@@ -298,23 +385,21 @@ public final class Engine {
                 ers = thr * 0.8;
             }
         }
+        if (wait) on = false;
         if (!revHold && !(menu && revR > 4400)) revR = Math.max(4200, Math.min(revR, r));
-        double f0 = r / 60 * 3 * VOICE_MUL[k % VOICE_MUL.length], rf = clamp(r / 12000, 0, 1.05);
-        o1.getFrequency().setTargetAtTime(f0, t, 0.03);
-        o2.getFrequency().setTargetAtTime(f0 * v[1] * 1.004, t, 0.03);
-        o3.getFrequency().setTargetAtTime(f0 * 0.5, t, 0.03);
-        f.getFrequency().setTargetAtTime(v[3] * (0.6 + 0.9 * rf) + thr * 650 + tension * 380, t, 0.05);
-        g2.getGain().setTargetAtTime(0.6 + (ot ? 0.35 : 0) + tension * 0.15, t, 0.08);
-        g.getGain().setTargetAtTime(on ? 0.028 + 0.062 * thr : 0, t, 0.05);
+        double rf = clamp(r / 12000, 0, 1.05);
+        cur.set(r * VOICE_MUL[k % VOICE_MUL.length], clamp(thr, 0, 1), t);
+        f.getFrequency().setTargetAtTime(v[0] * (0.5 + 0.7 * rf + 0.6 * thr + (ot ? 0.25 : 0)) + tension * 900, t, 0.05);
+        g.getGain().setTargetAtTime(on ? LEVEL * (0.45 + 0.75 * thr) * (0.75 + 0.25 * rf) : 0, t, 0.05);
         ow.getFrequency().setTargetAtTime(2300 + r * 0.36, t, 0.05);
-        gw.getGain().setTargetAtTime(on ? v[5] * 0.035 * thr * rf * rf : 0, t, 0.08);
+        gw.getGain().setTargetAtTime(on ? v[2] * 0.035 * thr * rf * rf : 0, t, 0.08);
         om.getFrequency().setTargetAtTime(380 + spd * 15, t, 0.05);
-        gm.getGain().setTargetAtTime(on ? v[6] * 0.03 * Math.min(1, ers) : 0, t, 0.08);
+        gm.getGain().setTargetAtTime(on ? v[3] * 0.03 * Math.min(1, ers) : 0, t, 0.08);
         master.getGain().setTargetAtTime(volume(), t, 0.05);
         cg.getGain().setTargetAtTime(crowd * 0.055, t, 0.3);
         clg.getGain().setTargetAtTime(crowd * 0.018, t, 0.4);
         cbp.getFrequency().setTargetAtTime(750 + crowd * 600, t, 0.4);
-        if (on && prevThr > 0.6 && thr < 0.1 && r > 8800 && Math.random() < v[7]) {
+        if (on && prevThr > 0.6 && thr < 0.1 && r > 8800 && Math.random() < v[4]) {
             int n = 1 + (int) (Math.random() * 3);
             for (int i = 0; i < n; i++) pop();
         }
