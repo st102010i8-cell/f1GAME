@@ -84,7 +84,7 @@ public final class World {
      * 3.5.1：每台電腦車相對於賽車線的橫向速度（m/s，換線、讓車、被推開都經過它，所以橫向移動是連續的），
      * 與失誤時允許超出路面的量（失誤結束後每秒收 1.5 公尺，不會一下子被拉回路面）。
      */
-    private double[] offV = new double[0], allowV = new double[0];
+    private double[] offV = new double[0], allowV = new double[0], stopT = new double[0];
     /** 3.5.1：碰撞把電腦車推開的位移還有多少沒有畫出來（世界座標 m，約 0.1 秒內收掉）：碰撞計算不變，畫面上是滑開而不是跳一下。 */
     private double[] shX = new double[0], shZ = new double[0];
     /** {@link #paceK} 的結果，與它是哪一條賽車線算的。 */
@@ -98,6 +98,7 @@ public final class World {
         drv.init(diff);
         java.util.Arrays.fill(offV, 0);
         java.util.Arrays.fill(allowV, 0);
+        java.util.Arrays.fill(stopT, 0);
         java.util.Arrays.fill(shX, 0);
         java.util.Arrays.fill(shZ, 0);
     }
@@ -142,6 +143,7 @@ public final class World {
             queued = new boolean[count];
             offV = new double[count];
             allowV = new double[count];
+            stopT = new double[count];
             shX = new double[count];
             shZ = new double[count];
         }
@@ -281,7 +283,11 @@ public final class World {
             if (gap < 1) c.v = Math.min(c.v, Math.max(0, o.v - (1 - gap) * 2));
         }
         pullOut(c, fo, fg, want, racing, hold, base, pc);
-        target = Math.min(target, drv.abortCheck(k, c, vNext, pc)); // 煞車點前還沒並排：放棄超車
+        // 前車停在路上、自己也停在它後面：停著時沒辦法往旁邊移，會一直卡住。停 1 秒後慢慢往前並往空的那一側繞過去
+        stopT[k] = racing && raceT > 8 && fo >= 0 && cars[fo].v < 3 && c.v < 3 ? stopT[k] + dt : 0;
+        boolean around = stopT[k] > 1;
+        if (!around) target = Math.min(target, drv.abortCheck(k, c, vNext, pc)); // 煞車點前還沒並排：放棄超車
+        else if (c.laneT > 0 && fg - CAR_L > 0.8) target = Math.max(target, Math.min(want, 1.5));
         c.laneT -= dt;
         if (c.laneT <= 0) c.lane *= Math.pow(0.5, dt);
         if (!racing) target = 0;
@@ -320,7 +326,7 @@ public final class World {
         dT = clamp(dT, -(hwd - 1.1 + allow), hwd - 1.1 + allow);
         c.dT = dT;
         // 3.5.1：賽車線本身直接跟著走（不落後），只有「離賽車線的距離」用臨界阻尼的彈簧慢慢移到目標（換線、讓車、個人走線）
-        double off = prevD - base0, offT = dT - base1, om = 2.2 * Math.min(1, c.v / 14);
+        double off = prevD - base0, offT = dT - base1, om = 2.2 * Math.max(Math.min(1, c.v / 14), around ? 0.4 : 0);
         double acc = clamp(om * om * (offT - off) - 2 * om * offV[k], -6, 6);
         offV[k] = clamp(offV[k] + acc * dt, -3.5, 3.5);
         c.d = sideLimit(c, prevD, base1 + off + offV[k] * dt, hwd - 0.9 + allow, pc, dt);
