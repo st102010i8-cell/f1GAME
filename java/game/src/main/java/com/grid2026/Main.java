@@ -284,6 +284,8 @@ public final class Main {
     }
 
     private static void frameBody(double now) {
+        // 觸控裝置停了 2 秒以上（系統的警告視窗會把網頁整個停住）：手指多半已經離開，先暫停
+        if (now - last > 2000 && !simDrive && Dom.coarse() && Game.driving()) Game.pause(true);
         double frameMs = Math.min(250, now - last);
         double dt = Math.min(0.05, Math.max(0.0005, frameMs / 1000));
         last = now;
