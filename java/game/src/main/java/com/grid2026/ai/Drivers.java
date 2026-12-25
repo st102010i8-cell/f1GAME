@@ -222,7 +222,7 @@ final class Drivers {
     double abortCheck(int k, CarState c, double vNext, double pc) {
         if (!ready() || atk[k] < 0) return Double.POSITIVE_INFINITY;
         CarState o = w.cars[atk[k]];
-        double dg = w.progress(o) - pc;
+        double dg = w.near(o, pc);
         atkBest[k] = Math.min(atkBest[k], dg);
         if (c.laneT <= 0 || dg < -World.CAR_L || dg > 60) { // 超過去了、放棄了、或拉開了
             // 真的試過（車頭追到前車一個車身內）卻沒超過去：退回去跟在後面
@@ -264,12 +264,13 @@ final class Drivers {
         for (int q = 0; q < w.n; q++) {
             CarState o = w.cars[q];
             if (o == c || Math.abs(o.y - c.y) > 2.5) continue;
-            double g = w.progress(o) - pc;
+            double g = w.near(o, pc);
             if (g > -World.CAR_L - 0.5) {
                 if (g > -World.CAR_L && g < World.CAR_L && Math.abs(o.d - c.d) < World.CAR_W + 1.5) return false; // 已經並排
                 continue;
             }
             if (g < -16 || o.v < c.v + 1.0) continue; // 後車在 16 公尺內、明顯比較快才防守
+            if (w.progress(o) > pc) continue; // 套圈的車從後面來：不擋它
             if (g > ag) {
                 ag = g;
                 at = q;
@@ -314,7 +315,7 @@ final class Drivers {
         for (int q = 0; q < w.n; q++) {
             CarState o = w.cars[q];
             if (o == c) continue;
-            double g = w.progress(o) - pc;
+            double g = w.near(o, pc);
             if (o.me && Math.abs(g) < 30) return 1;
             if (Math.abs(g) < World.CAR_L + 4 && Math.abs(o.d - c.d) < 4) return 1;
         }

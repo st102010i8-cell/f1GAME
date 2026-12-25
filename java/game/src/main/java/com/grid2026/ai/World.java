@@ -168,6 +168,16 @@ public final class World {
         return c.laps * tr.tl + c.s;
     }
 
+    /**
+     * 車 o 在賽道上比進度 pc 前面多少公尺（後面是負的）：不管差幾圈，只看實際的距離（4.0.0-alpha.54）。
+     * 以前直接比進度，套圈時看不到前面慢一圈的車，會一路頂著它的車尾跑。
+     */
+    double near(CarState o, double pc) {
+        double g = progress(o) - pc, TL = tr.tl;
+        if (formOn || Math.abs(g) <= TL / 2) return g;
+        return g - TL * Math.floor(g / TL + 0.5);
+    }
+
     /** 這台車由物理移動（玩家，或 ?core=java 時正賽中的電腦車）；否則沿賽道移動。 */
     boolean phys(CarState c) {
         return c.me || (aiPhys && !formOn);
@@ -247,7 +257,7 @@ public final class World {
         for (int q = 0; q < n; q++) {
             CarState o = cars[q];
             if (o == c || Math.abs(o.y - c.y) > 2.5) continue;
-            double g = progress(o) - pc;
+            double g = near(o, pc);
             if (g <= 0 || g > lookD + CAR_L || g >= fg) continue;
             // 3.5.1：彎道裡前車的橫向位置本來就不同，另外比較兩台車各自離賽車線的偏移（是不是走在同一條路線上）
             double lnO = lineAt(o.s);
@@ -389,7 +399,7 @@ public final class World {
         for (int q = 0; q < n; q++) {
             CarState o = cars[q];
             if (o == c || o == fo || Math.abs(o.y - c.y) > 2.5) continue;
-            double g = progress(o) - pc;
+            double g = near(o, pc);
             if (g > -(CAR_L + 6) && g < CAR_L + 20 && Math.abs(o.d - dd) < CAR_W + 0.6) return false;
         }
         return true;
@@ -401,7 +411,7 @@ public final class World {
         for (int q = 0; q < n; q++) {
             CarState o = cars[q];
             if (o == c || Math.abs(o.y - c.y) > 2.5 || Math.abs(o.d - c.d) < CAR_W * 0.8) continue;
-            double g = progress(o) - pc;
+            double g = near(o, pc);
             if (g > -(CAR_L + 2) && g < CAR_L + 4 + 0.3 * c.v && o.d > lo && o.d < hi) return true;
         }
         return false;
@@ -412,7 +422,7 @@ public final class World {
         for (int q = 0; q < n; q++) {
             CarState o = cars[q];
             if (o == c || Math.abs(o.y - c.y) > 2.5) continue;
-            double g = progress(o) - pc;
+            double g = near(o, pc);
             if (Math.abs(g) > CAR_L + 1) continue;
             double od = o.d - c.d, sd = sign(od);
             if (sd == 0 || Double.isNaN(sd)) sd = 1;
@@ -438,7 +448,7 @@ public final class World {
         for (int q = 0; q < n; q++) {
             CarState o = cars[q];
             if (o == c || Math.abs(o.y - c.y) > 2.5) continue;
-            double g = Math.abs(progress(o) - pc), od = o.d - d0;
+            double g = Math.abs(near(o, pc)), od = o.d - d0;
             if (g > CAR_L + SIDE_LON || (g > CAR_L - 0.5 && Math.abs(od) < CAR_W * 0.8)) continue; // 正前方、正後方的車由跟車處理
             d1 = approach(d0, d1, od < 0 ? -1 : 1, Math.abs(od) - CAR_W - SIDE_GAP, 5, 1.5, c.dvel, dt);
         }
@@ -518,7 +528,7 @@ public final class World {
         for (int q = 0; q < n; q++) {
             CarState o = cars[q];
             if (o == c || Math.abs(o.y - c.y) > 2.5) continue;
-            double g = progress(o) - pc;
+            double g = near(o, pc);
             if (g <= 0 || g > lookD + CAR_L || g >= fg) continue;
             if (Math.abs(o.d - c.d) < CAR_W + 0.4 || (g < CAR_L + 12 && Math.abs(o.d - dPlan) < CAR_W + 0.4)) {
                 fg = g;
