@@ -229,7 +229,8 @@ public final class Js {
 
     /** 設定代碼（原 cfgCode）：grid26.settings 的輔助、調校、按鍵、觸控版面與車手名稱，JSON 再 base64，前面加 G26.。 */
     @JSBody(params = {"st", "name", "gh"}, script = "return 'G26.'+btoa(unescape(encodeURIComponent(JSON.stringify({v:1,assist:st.assist,setup:st.setup,keys:st.keys,"
-            + "touchLayout:st.touchLayout||null,touchLayoutM:st.touchLayoutM||null,name:name||'',ghosts:gh||undefined}))));")
+            + "touchLayout:st.touchLayout||null,touchLayoutM:st.touchLayoutM||null,name:name||'',ghosts:gh||undefined,"
+            + "data:(function(){var d={},i,k;try{for(i=0;i<localStorage.length;i++){k=localStorage.key(i);if(/^grid26\\.(career$|career\\.season$|season$|lb\\.|tt\\.)/.test(k))d[k]=localStorage.getItem(k)}}catch(e){}return d})()}))));")
     public static native String cfgCode(JSObject st, String name, JSObject gh);
 
     /** 3.6：設定代碼裡的幽靈車（賽道 id → 存檔原文；沒有時 null）。 */
@@ -246,6 +247,16 @@ public final class Js {
             + "touchLayout:o.touchLayout||undefined,touchLayoutM:o.touchLayoutM||undefined})));"
             + "if(typeof o.name==='string')localStorage.setItem('grid26.name',o.name.slice(0,16));return true}catch(e){return false}")
     public static native boolean cfgApply(String txt);
+
+    /**
+     * 代碼裡的生涯、錦標賽與排行榜（4.0.0-alpha.47）：只補這台裝置沒有的，已經有的不蓋掉。
+     * 傳回位元：1 = 匯入生涯、2 = 保留這台裝置的生涯、4 = 匯入排行榜。
+     */
+    @JSBody(params = {"txt"}, script = "try{var d=JSON.parse(decodeURIComponent(escape(atob(String(txt).trim().replace(/^G26\\./,''))))).data,L=localStorage,r=0,k;if(!d||typeof d!=='object')return 0;"
+            + "var C='grid26.career',mine=L.getItem(C)!=null;for(k in d){if(typeof d[k]!=='string')continue;"
+            + "if(k===C||k===C+'.season'){if(mine){if(d[C]!==L.getItem(C))r|=2}else if(typeof d[C]==='string'){L.setItem(k,d[k]);r|=1}}"
+            + "else if(/^grid26\\.(season$|lb\\.|tt\\.)/.test(k)&&L.getItem(k)==null){L.setItem(k,d[k]);if(k!=='grid26.season')r|=4}}return r}catch(e){return 0}")
+    public static native int cfgData(String txt);
 
     /** 複製文字到剪貼簿（成功 ok，失敗或不支援 no）。 */
     @JSBody(params = {"t", "ok", "no"}, script = "try{navigator.clipboard.writeText(t).then(function(){ok()},function(){no()})}catch(e){no()}")

@@ -692,6 +692,11 @@ public final class Game {
         Screens.showResults(r);
     }
 
+    /** 正在比賽中（起跑後、沒有暫停）。 */
+    public static boolean driving() {
+        return inRace() && session.race.raceT > 0 && !paused();
+    }
+
     /** 暫停／繼續（原 racePause + screen）。 */
     public static void pause(boolean on) {
         if (session == null || !"race".equals(state)) return;
