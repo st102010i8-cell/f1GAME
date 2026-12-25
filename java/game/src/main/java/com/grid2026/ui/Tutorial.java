@@ -41,6 +41,11 @@ public final class Tutorial {
             return new String[0];
         }
 
+        /** 這一步在介紹後照鏡：卡片要讓開。 */
+        boolean mirror() {
+            return false;
+        }
+
         abstract String body();
 
         void enter(St st) {
@@ -370,6 +375,11 @@ public final class Tutorial {
             }
 
             @Override
+            boolean mirror() {
+                return true;
+            }
+
+            @Override
             String body() {
                 return "畫面上方的寬幅畫面是<b>後照鏡</b>（駕駛艙視角改看車上的左右後照鏡；鏡中左右和真的一樣）。"
                         + (touch() ? "按住<b>↶ 後</b>鈕" : "按住 " + tK("lookBack")) + " <b>向後看</b>，放開回到前方；可在「設定 → 輔助與起跑」改成按一下切換或關掉後照鏡。";
@@ -448,6 +458,30 @@ public final class Tutorial {
         Dom.byId("tutSkip").setTextContent(s.fin ? "回到車庫" : "跳過教學");
         hi(s.hi());
         Dom.byId("tut").setHidden(false);
+        placeCard(s);
+    }
+
+    /** 手機：這一步要看或要按的東西會被教學卡片蓋住時，卡片往下移（樣式 #tut.low 在 Page）。 */
+    private static void placeCard(Step s) {
+        Dom.El card = Dom.byId("tut");
+        card.getClassList().remove("low");
+        if (!Dom.body().getClassList().contains("compact")) return;
+        boolean low = s.mirror() && Options.camMode != 1;
+        double[] a = new double[4], b = new double[4];
+        Dom.rect(card, a);
+        for (String id : s.hi()) {
+            Dom.El e = Dom.byId(id);
+            if (e == null || !Dom.shown(e)) continue;
+            Dom.rect(e, b);
+            if (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) low = true;
+        }
+        if (low) card.getClassList().add("low");
+    }
+
+    /** 手機橫拿與平板直拿：教學卡片會蓋住上方後照鏡的一半，除了介紹後照鏡的那一步，先收起後照鏡。 */
+    public static boolean coversMirror() {
+        return tut != null && tut.i >= 0 && Dom.body().getClassList().contains("compact") && Dom.width() > 640
+                && !Dom.byId("tut").getClassList().contains("low");
     }
 
     /** 每格（比賽中）：任務卡檢查玩家做到了沒，做到了停 1.1 秒再到下一步。 */

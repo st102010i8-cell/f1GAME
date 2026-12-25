@@ -126,7 +126,8 @@ public final class Mirror {
         if ((blockT -= dt) <= 0) {
             blockT = 0.25;
             // 倒數紅燈、起跑提示（離合器）、暖胎圈的上方提示（回發車格、停太久倒數）出現時不顯示上方後視畫面，不會蓋到它們
-            blocked = Dom.shown($("startl")) || Dom.shown($("launchTip")) || Dom.shown($("gridCue")); // 3.3.1：暖胎圈的上方提示也一樣
+            blocked = Dom.shown($("startl")) || Dom.shown($("launchTip")) || Dom.shown($("gridCue"))
+                    || com.grid2026.ui.Tutorial.coversMirror(); // 3.3.1：暖胎圈的上方提示也一樣
         }
         // 直拿時駕駛艙左右的鏡子在畫面外：改用上方的後視畫面
         side = on && "auto".equals(m) && camMode == 1 && !preview && Dom.width() > Dom.height() * 1.05;
