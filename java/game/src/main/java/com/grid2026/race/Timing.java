@@ -19,6 +19,8 @@ public final class Timing {
     public int fastestK = -1;
     public final double[] bestSec = new double[3];
     private double[][] hist = new double[0][];
+    /** 每台車衝線時跑完的圈數：被領先者套圈的車會少跑（4.0.0-alpha.53）。 */
+    private int[] finLaps = new int[0];
 
     Timing(Race race) {
         this.r = race;
@@ -30,6 +32,7 @@ public final class Timing {
         fastestK = -1;
         bestSec[0] = bestSec[1] = bestSec[2] = Double.POSITIVE_INFINITY;
         if (hist.length < n) hist = new double[n][];
+        finLaps = new int[n];
         for (int k = 0; k < n; k++) {
             int len = HIST_OFF + (int) Math.ceil((Math.max(1, r.laps) + 2) * r.tl() / HIST_STEP) + 8;
             if (hist[k] == null || hist[k].length < len) hist[k] = new double[len];
@@ -81,9 +84,15 @@ public final class Timing {
         }
     }
 
+    /** 記下這台車衝線時跑完的圈數。 */
+    void setFinished(int k) {
+        finLaps[k] = (int) r.car(k).laps;
+    }
+
     private void crossLine(int ki, CarState c) {
         double raceT = r.raceT;
         c.laps++;
+        if (c.finished) return; // 衝線後的緩速圈不計時，完賽時間也不能被改掉
         if (r.tt && c.laps == 0) {
             c.lapStart = raceT;
             c.secStart = raceT;
@@ -126,6 +135,7 @@ public final class Timing {
                 r.rules.finish(ki); // 還欠著的位置（4.0.0-alpha.6）
                 c.finished = true;
                 c.finishT = raceT + c.penalty;
+                setFinished(ki);
                 if (c.me) r.playerFinished();
                 if (!leaderDone || c.me) r.ev.add(Events.CROWD, ki, 1, 0);
             } else if (c.me && c.laps == r.laps - 1) r.ev.add(Events.LAST_LAP, ki, 0, 0);
@@ -218,7 +228,7 @@ public final class Timing {
     private int[] ord = new int[0];
 
     /**
-     * 目前名次（HUD 的排名塔）：暖胎圈依發車順序；比賽中已完賽的在前（依完賽時間），其餘依進度。
+     * 目前名次（HUD 的排名塔）：暖胎圈依發車順序；比賽中已完賽的先比圈數再比完賽時間，其餘依進度。
      * 寫進 out：[0..n) 車號，[n..2n) 與前一名的差距（秒，NaN = 沒有紀錄）。穩定排序（同分維持原順序），與 JS 的 Array.sort 相同。
      */
     public void order(double[] out) {
@@ -243,12 +253,18 @@ public final class Timing {
     private double cmpOrder(int ia, int ib, boolean form) {
         CarState a = r.car(ia), b = r.car(ib);
         if (form) return a.gp - b.gp;
-        double f = (b.finished ? 1 : 0) - (a.finished ? 1 : 0);
-        if (f != 0) return f;
-        return a.finished && b.finished ? a.finishT - b.finishT : progress(b) - progress(a);
+        if (a.finished && b.finished) return finLaps[ia] != finLaps[ib] ? finLaps[ib] - finLaps[ia] : a.finishT - b.finishT;
+        // 被套圈的車先衝線時，還在跑、圈數比它多的車仍然在它前面
+        if (a.finished) return progress(b) > finLaps[ia] * r.tl() ? 1 : -1;
+        if (b.finished) return progress(a) > finLaps[ib] * r.tl() ? -1 : 1;
+        return progress(b) - progress(a);
     }
 
-    /** 結算：沒完賽的車依目前平均速度推估完賽時間（estT）與落後圈數；out = 依 estT 排好的車號。 */
+    private static boolean after(CarState a, CarState b) {
+        return a.lapsDown != b.lapsDown ? a.lapsDown > b.lapsDown : a.estT > b.estT;
+    }
+
+    /** 結算：沒完賽的車依目前平均速度推估衝線時間（estT）與落後圈數；out = 先比落後圈數、再比 estT 排好的車號。 */
     public void results(double[] out) {
         int n = r.n;
         double raceT = r.raceT, TL = r.tl();
@@ -256,18 +272,19 @@ public final class Timing {
             CarState c = r.car(k);
             if (!c.finished) {
                 double rem = (r.laps * TL) - progress(c);
-                c.estT = raceT + rem / Math.max(5, progress(c) / Math.max(raceT, 1)) + c.penalty; // 罰時也算進推估時間
                 c.lapsDown = Math.max(0, Math.floor(rem / TL));
+                // 被套圈的車跑完目前這一圈就衝線；罰時也算進推估時間
+                c.estT = raceT + (rem - c.lapsDown * TL) / Math.max(5, progress(c) / Math.max(raceT, 1)) + c.penalty;
             } else {
                 c.estT = c.finishT;
-                c.lapsDown = 0;
+                c.lapsDown = Math.max(0, r.laps - finLaps[k]);
             }
         }
         if (ord.length < n) ord = new int[n];
         for (int k = 0; k < n; k++) ord[k] = k;
         for (int i = 1; i < n; i++) {
             int x = ord[i], j = i - 1;
-            while (j >= 0 && r.car(ord[j]).estT - r.car(x).estT > 0) {
+            while (j >= 0 && after(r.car(ord[j]), r.car(x))) {
                 ord[j + 1] = ord[j];
                 j--;
             }

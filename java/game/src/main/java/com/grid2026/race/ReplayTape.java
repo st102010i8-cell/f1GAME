@@ -174,12 +174,12 @@ public final class ReplayTape {
         }
     }
 
-    /** 第 i 格的順序（前面的車在前）：衝線的依衝線先後，其他依跑過的距離。 */
+    /** 第 i 格的順序（前面的車在前）：先比圈數，同一圈衝線的依衝線先後，其他依跑過的距離。 */
     private int[] order(int i, double[] fin) {
         double[] key = new double[nc];
         int[] o = new int[nc];
         for (int k = 0; k < nc; k++) {
-            key[k] = i >= fin[k] ? 1e9 - finT[k] : at(i, k, LAPS) * tl + at(i, k, S);
+            key[k] = i >= fin[k] ? at((int) fin[k], k, LAPS) * tl + 1 - finT[k] * 1e-6 : at(i, k, LAPS) * tl + at(i, k, S);
             int q = k;
             while (q > 0 && key[o[q - 1]] < key[k]) {
                 o[q] = o[q - 1];

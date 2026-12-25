@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.52";
+    public static final String VERSION = "4.0.0-alpha.53";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "*{touch-action:manipulation}\n#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -38,6 +38,8 @@ public final class Page {
             + "}\n"
             // 手機第一步：步驟文字不折行，直拿時按鈕靠右排
             + "body.mflow #menu .topbar .eyebrow{white-space:nowrap}@media (min-width:600px){body.mflow #menu .topbar .tools{gap:6px}body.mflow #menu .topbar .verChip{letter-spacing:0;padding:0 2px}}\n"
+            // 手機直拿：設定卡片連邊框剛好是螢幕寬，左右不被切掉
+            + "@media (orientation:portrait) and (max-width:640px){body.compact #settings .set.card{box-sizing:border-box}}\n"
             // 新手教學的卡片：平板橫拿時不壓到上方後照鏡；手機上這一步要按的東西會被蓋住時往下移（low，見 Tutorial.placeCard）
             + "@media (min-width:900px) and (orientation:landscape){body:not(.compact) #tut{width:min(430px,calc(50vw - 202px))}}\n"
             + "body.compact #tut.low{box-sizing:border-box;left:8px;right:8px;width:auto;top:calc(var(--st) + 300px);max-height:none}\n"

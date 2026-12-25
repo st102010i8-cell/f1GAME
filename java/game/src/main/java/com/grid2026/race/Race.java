@@ -362,6 +362,7 @@ public final class Race {
             c.finished = true;
             c.laps = laps;
             c.finishT = t0 + p * 1.7 + p * p * 0.113 + c.penalty;
+            timing.setFinished(ord[p]);
         }
         raceT = t0 + n * 1.7 + n * n * 0.113;
         world.storeAll();
