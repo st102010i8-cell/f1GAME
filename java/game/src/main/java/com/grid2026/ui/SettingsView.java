@@ -40,6 +40,7 @@ public final class SettingsView {
     private static final Map<String, Boolean> GRP_OPEN = new HashMap<>();
 
     static void install() {
+        guardRanges();
         for (String t : TABS) Dom.on(Dom.byId("tab-" + t), "click", e -> tab(t), false);
         Dom.on(Dom.byId("openSet1"), "click", e -> open("menu", null), false);
         Dom.on(Dom.byId("openSet2"), "click", e -> open("trackScreen", null), false);
@@ -201,6 +202,25 @@ public final class SettingsView {
                 render();
             }, false);
         }
+    }
+
+    private static Dom.El rng;
+    private static String rngV;
+
+    /** 手指從滑桿上開始捲動時，瀏覽器在按下的那一刻就改了數值：先記下原值，變成捲動（pointercancel）就還原。 */
+    static void guardRanges() {
+        Dom.onCapture(Dom.window(), "pointerdown", e -> {
+            rng = "touch".equals(e.getPointerType()) ? Dom.closest(e.getTarget(), ".ov input[type=range]") : null;
+            rngV = rng == null ? null : rng.getValue();
+        }, true);
+        Dom.onCapture(Dom.window(), "pointerup", e -> rng = null, true);
+        Dom.onCapture(Dom.window(), "pointercancel", e -> {
+            Dom.El r = rng;
+            rng = null;
+            if (r == null || rngV.equals(r.getValue())) return;
+            r.setValue(rngV);
+            Dom.fire(r, "input");
+        }, true);
     }
 
     private static void onIn(String id, Dom.Handler f) {

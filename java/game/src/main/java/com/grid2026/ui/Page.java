@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.59";
+    public static final String VERSION = "4.0.0-alpha.60";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "*{touch-action:manipulation}\n#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -142,8 +142,8 @@ public final class Page {
             + "html,body{overscroll-behavior:none}\n"
             // 設定每個分頁最後面留 24 px＋安全區的空白，最後一個區塊一定能捲到看得見、點得到
             + "#settings [id^=pane-]::after{content:'';display:block;height:calc(24px + var(--sab))}\n"
-            // 手機的滑桿：上下滑仍然是捲動設定（原本 pan-x 時從滑桿開始往上滑會捲不動），左右拖才是調整數值
-            + "body.compact .ov input[type=range]{touch-action:pan-y}\n"
+            // 滑桿：上下滑仍然是捲動設定（原本 pan-x 時從滑桿開始往上滑會捲不動），左右拖才是調整數值
+            + "body .ov input[type=range]{touch-action:pan-y}\n"
             // 設定、暫停、排行榜、成績打開時，左下角的版本號收起來，不會疊在內容上
             + "body.ovOpen #j26Ver,body.touching #j26Ver,#trackScreen:not([hidden]) ~ #j26Ver,body.mflow #j26Ver{display:none}\n"
             // 3.6：計時面板裡跟幽靈車的即時差距（領先綠、落後紅），排行榜的幽靈車那一列
