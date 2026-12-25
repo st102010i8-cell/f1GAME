@@ -45,6 +45,8 @@ public final class Mirror {
     /** 動態解析度：後照鏡自己的比例（1、0.75、0.5）。 */
     private static double scale = 1;
     private static double rectT, blockT;
+    /** 框剛出現後的一小段時間（秒）：換視角時按鈕和框還會再移一次位置，這段時間每一格都重量，畫面才不會和框錯開。 */
+    private static double settleT;
     private static boolean blocked;
     private static final double[] R = new double[4];
     private static double rx, ry, rw, rh, rrad;
@@ -176,8 +178,9 @@ public final class Mirror {
         Dom.El fr = $("rMirror");
         if (fr != null && !editing && fr.isHidden() == top) {
             fr.setHidden(!top);
-            rectT = 0;
+            settleT = 0.6;
         }
+        settleT -= dt;
         shownTop = top;
         if (glL != null) {
             if (glL.isVisible() != side) {
@@ -192,7 +195,7 @@ public final class Mirror {
             return;
         }
         // 大小：上方後視畫面依框的 CSS 大小（最多 1.25 倍像素），駕駛艙鏡片用固定大小；再乘上動態解析度的比例
-        if (top && ((rectT -= dt) <= 0 || rw == 0)) {
+        if (top && ((rectT -= dt) <= 0 || settleT > 0 || rw == 0)) {
             rectT = 0.25;
             measure(fr);
         }

@@ -224,7 +224,9 @@ public final class CarCore {
             double fast = Math.min(1, Math.abs(v) / 45);
             surfDrag = Math.max(surfDrag, lerp(0, run == 1 ? 0.2 + 0.28 * fast : 0.09 + 0.07 * fast, f));
         }
-        if (ad > hwc + 2.4 && v > 15) {
+        // 維修道和它的出入口在賽道線外，但不是出界：進出站時不提示
+        boolean pitRoad = tr.hasPit && c.d * tr.pitSide > 0 && tr.pitRel(c.s) < tr.pitLen;
+        if (ad > hwc + 2.4 && v > 15 && !pitRoad) {
             c.offT += dt;
             if (c.offT > 1.2) c.ev |= EV_OFF;
         } else c.offT = 0;
