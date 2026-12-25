@@ -122,8 +122,8 @@ public final class Effects {
 
     // ================= 火花（4.0.0-alpha.8） =================
     /** 底板的鈦塊磨到地面的火花：每顆畫三個點（沿速度方向拖尾），落地彈一次。 */
-    private static final int SP_N = 120, SP_T = 6;
-    private static final float[] spPos = new float[SP_N * SP_T * 3], spCol = new float[SP_N * SP_T * 4];
+    private static final int SP_N = 120;
+    private static final float[] spPos = new float[SP_N * 4 * 3], spCol = new float[SP_N * 4 * 4];
     private static final double[] spL = new double[SP_N], spX = new double[SP_N], spY = new double[SP_N], spZ = new double[SP_N], spVx = new double[SP_N], spVy = new double[SP_N], spVz = new double[SP_N], spG = new double[SP_N];
     private static int spNext;
     private static boolean spLive;
@@ -131,24 +131,18 @@ public final class Effects {
     private static Three.Attr spPosA, spColA;
 
     private static void initSparks() {
-        for (int i = 0; i < SP_N * SP_T; i++) spPos[i * 3 + 1] = -999;
+        for (int i = 0; i < SP_N * 4; i++) spPos[i * 3 + 1] = -999;
+        int[] ix = new int[SP_N * 6];
+        int[] quad = {0, 1, 2, 1, 3, 2};
+        for (int i = 0; i < ix.length; i++) ix[i] = i / 6 * 4 + quad[i % 6];
         Three.Geometry g = Three.geometry();
         spPosA = Three.attr(spPos, 3);
         spColA = Three.attr(spCol, 4);
         g.setAttribute("position", spPosA);
         g.setAttribute("color", spColA);
-        // 煙的貼圖邊緣太淡，火花用中心實、邊緣短的亮點
-        Three.Texture tex = Gfx.canvasTex(32, 32, (c, w, h) -> {
-            Canvas2D.Gradient gr = c.createRadialGradient(w / 2.0, h / 2.0, 0, w / 2.0, h / 2.0, w / 2.0);
-            gr.addColorStop(0, "rgba(255,255,255,1)");
-            gr.addColorStop(.5, "rgba(255,255,255,1)");
-            gr.addColorStop(1, "rgba(255,255,255,0)");
-            c.setFillGradient(gr);
-            c.fillRect(0, 0, w, h);
-        }, false);
-        Gfx.keep(tex);
-        sparkPts = Three.points(g, Look.glow(Three.pointsMaterial(Params.of().n("size", .13).o("map", tex).b("transparent", true).b("depthWrite", false).b("vertexColors", true)
-                .b("sizeAttenuation", true).b("fog", false).get())));
+        Three.index(g, ix, ix.length);
+        // 每顆一條細長的面：頭亮、尾巴淡掉。用圓點排成一串的話，離鏡頭近時會看成一顆一顆的珠子
+        sparkPts = Three.mesh(g, Look.glow(Three.basic(Params.of().b("transparent", true).b("depthWrite", false).b("vertexColors", true).i("side", Three.DOUBLE_SIDE).b("fog", false).get())));
         sparkPts.setFrustumCulled(false);
         sparkPts.setRenderOrder(5);
         Gfx.scene.add(sparkPts);
@@ -187,6 +181,7 @@ public final class Effects {
     private static void tickSparks(double dt) {
         if (!spLive) return;
         spLive = false;
+        Three.Vec3 eye = Gfx.camera.getPosition();
         for (int i = 0; i < SP_N; i++) {
             if (spL[i] <= 0) continue;
             spL[i] -= dt;
@@ -203,16 +198,21 @@ public final class Effects {
             boolean on = spL[i] > 0;
             spLive |= on;
             double a = Math.min(1, spL[i] * 4);
-            for (int t = 0; t < SP_T; t++) {
-                int o = (i * SP_T + t) * 3, k = (i * SP_T + t) * 4;
-                double b = t * .0028;
-                spPos[o] = (float) (spX[i] - spVx[i] * b);
-                spPos[o + 1] = on ? (float) (spY[i] - spVy[i] * b) : -999;
-                spPos[o + 2] = (float) (spZ[i] - spVz[i] * b);
+            // 寬度方向和速度、視線都垂直；遠的加寬，才不會細到閃爍
+            double ex = spX[i] - eye.getX(), ey = spY[i] - eye.getY(), ez = spZ[i] - eye.getZ();
+            double wx = spVy[i] * ez - spVz[i] * ey, wy = spVz[i] * ex - spVx[i] * ez, wz = spVx[i] * ey - spVy[i] * ex;
+            double w = Math.max(.012, Math.sqrt(ex * ex + ey * ey + ez * ez) * .0014) / Math.max(1e-6, Math.sqrt(wx * wx + wy * wy + wz * wz));
+            for (int t = 0; t < 4; t++) {
+                int o = (i * 4 + t) * 3, k = (i * 4 + t) * 4;
+                boolean tail = t > 1;
+                double b = tail ? .016 : 0, q = (t & 1) == 0 ? w : -w;
+                spPos[o] = (float) (spX[i] - spVx[i] * b + wx * q);
+                spPos[o + 1] = on ? (float) (spY[i] - spVy[i] * b + wy * q) : -999;
+                spPos[o + 2] = (float) (spZ[i] - spVz[i] * b + wz * q);
                 spCol[k] = 1;
-                spCol[k + 1] = (float) (.3 + .45 * a);
-                spCol[k + 2] = (float) (.02 + .22 * a * a);
-                spCol[k + 3] = on ? (float) (a * (1 - t * .15)) : 0;
+                spCol[k + 1] = (float) (tail ? .3 : .3 + .45 * a);
+                spCol[k + 2] = (float) (tail ? .02 : .02 + .22 * a * a);
+                spCol[k + 3] = on && !tail ? (float) a : 0;
             }
         }
         spPosA.setNeedsUpdate(true);

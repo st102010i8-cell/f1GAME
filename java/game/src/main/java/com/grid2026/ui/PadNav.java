@@ -228,6 +228,8 @@ public final class PadNav {
         Dom.El sc = Dom.scroller(cur), best = null;
         double bs = 1e18;
         double[] q = new double[4];
+        Dom.El root = Dom.byId(layer);
+        boolean bar = Dom.sticky(cur, root);
         for (Dom.El e : items(layer)) {
             if (Js.same(e, cur)) continue;
             Dom.rect(e, q);
@@ -249,6 +251,7 @@ public final class PadNav {
                 double my = (q[1] + q[3]) / 2;
                 if (my < v[1] || my > v[3]) continue;
             } else if (d < 2 && sc != null && !(se != null && Js.same(sc, se))) s += 4000; // 上下先在同一塊捲動區裡找
+            if (d == 1 && !bar && Dom.sticky(e, root)) s += 4000; // 貼著底部的按鈕列會蓋在內容上面：往下先走完內容
             if (s < bs) {
                 bs = s;
                 best = e;

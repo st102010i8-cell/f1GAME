@@ -447,9 +447,9 @@ public final class Dom {
     public static native double layoutLeft(El el);
 
     // ---- 手把操作選單用（4.0.0-alpha.5） ----
-    /** 容器裡現在看得到、可以按的控制項。 */
-    @JSBody(params = {"root"}, script = "var r=[],q=root.querySelectorAll('button,select,summary,input,textarea,[role=button]'),i,e;for(i=0;i<q.length;i++){e=q[i];"
-            + "if(e.disabled||e.offsetWidth<2||!e.getClientRects().length)continue;if(getComputedStyle(e).visibility==='hidden')continue;r.push(e)}return r;")
+    /** 容器裡現在看得到、可以按的控制項。收起來的 details 裡面也有位置（新版 Chrome 用 content-visibility 藏），要另外跳過。 */
+    @JSBody(params = {"root"}, script = "var r=[],q=root.querySelectorAll('button,select,summary,input,textarea,[role=button]'),i,e,d;for(i=0;i<q.length;i++){e=q[i];"
+            + "if(e.disabled||e.offsetWidth<2||!e.getClientRects().length)continue;d=e.parentElement&&(e.tagName==='SUMMARY'?e.parentElement.parentElement:e).closest('details:not([open])');if(d&&root.contains(d))continue;if(getComputedStyle(e).visibility==='hidden')continue;r.push(e)}return r;")
     public static native JSObject focusables(El root);
 
     /** 還在頁面上而且看得到。 */
@@ -459,6 +459,10 @@ public final class Dom {
     /** 會上下捲動的外層（沒有是 null）。 */
     @JSBody(params = {"el"}, script = "for(var p=el;p&&p!==document.body;p=p.parentElement)if(p.scrollHeight>p.clientHeight+2&&/auto|scroll/.test(getComputedStyle(p).overflowY))return p;return null;")
     public static native El scroller(El el);
+
+    /** 在固定貼著底部的按鈕列裡（position:sticky）。 */
+    @JSBody(params = {"el", "root"}, script = "for(var p=el;p&&p!==root&&p!==document.body;p=p.parentElement){var c=getComputedStyle(p);if(c.position==='sticky'&&c.bottom!=='auto')return true}return false;")
+    public static native boolean sticky(El el, El root);
 
     /** 捲到看得到的地方（盡量在中間）。 */
     @JSBody(params = {"el"}, script = "try{el.scrollIntoView({block:'center',inline:'nearest'})}catch(e){el.scrollIntoView(false)}")

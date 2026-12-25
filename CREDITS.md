@@ -33,7 +33,7 @@ Java 版 3.5.0 的路面與造景貼圖全部在執行時用程式產生（`java
 | 項目 | 用途 | 授權 | 來源 |
 |---|---|---|---|
 | three.js r128 | 3D 繪圖 | MIT | https://github.com/mrdoob/three.js （從 cdnjs 載入） |
-| enginesound（DasEtwas） | 4.0.0-alpha.49 起的引擎聲模型（演算法移植成 Java，見 `audio/EngineModel.java`；沒有收錄音檔） | MIT（全文見下） | https://github.com/DasEtwas/enginesound |
+| enginesound（DasEtwas） | 4.0.0-alpha.50 起的引擎聲模型（演算法移植成 Java，見 `audio/EngineModel.java`；沒有收錄音檔） | MIT（全文見下） | https://github.com/DasEtwas/enginesound |
 | Saira Condensed | 標題與數字字型 | SIL Open Font License 1.1 | Google Fonts |
 | IBM Plex Mono | 等寬字型 | SIL Open Font License 1.1 | Google Fonts |
 | bacinger/f1-circuits | 賽道座標（換算成公尺） | MIT | https://github.com/bacinger/f1-circuits |

@@ -154,6 +154,7 @@ public final class Pad {
         idx = i;
         on = any = true;
         fresh = true;
+        clArm = true;
         used = press;
         rumbleOk = Pads.canRumble(idx);
         java.util.Arrays.fill(ana, false);
@@ -396,6 +397,7 @@ public final class Pad {
         boolean drive = Game.inRace() && !Game.paused() && !TouchEdit.on;
         if (drive != driving) {
             driving = drive;
+            clArm |= drive && Game.session.race.raceT < 0; // 進到起跑格時已經按著的離合器直接算
             block();
             if (!drive && dev == PAD) zero();
         }
@@ -435,7 +437,7 @@ public final class Pad {
     private static double val(int a) {
         Bind b = MAP[a];
         if (!b.ok) return 0;
-        if (!b.axis) return blk[b.i] && !(a <= BRK && (ana[b.i] || b.i == 6 || b.i == 7)) ? 0 : raw[8 + b.i]; // 類比扳機不用先放開
+        if (!b.axis) return blk[b.i] && a != CLUTCH && !(a <= BRK && (ana[b.i] || b.i == 6 || b.i == 7)) ? 0 : raw[8 + b.i]; // 類比扳機不用先放開；離合器也是，不然載入時就按好離合器和油門會變成搶跑
         double v = raw[b.i];
         if (a == STEER) return b.inv ? -v : v;
         if (Double.isNaN(b.rest)) return Math.abs(v);
