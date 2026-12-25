@@ -339,6 +339,12 @@ public final class Pad {
         use(touch ? TOUCH : KEY);
     }
 
+    /** 按了鍵盤（act = 比賽用的功能，沒有是 null）。用手把開車時，和開車無關的鍵（換視角、靜音、音量鍵……）不換裝置，不然按著的油門會斷掉。 */
+    public static void key(String act) {
+        if (busy() && (act == null || "camera lookBack line mute fullscreen ersUp ersDown".contains(act))) return;
+        use(KEY);
+    }
+
     /** 畫面上的提示要不要講觸控按鈕：觸控按鈕顯示著，而且不是正在用鍵盤或手把。 */
     public static boolean touchHints() {
         return Game.touchOn() && dev == TOUCH;

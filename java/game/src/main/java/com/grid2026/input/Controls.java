@@ -101,7 +101,7 @@ public final class Controls {
     }
 
     private static void keyDown(Dom.Ev e) {
-        com.grid2026.input.Pad.other(false);
+        Pad.key(Settings.KEYMAP.get(e.getCode()));
         if (com.grid2026.ui.SettingsView.captureKey(e)) return; // 設定畫面正在等新的按鍵
         if (Dom.closest(e.getTarget(), "input,textarea,select") != null) return; // 正在輸入文字
         if (com.grid2026.ui.SettingsView.isOpen()) {
