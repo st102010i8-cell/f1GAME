@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.51";
+    public static final String VERSION = "4.0.0-alpha.52";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "*{touch-action:manipulation}\n#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -37,7 +37,11 @@ public final class Page {
             + "  body.compact.touching:not(#z) #launchTip{top:calc(var(--st) + 390px);left:50%;max-width:calc(100vw - 24px)}\n"
             + "}\n"
             // 手機第一步：步驟文字不折行，直拿時按鈕靠右排
-            + "body.mflow #menu .topbar .eyebrow{white-space:nowrap}@media (orientation:landscape){body.mflow #menu .topbar .tools{gap:6px}body.mflow #menu .topbar .verChip{letter-spacing:0;padding:0 2px}}\n"
+            + "body.mflow #menu .topbar .eyebrow{white-space:nowrap}@media (min-width:600px){body.mflow #menu .topbar .tools{gap:6px}body.mflow #menu .topbar .verChip{letter-spacing:0;padding:0 2px}}\n"
+            // 新手教學的卡片：平板橫拿時不壓到上方後照鏡；手機上這一步要按的東西會被蓋住時往下移（low，見 Tutorial.placeCard）
+            + "@media (min-width:900px) and (orientation:landscape){body:not(.compact) #tut{width:min(430px,calc(50vw - 202px))}}\n"
+            + "body.compact #tut.low{box-sizing:border-box;left:8px;right:8px;width:auto;top:calc(var(--st) + 300px);max-height:none}\n"
+            + "@media (orientation:landscape){body.compact #tut.low{left:calc(var(--sl) + 150px);right:auto;width:min(420px,58vw);top:calc(var(--st) + 132px);max-height:calc(100vh - var(--st) - var(--sb) - 140px)}}\n"
             // 1080p 螢幕的瀏覽器視窗（高度約 970）：收起說明文字與重複的版本號，六支車隊不用捲就看得到
             + "@media (max-height:1010px){body:not(.compact) #menu .lede,body:not(.compact) #menu .verChip{display:none}}\n"
             // 電腦把視窗縮很窄（沒有觸控）：無線電放到面板下面一行，不擠成直的
