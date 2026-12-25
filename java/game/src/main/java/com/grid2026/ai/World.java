@@ -276,18 +276,20 @@ public final class World {
         if (c.otActive) target *= 1.015;
         if (k < yieldTo.length && yieldTo[k] >= 0) target = Math.min(target, Math.max(10, cars[yieldTo[k]].v - 6)); // 4.0.0-alpha.6：把位置讓回去
         double want = target;
-        if (fo >= 0) {
+        // 前車停在路上、自己也停在它後面：停著時沒辦法往旁邊移，會一直卡住。停 1 秒後慢慢往空的那一側移，旁邊剛好過得去就慢慢開過去
+        if (!racing || !(raceT > 8) || fo < 0 || cars[fo].v >= 3) stopT[k] = 0;
+        else if (c.v < 3) stopT[k] += dt;
+        boolean around = stopT[k] > 1, squeeze = around && Math.abs(cars[fo].d - c.d) > CAR_W + 0.05;
+        if (squeeze) target = Math.min(target, 5);
+        else if (fo >= 0) {
             CarState o = cars[fo];
             double gap = fg - CAR_L, safe = FOL_G0 + FOL_T * c.v, vAllow = Math.max(0, o.v + (gap - safe) * 1.5);
             if (vAllow < target) target = vAllow;
             if (gap < 1) c.v = Math.min(c.v, Math.max(0, o.v - (1 - gap) * 2));
         }
         pullOut(c, fo, fg, want, racing, hold, base, pc);
-        // 前車停在路上、自己也停在它後面：停著時沒辦法往旁邊移，會一直卡住。停 1 秒後慢慢往前並往空的那一側繞過去
-        stopT[k] = racing && raceT > 8 && fo >= 0 && cars[fo].v < 3 && c.v < 3 ? stopT[k] + dt : 0;
-        boolean around = stopT[k] > 1;
         if (!around) target = Math.min(target, drv.abortCheck(k, c, vNext, pc)); // 煞車點前還沒並排：放棄超車
-        else if (c.laneT > 0 && fg - CAR_L > 0.8) target = Math.max(target, Math.min(want, 1.5));
+        else if (!squeeze && c.laneT > 0 && fg - CAR_L > 0.8) target = Math.max(target, Math.min(want, 1.5));
         c.laneT -= dt;
         if (c.laneT <= 0) c.lane *= Math.pow(0.5, dt);
         if (!racing) target = 0;
@@ -329,6 +331,7 @@ public final class World {
         double off = prevD - base0, offT = dT - base1, om = 2.2 * Math.max(Math.min(1, c.v / 14), around ? 0.4 : 0);
         double acc = clamp(om * om * (offT - off) - 2 * om * offV[k], -6, 6);
         offV[k] = clamp(offV[k] + acc * dt, -3.5, 3.5);
+        creep = around && c.v < 3;
         c.d = sideLimit(c, prevD, base1 + off + offV[k] * dt, hwd - 0.9 + allow, pc, dt);
         offV[k] = clamp((c.d - base1 - off) / dt, -3.5, 3.5); // 被旁邊的車擋住時記下實際的橫向速度，放開後接著走，不會突然彈開
         if (truthy(c.dv)) {
@@ -444,6 +447,9 @@ public final class World {
         return dT;
     }
 
+    /** 這台車正停在別的車後面、準備繞過去（{@link #stopT}）。 */
+    private boolean creep;
+
     /**
      * 3.5.1：這一步橫向最多可以移到哪裡（從 d0 往 d1）。並排（或車頭剛到旁邊那台車的車尾）時，離旁邊的車越近、靠過去的速度越慢，
      * 剩 SIDE_GAP 時不再靠近，已經太近時慢慢讓開；離路邊（edge）也一樣。賽車線在彎道裡往旁邊移時，兩台車會一起移，不會擠在一起。
@@ -456,6 +462,7 @@ public final class World {
             if (o == c || Math.abs(o.y - c.y) > 2.5) continue;
             double g = Math.abs(near(o, pc)), od = o.d - d0;
             if (g > CAR_L + SIDE_LON || (g > CAR_L - 0.5 && Math.abs(od) < CAR_W * 0.8)) continue; // 正前方、正後方的車由跟車處理
+            if (creep && g > CAR_L + 0.3) continue; // 停在它後面、正要從後面橫移到另一側：還沒並排
             d1 = approach(d0, d1, od < 0 ? -1 : 1, Math.abs(od) - CAR_W - SIDE_GAP, 5, 1.5, c.dvel, dt);
         }
         return d1;
