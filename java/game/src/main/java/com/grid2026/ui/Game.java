@@ -834,6 +834,7 @@ public final class Game {
         boolean man = "manual".equals(Settings.a("gearbox")) || edit;
         Dom.byId("tUp").setHidden(!man);
         Dom.byId("tDn").setHidden(!man);
+        Dom.byId("tX").setHidden(Settings.aeroAuto() && !edit && !c); // 4.0.0-alpha.46：自動時不需要按；手機沒有直道模式標籤，留著當「直線／彎道」燈號
         if (edit) Dom.byId("tClutch").setHidden(false);
         Dom.byId("touch").getClassList().toggle("edit", edit);
         Dom.byId("touchBar").setHidden(!edit);
@@ -844,6 +845,12 @@ public final class Game {
             TouchEdit.drawLabels();
         }
         if (on && !edit) TouchLayout.schedule();
+    }
+
+    /** 按了直道模式（鍵盤、觸控、手把共用）：自動時只提示，不送進物理。 */
+    public static void pressAero(RaceSession.Input in) {
+        if (Settings.aeroAuto()) toast("直線／彎道模式自動切換中 · 到設定切換手動");
+        else in.xPress = true;
     }
 
     public static boolean touchOn() {

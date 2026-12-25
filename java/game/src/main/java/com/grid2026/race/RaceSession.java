@@ -509,7 +509,7 @@ public final class RaceSession {
         put(o, "dead", Js.has(Settings.assist(), "dead") ? dead : 10);
         put(o, "ramp", bb(Settings.ab("ramp")));
         put(o, "guard", bb(!Js.isFalse(Settings.assist(), "guard")));
-        put(o, "aeroAuto", bb("auto".equals(Settings.a("aero"))));
+        put(o, "aeroAuto", bb(Settings.aeroAuto()));
         put(o, "gearAuto", bb("auto".equals(Settings.a("gearbox"))));
         put(o, "clutchOn", bb(clutchOn()));
         put(o, "df", or(Settings.un("df"), 0));

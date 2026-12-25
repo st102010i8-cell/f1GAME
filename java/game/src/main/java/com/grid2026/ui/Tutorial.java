@@ -254,7 +254,7 @@ public final class Tutorial {
         STEPS.add(new Step("直道模式 X-MODE", false) {
             @Override
             String[] hi() {
-                return touch() ? new String[] {"mX", "tX"} : new String[] {"mX"};
+                return touch() && !Dom.byId("tX").isHidden() ? new String[] {"mX", "tX"} : new String[] {"mX"};
             }
 
             @Override
@@ -265,7 +265,7 @@ public final class Tutorial {
             @Override
             String body() {
                 return "2026 年沒有 DRS，改成<b>主動空力</b>：在直道區段放平前後翼提高極速，踩煞車自動收回。已移到直道起點，"
-                        + ("auto".equals(Settings.a("aero")) ? "你的設定是自動展開，<b>踩油門加速</b>就會看到 X-MODE 亮起。" : "踩油門後按 " + (touch() ? "<b>X</b> 鈕" : tK("aero")) + " 展開。");
+                        + (Settings.aeroAuto() ? "你的設定是自動切換，<b>踩油門加速</b>就會看到「直線模式」亮起。" : "踩油門後按 " + (touch() ? "<b>X</b> 鈕" : tK("aero")) + " 展開。");
             }
 
             @Override
@@ -276,7 +276,7 @@ public final class Tutorial {
                     st.h = 0;
                 }
                 if (p.aero > 0.6 && p.v > 8) st.h += dt;
-                return st.h > 1.5 ? null : p.aero > 0.6 ? "X-MODE 已展開，繼續加速" : "X-MODE 尚未展開";
+                return st.h > 1.5 ? null : p.aero > 0.6 ? "直線模式已展開，繼續加速" : "直線模式尚未展開";
             }
         });
         STEPS.add(new Step("電能模式 ERS", false) {
