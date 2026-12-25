@@ -607,7 +607,7 @@ public final class SettingsView {
                 b.append("</div>");
             }
             b.append("<div class=\"row2\" style=\"margin-top:14px\"><button class=\"btn ghost\" id=\"resetKeys\" type=\"button\">恢復預設按鍵</button></div>")
-                    .append("<div class=\"srow\" style=\"margin-top:18px\"><div class=\"lbl\">設定備份</div><p>設定存在這個瀏覽器；換裝置或無痕視窗時用代碼還原。代碼也包含各賽道的幽靈車（所以會比較長）。</p><div class=\"row2\"><button class=\"btn\" id=\"cfgCopy\" type=\"button\">⧉ 複製設定代碼</button><button class=\"btn ghost\" id=\"cfgUse\" type=\"button\">⇩ 套用下方代碼</button></div><textarea id=\"cfgBox\" rows=\"3\" placeholder=\"把設定代碼貼在這裡，再按「套用下方代碼」\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\"></textarea><p class=\"note\" id=\"cfgMsg\" style=\"margin-top:6px\"></p></div>");
+                    .append("<div class=\"srow\" style=\"margin-top:18px\"><div class=\"lbl\">設定與進度備份</div><p>設定與進度都存在這個瀏覽器；換裝置、改從主畫面圖示開啟時用代碼還原。代碼包含設定、生涯與錦標賽進度、排行榜、各賽道的幽靈車（所以會比較長）。這台裝置已經有的生涯和成績不會被蓋掉。</p><div class=\"row2\"><button class=\"btn\" id=\"cfgCopy\" type=\"button\">⧉ 複製設定代碼</button><button class=\"btn ghost\" id=\"cfgUse\" type=\"button\">⇩ 套用下方代碼</button></div><textarea id=\"cfgBox\" rows=\"3\" placeholder=\"把設定代碼貼在這裡，再按「套用下方代碼」\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\"></textarea><p class=\"note\" id=\"cfgMsg\" style=\"margin-top:6px\"></p></div>");
             Dom.El p = Dom.byId("pane-keys");
             p.setInnerHTML(b.toString());
             Dom.on(Dom.byId("cfgCopy"), "click", e -> {
@@ -622,7 +622,8 @@ public final class SettingsView {
                 String code = Dom.byId("cfgBox").getValue();
                 if (Js.cfgApply(code)) {
                     int[] g = com.grid2026.save.GhostStore.restore(Js.cfgGhosts(code));
-                    Dom.byId("cfgMsg").setTextContent("已套用" + (g[0] > 0 ? "，匯入 " + g[0] + " 條賽道的幽靈車" : "") + (g[2] > 0 ? "，" + g[2] + " 條保留這台裝置比較快的" : "")
+                    int d = Js.cfgData(code);
+                    Dom.byId("cfgMsg").setTextContent("已套用" + ((d & 1) != 0 ? "，匯入生涯進度" : (d & 2) != 0 ? "，保留這台裝置原本的生涯" : "") + ((d & 4) != 0 ? "，匯入排行榜" : "") + (g[0] > 0 ? "，匯入 " + g[0] + " 條賽道的幽靈車" : "") + (g[2] > 0 ? "，" + g[2] + " 條保留這台裝置比較快的" : "")
                             + (g[1] > 0 ? "，" + g[1] + " 條因為存檔空間不足沒有匯入" : "") + "，重新載入中…");
                     Js.timeout(Js::reload, g[1] > 0 ? 2500 : 700);
                 } else Dom.byId("cfgMsg").setTextContent("這不是有效的設定代碼。");
@@ -649,7 +650,7 @@ public final class SettingsView {
             grpWrap(p, "ky", 0, "按鍵對應", kids, true);
             List<Dom.El> one = new ArrayList<>();
             one.add(cfg);
-            grpWrap(p, "ky", 1, "設定備份", one, false);
+            grpWrap(p, "ky", 1, "設定與進度備份", one, false);
             return;
         }
         if ("assist".equals(curTab)) {
@@ -682,8 +683,8 @@ public final class SettingsView {
                     + "<p>四輪都超出白線 1 公尺以上算一次，一圈最多記兩次。只警告適合還在練習的人；抄捷徑、搶跑、維修道超速照樣會罰，計時賽出界的那一圈一樣不計。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">變速箱</div>" + seg("sGear", Settings.a("gearbox"), new String[][] {{"auto", "自動換檔"}, {"manual", "手動換檔"}})
                     + "<p>手動用 E／Q 換檔；換檔燈閃紫色時升檔。</p></div>"
-                    + "<div class=\"srow\"><div class=\"lbl\">直道模式（主動空力）</div>" + seg("sAero", Settings.a("aero"), new String[][] {{"manual", "手動"}, {"auto", "自動"}})
-                    + "<p>只在直道模式區可用，踩煞車會自動收翼。</p></div>"
+                    + "<div class=\"srow\"><div class=\"lbl\">直線／彎道模式（主動空力）</div>" + seg("sAero", Settings.a("aero"), new String[][] {{"auto", "自動切換"}, {"manual", "手動"}})
+                    + "<p>自動：直道模式區內自動展開直線模式，煞車或進彎前自動切回彎道模式。手動：自己按 X 展開，煞車與進彎前一樣會自動收回。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">煞車優先（防誤觸）</div>" + seg("sGuard", off("guard") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
                     + "<p>觸控煞車超過 15% 時切斷油門，避免兩指誤觸。</p></div>" + rowAbs() + rowMirror() + rowMirrorSize() + rowMirrorPos() + rowMirrorAlpha() + rowLookBack() + rowGhost());
             bindSeg("sLine", v -> Js.set(A, "line", v));

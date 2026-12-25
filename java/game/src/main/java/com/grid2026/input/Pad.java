@@ -528,7 +528,7 @@ public final class Pad {
                 else if (a == UP) Game.toast("自動變速中 · 到設定切換手動");
                 break;
             case AERO:
-                in.xPress = true;
+                Game.pressAero(in);
                 break;
             case OT:
                 Game.toggleOT();

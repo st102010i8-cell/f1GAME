@@ -364,6 +364,10 @@ public final class Dom {
     @JSBody(script = "return /iPhone|iPod/.test(navigator.userAgent);")
     public static native boolean fsIos();
 
+    /** iPad（Safari 的電腦版網站模式會說自己是 Mac，要再看是不是觸控）。 */
+    @JSBody(script = "return /iPad/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;")
+    public static native boolean fsPad();
+
     @JSBody(script = "return /CriOS/.test(navigator.userAgent);")
     public static native boolean fsCriOS();
 

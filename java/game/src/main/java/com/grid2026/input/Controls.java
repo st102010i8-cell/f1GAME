@@ -169,7 +169,7 @@ public final class Controls {
         if (Game.paused() && ("reset".equals(act) || "overtake".equals(act) || "aero".equals(act) || act.startsWith("shift") || act.startsWith("ers"))) return; // 暫停中按到 R 不會把車停下來重置，也不換檔、不換電能
         switch (act) {
             case "aero":
-                i.xPress = true;
+                Game.pressAero(i);
                 break;
             case "shiftUp":
                 if ("manual".equals(Settings.a("gearbox"))) i.shiftReq = 1;
@@ -510,7 +510,7 @@ public final class Controls {
         Dom.on(Dom.document(), "pointerdown", e -> nearSteer(e, pWheel, sl, sr), false);
         tap("tUp", () -> in().shiftReq = 1);
         tap("tDn", () -> in().shiftReq = -1);
-        tap("tX", () -> in().xPress = true);
+        tap("tX", () -> Game.pressAero(in()));
         tap("tOT", Game::toggleOT);
         tap("tCam", Game::cycleCam);
         // 向後看：按住型的觸控鈕，手指滑出按鈕 24 px、多指、取消、失焦都會放開
