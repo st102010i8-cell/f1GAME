@@ -72,6 +72,9 @@ public final class WebAudio {
         @JSProperty
         void setLoop(boolean v);
 
+        @JSProperty
+        Param getPlaybackRate();
+
         void start(double when);
 
         void start(double when, double offset, double dur);
@@ -123,7 +126,11 @@ public final class WebAudio {
     @JSBody(params = {"ac", "data"}, script = "var b=ac.createBuffer(1,data.length,ac.sampleRate);b.getChannelData(0).set(data);return b;")
     public static native Buffer buffer(Ctx ac, @JSByRef float[] data);
 
-    /** 測試用：把引擎聲的節點放到 window.__g26A（名稱與原版的 audio 物件相同），比對各車隊的聲音參數。 */
-    @JSBody(params = {"o1", "o2", "o3", "g3", "sh", "f", "g", "gw", "gm", "cg"}, script = "window.__g26A={o1:o1,o2:o2,o3:o3,g3:g3,sh:sh,f:f,g:g,gw:gw,gm:gm,cg:cg}")
-    public static native void expose(Osc o1, Osc o2, Osc o3, Gain g3, Shaper sh, Filter f, Gain g, Gain gw, Gain gm, Gain cg);
+    /** 同上，但資料有自己的取樣率（和播放裝置不同時由瀏覽器換算）。 */
+    @JSBody(params = {"ac", "data", "rate"}, script = "var b=ac.createBuffer(1,data.length,rate);b.getChannelData(0).set(data);return b;")
+    public static native Buffer buffer(Ctx ac, @JSByRef float[] data, double rate);
+
+    /** 測試用：把引擎聲的節點放到 window.__g26A，檢查聲音參數。 */
+    @JSBody(params = {"ac", "sh", "f", "g", "gw", "gm", "cg", "master"}, script = "window.__g26A={ac:ac,sh:sh,f:f,g:g,gw:gw,gm:gm,cg:cg,master:master}")
+    public static native void expose(Ctx ac, Shaper sh, Filter f, Gain g, Gain gw, Gain gm, Gain cg, Gain master);
 }

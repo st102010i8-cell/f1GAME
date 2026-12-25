@@ -33,8 +33,35 @@ Java 版 3.5.0 的路面與造景貼圖全部在執行時用程式產生（`java
 | 項目 | 用途 | 授權 | 來源 |
 |---|---|---|---|
 | three.js r128 | 3D 繪圖 | MIT | https://github.com/mrdoob/three.js （從 cdnjs 載入） |
+| enginesound（DasEtwas） | 4.0.0-alpha.46 起的引擎聲模型（演算法移植成 Java，見 `audio/EngineModel.java`；沒有收錄音檔） | MIT（全文見下） | https://github.com/DasEtwas/enginesound |
 | Saira Condensed | 標題與數字字型 | SIL Open Font License 1.1 | Google Fonts |
 | IBM Plex Mono | 等寬字型 | SIL Open Font License 1.1 | Google Fonts |
 | bacinger/f1-circuits | 賽道座標（換算成公尺） | MIT | https://github.com/bacinger/f1-circuits |
 | TUMFTM/racetrack-database（慕尼黑工業大學） | 4.0.0-alpha.6 的分段路寬（依逐點路寬整理成分段數值，沒有收錄原始資料檔） | LGPL-3.0 | https://github.com/TUMFTM/racetrack-database |
 | Terrain Tiles（Mapzen terrarium 格式，AWS Open Data） | 2.19.0 新增的 COTA、贊德沃特、巴庫、濱海灣、吉達的高低差（沿賽道取樣後平滑） | 資料來源各自的開放授權（SRTM、USGS 3DEP、EU-DEM 等），見來源頁的 attribution | https://registry.opendata.aws/terrain-tiles/ |
+
+### enginesound 授權全文
+
+```
+MIT License
+
+Copyright (c) 2020 DasEtwas
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
