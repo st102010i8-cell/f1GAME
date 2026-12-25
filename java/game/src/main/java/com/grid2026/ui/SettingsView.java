@@ -719,8 +719,7 @@ public final class SettingsView {
         double df = Settings.un("df"), bias = Settings.un("bias");
         double ratio = Ers.ratio(Settings.u("gearing"));
         Dom.byId("pane-setup").setInnerHTML("<div class=\"srow\"><div class=\"lbl\">下壓力（前後翼角度） <b id=\"dfV\">" + (df > 0 ? "+" : "") + n(df) + "</b></div><input type=\"range\" id=\"sDf\" min=\"-3\" max=\"3\" step=\"1\" value=\""
-                + n(df) + "\"><p id=\"dfNote\">彎道抓地 " + (long) com.grid2026.util.JsMath.round((1 + 0.05 * df) * 100) + "%，估計直道模式極速約 " + (long) estTop(df)
-                + " km/h。高下壓力適合摩納哥、匈牙利；低下壓力適合蒙札、斯帕。</p></div>"
+                + n(df) + "\"><p id=\"dfNote\">" + dfNote(df) + "</p></div>"
                 + "<div class=\"srow\"><div class=\"lbl\">齒比</div>" + seg("sRatio", Settings.u("gearing"), new String[][] {{"short", "短（加速快）"}, {"std", "標準"}, {"long", "長（極速高）"}})
                 + "<p>8 檔撞到轉速上限的時速約 " + (long) com.grid2026.util.JsMath.round(Phy.gearTop(8, ratio)) + " km/h，1 檔約 " + (long) com.grid2026.util.JsMath.round(Phy.gearTop(1, ratio)) + " km/h。</p></div>"
                 + "<div class=\"srow\"><div class=\"lbl\">煞車平衡 <b id=\"biasV\">" + n(bias) + "% 前</b></div><input type=\"range\" id=\"sBias\" min=\"50\" max=\"62\" step=\"1\" value=\"" + n(bias)
@@ -730,9 +729,11 @@ public final class SettingsView {
                 + "<div class=\"srow\"><div class=\"lbl\">能量回收倍率（遊戲輔助）</div>" + seg("sCharge", n(Settings.un("charge")), new String[][] {{"1", "×1 擬真"}, {"1.5", "×1.5"}, {"2", "×2 預設"}, {"3", "×3 輕鬆"}})
                 + "<p>重煞、鬆油與直道末端都會充電；×2 時多數賽道可整場不斷電。</p></div>");
         onIn("sDf", e -> {
-            Js.set(S, "df", Js.parseFloat(Dom.byId("sDf").getValue()));
+            double v = Js.parseFloat(Dom.byId("sDf").getValue()); // 只更新文字：整頁重畫會換掉正在拖的滑桿，拖一格就停住
+            Js.set(S, "df", v);
+            Dom.byId("dfV").setTextContent((v > 0 ? "+" : "") + n(v));
+            Dom.byId("dfNote").setTextContent(dfNote(v));
             Settings.save();
-            render();
         });
         onIn("sBias", e -> {
             double v = Js.parseFloat(Dom.byId("sBias").getValue());
@@ -744,6 +745,12 @@ public final class SettingsView {
         bindSeg("sMode", v -> Js.set(S, "mode", Js.parseFloat(v)));
         bindSeg("sCharge", v -> Js.set(S, "charge", Js.parseFloat(v)));
         groupRows(Dom.byId("pane-setup"), "su", new Object[][] {grp("空力與機械", new int[] {0, 1, 2}, true), grp("電能", new int[] {3, 4}, false)});
+    }
+
+    /** 下壓力滑桿下面的說明。 */
+    private static String dfNote(double df) {
+        return "彎道抓地 " + (long) com.grid2026.util.JsMath.round((1 + 0.05 * df) * 100) + "%，估計直道模式極速約 " + (long) estTop(df)
+                + " km/h。高下壓力適合摩納哥、匈牙利；低下壓力適合蒙札、斯帕。";
     }
 
     /** 估計直道模式極速（原 est）：CdA 隨下壓力增加 3%／格。 */
