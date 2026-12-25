@@ -136,6 +136,7 @@ public final class Settings {
                 if (c != null && !Js.isNull(c)) KEYMAP.put(Js.asString(c), a);
             }
         }
+        if (!KEYMAP.containsKey("Escape")) KEYMAP.put("Escape", "pause"); // 清掉暫停鍵後，按鍵設定不能再指定 Esc（Esc 是取消），所以 Esc 固定能暫停
     }
 
     public static JSObject assist() {
