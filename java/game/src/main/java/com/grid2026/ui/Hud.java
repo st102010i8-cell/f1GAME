@@ -655,7 +655,10 @@ public final class Hud {
         }
         int zi = S.T.zoneAt(p.s);
         boolean otOn = in.otOn;
-        $("mX").setTextContent(p.inPit ? "PIT 80" : "X-MODE");
+        boolean aeroAuto = Settings.aeroAuto(), aeroX = !p.inPit && p.aero >= 0.5;
+        $("tX").setTextContent(!aeroAuto || TouchEdit.on ? "X" : aeroX ? "直線" : "彎道");
+        $("tX").getClassList().toggle("act", aeroX);
+        $("mX").setTextContent(p.inPit ? "PIT 80" : !aeroAuto ? "X-MODE" : p.aero >= 0.5 ? "直線模式" : "彎道模式");
         chipCls($("mX"), "chip" + (p.inPit || p.aero >= 0.5 ? " on" : zi >= 0 && !S.formOn() ? " ready" : ""));
         chipCls($("mOT"), "chip ot" + (otOn ? " on" : p.otAvail ? " ready" : ""));
         {

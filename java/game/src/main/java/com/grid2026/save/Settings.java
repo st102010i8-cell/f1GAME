@@ -30,7 +30,7 @@ public final class Settings {
             + "\"shiftUp\":[\"KeyE\",\"PageUp\"],\"shiftDown\":[\"KeyQ\",\"PageDown\"],\"aero\":[\"Space\",null],\"overtake\":[\"ShiftLeft\",\"ShiftRight\"],\"ersUp\":[\"KeyF\",\"Equal\"],"
             + "\"ersDown\":[\"KeyV\",\"Minus\"],\"camera\":[\"KeyC\",null],\"lookBack\":[\"KeyB\",null],\"line\":[\"KeyL\",null],\"reset\":[\"KeyR\",null],\"mute\":[\"KeyM\",null],\"fullscreen\":[\"KeyG\",null],"
             + "\"pause\":[\"Escape\",\"KeyP\"]},"
-            + "\"assist\":{\"gearbox\":\"auto\",\"aero\":\"manual\",\"steer\":1,\"weight\":1,\"dead\":10,\"steerMode\":\"drag\",\"vol\":70,\"line\":\"full\",\"lineStyle\":\"3d\",\"fps\":0,"
+            + "\"assist\":{\"gearbox\":\"auto\",\"aero\":\"auto\",\"aeroV\":1,\"steer\":1,\"weight\":1,\"dead\":10,\"steerMode\":\"drag\",\"vol\":70,\"line\":\"full\",\"lineStyle\":\"3d\",\"fps\":0,"
             + "\"gfx\":\"mid\",\"launch\":\"manual\",\"guard\":true,\"perf\":false,\"perfMenu\":false,\"touch\":\"auto\",\"ramp\":false,\"abs\":\"auto\",\"brkRamp\":true,\"wheelLock\":120,\"autoPit\":true,\"cpGauge\":\"small\",\"showcase\":true,"
             + "\"stands\":true,\"crowdSnd\":true,\"mirror\":\"auto\",\"lookBack\":\"hold\",\"ghost\":true,\"ghostOp\":45,\"podium\":\"full\",\"camFx\":true},\"touchLayout\":{},\"touchLayoutM\":{},"
             + "\"setup\":{\"df\":0,\"gearing\":\"std\",\"bias\":56,\"ers\":\"balance\",\"tyre\":\"M\",\"pitTyre\":\"M\",\"mode\":2,\"prevMode\":2,\"trim\":[0,0,0,0],\"charge\":2}}";
@@ -52,7 +52,11 @@ public final class Settings {
         JSObject st = Json.parse(orEmpty(Storage.get(KEY)));
         if (st != null && !Js.isNull(st)) {
             JSObject a = Js.get(st, "assist"), u = Js.get(st, "setup");
-            if (a != null && !Js.isNull(a)) Js.assign(assist(), a);
+            if (a != null && !Js.isNull(a)) {
+                Js.assign(assist(), a);
+                // 4.0.0-alpha.46：直道模式預設改成自動。舊存檔裡的「手動」是以前的預設值，換成自動一次；之後玩家自己選的手動會保留（aeroV 會一起存檔）
+                if (!Js.has(a, "aeroV")) setA("aero", "auto");
+            }
             if (u != null && !Js.isNull(u)) Js.assign(setup(), u);
             JSObject tl = Js.get(st, "touchLayout"), tm = Js.get(st, "touchLayoutM");
             if (isObj(tl)) Js.set(s, "touchLayout", tl);
@@ -162,6 +166,11 @@ public final class Settings {
 
     public static double un(String k) {
         return Js.num(setup(), k);
+    }
+
+    /** 直道模式自動開關（直道模式區內自動展開，煞車或進彎前自動收回）。 */
+    public static boolean aeroAuto() {
+        return "auto".equals(a("aero"));
     }
 
     public static void setA(String k, String v) {

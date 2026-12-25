@@ -682,8 +682,8 @@ public final class SettingsView {
                     + "<p>四輪都超出白線 1 公尺以上算一次，一圈最多記兩次。只警告適合還在練習的人；抄捷徑、搶跑、維修道超速照樣會罰，計時賽出界的那一圈一樣不計。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">變速箱</div>" + seg("sGear", Settings.a("gearbox"), new String[][] {{"auto", "自動換檔"}, {"manual", "手動換檔"}})
                     + "<p>手動用 E／Q 換檔；換檔燈閃紫色時升檔。</p></div>"
-                    + "<div class=\"srow\"><div class=\"lbl\">直道模式（主動空力）</div>" + seg("sAero", Settings.a("aero"), new String[][] {{"manual", "手動"}, {"auto", "自動"}})
-                    + "<p>只在直道模式區可用，踩煞車會自動收翼。</p></div>"
+                    + "<div class=\"srow\"><div class=\"lbl\">直線／彎道模式（主動空力）</div>" + seg("sAero", Settings.a("aero"), new String[][] {{"auto", "自動切換"}, {"manual", "手動"}})
+                    + "<p>自動：直道模式區內自動展開直線模式，煞車或進彎前自動切回彎道模式。手動：自己按 X 展開，煞車與進彎前一樣會自動收回。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">煞車優先（防誤觸）</div>" + seg("sGuard", off("guard") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
                     + "<p>觸控煞車超過 15% 時切斷油門，避免兩指誤觸。</p></div>" + rowAbs() + rowMirror() + rowMirrorSize() + rowMirrorPos() + rowMirrorAlpha() + rowLookBack() + rowGhost());
             bindSeg("sLine", v -> Js.set(A, "line", v));
