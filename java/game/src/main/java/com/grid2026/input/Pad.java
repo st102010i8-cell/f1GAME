@@ -375,19 +375,22 @@ public final class Pad {
             }
         }
         if (idx < 0) return;
+        boolean first = false;
         if (fresh) { // 第一次讀到：以現在的位置當作靜止（有些扳機放開時是 −1）
             fresh = false;
             load();
             System.arraycopy(raw, 0, prev, 0, raw.length);
             System.arraycopy(raw, 0, seen, 0, raw.length);
             com.grid2026.ui.PadTab.changed();
+            // 瀏覽器要等玩家按下第一個按鍵才會回報手把，所以第一次讀到時常常正按著（例如油門）：直接算有在用。別種配置放開時也可能不是 0，不能這樣判斷
+            if (standard()) for (int b = 0; b < Pads.BT; b++) first |= raw[8 + b] > 0.5;
         }
         for (int b = 0; b < Pads.BT; b++) {
             float v = raw[8 + b];
             if (v < 0.3) blk[b] = false;
             if (v > 0.02 && v < 0.98) ana[b] = true;
         }
-        boolean mv = moved();
+        boolean mv = moved() || first;
         if (mv) used = true;
         if (mv && dev != PAD) {
             use(PAD);
