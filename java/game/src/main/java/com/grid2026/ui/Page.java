@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.50";
+    public static final String VERSION = "4.0.0-alpha.51";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "*{touch-action:manipulation}\n#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -37,7 +37,7 @@ public final class Page {
             + "  body.compact.touching:not(#z) #launchTip{top:calc(var(--st) + 390px);left:50%;max-width:calc(100vw - 24px)}\n"
             + "}\n"
             // 手機第一步：步驟文字不折行，直拿時按鈕靠右排
-            + "body.mflow #menu .topbar .eyebrow{white-space:nowrap}\n"
+            + "body.mflow #menu .topbar .eyebrow{white-space:nowrap}@media (orientation:landscape){body.mflow #menu .topbar .tools{gap:6px}body.mflow #menu .topbar .verChip{letter-spacing:0;padding:0 2px}}\n"
             // 1080p 螢幕的瀏覽器視窗（高度約 970）：收起說明文字與重複的版本號，六支車隊不用捲就看得到
             + "@media (max-height:1010px){body:not(.compact) #menu .lede,body:not(.compact) #menu .verChip{display:none}}\n"
             // 電腦把視窗縮很窄（沒有觸控）：無線電放到面板下面一行，不擠成直的
