@@ -233,7 +233,8 @@ public final class CarCore {
         // active aero
         int zi = tr.zoneAt(c.s);
         if (c.uAp || c.formOn) c.xmode = false;
-        else if (c.aeroAuto) c.xmode = zi >= 0 && brk < 0.05 && Math.abs(c.steer) < 0.5;
+        // 自動：直道區段裡打開後，修方向也不會關（和手動一樣，煞車或離開區段才關）；鍵盤一按就是大角度，以前每修一次就關掉再打開
+        else if (c.aeroAuto) c.xmode = zi >= 0 && brk < 0.05 && (c.xmode || Math.abs(c.steer) < 0.5);
         else {
             if (c.uXPress && zi >= 0) c.xmode = !c.xmode;
             if (zi < 0 || brk > 0.05) c.xmode = false;
