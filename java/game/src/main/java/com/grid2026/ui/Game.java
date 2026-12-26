@@ -550,6 +550,7 @@ public final class Game {
         MobileFlow.tick();
         Guide.tick(frameMs / 1000);
         Update.tick(now, "menu".equals(state) || "tracks".equals(state));
+        com.grid2026.bridge.WakeLock.tick(now, inRace() && !paused() || Podium.busy() || Replay.on());
     }
 
     public static void startRace() {
