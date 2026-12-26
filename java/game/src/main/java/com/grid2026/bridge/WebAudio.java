@@ -108,7 +108,8 @@ public final class WebAudio {
     @JSBody(script = "try{var C=window.AudioContext||window.webkitAudioContext;return C?new C():null}catch(e){return null}")
     public static native Ctx create();
 
-    @JSBody(params = {"ac"}, script = "try{ac.resume()}catch(e){}")
+    /** 還不允許播放時 Promise 會失敗：接住就好，之後會再試。 */
+    @JSBody(params = {"ac"}, script = "try{var p=ac.resume();if(p&&p.catch)p.catch(function(){})}catch(e){}")
     public static native void resume(Ctx ac);
 
     @JSBody(params = {"ac"}, script = "try{ac.suspend()}catch(e){}")

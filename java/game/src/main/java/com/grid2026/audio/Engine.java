@@ -61,6 +61,8 @@ public final class Engine {
     private static Bank cur;
     private static final Bank[] bank = new Bank[SPEC.length];
     private static double prevCut, prevThr, audT, audioIdle;
+    /** 上次叫醒音訊時鐘的時間（毫秒，0 = 正在播）；還叫不醒時每半秒試一次。 */
+    private static double resumeT;
 
     private static float[] distCurve(double k) {
         int n = 256;
@@ -407,7 +409,12 @@ public final class Engine {
         // 一陣子沒有聲音要播（暫停、結算、選單）：暫停音訊時鐘，不留雜音、不耗電
         if (on || keep) {
             audioIdle = 0;
-            if ("suspended".equals(ac.getState()) && !com.grid2026.bridge.Dom.pageHidden()) WebAudio.resume(ac);
+            // iPhone、iPad 接電話、叫出 Siri 或鎖定螢幕後是 "interrupted"，不是 "suspended"；用手把開車不會碰螢幕，要自己叫醒
+            if ("running".equals(ac.getState())) resumeT = 0;
+            else if (!com.grid2026.bridge.Dom.pageHidden() && (resumeT == 0 || nowMs - resumeT > 500)) {
+                resumeT = nowMs;
+                WebAudio.resume(ac);
+            }
         } else {
             if (audioIdle == 0) audioIdle = nowMs;
             if (nowMs - audioIdle > 1200 && "running".equals(ac.getState())) WebAudio.suspend(ac);
