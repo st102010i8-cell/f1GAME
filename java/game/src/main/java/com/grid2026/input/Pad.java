@@ -336,6 +336,8 @@ public final class Pad {
 
     /** 用鍵盤（mapped = 比賽用的鍵）或碰到螢幕／滑鼠：換回那個裝置。 */
     public static void other(boolean touch) {
+        // 手把正按著油門、煞車或打著方向：手指或滑鼠只是擦到，不換（不然油門會斷掉）；手把放著不動時才換回去
+        if (busy() && (val(THR) > 0.3 || val(BRK) > 0.3 || Math.abs(val(STEER)) > 0.3)) return;
         use(touch ? TOUCH : KEY);
     }
 
