@@ -4,7 +4,7 @@ import org.teavm.jso.JSBody;
 import org.teavm.jso.JSObject;
 
 /**
- * 人物模型（4.0.0-alpha.69，MakeHuman 的 CC0 資料，由 tools/build_people.py 產生 lib/people.js）：
+ * 人物模型（4.0.0-alpha.69，MakeHuman 的 CC0 資料，由 tools/build_people.py 產生 lib/people.js，建置時接進 lib/assets.js）：
  * 連續的蒙皮網格，33 根骨頭跟著 {@code render.Human.Rig} 的 17 個關節。關節之間多一根「轉一半」的骨頭，手肘、膝蓋、肩膀彎曲時
  * 衣服才不會塌下去；手指的三根骨頭用握拳的程度算。顏色由調色盤決定：貼圖只有明暗，遮罩分出第二色、深色與白色的部分。
  */

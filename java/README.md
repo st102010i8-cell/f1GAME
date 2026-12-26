@@ -166,7 +166,7 @@ cd java/web/build/site && python3 -m http.server 8000
 | **4.0.0-alpha.5**（測試） | 防鎖死煞車與鍵盤煞車漸進（`CarCore.antiLock`）、手把（`Pads` 讀取、`Pad` 對應與裝置切換、`PadNav` 選單操作、`PadTab` 設定）、頒獎典禮放慢（`PodiumCue`）、結算畫面用頒獎台當背景（`Podium`、`PodiumScene.rest`） |
 | **4.0.0-alpha.6**（測試） | 判罰重寫（`Rules`：四輪界線、免罰、持續出界、抄捷徑、讓位、搶跑）與顯示；賽道分段路寬（`Widths`）、連續護牆（`TrackBuilder.smoothWalls`，扇形內場刪掉）、緩衝區與路緣石（`Runoff`，畫面與物理同一份資料）、傾斜彎的漸變；排行榜新舊賽道分開（`Leaderboard`，key 加「.w1」） |
 | **4.0.0-alpha.7**（測試） | 好幾支手把（`Pad.plug`、`adopt`、`lost`、`pressed`；`Pads.scan`）：開車中不換、斷線一律暫停、按下按鍵才換、設定分頁選手把（`PadTab`） |
-| **4.0.0-alpha.69**（這一版，測試） | 人物模型：`tools/build_people.py` 把 MakeHuman 的資料（CC0）整理成 `web/src/main/webapp/lib/people.js`，`bridge/People` 讀取與蒙皮（33 根骨頭由 `Human.Rig` 的關節算出來），`render/Figure` 是一個人；`Body` 只剩頭盔與帽子 |
+| **4.0.0-alpha.69**（這一版，測試） | 人物模型：`tools/build_people.py` 把 MakeHuman 的資料（CC0）整理成 `web/src/main/webapp/lib/people.js`，建置時接在 `lib/assets.js` 後面，`bridge/People` 讀取與蒙皮（33 根骨頭由 `Human.Rig` 的關節算出來），`render/Figure` 是一個人；`Body` 只剩頭盔與帽子 |
 | 4.0.0-alpha.68 | 人物網格（`render/Body`）與駕駛艙方向盤、雙手（`render/Wheel`） |
 | 4.0.0-alpha.67 | 同一條計時線第一次到達才計時，掉頭開回來不重複計圈 |
 | 4.0.0-alpha.66（測試） | 玩家自選車號（`race/CarNumber`、`ui/NumberView`） |
