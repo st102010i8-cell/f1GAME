@@ -21,6 +21,8 @@ public final class Timing {
     private double[][] hist = new double[0][];
     /** 每台車衝線時跑完的圈數：被領先者套圈的車會少跑（4.0.0-alpha.53）。 */
     private int[] finLaps = new int[0];
+    /** 每台車計過時的最遠一段（圈數 × 3 + 第幾段）：掉頭開回計時線後面再過一次，不會又算一段或一圈（4.0.0-alpha.66）。 */
+    private int[] mark = new int[0];
 
     Timing(Race race) {
         this.r = race;
@@ -33,6 +35,7 @@ public final class Timing {
         bestSec[0] = bestSec[1] = bestSec[2] = Double.POSITIVE_INFINITY;
         if (hist.length < n) hist = new double[n][];
         finLaps = new int[n];
+        mark = new int[n];
         for (int k = 0; k < n; k++) {
             int len = HIST_OFF + (int) Math.ceil((Math.max(1, r.laps) + 2) * r.tl() / HIST_STEP) + 8;
             if (hist[k] == null || hist[k].length < len) hist[k] = new double[len];
@@ -89,6 +92,13 @@ public final class Timing {
         finLaps[k] = (int) r.car(k).laps;
     }
 
+    /** 第一次到達這一段的終點才計時。 */
+    private boolean pass(int k, int m) {
+        if (m <= mark[k]) return false;
+        mark[k] = m;
+        return true;
+    }
+
     private void crossLine(int ki, CarState c) {
         double raceT = r.raceT;
         c.laps++;
@@ -97,9 +107,10 @@ public final class Timing {
             c.lapStart = raceT;
             c.secStart = raceT;
             c.lapValid = true;
+            mark[ki] = 0;
             if (r.rules.offNow(ki)) r.rules.lapStartsOff(ki); // 在界線外過線：這一圈一開始就不算
         }
-        if (c.laps >= 1) {
+        if (c.laps >= 1 && pass(ki, (int) c.laps * 3)) {
             double lt = raceT - c.lapStart;
             sectorDone(c, 2, raceT - c.secStart);
             c.lastLap = lt;
@@ -206,7 +217,7 @@ public final class Timing {
         else if (prevS < TL * 0.2 && s > TL * 0.8) c.laps--;
         if (c.laps >= 0) for (int k = 0; k < 2; k++) {
             double S = k == 0 ? TL / 3 : 2 * TL / 3;
-            if (prevS < S && s >= S && s - prevS < 200) {
+            if (prevS < S && s >= S && s - prevS < 200 && pass(ki, (int) c.laps * 3 + k + 1)) {
                 sectorDone(c, k, raceT - c.secStart);
                 c.secStart = raceT;
             }
