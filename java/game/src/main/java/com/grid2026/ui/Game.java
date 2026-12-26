@@ -16,6 +16,7 @@ import com.grid2026.bridge.Storage;
 import com.grid2026.car.Phy;
 import com.grid2026.energy.Ers;
 import com.grid2026.input.Controls;
+import com.grid2026.race.CarNumber;
 import com.grid2026.race.Options;
 import com.grid2026.race.Race;
 import com.grid2026.race.RaceSession;
@@ -593,7 +594,7 @@ public final class Game {
         for (int ti = 0; ti < Team.ALL.length; ti++)
             for (int j = 0; j < Team.ALL[ti].nums.length; j++) {
                 final Team t = Team.ALL[ti];
-                final int key = ti * 2 + j, num = t.nums[j];
+                final int key = ti * 2 + j, num = CarNumber.of(ti, j);
                 final boolean own = ti == Options.team;
                 st.add("賽車 " + (++k) + " / " + n, () -> {
                     pool.put(key, CarModel.make(t, num, own));
@@ -873,6 +874,7 @@ public final class Game {
         TouchLayout.toast = Hud::toast;
         flowInit();
         SeasonView.install();
+        NumberView.install();
         QuickStart.install();
         Menus.install();
         CareerView.install();

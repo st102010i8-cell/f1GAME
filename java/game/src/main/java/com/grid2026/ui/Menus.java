@@ -9,6 +9,7 @@ import com.grid2026.bridge.Storage;
 import com.grid2026.car.Phy;
 import com.grid2026.car.Team;
 import com.grid2026.energy.Ers;
+import com.grid2026.race.CarNumber;
 import com.grid2026.race.Options;
 import com.grid2026.save.Settings;
 import com.grid2026.track.TrackData;
@@ -225,7 +226,7 @@ public final class Menus {
     /** 所選車隊的面板（只建一次，之後只換文字；性能條用 scaleX 緩動，版面不會動；原 renderStats）。 */
     public static void renderStats() {
         Team t = Team.ALL[Options.team];
-        Dom.byId("selName").setTextContent(t.name.toUpperCase() + " · #" + t.nums[0]);
+        Dom.byId("selName").setTextContent(t.name.toUpperCase() + " · #" + CarNumber.mine(t));
         Dom.byId("selSw").getStyle().setProperty("background", "linear-gradient(180deg," + t.base + " 0 62%," + t.acc + " 62% 100%)");
         if (bars == null) {
             StringBuilder b = new StringBuilder();
@@ -259,8 +260,9 @@ public final class Menus {
         Dom.byId("selNote").setInnerHTML("<span class=\"selVoice\">♪ 引擎聲：" + Screens.esc(Engine.VOICE_NOTE[Options.team]) + "</span>對應 2026 車隊積分榜第 " + t.rank + " 名（"
                 + t.pts + " 分，巴西站後）。動力與下壓力的取捨是遊戲平衡設定。");
         renderCtaSum();
+        NumberView.render();
         Dom.byId("mTeam").setInnerHTML("<span class=\"selSw\" style=\"background:linear-gradient(180deg," + t.base + " 0 62%," + t.acc + " 62% 100%)\"></span><div class=\"mtx\"><div class=\"mtn\">"
-                + Screens.esc(t.name) + " <span>#" + t.nums[0] + "</span></div><div class=\"mtm\">" + Screens.esc(t.tilt) + "</div><div class=\"mtv\">♪ "
+                + Screens.esc(t.name) + " <span>#" + CarNumber.mine(t) + "</span></div><div class=\"mtm\">" + Screens.esc(t.tilt) + "</div><div class=\"mtv\">♪ "
                 + Screens.esc(Engine.VOICE_NOTE[Options.team]) + "</div></div><div class=\"mtp\">P" + t.rank + "<b>" + t.pts + " 分</b></div>");
     }
 
@@ -280,7 +282,7 @@ public final class Menus {
 
     static void renderCtaSum() {
         Team t = Team.ALL[Options.team];
-        Dom.byId("ctaSum").setInnerHTML("已選 <b>" + Screens.esc(t.name) + " #" + t.nums[0] + "</b> · 車手 <b>" + Screens.esc(Settings.playerName()) + "</b>");
+        Dom.byId("ctaSum").setInnerHTML("已選 <b>" + Screens.esc(t.name) + " #" + CarNumber.mine(t) + "</b> · 車手 <b>" + Screens.esc(Settings.playerName()) + "</b>");
     }
 
     /** 車輛調校摘要（原 renderSetupSummary）。 */

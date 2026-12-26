@@ -19,7 +19,7 @@ final class Standings {
     static final class Row {
         String name;
         Team team;
-        int num, laps;
+        int num, k, laps;
         boolean me, finished, fastest;
         double time, pen, best;
         /** 時間或差距（結算表與頒獎典禮字幕相同；沒完賽的推估成績加「*」）。 */
@@ -48,6 +48,7 @@ final class Standings {
             r.name = c.name;
             r.team = c.team;
             r.num = c.num;
+            r.k = c.k;
             r.me = c == S.player;
             r.finished = c.st.finished;
             r.time = c.st.estT;

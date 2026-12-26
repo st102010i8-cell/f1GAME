@@ -6,6 +6,7 @@ import com.grid2026.bridge.Dom;
 import com.grid2026.bridge.Params;
 import com.grid2026.bridge.Three;
 import com.grid2026.car.Team;
+import com.grid2026.race.CarNumber;
 import com.grid2026.race.Options;
 import com.grid2026.render.CameraRig;
 import com.grid2026.render.CarModel;
@@ -57,6 +58,7 @@ public final class TrackPreview {
 
     static CarModel car;
     static int carTeam = -1;
+    private static int carNum;
     static Three.Mesh glow;
     static double s, su, v, rot, rise;
     static double[] prof, SX, SZ, SY, DIP;
@@ -500,9 +502,10 @@ public final class TrackPreview {
 
     private static void carMake() {
         Team t = Team.ALL[Options.team];
-        if (car == null || carTeam != Options.team) {
+        if (car == null || carTeam != Options.team || carNum != CarNumber.mine(t)) {
             if (car != null) car.dispose();
-            car = CarModel.make(t, t.nums[0]);
+            carNum = CarNumber.mine(t);
+            car = CarModel.make(t, carNum);
             carTeam = Options.team;
             car.setLevel(1);
             car.setAero(0);

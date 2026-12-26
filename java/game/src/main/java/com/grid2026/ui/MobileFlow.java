@@ -43,7 +43,7 @@ public final class MobileFlow {
         return SettingsView.isOpen() || !Dom.byId("fsHelp").isHidden() || !Dom.byId("tutAsk").isHidden() || (LbView.isOpen() && mstep != 3) || SeasonView.isOpen() || CareerView.isOpen();
     }
 
-    private static final String[][] EYE = {{"#menu .topbar .eyebrow", "步驟 1 / 4 · 車手名稱", "步驟 2 / 4 · 選擇車隊"}, {"#trackScreen .topbar .eyebrow", "步驟 3 / 4 · 選擇賽道"},
+    private static final String[][] EYE = {{"#menu .topbar .eyebrow", "步驟 1 / 4 · 車手與車號", "步驟 2 / 4 · 選擇車隊"}, {"#trackScreen .topbar .eyebrow", "步驟 3 / 4 · 選擇賽道"},
             {"#lb .eyebrow", "步驟 4 / 4 · 計時賽排行榜"}};
 
     private static void eyebrows(boolean on) {
@@ -98,6 +98,7 @@ public final class MobileFlow {
         Dom.on(Dom.byId("mNext"), "click", e -> Flow.tap(e, () -> {
             if (mstep == 0) {
                 Dom.byId("pName").blur();
+                Dom.byId("pNum").blur();
                 Game.flowStep(1);
             } else if (mstep == 1) Game.toTracks();
             else if (mstep == 2) {

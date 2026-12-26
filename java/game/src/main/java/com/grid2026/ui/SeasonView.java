@@ -156,7 +156,7 @@ public final class SeasonView {
             Standings.Row w = r.rows.get(i);
             int t = 0;
             while (Team.ALL[t] != w.team) t++;
-            o[i] = Season.id(w.me, t, w.num == w.team.nums[0] ? 0 : 1);
+            o[i] = Season.id(w.me, t, w.k);
         }
         Season.record(o);
         if (Season.isCareer()) Career.raced(r.me + 1);

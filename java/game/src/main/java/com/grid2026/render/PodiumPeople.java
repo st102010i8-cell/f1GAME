@@ -4,6 +4,7 @@ import com.grid2026.bridge.Js;
 import com.grid2026.bridge.Params;
 import com.grid2026.bridge.Three;
 import com.grid2026.car.Team;
+import com.grid2026.race.CarNumber;
 import com.grid2026.render.Human.Part;
 import com.grid2026.render.Human.Pose;
 import com.grid2026.render.Human.Rig;
@@ -197,11 +198,12 @@ final class PodiumPeople {
             m.r = k % 3;
             m.staff = k >= 3;
             Team t = teams[m.r];
-            int id = m.staff ? k : (t.nums[0] * 7 + nums[m.r] * 3) % SKIN.length;
+            int no = CarNumber.original(t, nums[m.r]); // 長相照車手原本的車號，換車號不會換一張臉
+            int id = m.staff ? k : (t.nums[0] * 7 + no * 3) % SKIN.length;
             Three.Color skin = col(SKIN[id]);
             m.pal.put("skin", skin);
             m.pal.put("skin2", skin);
-            m.pal.put("hair", col(HAIR[(id * 5 + nums[m.r]) % HAIR.length]));
+            m.pal.put("hair", col(HAIR[(id * 5 + no) % HAIR.length]));
             m.pal.put("eye", col("#1c1512"));
             m.pal.put("white", col("#e9e6e0"));
             m.pal.put("mouth", col("#7d3b34"));

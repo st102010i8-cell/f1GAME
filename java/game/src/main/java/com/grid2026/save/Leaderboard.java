@@ -4,6 +4,7 @@ import com.grid2026.bridge.Js;
 import com.grid2026.bridge.Json;
 import com.grid2026.bridge.Storage;
 import com.grid2026.car.Team;
+import com.grid2026.race.CarNumber;
 import com.grid2026.race.Options;
 import com.grid2026.track.TrackDefs;
 import com.grid2026.ai.RacingLine;
@@ -64,7 +65,7 @@ public final class Leaderboard {
         for (double x : sec) Js.pushNum(s, round(x, 2));
         Js.set(e, "s", s);
         Js.set(e, "team", Options.team);
-        Js.set(e, "num", t.nums[0]);
+        Js.set(e, "num", CarNumber.mine(t));
         Js.set(e, "name", Settings.playerName());
         Js.set(e, "ty", tyre != null ? tyre : "M");
         Js.set(e, "core", "java");

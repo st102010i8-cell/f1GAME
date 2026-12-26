@@ -65,6 +65,10 @@ public final class CarModel {
     private Three.Material glowF, glowR, blurMat;
     private double heatF, heatR, spinK;
     private Skin skin;
+    /** 車號與隊名的貼片（{@link #renumber} 換掉）。 */
+    private Three.Texture numTex;
+    private Three.Material numMat;
+    private int numSize;
     private int level = -1, comp = 1;
 
     // ---- 共用（所有車） ----
@@ -214,10 +218,13 @@ public final class CarModel {
         CarModel m = new CarModel(Three.group(), Three.group(), Three.group(), Three.group(), Three.group(), Three.group());
         m.skin = skin(t, near);
         Three.Material paint = m.skin.mat;
-        Three.Texture dt = CarPaint.decals(t, num, near && Gfx.lv > 0 ? 512 : 256);
+        m.numSize = near && Gfx.lv > 0 ? 512 : 256;
+        Three.Texture dt = CarPaint.decals(t, num, m.numSize);
         Three.Material dm = Look.car(Three.carMaterial(Params.of().o("map", dt).b("transparent", true).b("depthWrite", false).get(), envTop, envHor, envK));
         m.ownTex.add(dt);
         m.ownMat.add(dm);
+        m.numTex = dt;
+        m.numMat = dm;
         CarShape.Set g = CarShape.get(DETAIL[Gfx.lv][0]);
         Three.Obj3D sp = m.sprung = Three.group();
         m.group.add(sp);
@@ -460,6 +467,15 @@ public final class CarModel {
     public void setAero(double a) {
         fFlap.getRotation().setX(-0.30 * a);
         rFlap.getRotation().setX(-0.50 * a);
+    }
+
+    /** 換車號：只換車號貼片的貼圖。 */
+    void renumber(Team t, int n) {
+        ownTex.remove(numTex);
+        numTex.dispose();
+        numTex = CarPaint.decals(t, n, numSize);
+        ownTex.add(numTex);
+        com.grid2026.bridge.Js.set(numMat, "map", numTex);
     }
 
     /** 從場景拿掉並釋放自己的材質與貼圖（共用的幾何、塗裝留著；塗裝見 {@link #skin}）。 */

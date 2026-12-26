@@ -6,6 +6,7 @@ import com.grid2026.bridge.Js;
 import com.grid2026.bridge.Params;
 import com.grid2026.bridge.Three;
 import com.grid2026.car.Team;
+import com.grid2026.race.CarNumber;
 import com.grid2026.tyre.Tyres;
 import java.util.ArrayList;
 import java.util.List;
@@ -210,7 +211,7 @@ public final class GarageRoom {
         c.fillText(name, 286, h / 2.0 + 4);
         c.setTextAlign("right");
         c.setFont("italic 800 100px " + FONT);
-        c.fillText("#" + t.nums[0], w - 34, h / 2.0 + 6);
+        c.fillText("#" + CarNumber.mine(t), w - 34, h / 2.0 + 6);
         c.setGlobalAlpha(0.55);
         c.setFont("700 22px " + FONT);
         c.fillText("2026 SEASON", w - 160, h - 34);
@@ -246,6 +247,16 @@ public final class GarageRoom {
     public void fontsRedraw() {
         if (fontsOk) return;
         fontsOk = true;
+        redraw();
+    }
+
+    /** 玩家改了車號：做好的車、橫幅與後牆的塗裝畫換成新的（還沒做的車做的時候就是新的）。 */
+    public void renumber() {
+        for (int i = 0; i < cars.size(); i++) cars.get(i).renumber(Team.ALL[i], CarNumber.mine(Team.ALL[i]));
+        redraw();
+    }
+
+    private void redraw() {
         for (int i = 0; i < Team.ALL.length; i++) {
             Dom.El c = banCv[i];
             bannerDraw(Canvas2D.ctx(c), 1024, 170, Team.ALL[i]);
@@ -439,7 +450,7 @@ public final class GarageRoom {
     /** 再造一台車隊的車（每個建造步驟一台）：輪胎色環換成車庫共用的，輪子與地面陰影以外的放進可以點頭的懸吊群組。 */
     public void makeCar(int i) {
         Team t = Team.ALL[i];
-        CarModel m = CarModel.make(t, t.nums[0]);
+        CarModel m = CarModel.make(t, CarNumber.mine(t));
         m.group.traverse(o -> {
             if (o.isMeshObject() && ((Three.Mesh) o).getMaterial() == CarModel.bandMat) ((Three.Mesh) o).setMaterial(bandTyre);
         });
