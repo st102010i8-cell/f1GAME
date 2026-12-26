@@ -418,24 +418,25 @@ public final class PodiumScene {
     // ================= 觀眾 =================
     private void crowd() {
         int want = lv < 1 ? 70 : lv < 2 ? 150 : 270;
-        Three.Geometry soft = PodiumPeople.soft(5, 8, 0.5), ball = Three.sphere(1, 8, 6);
-        // 一個人兩個網格：衣服（軀幹、袖子、腿）與皮膚（頭、手）；舉起一隻或兩隻手
-        JSObject cl = Js.arr(), sk = Js.arr();
-        piece(cl, soft, 0, 1.18, 0, 0.42, 0.62, 0.25, 0, 0);
-        piece(cl, soft, 0, 0.5, 0, 0.34, 0.95, 0.24, 0, 0);
+        // 一個人三個網格：衣服（軀幹、腿、袖子）、皮膚（頭、前臂、手）、頭髮；舉起雙手。形狀和台上的人一樣，面數少很多
+        double far = lv < 1 ? 0.25 : 0.34;
+        String[] keys = {"torso", "hips", "thigh", "calf", "upper", "fore", "handL", "handR", "head", "hair"};
+        Three.Geometry[] g = new Three.Geometry[keys.length];
+        for (int i = 0; i < g.length; i++) g[i] = Body.make(keys[i], far);
+        JSObject cl = Js.arr(), sk = Js.arr(), hr = Js.arr();
+        piece(cl, g[0], 0, 1.235, 0, 0.42, 0.52, 0.25, 0, 0);
+        piece(cl, g[1], 0, 0.965, 0, 0.345, 0.24, 0.225, 0, 0);
         for (int s = -1; s <= 1; s += 2) {
-            piece(cl, soft, s * 0.27, 1.58, 0.05, 0.11, 0.36, 0.11, 0.1, -s * 0.22);
-            piece(sk, soft, s * 0.33, 1.86, 0.08, 0.085, 0.3, 0.085, 0.12, -s * 0.18);
-            piece(sk, ball, s * 0.36, 2.05, 0.1, 0.055, 0.07, 0.045, 0, 0);
+            piece(cl, g[2], s * 0.1, 0.74, 0, 0.17, 0.46, 0.18, 0, 0);
+            piece(cl, g[3], s * 0.105, 0.3, 0, 0.14, 0.52, 0.15, 0, 0);
+            piece(cl, g[4], s * 0.262, 1.55, 0.03, 0.112, 0.3, 0.118, Math.PI - 0.1, s * 0.22);
+            piece(sk, g[5], s * 0.325, 1.8, 0.075, 0.082, 0.28, 0.084, Math.PI - 0.12, s * 0.18);
+            piece(sk, g[s > 0 ? 6 : 7], s * 0.35, 1.935, 0.092, 1, 1, 1, Math.PI - 0.12, s * 0.18);
         }
-        piece(sk, ball, 0, 1.64, 0.01, 0.105, 0.135, 0.12, 0, 0);
-        Three.Geometry gc = own(Three.mergeGeos(cl)), gs = own(Three.mergeGeos(sk));
-        // 頭髮／帽子：第三個小網格
-        JSObject hr = Js.arr();
-        piece(hr, ball, 0, 1.68, -0.012, 0.113, 0.118, 0.126, 0, 0);
-        Three.Geometry gh = own(Three.mergeGeos(hr));
-        soft.dispose();
-        ball.dispose();
+        piece(sk, g[8], 0, 1.5, 0.01, 1, 1, 1, 0, 0);
+        piece(hr, g[9], 0, 1.5, 0.01, 1, 1, 1, 0, 0);
+        Three.Geometry gc = own(Three.mergeGeos(cl)), gs = own(Three.mergeGeos(sk)), gh = own(Three.mergeGeos(hr));
+        for (Three.Geometry x : g) x.dispose();
         float[] none = new float[1];
         crowdU = CrowdGl.uniforms(none);
         String head = "uniform float uT;uniform float uEv;", beg = "#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3].x*1.7+instanceMatrix[3].z*2.9;"

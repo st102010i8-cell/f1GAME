@@ -79,60 +79,47 @@ final class PodiumPeople {
     // ================= 身體零件 =================
     private static final List<Part> DRIVER = new ArrayList<>(), STAFF = new ArrayList<>(), HEAD = new ArrayList<>(), CAPP = new ArrayList<>();
 
-    private static void p(List<Part> l, String key, String bone, double x, double y, double z, double sx, double sy, double sz) {
-        l.add(new Part(key, bone, x, y, z, sx, sy, sz, 0));
-    }
-
     static {
         for (List<Part> l : new List[] {DRIVER, STAFF}) {
             boolean dr = l == DRIVER;
-            p(l, "suit", "torso", 0, 0.29, 0, 0.42, 0.5, 0.25);
-            p(l, dr ? "suit" : "pants", "torso", 0, 0.03, 0, 0.36, 0.2, 0.215);
-            p(l, dr ? "suit" : "pants", "hips", 0, 0.01, 0, 0.352, 0.19, 0.196);
-            p(l, "skin2", "torso", 0, 0.54, 0.004, 0.11, 0.12, 0.115);
-            p(l, dr ? "acc" : "shirt", "torso", 0, 0.505, 0.004, 0.17, 0.055, 0.16);
+            Human.limbs(l, "suit", "suit", dr ? "suit" : "pants", dr ? "skin" : "glove");
+            Human.p(l, null, "skin", "torso", 0, 0.555, 0, 0.108, 0.15, 0.112);
+            Human.p(l, null, dr ? "acc" : "shirt", "torso", 0, 0.518, 0.004, 0.15, 0.05, 0.142); // 領子
             if (dr) {
-                p(l, "acc", "torso", 0, 0.375, 0, 0.428, 0.055, 0.256);
-                p(l, "dark", "torso", 0, 0.075, 0, 0.372, 0.045, 0.236);
+                torso(l, "yoke", "acc");
+                torso(l, "belt", "dark");
             } else {
-                p(l, "shirt", "torso", 0, 0.4, 0.108, 0.1, 0.2, 0.05);
-                p(l, "acc", "torso", 0, 0.37, 0.122, 0.036, 0.24, 0.03);
+                Human.p(l, null, "shirt", "torso", 0, 0.41, 0.098, 0.085, 0.2, 0.05);
+                Human.p(l, null, "acc", "torso", 0, 0.385, 0.114, 0.034, 0.24, 0.03);
+                torso(l, "belt", "dark");
             }
             for (String n : new String[] {"L", "R"}) {
                 int s = "L".equals(n) ? 1 : -1;
-                p(l, dr ? "acc" : "suit", "sh" + n, 0, -0.02, 0, 0.125, 0.13, 0.13);
-                p(l, "suit", "sh" + n, 0, -0.15, 0, 0.108, 0.3, 0.115);
-                p(l, "suit", "el" + n, 0, -0.125, 0, 0.092, 0.27, 0.097);
-                p(l, dr ? "acc" : "shirt", "el" + n, 0, -0.245, 0, 0.096, 0.035, 0.1);
-                p(l, dr ? "skin2" : "glove", "hd" + n, 0, -0.045, 0.004, 0.072, 0.1, 0.05);
-                p(l, dr ? "skin2" : "glove", "hd" + n, -s * 0.012, -0.03, 0.034, 0.03, 0.065, 0.03);
-                p(l, dr ? "suit" : "pants", "hp" + n, 0, -0.195, 0, 0.17, 0.53, 0.188);
-                p(l, dr ? "suit" : "pants", "kn" + n, 0, -0.2, 0, 0.13, 0.47, 0.142);
-                if (dr) {
-                    p(l, "acc", "hp" + n, s * 0.072, -0.2, 0, 0.03, 0.42, 0.07);
-                    p(l, "acc", "kn" + n, s * 0.055, -0.19, 0, 0.028, 0.38, 0.06);
+                Human.p(l, "cuff", dr ? "acc" : "shirt", "el" + n, 0, -0.135, 0, 0.094, 0.27, 0.098);
+                if (dr) { // 袖子與褲子外側的色條
+                    Human.p(l, null, "acc", "sh" + n, s * 0.05, -0.155, 0, 0.018, 0.21, 0.04);
+                    Human.p(l, null, "acc", "hp" + n, s * 0.074, -0.2, 0, 0.022, 0.36, 0.05);
+                    Human.p(l, null, "acc", "kn" + n, s * 0.052, -0.2, -0.004, 0.022, 0.33, 0.045);
                 }
-                p(l, "shoe", "ft" + n, 0, -0.05, 0.06, 0.105, 0.09, 0.27);
             }
         }
-        // 頭：眼睛、眉毛、鼻子、嘴、耳朵、頭髮（橢圓球）
-        p(HEAD, "skin", "head", 0, 0.13, 0.008, 0.096, 0.122, 0.108);
-        p(HEAD, "hair", "head", 0, 0.158, -0.016, 0.101, 0.104, 0.108);
+        // 頭：眼睛、眉毛、嘴（橢圓球），頭髮
+        Human.at(HEAD, "head", "skin", "head");
+        Human.at(HEAD, "hair", "hair", "head");
         for (int s = -1; s <= 1; s += 2) {
-            p(HEAD, "white", "head", s * 0.036, 0.142, 0.096, 0.0175, 0.0115, 0.0135);
-            p(HEAD, "eye", "head", s * 0.036, 0.142, 0.1035, 0.0085, 0.0095, 0.0085);
-            p(HEAD, "hair", "head", s * 0.037, 0.167, 0.1, 0.021, 0.0045, 0.009);
-            p(HEAD, "skin", "head", s * 0.097, 0.13, 0.004, 0.012, 0.027, 0.018);
+            Human.p(HEAD, "ball", "white", "head", s * 0.0335, 0.1425, 0.0805, 0.0145, 0.0078, 0.0105);
+            Human.p(HEAD, "ball", "eye", "head", s * 0.0335, 0.1425, 0.0872, 0.0062, 0.0068, 0.0045);
+            Human.p(HEAD, "ball", "hair", "head", s * 0.036, 0.1605, 0.0895, 0.0195, 0.0038, 0.0065);
         }
-        p(HEAD, "skin", "head", 0, 0.117, 0.115, 0.0125, 0.021, 0.0155);
         // 微笑：中間低、兩邊嘴角往上
-        p(HEAD, "mouth", "head", 0, 0.0785, 0.104, 0.017, 0.006, 0.008);
-        for (int s = -1; s <= 1; s += 2) {
-            p(HEAD, "mouth", "head", s * 0.0175, 0.0805, 0.1015, 0.0095, 0.0052, 0.008);
-            p(HEAD, "mouth", "head", s * 0.0265, 0.0855, 0.0975, 0.006, 0.0055, 0.007);
-        }
-        p(CAPP, "cap", "head", 0, 0.172, 0.0, 0.114, 0.094, 0.122);
-        CAPP.add(new Part("brim", "head", 0, 0.182, 0.142, 0.18, 0.018, 0.13, 0.12));
+        Human.p(HEAD, "ball", "mouth", "head", 0, 0.067, 0.0955, 0.016, 0.0048, 0.0065);
+        for (int s = -1; s <= 1; s += 2) Human.p(HEAD, "ball", "mouth", "head", s * 0.0185, 0.0695, 0.0915, 0.009, 0.0038, 0.0065);
+        Human.at(CAPP, "cap", "cap", "head");
+        Human.at(CAPP, "brim", "brim", "head");
+    }
+
+    private static void torso(List<Part> l, String shape, String key) {
+        Human.p(l, shape, key, "torso", 0, 0.27, 0.004, 0.42, 0.52, 0.25);
     }
 
     /** 圓角的單位方塊（超橢圓體，±0.5）：手臂、腿、軀幹都用它，近看不會是硬邊的方塊。 */
@@ -174,6 +161,9 @@ final class PodiumPeople {
         g.setAttribute("position", Three.attrCopy(p, p.length, 3));
         g.setAttribute("normal", Three.attrCopy(nr, nr.length, 3));
         g.setAttribute("uv", Three.attrCopy(uv, uv.length, 2));
+        float[] c = new float[n * 3];
+        java.util.Arrays.fill(c, 1);
+        g.setAttribute("color", Three.attrCopy(c, c.length, 3));
         Three.index(g, ix, ix.length);
         return g;
     }
@@ -189,9 +179,7 @@ final class PodiumPeople {
         this.calm = calm;
         sl = cue.k;
         int lv = S.lv;
-        Three.Material white = S.own(Three.lambert(Params.of().i("color", 0xffffff).get()));
-        Three.Geometry kit = S.own(soft(lv < 1 ? 8 : 12, lv < 1 ? 12 : 20, 0.42)), ball = S.own(Three.sphere(1, lv < 1 ? 12 : 18, lv < 1 ? 9 : 14)),
-                cap = S.own(Three.spherePart(1, lv < 1 ? 14 : 22, 8, 0, Math.PI * 2, 0, Math.PI * 0.5));
+        Three.Material white = S.own(Three.lambert(Params.of().i("color", 0xffffff).b("vertexColors", true).get()));
         Map<String, Slots> map = new LinkedHashMap<>();
         for (int k = 0; k < 6; k++) {
             Man m = new Man();
@@ -202,7 +190,6 @@ final class PodiumPeople {
             int id = m.staff ? k : (t.nums[0] * 7 + no * 3) % SKIN.length;
             Three.Color skin = col(SKIN[id]);
             m.pal.put("skin", skin);
-            m.pal.put("skin2", skin);
             m.pal.put("hair", col(HAIR[(id * 5 + no) % HAIR.length]));
             m.pal.put("eye", col("#1c1512"));
             m.pal.put("white", col("#e9e6e0"));
@@ -221,7 +208,7 @@ final class PodiumPeople {
             parts.addAll(HEAD);
             if (!m.staff) parts.addAll(CAPP);
             for (Part pt : parts) {
-                String g = HEAD.contains(pt) ? "ball" : "cap".equals(pt.key) ? "cap" : "kit";
+                String g = pt.shape == null ? "" : pt.shape;
                 Slots s = map.computeIfAbsent(g, q -> new Slots());
                 s.man.add(m);
                 s.ck.add(pt.key);
@@ -246,7 +233,7 @@ final class PodiumPeople {
         }
         for (Map.Entry<String, Slots> e : map.entrySet()) {
             Slots s = e.getValue();
-            Three.Geometry g = "ball".equals(e.getKey()) ? ball : "cap".equals(e.getKey()) ? cap : kit;
+            Three.Geometry g = S.own("".equals(e.getKey()) ? soft(lv < 1 ? 8 : 12, lv < 1 ? 12 : 20, 0.42) : Body.make(e.getKey(), lv));
             s.im = S.own(Three.instanced(g, white, s.man.size()));
             s.im.setFrustumCulled(false);
             s.im.setCastShadow(lv >= 2);

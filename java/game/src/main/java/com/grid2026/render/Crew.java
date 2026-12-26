@@ -15,8 +15,8 @@ import org.teavm.jso.JSObject;
 
 /**
  * 車庫裡車子旁邊的維修人員（原 js/crew.js）：八個低多邊形的人（低畫質四個），穿所選車隊的隊服——上衣與頭盔／帽子是
- * 車隊色、袖子是第二色、深色褲子與手套。所有人的方塊零件是一個 InstancedMesh，每個實例自己的顏色；頭、頭盔、帽子
- * 各一個（整組人四次繪製）。每個人有一副小骨架：腿與軀幹用角度，手臂用雙骨 IK 伸到手的目標，所以手一直放在輪胎毯、
+ * 車隊色、袖子是第二色、深色褲子與手套。身體零件的網格在 {@link Body}，每一種一個 InstancedMesh（整組人大約二十次
+ * 繪製），每個實例自己的顏色。每個人有一副小骨架：腿與軀幹用角度，手臂用雙骨 IK 伸到手的目標，所以手一直放在輪胎毯、
  * 千斤頂、筆電、鍵盤、平板或前翼上。
  *
  * <p>所有工作位置都在車子穿過車庫的路線外（|x| > 1.05）；碰到車的兩個人在車動時把手收回來。每個人像一個小代理人
@@ -231,12 +231,10 @@ final class Crew {
     private final List<Man> list = new ArrayList<>();
     private final List<Three.Instanced> meshes = new ArrayList<>();
     private final List<Slots> slotList = new ArrayList<>();
-    private Slots kit;
     private boolean dirty = true, motion, motionSet;
     private double ready;
-    private Three.Material shirtMat;
     private final Three.Color cShirt = Three.colorRGB(1, 1, 1), cAcc = Three.colorRGB(1, 1, 1), cPants = GarageRoom.col("#24282e"), cGlove = GarageRoom.col("#1b1e22"),
-            cShoe = GarageRoom.col("#121417"), cVisor = GarageRoom.col("#0d1014"), cPhones = GarageRoom.col("#1f2328");
+            cShoe = GarageRoom.col("#121417"), cPhones = GarageRoom.col("#1f2328");
     private Three.Color[] palPants;
 
     private Three.Color colOf(String ck) {
@@ -246,7 +244,6 @@ final class Crew {
             case "pants": return cPants;
             case "glove": return cGlove;
             case "shoe": return cShoe;
-            case "visor": return cVisor;
             default: return cPhones;
         }
     }
@@ -256,13 +253,11 @@ final class Crew {
         Crew C = new Crew();
         int lv = G.lv;
         // 方塊零件的顏色是每個實例自己的（白色材質）；有實例顏色的材質不跟沒有的網格共用（r128 每次切換都會重建著色器）
-        Three.Material mShirt = G.lam(Params.of().i("color", 0xffffff)), mKit = G.lam(Params.of().i("color", 0xffffff)), mSkin = G.lam(Params.of().i("color", 0xffffff));
+        Three.Material mKit = G.lam(Params.of().i("color", 0xffffff).b("vertexColors", true));
         Three.Material metal = G.lam(Params.of().o("color", GarageRoom.col("#7d858e"))), dark = G.lam(Params.of().o("color", GarageRoom.col("#202329"))),
                 rub = G.lam(Params.of().o("color", GarageRoom.col("#111214")));
         Three.Material screen = G.own(Three.basic(Params.of().o("color", GarageRoom.col("#3d86b3")).get())), cloth = G.lam(Params.of().o("color", GarageRoom.col("#e4e7ea")));
-        C.shirtMat = mShirt;
-        Three.Geometry box = G.own(Three.box(1, 1, 1)), ball = G.own(Three.sphere(1, 10, 8)), dome = G.own(Three.spherePart(1, 12, 7, 0, Math.PI * 2, 0, Math.PI * 0.6)),
-                cap = G.own(Three.spherePart(1, 12, 5, 0, Math.PI * 2, 0, Math.PI * 0.5));
+        Three.Geometry box = G.own(Three.box(1, 1, 1)), soft = PodiumPeople.soft(8, 12, 0.5);
         Map<String, Slots> slots = new LinkedHashMap<>();
         Three.Obj3D group = Three.group();
         G.room.add(group);
@@ -288,10 +283,10 @@ final class Crew {
             parts.addAll("helm".equals(d.hat) ? Human.HELM : Human.CAP);
             if (d.phones) parts.addAll(Human.PHONES);
             for (Part pt : parts) {
-                String g = "skin".equals(pt.key) || "dome".equals(pt.key) || "cap".equals(pt.key) ? pt.key : "kit";
+                String g = pt.shape == null ? "" : pt.shape;
                 Slots s = slots.computeIfAbsent(g, k -> new Slots());
                 s.man.add(m);
-                s.ck.add("brim".equals(pt.key) ? "acc" : pt.key);
+                s.ck.add("dome".equals(pt.key) || "cap".equals(pt.key) ? "shirt" : pt.key);
                 Js.push(s.objs, m.rig.bone(pt.bone));
                 Js.push(s.locals, Three.matrixTRS(pt.px, pt.py, pt.pz, pt.rx, 0, 0, pt.sx, pt.sy, pt.sz));
             }
@@ -316,17 +311,13 @@ final class Crew {
             }
         }
         for (Map.Entry<String, Slots> e : slots.entrySet()) {
-            String key = e.getKey();
             Slots s = e.getValue();
-            Three.Geometry geo = "skin".equals(key) ? ball : "dome".equals(key) ? dome : "cap".equals(key) ? cap : box;
-            Three.Material mat = "skin".equals(key) ? mSkin : "dome".equals(key) || "cap".equals(key) ? mShirt : mKit;
-            Three.Instanced im = Three.instanced(geo, mat, s.man.size());
+            Three.Instanced im = Three.instanced(G.own("".equals(e.getKey()) ? soft : Body.make(e.getKey(), lv < 1 ? .55 : lv < 2 ? .66 : .72)), mKit, s.man.size());
             im.setFrustumCulled(false);
             im.setCastShadow(lv >= 2);
             s.im = im;
-            if ("skin".equals(key))
-                for (int k = 0; k < s.man.size(); k++) im.setColorAt(k, Three.color(SKIN[s.man.get(k).d.skin]).convertSRGBToLinear());
-            if ("kit".equals(key)) C.kit = s;
+            for (int k = 0; k < s.man.size(); k++)
+                if ("skin".equals(s.ck.get(k))) im.setColorAt(k, Three.color(SKIN[s.man.get(k).d.skin]).convertSRGBToLinear());
             group.add(im);
             C.meshes.add(im);
             C.slotList.add(s);
@@ -405,14 +396,15 @@ final class Crew {
         GarageRoom.mix(cShirt, G.palTeam, G.wts);
         GarageRoom.mix(cAcc, G.palAcc, G.wts);
         if (palPants != null) GarageRoom.mix(cPants, palPants, G.wts);
-        shirtMat.getColor().copy(cShirt);
         kitColours();
     }
 
     private void kitColours() {
-        if (kit == null) return;
-        for (int k = 0; k < kit.ck.size(); k++) kit.im.setColorAt(k, colOf(kit.ck.get(k)));
-        Three.instColorDirty(kit.im);
+        for (Slots s : slotList) {
+            for (int k = 0; k < s.ck.size(); k++)
+                if (!"skin".equals(s.ck.get(k))) s.im.setColorAt(k, colOf(s.ck.get(k)));
+            Three.instColorDirty(s.im);
+        }
     }
 
     // ================= 每格 =================

@@ -369,9 +369,14 @@ public final class SettingsView {
                 + "\"><p>越大越沉穩、跟手越慢；車速越快本來就越重。</p></div>";
     }
 
+    /** 第一人稱儀表（4.0）：wheel = 只看方向盤的螢幕（預設）、small、bar；以前選過精簡條的人沿用。 */
+    static String cockpitGauge() {
+        return or(Settings.a("cpDash"), "bar".equals(Settings.a("cpGauge")) ? "bar" : "wheel");
+    }
+
     private static String rowCpG() {
-        return "<div class=\"srow\"><div class=\"lbl\">第一人稱儀表</div>" + seg("sCpG", or(Settings.a("cpGauge"), "small"), new String[][] {{"small", "小型轉速表"}, {"bar", "精簡檔位／時速條"}})
-                + "<p>駕駛艙視角時，方向盤螢幕會顯示檔位與時速。</p></div>";
+        return "<div class=\"srow\"><div class=\"lbl\">第一人稱儀表</div>" + seg("sCpG", cockpitGauge(), new String[][] {{"wheel", "方向盤螢幕"}, {"small", "小型轉速表"}, {"bar", "精簡檔位／時速條"}})
+                + "<p><b>方向盤螢幕</b> 檔位、時速、電量、轉速與直線／彎道模式都在方向盤上，畫面最乾淨；起跑時仍會顯示轉速表。</p></div>";
     }
 
     private static String rowMirror() {
@@ -557,7 +562,7 @@ public final class SettingsView {
             Js.set(A, "steerMode", v);
             Controls.applySteerMode();
         });
-        bindSeg("sCpG", v -> Js.set(A, "cpGauge", v));
+        bindSeg("sCpG", v -> Js.set(A, "cpDash", v));
         bindSeg("sCamFx", v -> Js.set(A, "camFx", "on".equals(v)));
         bindSeg("sPod", v -> Js.set(A, "podium", v));
         bindSeg("sShow", v -> {

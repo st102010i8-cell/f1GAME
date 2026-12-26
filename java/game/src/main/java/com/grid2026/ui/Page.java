@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.67";
+    public static final String VERSION = "4.0.0-alpha.68";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "*{touch-action:manipulation}\n#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -62,6 +62,10 @@ public final class Page {
             + "@media (orientation:landscape) and (min-width:761px) and (max-width:960px){body.compact:not(.cam1):not(#z) #radio,body.compact:not(.cam1):not(#z) #toast{left:calc((var(--sl) - var(--sr) + 100vw - 78px) / 2);width:max-content;max-width:calc(100vw - var(--sl) - var(--sr) - 460px)}body.compact:not(.cam1) #radio .tag{display:none}}\n"
             // 手機橫拿的駕駛艙視角：上排中間太窄、訊息會被截斷，移到上排面板下面
             + "@media (orientation:landscape){body.compact.cam1:not(#z) #radio,body.compact.cam1:not(#z) #toast{top:calc(var(--st) + 64px);left:50%;width:max-content;max-width:calc(100vw - var(--sl) - var(--sr) - 340px);white-space:normal}body.compact.cam1 #radio .tag{display:none}}\n"
+            // 4.0：第一人稱預設只看方向盤的螢幕，圓形轉速表不蓋住方向盤與手；起跑倒數要看目標轉速，仍然顯示（藏起來但保留位置，輪胎面板靠它定位）
+            + "body.cam1.cpwheel:not(.countdown) #cluster{visibility:hidden}"
+            + "body:not(.compact):not(.touching).cam1.cpwheel:not(.countdown) #tyreHud{left:16px;right:auto;bottom:34px}"
+            + "body.touching:not(.compact).cam1.cpwheel:not(.countdown) #tyreHud{left:calc(max(14px,var(--sal)) + 192px);right:auto}\n"
             // 手機、平板的儀表會縮小顯示：轉速數字小到看不清（外圈就是轉速），改把時速、單位與胎溫放大
             + "body.compact:not(.cam1.cpbar) #rpm{display:none}body.compact:not(.cam1.cpbar) #spd{font-size:40px}body.compact:not(.cam1.cpbar) #gearMode,body.compact:not(.cam1.cpbar) .gcenter .u{font-size:15px}"
             + "body.compact #tyT,body.compact #bkT{font-size:11px}body.compact .tyg i{font-size:12px}\n"
