@@ -6,6 +6,7 @@ import com.grid2026.bridge.Js;
 import com.grid2026.bridge.Params;
 import com.grid2026.bridge.Three;
 import com.grid2026.car.Team;
+import com.grid2026.race.CarNumber;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -203,7 +204,7 @@ public final class GarageSet {
         c.setFont("italic 800 168px " + FONT);
         c.setLineWidth(7);
         c.setStrokeStyle("rgba(0,0,0,.45)");
-        String num = String.valueOf(t.nums[0]);
+        String num = String.valueOf(CarNumber.mine(t));
         c.strokeText(num, w - 26, h * 0.7);
         c.setFillStyle(t.acc);
         c.fillText(num, w - 26, h * 0.7);

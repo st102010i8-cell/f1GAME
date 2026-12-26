@@ -306,6 +306,11 @@ public final class Garage {
     }
 
     // ================= 對外：進場、離開、換車隊、跳過 =================
+    /** 玩家改了車號：車庫的車與牆面跟著換。 */
+    static void renumber() {
+        if (G != null) G.renumber();
+    }
+
     /** 進場：intro 播開場；dolly 從往後拉開的位置開始（0..1，之後 0.45 秒推回來）。車庫要已經建好（沒建完的當場建完）。 */
     static void enter(boolean withIntro, double d) {
         if (G != null && G.lv != Gfx.lv) leave();

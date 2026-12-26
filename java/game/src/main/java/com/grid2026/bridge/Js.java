@@ -227,9 +227,9 @@ public final class Js {
     @JSBody(params = {"o"}, script = "return (o.s||[]).map(function(x){return (+x).toFixed(2)}).join(' / ');")
     public static native String secText(JSObject o);
 
-    /** 設定代碼（原 cfgCode）：grid26.settings 的輔助、調校、按鍵、觸控版面與車手名稱，JSON 再 base64，前面加 G26.。 */
+    /** 設定代碼（原 cfgCode）：grid26.settings 的輔助、調校、按鍵、觸控版面、車手名稱與車號，JSON 再 base64，前面加 G26.。 */
     @JSBody(params = {"st", "name", "gh"}, script = "return 'G26.'+btoa(unescape(encodeURIComponent(JSON.stringify({v:1,assist:st.assist,setup:st.setup,keys:st.keys,"
-            + "touchLayout:st.touchLayout||null,touchLayoutM:st.touchLayoutM||null,name:name||'',ghosts:gh||undefined,"
+            + "touchLayout:st.touchLayout||null,touchLayoutM:st.touchLayoutM||null,name:name||'',num:localStorage.getItem('grid26.num')||'',ghosts:gh||undefined,"
             + "data:(function(){var d={},i,k;try{for(i=0;i<localStorage.length;i++){k=localStorage.key(i);if(/^grid26\\.(career$|career\\.season$|season$|lb\\.|tt\\.)/.test(k))d[k]=localStorage.getItem(k)}}catch(e){}return d})()}))));")
     public static native String cfgCode(JSObject st, String name, JSObject gh);
 
@@ -238,14 +238,14 @@ public final class Js {
     public static native JSObject cfgGhosts(String txt);
 
     /**
-     * 套用設定代碼（原 cfgApply）：成功時寫回 grid26.settings（保留存檔裡其他欄位、按鍵合併）與 grid26.name，傳回 true。
+     * 套用設定代碼（原 cfgApply）：成功時寫回 grid26.settings（保留存檔裡其他欄位、按鍵合併）與 grid26.name、grid26.num，傳回 true。
      */
     @JSBody(params = {"txt"}, script = "try{var o=JSON.parse(decodeURIComponent(escape(atob(String(txt).trim().replace(/^G26\\./,'')))));"
             + "if(!o||typeof o!=='object'||!o.assist)throw 0;var st=null;try{st=JSON.parse(localStorage.getItem('grid26.settings')||'null')}catch(e){}"
             + "var keep=st&&typeof st==='object'&&!Array.isArray(st)?st:{};"
             + "localStorage.setItem('grid26.settings',JSON.stringify(Object.assign({},keep,{assist:o.assist,setup:o.setup||{},keys:Object.assign({},keep.keys&&typeof keep.keys==='object'?keep.keys:{},o.keys||{}),"
             + "touchLayout:o.touchLayout||undefined,touchLayoutM:o.touchLayoutM||undefined})));"
-            + "if(typeof o.name==='string')localStorage.setItem('grid26.name',o.name.slice(0,16));return true}catch(e){return false}")
+            + "if(typeof o.name==='string')localStorage.setItem('grid26.name',o.name.slice(0,16));if(typeof o.num==='string'&&/^[0-9]{0,2}$/.test(o.num))localStorage.setItem('grid26.num',o.num);return true}catch(e){return false}")
     public static native boolean cfgApply(String txt);
 
     /**
