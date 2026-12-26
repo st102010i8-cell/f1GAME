@@ -45,6 +45,10 @@ public final class TvCam {
         cb = new double[n];
         for (int c = 0; c < n; c++) {
             double s = c * t.tl / n;
+            for (double q : new double[] {0, 10, -10, 20, -20, 30, -30}) if (roomy(t.wrapS(s + q))) { // 告示牌、號誌架柱子就在旁邊會占掉半個畫面：往前後挪
+                s = t.wrapS(s + q);
+                break;
+            }
             int i = (int) Math.floor(s / t.ds) % t.n, g = (int) Math.round(30 / t.ds), a = (i - g + t.n) % t.n, b = (i + g) % t.n;
             double turn = (t.tx[b] - t.tx[a]) * t.nx[i] + (t.tz[b] - t.tz[a]) * t.nz[i], side = Math.abs(turn) < .06 ? c % 2 == 0 ? 1 : -1 : turn > 0 ? -1 : 1;
             if (t.hasPit) { // 維修區那一邊有牆與房子
@@ -63,7 +67,21 @@ public final class TvCam {
                 cb[c] = reach(c, 1, 110);
                 if (ca[c] >= 110) break;
             }
+            for (double q = 0; q <= cb[c]; q += 3) if (hidden(c, T.wrapS(s + q))) { // 車開過去之後會躲到號誌架柱子後面：在那之前就換鏡頭
+                cb[c] = Math.max(0, q - 3);
+                break;
+            }
         }
+    }
+
+    /** 賽道 s 這一點附近沒有告示牌與號誌架的柱子。 */
+    private static boolean roomy(double s) {
+        int i = (int) Math.floor(s / T.ds) % T.n;
+        double r = 15 + Math.max(T.wl[i], T.wr[i]);
+        double[] g = TrackScene.startPosts;
+        for (int k = 0; k < 4; k += 2) if (Math.hypot(g[k] - T.px[i], g[k + 1] - T.pz[i]) < r) return false;
+        for (Scenery.Post o : Scenery.POSTS) if (!o.kind.equals("ad") && !o.kind.equals("pole") && Math.hypot(o.x - T.px[i], o.z - T.pz[i]) < r) return false;
+        return true;
     }
 
     /** 從攝影機沿賽道往 dir 走，連續看得到多遠。 */
@@ -93,13 +111,16 @@ public final class TvCam {
 
     /** 接下來 30 公尺，攝影機 c 和車之間有沒有號誌架的粗柱子。 */
     private static boolean posted(int c, double s0) {
+        for (double q = 0; q <= 30; q += 6) if (hidden(c, T.wrapS(s0 + q))) return true;
+        return false;
+    }
+
+    /** 車在 s 的時候，攝影機 c 和車之間有沒有號誌架的粗柱子。 */
+    private static boolean hidden(int c, double s) {
         double[] g = TrackScene.startPosts;
-        for (double q = 0; q <= 30; q += 6) {
-            double s = T.wrapS(s0 + q);
-            T.at(s, T.lerpS(T.line, s), P);
-            for (int k = 0; k < 4; k += 2) if (between(c, g[k], g[k + 1])) return true;
-            for (Scenery.Post o : Scenery.POSTS) if (o.kind.endsWith("gantry") && between(c, o.x, o.z)) return true;
-        }
+        T.at(s, T.lerpS(T.line, s), P);
+        for (int k = 0; k < 4; k += 2) if (between(c, g[k], g[k + 1])) return true;
+        for (Scenery.Post o : Scenery.POSTS) if (o.kind.endsWith("gantry") && between(c, o.x, o.z)) return true;
         return false;
     }
 
