@@ -40,8 +40,8 @@ public final class People {
      */
     @JSBody(params = {"set", "pal", "lv", "crowd"}, script = "var S=G26P[set],T=function(k,srgb){var c=S.tx||(S.tx={});if(c[k])return c[k];if(!S[k])return null;var im=new Image(),t=c[k]=new THREE.Texture(im);if(srgb)t.encoding=THREE.sRGBEncoding;"
             + "t.anisotropy=4;im.onload=function(){t.needsUpdate=true};im.src=S[k];return t};"
-            + "var o={map:T('tex',true),skinning:!crowd},m,skin=set==='skin',raw=!S.mask;if(lv<1||crowd)m=new THREE.MeshLambertMaterial(o);else{o.specular=new THREE.Color(skin?0x1c1a18:0x0d0d0d);o.shininess=skin?22:14;"
-            + "if(S.norm){o.normalMap=T('norm',false);o.normalScale=new THREE.Vector2(.9,.9)}m=new THREE.MeshPhongMaterial(o)}if(raw&&!crowd)return m;var K=T('mask',false);"
+            + "var o={map:T('tex',true),skinning:!crowd},m,skin=set==='skin',raw=!S.mask;if(lv<1||crowd)m=new THREE.MeshLambertMaterial(o);else{o.specular=new THREE.Color(skin?0x1c1a18:0x060606);o.shininess=skin?22:8;"
+            + "if(S.norm){o.normalMap=T('norm',false);o.normalScale=new THREE.Vector2(1,1)}m=new THREE.MeshPhongMaterial(o)}if(raw&&!crowd)return m;var K=T('mask',false);"
             + "m.onBeforeCompile=function(s){s.uniforms.uMk={value:K};for(var k in pal)s.uniforms['p_'+k]={value:pal[k]};"
             + "s.vertexShader='attribute float aZ;varying float vZ;'+(crowd?'attribute vec3 aCol2;varying vec3 vCol2;':'')+'\\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\\nvZ=aZ;'+(crowd?'vCol2=aCol2;':''));"
             + "var h='varying float vZ;uniform sampler2D uMk;'+(crowd?'varying vec3 vCol2;':'');for(k in pal)h+='uniform vec3 p_'+k+';';"

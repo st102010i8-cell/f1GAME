@@ -44,13 +44,47 @@ def collar(X,W,N,Ns,T,U,uv):
     u1=near_uv(X,T,U,uv,[.10,1.47,.09])+(g[:,:2]-g[:,:2].mean(0))*.004; u2=near_uv(X,T,U,uv,[.12,1.062,.09])+np.c_[rg[:,0],rg[:,1]-rg[:,1].mean()]*.004; nu=len(uv)
     nn=np.concatenate([gn,rn])
     return Xn,np.concatenate([W,wg]),np.concatenate([N,nn]),np.concatenate([Ns,nn]),np.concatenate([T,fT,rT]),np.concatenate([U,fT-n0+nu,rT-n0+nu]),np.concatenate([uv,u1,u2])
+def folds(p,mk):
+    """布料的皺褶（公尺，凸起為正）：只在會擠出皺褶的地方（手肘、膝後、腳踝、腋下、胯部、腰帶上下），其他地方只有大而淺的起伏。
+    依綁定姿勢的立體位置計算，跨過貼圖的接縫也連得起來。"""
+    sz=p.shape[:2]; q=p.reshape(-1,3); x,y,z=q.T; ax=np.abs(x); H=np.zeros(len(q)); tau=2*np.pi
+    n1=noise(q*11)-.5; n2=noise(q*7+5)-.5; am=np.clip(.55+1.5*n2,.15,1.2)
+    ridge=lambda f:(.5+.5*np.cos(f))**1.6
+    H+=.0034*(noise(q*8+9)-.5)+.0014*(noise(q*17+3)-.5)
+    gau=lambda v,s:np.exp(-(v/s)**2)
+    for s,k in(('L',1),('R',-1)):
+        side=x*k>0
+        t1,r1,L1=limb(q,s,'sh','el'); t2,r2,L2=limb(q,s,'el','hd'); d=np.where(t1<1,(t1-1)*L1,t2*L2); r=np.where((t1<1)[:,None],r1,r2); rr=np.linalg.norm(r,axis=1)
+        arm=side&(rr<.13)&(t1>.12)&(y<1.60)&(y>.85)&(ax>.17); inn=.25+.75*S(-.5,.7,r[:,2]/np.maximum(rr,1e-6)); an=np.arctan2(r[:,2],r[:,0]*k)
+        H+=arm*am*.0062*inn*gau(d-.005,.062)*ridge(tau*(d+.35*r[:,2]*np.sign(d)+.016*n1)/.034)
+        H+=arm*.0024*(1-gau(d,.06))*ridge(an*2+tau*d/.15+4*n1)*S(.0,.05,.93*L2-d)
+        H+=arm*.0014*gau(d-.80*L2,.035)*ridge(an*9+5*n1)
+        t1,r1,L1=limb(q,s,'hp','kn'); t2,r2,L2=limb(q,s,'kn','ft'); d=np.where(t1<1,(t1-1)*L1,t2*L2); r=np.where((t1<1)[:,None],r1,r2); rr=np.linalg.norm(r,axis=1); an=np.arctan2(r[:,2],r[:,0]*k)
+        leg=side*S(.98,.90,y)*(rr<.17)*(t1>.05)*~arm; bk=.22+.78*S(.4,-.7,r[:,2]/np.maximum(rr,1e-6))
+        H+=leg*am*.0070*bk*gau(d,.075)*ridge(tau*(d-.3*r[:,2]*np.sign(d)+.02*n1)/.046)
+        H+=leg*am*.0056*gau(d-.90*L2,.055)*ridge(tau*(d+.2*r[:,2]+.10*r[:,0]*k+.02*n1)/.036)
+        H+=leg*.0020*(1-gau(d,.09))*(1-gau(d-.9*L2,.08))*ridge(an+tau*d/.30+4*n1)
+        # 胯部往外拉的皺褶
+        c=np.array([.012*k,.875]); dx,dy=(x-c[0])*k,y-c[1]; ds=np.hypot(dx,dy); H+=side*S(1.02,.95,y)*S(.19,.13,ax)*am*.0050*gau(ds-.08,.05)*S(.02,.055,ds)*ridge(np.arctan2(dy,dx)*6+2.5*n1)
+        # 腋下
+        A0=W0['sh'+s][1]; dx,dy=(x-A0[0]+.012*k)*k,y-A0[1]+.125; ds=np.hypot(dx,dy); H+=side*am*.0048*gau(ds-.085,.05)*S(.03,.075,ds)*ridge(np.arctan2(dy,dx)*6+3*n1)
+    body=(ax<.2)&(y>.9)&(y<1.3); th=np.arctan2(z-.01,x)
+    H+=body*.0030*np.clip(.4+1.8*n1,0,1.2)*S(1.185,1.09,y)*S(1.075,1.088,y)*ridge(th*17+5*n2)
+    H+=body*.0016*S(.94,1.03,y)*S(1.058,1.044,y)*ridge(th*12+5*n1)
+    H=np.where(mk,H.reshape(sz),0); w=np.maximum(blur(mk.astype(float),1),1e-6); return blur(H,1)/w*mk
+def fold_normals(H,p,mk):
+    """高度 → 切線座標的法線貼圖（x = 貼圖向右、y = 貼圖向上）；只用同一塊布的相鄰像素"""
+    def diff(a,ax):
+        f,b=np.roll(a,-1,ax),np.roll(a,1,ax); mf,mb=np.roll(mk,-1,ax)&mk,np.roll(mk,1,ax)&mk
+        if a.ndim==3: mf,mb=mf[...,None],mb[...,None]
+        return (np.where(mf,f-a,0)+np.where(mb,a-b,0))/np.maximum(mf.astype(float)+mb,1)
+    gx=diff(H,1)/np.maximum(np.linalg.norm(diff(p.astype(float),1),axis=-1),6e-4); gy=diff(H,0)/np.maximum(np.linalg.norm(diff(p.astype(float),0),axis=-1),6e-4)
+    n=np.stack([-np.clip(gx,-.8,.8),np.clip(gy,-.8,.8),np.ones_like(H)],-1); return n/np.linalg.norm(n,axis=-1,keepdims=True)
 def suit_tex(X,W,N,Ns,T,U,uv,size=1024):
     acol=np.c_[X,N,Ns,W]; im,mk=raster(T,U,uv,size,acol); p,n,ns,w=im[...,:3],im[...,3:6],im[...,6:9],im[...,9:]
-    nm=img('outfit_male_casualsuit01_normal.jpg',size)*2-1; d=img('outfit_male_casualsuit01.jpg',size)
-    # 陰影：高的摺子亮、凹的暗（法線貼圖的散度）＋ 大摺子受上方光的差別
-    gx=np.gradient(nm[...,0],axis=1); gy=np.gradient(nm[...,1],axis=0); cav=(gx-gy); 
-    cv=blur(cav,1)*1.6+blur(cav,3)*2.2; L=d.mean(2); L=L/np.maximum(blur(L*mk,24)/np.maximum(blur(mk.astype(float),24),1e-3),1e-3)
-    sh=1-.9*np.clip(cv,-.22,.3)+.28*np.clip((n[...,1]-ns[...,1]),-.5,.5)+.10*(np.clip(L,.6,1.4)-1)
+    H=folds(p,mk); nm=fold_normals(H,p,mk)
+    # 陰影：摺子的凹處略暗、凸處略亮，加上大片起伏受上方光的差別
+    wide=blur(H,14)/np.maximum(blur(mk.astype(float),14),1e-3); sh=1+np.clip((H-wide)*70,-.16,.12)+.12*np.clip(n[...,1]-ns[...,1],-.5,.5)
     x,y,z=p[...,0],p[...,1],p[...,2]; ax=np.abs(x); arm=w[...,[BI[a+s] for s in 'LR' for a in('sh','el','tw','elH')]].sum(-1)+.5*w[...,[BI['shHL'],BI['shHR']]].sum(-1)
     acc=np.zeros((size,size));dark=np.zeros((size,size)); px=.0022
     band=lambda v,a,b:np.clip((v-a)/px+.5,0,1)*np.clip((b-v)/px+.5,0,1)
@@ -87,7 +121,7 @@ def suit_tex(X,W,N,Ns,T,U,uv,size=1024):
     bk=(band(ax,-1,.017)*band(y,1.049,1.078)*(z>0)); sh=np.where(bk>.5,sh*2.6,sh)
     C=srgb(np.clip(sh*.5,0,1)); C=np.repeat(C[...,None],3,2)
     C,_=dilate(C,mk,10); M,_=dilate(M,mk,10)
-    nmap=nm*.5+.5
+    nmap,_=dilate(nm*.5+.5,mk,10); nmap[~_]=(.5,.5,1)
     return C,M,nmap,mk
 
 # ================= 頒獎人員的西裝 =================

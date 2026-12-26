@@ -880,6 +880,14 @@ public final class Three {
     @JSBody(params = {"o", "x", "y", "z", "out"}, script = "var v=new THREE.Vector3(x,y,z).applyMatrix4(o.matrixWorld);out[0]=v.x;out[1]=v.y;out[2]=v.z;")
     public static native void worldPoint(Obj3D o, double x, double y, double z, @JSByRef double[] out);
 
+    /** 物件的世界轉動（用目前的 matrixWorld；沒有縮放）→ 四元數。 */
+    @JSBody(params = {"o", "out"}, script = "var q=new THREE.Quaternion().setFromRotationMatrix(o.matrixWorld);out[0]=q.x;out[1]=q.y;out[2]=q.z;out[3]=q.w;")
+    public static native void worldQuat(Obj3D o, @JSByRef double[] out);
+
+    /** 物件自己的轉動 → 四元數。 */
+    @JSBody(params = {"o", "out"}, script = "var q=o.quaternion;out[0]=q.x;out[1]=q.y;out[2]=q.z;out[3]=q.w;")
+    public static native void localQuat(Obj3D o, @JSByRef double[] out);
+
     /** 讓物件的 +y 朝著單位向量 (x, y, z)。 */
     @JSBody(params = {"o", "x", "y", "z"}, script = "o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(x,y,z));")
     public static native void quatUp(Obj3D o, double x, double y, double z);
