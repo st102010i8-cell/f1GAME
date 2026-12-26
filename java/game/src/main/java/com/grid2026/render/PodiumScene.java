@@ -4,6 +4,7 @@ import com.grid2026.bridge.Canvas2D;
 import com.grid2026.bridge.CrowdGl;
 import com.grid2026.bridge.Js;
 import com.grid2026.bridge.Params;
+import com.grid2026.bridge.People;
 import com.grid2026.bridge.Three;
 import com.grid2026.car.Team;
 import com.grid2026.track.TrackDef;
@@ -416,67 +417,67 @@ public final class PodiumScene {
     }
 
     // ================= 觀眾 =================
+    /** 三種姿勢：雙手舉高揮、拍手、單手舉高。 */
+    private static final double[][] CROWD = {{0.42, 1.98, 0.12, -0.4, 2.0, 0.08}, {0.05, 1.3, 0.34, -0.05, 1.27, 0.34}, {0.27, 0.8, 0.08, -0.3, 2.04, 0.12}};
+
     private void crowd() {
+        crowdU = CrowdGl.uniforms(new float[1]);
+        if (!People.has()) return;
         int want = lv < 1 ? 70 : lv < 2 ? 150 : 270;
-        // 一個人三個網格：衣服（軀幹、腿、袖子）、皮膚（頭、前臂、手）、頭髮；舉起雙手。形狀和台上的人一樣，面數少很多
-        double far = lv < 1 ? 0.25 : 0.34;
-        String[] keys = {"torso", "hips", "thigh", "calf", "upper", "fore", "handL", "handR", "head", "hair"};
-        Three.Geometry[] g = new Three.Geometry[keys.length];
-        for (int i = 0; i < g.length; i++) g[i] = Body.make(keys[i], far);
-        JSObject cl = Js.arr(), sk = Js.arr(), hr = Js.arr();
-        piece(cl, g[0], 0, 1.235, 0, 0.42, 0.52, 0.25, 0, 0);
-        piece(cl, g[1], 0, 0.965, 0, 0.345, 0.24, 0.225, 0, 0);
-        for (int s = -1; s <= 1; s += 2) {
-            piece(cl, g[2], s * 0.1, 0.74, 0, 0.17, 0.46, 0.18, 0, 0);
-            piece(cl, g[3], s * 0.105, 0.3, 0, 0.14, 0.52, 0.15, 0, 0);
-            piece(cl, g[4], s * 0.262, 1.55, 0.03, 0.112, 0.3, 0.118, Math.PI - 0.1, s * 0.22);
-            piece(sk, g[5], s * 0.325, 1.8, 0.075, 0.082, 0.28, 0.084, Math.PI - 0.12, s * 0.18);
-            piece(sk, g[s > 0 ? 6 : 7], s * 0.35, 1.935, 0.092, 1, 1, 1, Math.PI - 0.12, s * 0.18);
-        }
-        piece(sk, g[8], 0, 1.5, 0.01, 1, 1, 1, 0, 0);
-        piece(hr, g[9], 0, 1.5, 0.01, 1, 1, 1, 0, 0);
-        Three.Geometry gc = own(Three.mergeGeos(cl)), gs = own(Three.mergeGeos(sk)), gh = own(Three.mergeGeos(hr));
-        for (Three.Geometry x : g) x.dispose();
-        float[] none = new float[1];
-        crowdU = CrowdGl.uniforms(none);
-        String head = "uniform float uT;uniform float uEv;", beg = "#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3].x*1.7+instanceMatrix[3].z*2.9;"
-                + "float hp=max(0.,sin(uT*(5.5+fract(ph)*2.)+ph*3.));transformed.y+=hp*(.05+.13*uEv);"
-                + "float ar=smoothstep(1.35,1.9,position.y)*step(.16,abs(position.x));transformed.x+=ar*sin(uT*6.+ph)*.13*(.35+.65*uEv);"
-                + "transformed.y-=ar*(1.-uEv)*step(.45,fract(ph*1.37))*(position.y-1.4)*1.5;\n#endif";
-        Three.Material mc = own(Three.lambert(Params.of().i("color", 0xffffff).get())), ms = own(Three.lambert(Params.of().i("color", 0xffffff).get()));
-        CrowdGl.patch(mc, crowdU, head, null, null, beg, "podCrowd");
-        CrowdGl.patch(ms, crowdU, head, null, null, beg, "podCrowd");
-        Three.Instanced ic = own(Three.instanced(gc, mc, want)), is = own(Three.instanced(gs, ms, want)), ih = own(Three.instanced(gh, mc, want));
-        String[] C = {teams[0].base, teams[0].acc, teams[1].base, teams[2].base, teams[0].base, "#e9e5dc", "#28303b", "#b8433a", "#d9b545", "#4f7fb3", "#7a828b", "#355e4a"};
-        String[] SK = {"#e2b594", "#bb8562", "#e9c4a6", "#8f5f42", "#d6a27d", "#6f4a35"}, HR = {"#1b1512", "#3a281a", "#6b4a2c", "#14110f", "#c9a267", teams[0].base, "#d9dde2"};
-        int n = 0;
-        for (int row = 0; row < 14 && n < want; row++) {
+        String[] C = {teams[0].base, teams[0].acc, teams[1].base, teams[2].base, teams[0].base, "#e9e5dc", "#28303b", "#b8433a", "#d9b545", "#4f7fb3", "#7a828b", "#355e4a"},
+                LEG = {"#232b3a", "#2f3f5c", "#1c1f24", "#4a4a48", "#6a5d49", "#39465a"},
+                SK = {"#cb9a76", "#a87455", "#d2a685", "#80543a", "#be8a68", "#64422f"}, HR = {"#1b1512", "#3a281a", "#6b4a2c", "#14110f", "#9a7748", "#2a1d14", "#8d8a86"};
+        // 先排好位置，再分給各種姿勢
+        List<Three.Matrix4> at = new ArrayList<>();
+        for (int row = 0; row < 14 && at.size() < want; row++) {
             double z = 8.55 + row * 0.82, half = Math.min(13.2, 9 + row * 0.6);
-            for (double x = -half + (row % 2) * 0.4; x <= half && n < want; x += lv < 1 ? 1.25 : 0.84) {
+            for (double x = -half + (row % 2) * 0.4; x <= half && at.size() < want; x += lv < 1 ? 1.25 : 0.84) {
                 double px = x + (Math.random() - 0.5) * 0.3, pz = z + (Math.random() - 0.5) * 0.3, sc = 0.93 + Math.random() * 0.13;
-                Three.Matrix4 M = Three.matrixTRS(px, 0, pz, 0, Math.atan2(-px, -pz) + (Math.random() - 0.5) * 0.3, 0, sc, sc, sc);
-                ic.setMatrixAt(n, M);
-                is.setMatrixAt(n, M);
-                ih.setMatrixAt(n, M);
-                ic.setColorAt(n, col(C[(int) (Math.random() * C.length)]));
-                is.setColorAt(n, col(SK[(int) (Math.random() * SK.length)]));
-                ih.setColorAt(n, col(HR[(int) (Math.random() * HR.length)]));
-                n++;
+                at.add(Three.matrixTRS(px, 0, pz, 0, Math.atan2(-px, -pz) + (Math.random() - 0.5) * 0.3, 0, sc, sc, sc));
             }
         }
-        for (Three.Instanced i : new Three.Instanced[] {ic, is, ih}) {
-            i.setCount(n);
-            i.setFrustumCulled(false);
-            root.add(i);
+        // 每種姿勢兩個網格（衣服；頭、手與鞋）：上下跳，舉起來的手左右揮
+        String head = "uniform float uT;uniform float uEv;", beg = "#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3].x*1.7+instanceMatrix[3].z*2.9;"
+                + "float hp=max(0.,sin(uT*(5.5+fract(ph)*2.)+ph*3.));transformed.y+=hp*(.03+.13*uEv);"
+                + "float ar=smoothstep(1.42,2.,position.y)*smoothstep(.1,.2,abs(position.x));transformed.x+=ar*sin(uT*6.+ph)*.13*(.35+.65*uEv);\n#endif";
+        Three.Material mc = own(People.material("suit", Js.obj(), 0, true)), ms = own(People.material("skin", Js.obj(), 0, true));
+        CrowdGl.patchMore(mc, crowdU, head, beg);
+        CrowdGl.patchMore(ms, crowdU, head, beg);
+        Human.Ik ik = new Human.Ik();
+        int kinds = CROWD.length;
+        for (int k = 0; k < kinds; k++) {
+            Human.Rig rig = new Human.Rig();
+            Human.Pose P = new Human.Pose();
+            double[] h = CROWD[k];
+            Human.set3(P.L, h[0], h[1], h[2]);
+            Human.set3(P.R, h[3], h[4], h[5]);
+            Human.set3(P.Lp, 1, -0.4, -0.4);
+            Human.set3(P.Rp, -1, -0.4, -0.4);
+            P.hp = -0.12;
+            ik.apply(rig, 0, 0, 0, 0, P, 0);
+            int n = (at.size() - k + kinds - 1) / kinds;
+            Three.Geometry gc = own(Figure.bake(rig, "suit", People.FAR, "suit", 0, 0)), gs = own(Figure.bake(rig, "skin", People.FAR, k == 1 ? "neck,face,eyes,hands,shoes" : "neck,face,eyes,hair,hands,shoes", k * 2, k == 2 ? 0.9 : 0.1));
+            People.addCol2(gc, n);
+            People.addCol2(gs, n);
+            Three.Instanced ic = own(Three.instanced(gc, mc, n)), is = own(Three.instanced(gs, ms, n));
+            for (int i = 0; i < n; i++) {
+                Three.Matrix4 M = at.get(i * kinds + k);
+                ic.setMatrixAt(i, M);
+                is.setMatrixAt(i, M);
+                ic.setColorAt(i, pick(C));
+                People.col2(gc, i, pick(LEG));
+                is.setColorAt(i, pick(SK));
+                People.col2(gs, i, pick(HR));
+            }
+            for (Three.Instanced i : new Three.Instanced[] {ic, is}) {
+                i.setFrustumCulled(false);
+                root.add(i);
+            }
         }
     }
 
-    private static void piece(JSObject list, Three.Geometry g, double x, double y, double z, double sx, double sy, double sz, double rx, double rz) {
-        Three.Mesh m = Three.mesh(g, null);
-        m.getPosition().set(x, y, z);
-        m.getScale().set(sx, sy, sz);
-        m.getRotation().set(rx, 0, rz, "XYZ");
-        Js.push(list, m);
+    private static Three.Color pick(String[] c) {
+        return col(c[(int) (Math.random() * c.length)]);
     }
 
     // ================= 冠軍的車 =================

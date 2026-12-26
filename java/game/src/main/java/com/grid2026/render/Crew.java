@@ -2,6 +2,7 @@ package com.grid2026.render;
 
 import com.grid2026.bridge.Js;
 import com.grid2026.bridge.Params;
+import com.grid2026.bridge.People;
 import com.grid2026.bridge.Three;
 import com.grid2026.car.Team;
 import com.grid2026.render.Human.Part;
@@ -14,9 +15,9 @@ import java.util.Map;
 import org.teavm.jso.JSObject;
 
 /**
- * 車庫裡車子旁邊的維修人員（原 js/crew.js）：八個低多邊形的人（低畫質四個），穿所選車隊的隊服——上衣與頭盔／帽子是
- * 車隊色、袖子是第二色、深色褲子與手套。身體零件的網格在 {@link Body}，每一種一個 InstancedMesh（整組人大約二十次
- * 繪製），每個實例自己的顏色。每個人有一副小骨架：腿與軀幹用角度，手臂用雙骨 IK 伸到手的目標，所以手一直放在輪胎毯、
+ * 車庫裡車子旁邊的維修人員（原 js/crew.js）：八個人（低畫質四個），穿所選車隊的隊服——上衣與頭盔／帽子是
+ * 車隊色、肩膀與色條是第二色、深色褲子與手套。身體是 {@link Figure}（每人兩次繪製），頭盔與帽子在 {@link Body}，每一種一個 InstancedMesh，
+ * 每個實例自己的顏色。每個人有一副小骨架：腿與軀幹用角度，手臂用雙骨 IK 伸到手的目標，所以手一直放在輪胎毯、
  * 千斤頂、筆電、鍵盤、平板或前翼上。
  *
  * <p>所有工作位置都在車子穿過車庫的路線外（|x| > 1.05）；碰到車的兩個人在車動時把手收回來。每個人像一個小代理人
@@ -30,6 +31,56 @@ final class Crew {
     private static final double VMAX = 1.25, ACC = 2.0, DEC = 1.6, STRIDE = 0.72; // 走路：最高速度、加速／減速（m/s²）、每步幾公尺
     private static final double KNEEL = 0.4, RISE = 0.3, ASIDE = 2.5; // 工作姿勢進出（秒）；輪胎手退到 |x| = 2.5 m
     private static final String[] SKIN = {"#e6bf9f", "#c08b68", "#8b5b3d", "#f0d0b5", "#a8714f", "#6c4430", "#d8a885", "#b6805f"};
+
+    /** 圓角的單位方塊（超橢圓體，±0.5）：耳機的零件用它，近看不會是硬邊的方塊。 */
+    static Three.Geometry soft(int lat, int lon, double e) {
+        int n = (lat + 1) * (lon + 1);
+        float[] p = new float[n * 3], nr = new float[n * 3], uv = new float[n * 2];
+        int[] ix = new int[lat * lon * 6];
+        int k = 0, q = 0;
+        for (int i = 0; i <= lat; i++) {
+            double a = -Math.PI / 2 + Math.PI * i / lat, ca = Math.cos(a), sa = Math.sin(a);
+            for (int j = 0; j <= lon; j++) {
+                double b = 2 * Math.PI * j / lon, cb = Math.cos(b), sb = Math.sin(b);
+                p[k * 3] = (float) (0.5 * pw(ca, e) * pw(cb, e));
+                p[k * 3 + 1] = (float) (0.5 * pw(sa, e));
+                p[k * 3 + 2] = (float) (0.5 * pw(ca, e) * pw(sb, e));
+                double nx = pw(ca, 2 - e) * pw(cb, 2 - e), ny = pw(sa, 2 - e), nz = pw(ca, 2 - e) * pw(sb, 2 - e), l = Math.sqrt(nx * nx + ny * ny + nz * nz);
+                if (l < 1e-9) {
+                    ny = 1;
+                    l = 1;
+                }
+                nr[k * 3] = (float) (nx / l);
+                nr[k * 3 + 1] = (float) (ny / l);
+                nr[k * 3 + 2] = (float) (nz / l);
+                uv[k * 2] = (float) j / lon;
+                uv[k * 2 + 1] = (float) i / lat;
+                k++;
+                if (i < lat && j < lon) {
+                    int A = i * (lon + 1) + j, B = A + lon + 1;
+                    ix[q++] = A;
+                    ix[q++] = B;
+                    ix[q++] = A + 1;
+                    ix[q++] = B;
+                    ix[q++] = B + 1;
+                    ix[q++] = A + 1;
+                }
+            }
+        }
+        Three.Geometry g = Three.geometry();
+        g.setAttribute("position", Three.attrCopy(p, p.length, 3));
+        g.setAttribute("normal", Three.attrCopy(nr, nr.length, 3));
+        g.setAttribute("uv", Three.attrCopy(uv, uv.length, 2));
+        float[] c = new float[n * 3];
+        java.util.Arrays.fill(c, 1);
+        g.setAttribute("color", Three.attrCopy(c, c.length, 3));
+        Three.index(g, ix, ix.length);
+        return g;
+    }
+
+    private static double pw(double v, double e) {
+        return v == 0 ? 0 : Math.signum(v) * Math.pow(Math.abs(v), e);
+    }
 
     /** 一個人的工作位置與設定（車庫公尺；車頭 +z）；yaw：面向（0 = +z）。 */
     private static final class Def {
@@ -212,9 +263,10 @@ final class Crew {
         Def d;
         int i;
         Rig rig;
+        Figure body;
         Pose work, ready;
         final Turn turn = new Turn();
-        double phase, x, z, yaw, yv, v, vPk, ph, stK = 1, swT = 9, swA, tx, tz, tyaw;
+        double sway, phase, x, z, yaw, yv, v, vPk, ph, stK = 1, swT = 9, swA, tx, tz, tyaw;
         boolean tSt = true, back, go = true;
         final Pose P = new Pose(), B = new Pose(), Wk = new Pose();
         Pose Wp;
@@ -234,22 +286,20 @@ final class Crew {
     private boolean dirty = true, motion, motionSet;
     private double ready;
     private final Three.Color cShirt = Three.colorRGB(1, 1, 1), cAcc = Three.colorRGB(1, 1, 1), cPants = GarageRoom.col("#24282e"), cGlove = GarageRoom.col("#1b1e22"),
-            cShoe = GarageRoom.col("#121417"), cPhones = GarageRoom.col("#1f2328");
+            cPhones = GarageRoom.col("#1f2328"), cHair = GarageRoom.col("#1d1612");
     private Three.Color[] palPants;
 
     private Three.Color colOf(String ck) {
         switch (ck) {
             case "shirt": return cShirt;
             case "acc": return cAcc;
-            case "pants": return cPants;
-            case "glove": return cGlove;
-            case "shoe": return cShoe;
             default: return cPhones;
         }
     }
 
     // ================= 建造 =================
     static Crew build(GarageRoom G) {
+        if (!People.has()) return null; // 人物模型沒有載入：車庫裡沒有人，其他照常
         Crew C = new Crew();
         int lv = G.lv;
         // 方塊零件的顏色是每個實例自己的（白色材質）；有實例顏色的材質不跟沒有的網格共用（r128 每次切換都會重建著色器）
@@ -257,7 +307,7 @@ final class Crew {
         Three.Material metal = G.lam(Params.of().o("color", GarageRoom.col("#7d858e"))), dark = G.lam(Params.of().o("color", GarageRoom.col("#202329"))),
                 rub = G.lam(Params.of().o("color", GarageRoom.col("#111214")));
         Three.Material screen = G.own(Three.basic(Params.of().o("color", GarageRoom.col("#3d86b3")).get())), cloth = G.lam(Params.of().o("color", GarageRoom.col("#e4e7ea")));
-        Three.Geometry box = G.own(Three.box(1, 1, 1)), soft = PodiumPeople.soft(8, 12, 0.5);
+        Three.Geometry box = G.own(Three.box(1, 1, 1)), soft = soft(8, 12, 0.5);
         Map<String, Slots> slots = new LinkedHashMap<>();
         Three.Obj3D group = Three.group();
         G.room.add(group);
@@ -279,8 +329,13 @@ final class Crew {
             if (d.wipe) m.Wp = new Pose();
             group.add(m.rig.root);
             C.list.add(m);
-            List<Part> parts = new ArrayList<>(Human.BODY);
-            parts.addAll("helm".equals(d.hat) ? Human.HELM : Human.CAP);
+            // 戴頭盔的人只有脖子、手和鞋子看得到；戴帽子的人有整張臉
+            boolean helm = "helm".equals(d.hat);
+            m.body = new Figure(m.rig, group, lv >= 2).dress("suit", People.LOW, lv, helm ? "neck,hands,shoes" : "neck,face,eyes,hands,shoes", d.skin, Params.of()
+                    .o("base", C.cShirt).o("leg", C.cPants).o("acc", C.cAcc).o("dark", C.cGlove).o("skin", GarageRoom.col(SKIN[d.skin])).o("hair", C.cHair).o("hand", helm ? C.cGlove : GarageRoom.col(SKIN[d.skin])).get());
+            m.body.gripL = m.body.gripR = "jack".equals(d.pose) ? 1 : "tablet".equals(d.pose) ? 0.6 : 0.25;
+            for (JSObject o : m.body.owned()) G.own(o);
+            List<Part> parts = new ArrayList<>(helm ? Human.HELM : Human.CAP);
             if (d.phones) parts.addAll(Human.PHONES);
             for (Part pt : parts) {
                 String g = pt.shape == null ? "" : pt.shape;
@@ -312,12 +367,12 @@ final class Crew {
         }
         for (Map.Entry<String, Slots> e : slots.entrySet()) {
             Slots s = e.getValue();
-            Three.Instanced im = Three.instanced(G.own("".equals(e.getKey()) ? soft : Body.make(e.getKey(), lv < 1 ? .55 : lv < 2 ? .66 : .72)), mKit, s.man.size());
+            Three.Instanced im = Three.instanced(G.own("".equals(e.getKey()) ? soft : Body.make(e.getKey(), Math.min(lv, 1))), mKit, s.man.size());
             im.setFrustumCulled(false);
             im.setCastShadow(lv >= 2);
             s.im = im;
             for (int k = 0; k < s.man.size(); k++)
-                if ("skin".equals(s.ck.get(k))) im.setColorAt(k, Three.color(SKIN[s.man.get(k).d.skin]).convertSRGBToLinear());
+                im.setColorAt(k, C.colOf(s.ck.get(k)));
             group.add(im);
             C.meshes.add(im);
             C.slotList.add(s);
@@ -402,7 +457,7 @@ final class Crew {
     private void kitColours() {
         for (Slots s : slotList) {
             for (int k = 0; k < s.ck.size(); k++)
-                if (!"skin".equals(s.ck.get(k))) s.im.setColorAt(k, colOf(s.ck.get(k)));
+                s.im.setColorAt(k, colOf(s.ck.get(k)));
             Three.instColorDirty(s.im);
         }
     }
@@ -578,9 +633,23 @@ final class Crew {
             P.lean += s;
             P.h -= Math.abs(s) * 0.08;
         }
+        // 站著工作的人：重心慢慢換腳，腳踩在原地
+        boolean stand = ("laptop".equals(d.pose) || "tablet".equals(d.pose)) && k >= 1;
+        if (stand && idle) {
+            m.sway = Math.min(1, m.sway + 0.01);
+            double w = Math.sin(secs * 0.45 + m.phase) * m.sway;
+            P.hx = 0.028 * w;
+            P.side = 0.03 * w;
+            P.pel = 0.05 * Math.sin(secs * 0.31 + m.phase) * m.sway;
+        } else m.sway = 0;
+        ik.fore = Human.LO + Human.PALM;
         ik.apply(m.rig, m.x, 0, m.z, m.yaw, P, br);
+        if (stand && idle) ik.legs(m.rig, P.h + 0.004 * br, FEET[0], FEET[1]);
+        m.body.update();
     }
 
+    /** 站著時兩隻腳的位置（{@link Human.Ik#legs}），和 {@link Human#STAND} 一樣寬。 */
+    private static final double[][] FEET = {{0.144, 0, 0.0, 0, Human.TOE}, {-0.144, 0, 0.01, 0, -Human.TOE}};
     private final Human.Ik ik = new Human.Ik();
 
     private void upload() {

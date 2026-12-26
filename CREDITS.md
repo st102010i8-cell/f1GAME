@@ -2,9 +2,9 @@
 
 ## 車庫（選車隊畫面）
 
-車庫的所有物件與貼圖都是程式即時產生的（Three.js 幾何與 canvas 繪圖，見 `js/garage.js`、`js/garage-set.js`、`js/crew.js`），
+車庫的所有物件與貼圖都是程式即時產生的（Three.js 幾何與 canvas 繪圖，見 `js/garage.js`、`js/garage-set.js`、`js/crew.js`）；4.0.0-alpha.69 起維修人員改用下面列出的 CC0 人體模型。
 包含地板塗層與標線、桁架、工具櫃、螢幕畫面、工程師桌、備用前翼與底板、機櫃、輪胎與保溫毯、車隊看板與塗裝看板、維修人員。
-**沒有使用任何外部 3D 模型、圖片或材質檔**，所以沒有 `assets/garage/` 資料夾，也不需要額外的授權聲明。
+除了維修人員，**沒有使用任何外部 3D 模型、圖片或材質檔**，所以沒有 `assets/garage/` 資料夾，也不需要額外的授權聲明。
 
 車隊名稱、車號與塗裝都是原創設計，不使用真實車隊商標。
 
@@ -27,6 +27,14 @@ Java 版 3.5.0 的路面與造景貼圖全部在執行時用程式產生（`java
 | Sand 03（Poly Haven） | 沙地與緩衝區的近看細節 | CC0 1.0 | https://polyhaven.com/a/sand_03 |
 | Concrete Wall 009（Poly Haven） | 街道賽的水泥護牆 | CC0 1.0 | https://polyhaven.com/a/concrete_wall_009 |
 | Stylized Nature MegaKit 免費版（Quaternius） | 樹木、灌木與遠處樹木的貼片 | CC0 1.0 | https://quaternius.com/packs/stylizednaturemegakit.html |
+
+## 人物模型（4.0.0-alpha.69）
+
+由 `tools/build_people.py` 把人體、衣服與貼圖縮小、改成遊戲的骨架與車隊配色，輸出成 `java/web/src/main/webapp/lib/people.js`（約 1 MB），沒有收錄原始檔。
+
+| 素材 | 用途 | 授權 | 來源 |
+|---|---|---|---|
+| MakeHuman 的人體、體型與臉部變化、皮膚、頭髮、眼睛、連身服、西裝、鞋子（Data Collection AB、Joel Palmius、Jonas Hauquier） | 車庫人員、頒獎台的車手與頒獎人員、台下觀眾 | CC0 1.0 | http://www.makehumancommunity.org/ ，取自 npm 套件 ara3d-data 1.4.0（沒有使用其中的動作擷取資料） |
 
 ## 第三方程式庫與資料
 

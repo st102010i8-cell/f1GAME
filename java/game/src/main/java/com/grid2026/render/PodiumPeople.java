@@ -2,6 +2,7 @@ package com.grid2026.render;
 
 import com.grid2026.bridge.Js;
 import com.grid2026.bridge.Params;
+import com.grid2026.bridge.People;
 import com.grid2026.bridge.Three;
 import com.grid2026.car.Team;
 import com.grid2026.race.CarNumber;
@@ -36,7 +37,7 @@ final class PodiumPeople {
     private static final double[] GY = {0.205, 0.2, 0.15}, GX = {0.108, 0.105, 0.125};
     /** 拿在胸前時杯底的高度：大的拿低一點，不會擋住臉。 */
     private static final double[] CARRY = {0.9, 0.98, 1.08};
-    private static final double SGY = 0.05, SGX = 0.125, PALM = 0.05;
+    private static final double SGY = 0.05, SGX = 0.125;
     static final double BOTTLE = 0.37;
 
     /** 一個人：0–2 車手（依名次）、3–5 頒獎人員（交給第 k−3 名）。 */
@@ -44,6 +45,7 @@ final class PodiumPeople {
         int r;
         boolean staff;
         final Rig rig = new Rig();
+        Figure body;
         final Pose P = new Pose();
         PodiumWalk w;
         final double[] b = new double[5], ft = new double[10], fl = new double[5], fr = new double[5];
@@ -52,6 +54,8 @@ final class PodiumPeople {
         /** 走上台站好的時間（車手）。 */
         double arr;
         boolean gripL, gripR;
+        /** 兩手握著東西的程度、手指張開的程度（揮手、拍手）。 */
+        double held, openL, openR;
         final double[] tL = new double[3], tR = new double[3];
     }
 
@@ -70,109 +74,15 @@ final class PodiumPeople {
     /** 動作放慢的倍數（{@link PodiumCue#k}）。 */
     private double sl;
     /** 結算待機已經過了幾秒（負的 = 典禮中）、典禮時間表走到哪裡（待機時倒回去把香檳換回獎盃）、站好之後過了幾秒。 */
-    private double idle = -1, tp, wt = -1;
+    private double clock, idle = -1, tp, wt = -1;
     final Three.Obj3D[] cups = new Three.Obj3D[3], bottles = new Three.Obj3D[3];
     /** 每個瓶子的瓶口位置與方向（噴香檳用）。 */
     final double[][] mouth = new double[3][6];
     private final Three.Mesh[] blobs = new Three.Mesh[6];
 
-    // ================= 身體零件 =================
-    private static final List<Part> DRIVER = new ArrayList<>(), STAFF = new ArrayList<>(), HEAD = new ArrayList<>(), CAPP = new ArrayList<>();
-
-    static {
-        for (List<Part> l : new List[] {DRIVER, STAFF}) {
-            boolean dr = l == DRIVER;
-            Human.limbs(l, "suit", "suit", dr ? "suit" : "pants", dr ? "skin" : "glove");
-            Human.p(l, null, "skin", "torso", 0, 0.555, 0, 0.108, 0.15, 0.112);
-            Human.p(l, null, dr ? "acc" : "shirt", "torso", 0, 0.518, 0.004, 0.15, 0.05, 0.142); // 領子
-            if (dr) {
-                torso(l, "yoke", "acc");
-                torso(l, "belt", "dark");
-            } else {
-                Human.p(l, null, "shirt", "torso", 0, 0.41, 0.098, 0.085, 0.2, 0.05);
-                Human.p(l, null, "acc", "torso", 0, 0.385, 0.114, 0.034, 0.24, 0.03);
-                torso(l, "belt", "dark");
-            }
-            for (String n : new String[] {"L", "R"}) {
-                int s = "L".equals(n) ? 1 : -1;
-                Human.p(l, "cuff", dr ? "acc" : "shirt", "el" + n, 0, -0.135, 0, 0.094, 0.27, 0.098);
-                if (dr) { // 袖子與褲子外側的色條
-                    Human.p(l, null, "acc", "sh" + n, s * 0.05, -0.155, 0, 0.018, 0.21, 0.04);
-                    Human.p(l, null, "acc", "hp" + n, s * 0.074, -0.2, 0, 0.022, 0.36, 0.05);
-                    Human.p(l, null, "acc", "kn" + n, s * 0.052, -0.2, -0.004, 0.022, 0.33, 0.045);
-                }
-            }
-        }
-        // 頭：眼睛、眉毛、嘴（橢圓球），頭髮
-        Human.at(HEAD, "head", "skin", "head");
-        Human.at(HEAD, "hair", "hair", "head");
-        for (int s = -1; s <= 1; s += 2) {
-            Human.p(HEAD, "ball", "white", "head", s * 0.0335, 0.1425, 0.0805, 0.0145, 0.0078, 0.0105);
-            Human.p(HEAD, "ball", "eye", "head", s * 0.0335, 0.1425, 0.0872, 0.0062, 0.0068, 0.0045);
-            Human.p(HEAD, "ball", "hair", "head", s * 0.036, 0.1605, 0.0895, 0.0195, 0.0038, 0.0065);
-        }
-        // 微笑：中間低、兩邊嘴角往上
-        Human.p(HEAD, "ball", "mouth", "head", 0, 0.067, 0.0955, 0.016, 0.0048, 0.0065);
-        for (int s = -1; s <= 1; s += 2) Human.p(HEAD, "ball", "mouth", "head", s * 0.0185, 0.0695, 0.0915, 0.009, 0.0038, 0.0065);
-        Human.at(CAPP, "cap", "cap", "head");
-        Human.at(CAPP, "brim", "brim", "head");
-    }
-
-    private static void torso(List<Part> l, String shape, String key) {
-        Human.p(l, shape, key, "torso", 0, 0.27, 0.004, 0.42, 0.52, 0.25);
-    }
-
-    /** 圓角的單位方塊（超橢圓體，±0.5）：手臂、腿、軀幹都用它，近看不會是硬邊的方塊。 */
-    static Three.Geometry soft(int lat, int lon, double e) {
-        int n = (lat + 1) * (lon + 1);
-        float[] p = new float[n * 3], nr = new float[n * 3], uv = new float[n * 2];
-        int[] ix = new int[lat * lon * 6];
-        int k = 0, q = 0;
-        for (int i = 0; i <= lat; i++) {
-            double a = -Math.PI / 2 + Math.PI * i / lat, ca = Math.cos(a), sa = Math.sin(a);
-            for (int j = 0; j <= lon; j++) {
-                double b = 2 * Math.PI * j / lon, cb = Math.cos(b), sb = Math.sin(b);
-                p[k * 3] = (float) (0.5 * pw(ca, e) * pw(cb, e));
-                p[k * 3 + 1] = (float) (0.5 * pw(sa, e));
-                p[k * 3 + 2] = (float) (0.5 * pw(ca, e) * pw(sb, e));
-                double nx = pw(ca, 2 - e) * pw(cb, 2 - e), ny = pw(sa, 2 - e), nz = pw(ca, 2 - e) * pw(sb, 2 - e), l = Math.sqrt(nx * nx + ny * ny + nz * nz);
-                if (l < 1e-9) {
-                    ny = 1;
-                    l = 1;
-                }
-                nr[k * 3] = (float) (nx / l);
-                nr[k * 3 + 1] = (float) (ny / l);
-                nr[k * 3 + 2] = (float) (nz / l);
-                uv[k * 2] = (float) j / lon;
-                uv[k * 2 + 1] = (float) i / lat;
-                k++;
-                if (i < lat && j < lon) {
-                    int A = i * (lon + 1) + j, B = A + lon + 1;
-                    ix[q++] = A;
-                    ix[q++] = B;
-                    ix[q++] = A + 1;
-                    ix[q++] = B;
-                    ix[q++] = B + 1;
-                    ix[q++] = A + 1;
-                }
-            }
-        }
-        Three.Geometry g = Three.geometry();
-        g.setAttribute("position", Three.attrCopy(p, p.length, 3));
-        g.setAttribute("normal", Three.attrCopy(nr, nr.length, 3));
-        g.setAttribute("uv", Three.attrCopy(uv, uv.length, 2));
-        float[] c = new float[n * 3];
-        java.util.Arrays.fill(c, 1);
-        g.setAttribute("color", Three.attrCopy(c, c.length, 3));
-        Three.index(g, ix, ix.length);
-        return g;
-    }
-
-    private static double pw(double v, double e) {
-        return v == 0 ? 0 : Math.signum(v) * Math.pow(Math.abs(v), e);
-    }
-
-    private static final String[] SKIN = {"#e2b594", "#bb8562", "#e9c4a6", "#8f5f42", "#d6a27d", "#6f4a35"}, HAIR = {"#2a1d14", "#14110f", "#5a3b22", "#1b1512", "#7a5a34", "#100e0d"};
+    /** 膚色 id → 哪一張臉（lib/people.js 的八張）。 */
+    private static final int[] FACE = {0, 7, 2, 1, 3, 4};
+    private static final String[] SKIN = {"#c4926e", "#a87455", "#cc9f7c", "#80543a", "#b98463", "#64422f"}, HAIR = {"#2a1d14", "#14110f", "#5a3b22", "#1b1512", "#7a5a34", "#100e0d"};
 
     PodiumPeople(PodiumScene S, Team[] teams, int[] nums, PodiumCue cue, boolean calm) {
         this.cue = cue;
@@ -188,52 +98,38 @@ final class PodiumPeople {
             Team t = teams[m.r];
             int no = CarNumber.original(t, nums[m.r]); // 長相照車手原本的車號，換車號不會換一張臉
             int id = m.staff ? k : (t.nums[0] * 7 + no * 3) % SKIN.length;
-            Three.Color skin = col(SKIN[id]);
-            m.pal.put("skin", skin);
-            m.pal.put("hair", col(HAIR[(id * 5 + no) % HAIR.length]));
-            m.pal.put("eye", col("#1c1512"));
-            m.pal.put("white", col("#e9e6e0"));
-            m.pal.put("mouth", col("#7d3b34"));
-            m.pal.put("shoe", col(m.staff ? "#101215" : "#1a1d22"));
-            m.pal.put("dark", col("#15181d"));
-            m.pal.put("suit", col(m.staff ? "#26303f" : t.base));
-            m.pal.put("pants", col("#1b222d"));
-            m.pal.put("shirt", col("#e6e8ec"));
-            m.pal.put("glove", col("#eceef1"));
-            m.pal.put("acc", col(m.staff ? "#c69a3e" : t.acc));
             m.pal.put("cap", col(t.base));
             m.pal.put("brim", col(t.acc));
             S.root.add(m.rig.root);
-            List<Part> parts = new ArrayList<>(m.staff ? STAFF : DRIVER);
-            parts.addAll(HEAD);
-            if (!m.staff) parts.addAll(CAPP);
+            if (People.has()) {
+                Three.Color skin = col(SKIN[id]), hair = col(HAIR[(id * 5 + no) % HAIR.length]);
+                m.body = new Figure(m.rig, S.root, lv >= 2);
+                if (m.staff) m.body.dress("formal", lv < 1 ? People.LOW : People.NEAR, lv, "neck,face,eyes,hair,hands,shoes", FACE[k], Params.of()
+                        .o("skin", skin).o("hair", hair).o("hand", skin).o("dark", col("#e6e8ec")).get());
+                else m.body.dress("suit", lv < 1 ? People.LOW : People.NEAR, lv, "neck,face,eyes,hands,shoes", FACE[id], Params.of()
+                        .o("base", m.pal.get("cap")).o("leg", m.pal.get("cap")).o("acc", m.pal.get("brim")).o("dark", col("#15181d")).o("skin", skin).o("hair", hair).o("hand", skin).get());
+                if (!m.staff) { // 胸前與背後的車號
+                    Three.Material nm = S.own(Three.lambert(Params.of().o("map", S.own(CarModel.numberTex(nums[m.r], t))).b("transparent", true).b("skinning", true).b("polygonOffset", true).n("polygonOffsetFactor", -2).n("polygonOffsetUnits", -2).get()));
+                    m.body.print(nm, 0.088, 1.27, 0.1, false);
+                    m.body.print(nm, 0, 1.24, 0.24, true);
+                }
+                for (JSObject o : m.body.owned()) S.own(o);
+            }
+            List<Part> parts = m.staff ? List.of() : Human.CAP;
             for (Part pt : parts) {
                 String g = pt.shape == null ? "" : pt.shape;
                 Slots s = map.computeIfAbsent(g, q -> new Slots());
                 s.man.add(m);
-                s.ck.add(pt.key);
+                s.ck.add("acc".equals(pt.key) ? "brim" : pt.key);
                 Js.push(s.objs, m.rig.bone(pt.bone));
                 Js.push(s.locals, Three.matrixTRS(pt.px, pt.py, pt.pz, pt.rx, 0, 0, pt.sx, pt.sy, pt.sz));
-            }
-            if (!m.staff) { // 胸前與背後的車號
-                Three.Texture tx = S.own(CarModel.numberTex(nums[m.r], t));
-                Three.Material nm = S.own(Three.lambert(Params.of().o("map", tx).b("transparent", true).b("polygonOffset", true).n("polygonOffsetFactor", -2).n("polygonOffsetUnits", -2).get()));
-                Three.Geometry pl = S.own(Three.plane(1, 1));
-                Three.Mesh a = Three.mesh(pl, nm), b = Three.mesh(pl, nm);
-                a.getScale().set(0.1, 0.1, 1);
-                a.getPosition().set(0.085, 0.275, 0.128);
-                b.getScale().set(0.24, 0.24, 1);
-                b.getPosition().set(0, 0.24, -0.128);
-                b.getRotation().setY(Math.PI);
-                m.rig.torso.add(a);
-                m.rig.torso.add(b);
             }
             men.add(m);
             paths(m);
         }
         for (Map.Entry<String, Slots> e : map.entrySet()) {
             Slots s = e.getValue();
-            Three.Geometry g = S.own("".equals(e.getKey()) ? soft(lv < 1 ? 8 : 12, lv < 1 ? 12 : 20, 0.42) : Body.make(e.getKey(), lv));
+            Three.Geometry g = S.own(Body.make(e.getKey(), lv));
             s.im = S.own(Three.instanced(g, white, s.man.size()));
             s.im.setFrustumCulled(false);
             s.im.setCastShadow(lv >= 2);
@@ -373,6 +269,7 @@ final class PodiumPeople {
      *           之後站著呼吸、轉頭、輪流揮手。cut = 略過或沒有典禮：直接是最後的樣子
      */
     void tick(double t, double it, boolean cut) {
+        clock = t;
         idle = it;
         tp = it < 0 ? t : cut ? cue.put : Math.max(cue.put, cue.pop + 0.35 * sl - it);
         wt = it < 0 ? -1 : cut ? it + 1.2 : it - settle();
@@ -412,6 +309,8 @@ final class PodiumPeople {
             f[3] = m.ft[k * 5 + 4];
             f[4] = Math.atan2(Math.sin(m.ft[k * 5 + 3] - m.b[3]), Math.cos(m.ft[k * 5 + 3] - m.b[3]));
         }
+        m.fl[4] += Human.TOE * (1 - m.b[4]);
+        m.fr[4] -= Human.TOE * (1 - m.b[4]);
         Pose P = m.P;
         double w = m.b[4], id = m.r + (m.staff ? 3 : 0), br = calm ? 0 : Math.sin(t * 1.7 + id * 1.9), still = calm || idle < 0 ? 0 : up(idle, 0.5, 2.5);
         P.lean = 0.02 + 0.05 * w + 0.012 * br * still;
@@ -421,10 +320,19 @@ final class PodiumPeople {
         P.hy = calm ? 0 : 0.1 * Math.sin(t * 0.7 + id * 2.1) + still * 0.3 * turn(t * 0.16 + id * 0.37);
         Human.set3(P.L, 0.27, 0.8, 0.06 + 0.5 * m.fr[2] * w);
         Human.set3(P.R, -0.27, 0.8, 0.06 + 0.5 * m.fl[2] * w);
-        Human.set3(P.Lp, 1, -0.2, -0.8);
-        Human.set3(P.Rp, -1, -0.2, -0.8);
+        Human.set3(P.Lp, 0.45, -0.2, -1);
+        Human.set3(P.Rp, -0.45, -0.2, -1);
         m.hipY = 0.955 + (0.004 + 0.003 * still) * br - 0.012 * w;
+        // 走路時骨盆跟著腳轉、重心移到踩地的腳；待機時重心換到一隻腳上，膝蓋一鬆一緊
+        P.pel = clamp(0.35 * (m.fr[2] - m.fl[2]), 0.2) * w;
+        P.hx = w * clamp(0.25 * (m.fr[1] - m.fl[1]), 0.02) + 0.03 * still * Math.sin(t * 0.43 + id * 2.3);
+        P.hy -= 0.7 * P.twist;
+        m.held = m.openL = m.openR = 0;
         m.gripL = m.gripR = false;
+    }
+
+    private static double clamp(double v, double a) {
+        return Math.max(-a, Math.min(a, v));
     }
 
     /** 轉頭：看一邊停一下、再看另一邊（−1..1，一輪是 1）。 */
@@ -501,6 +409,7 @@ final class PodiumPeople {
         mix(m.P.L, w3[0], w3[1], w3[2], k);
         toLocal(m, wr, w3);
         mix(m.P.R, w3[0], w3[1], w3[2], k);
+        m.held = k;
         if (k > 0.9999) {
             m.gripL = m.gripR = true;
             System.arraycopy(wl, 0, m.tL, 0, 3);
@@ -519,6 +428,8 @@ final class PodiumPeople {
         double wv = calm ? 0 : Math.sin(t * 7.2 + r);
         if (w > 0) {
             mix(P.R, -0.36 + 0.09 * wv, 1.98, 0.16, w);
+            m.openR = w;
+            if (r == 0) m.openL = w;
             Human.set3(P.Rp, -1, -0.1, -0.3);
             if (r == 0) {
                 mix(P.L, 0.36 - 0.05 * wv, 1.98, 0.16, w);
@@ -558,6 +469,7 @@ final class PodiumPeople {
             double v = wave(r);
             if (v > 0) { // 待機：左手抱著獎盃，右手揮
                 m.gripR = false;
+                m.openR = v;
                 mix(P.R, -0.37 + 0.09 * wv, 1.9, 0.18, v);
                 Human.set3(P.Rp, -1, -0.55 + 0.45 * v, -0.35);
                 P.hp -= 0.05 * v;
@@ -589,6 +501,7 @@ final class PodiumPeople {
         double cl = up(tp, Math.max(g + 0.9 * sl, cue.raise[2]), 0.4 * sl) * (idle < 0 ? 1 : 1 - up(idle, 1.5, 1.2));
         if (cl > 0) {
             double c = calm ? 0.5 : 0.5 + 0.5 * Math.sin(t * 13 + r * 2);
+            m.openL = m.openR = cl;
             mix(P.L, 0.045 + 0.07 * c, 1.27, 0.33, cl);
             mix(P.R, -0.045 - 0.07 * c, 1.27, 0.33, cl);
         }
@@ -608,13 +521,20 @@ final class PodiumPeople {
         double h = m.hipY;
         for (int k = 0; k < 2; k++) {
             double[] f = k == 0 ? m.fl : m.fr;
-            double dx = f[0] - (k == 0 ? 0.1 : -0.1), dz = f[2], ay = f[1] + 0.095 + 0.08 * Math.sin(f[3]);
+            double sx = k == 0 ? 0.1 : -0.1, dx = f[0] - m.P.hx - sx * Math.cos(m.P.pel), dz = f[2] + sx * Math.sin(m.P.pel), ay = f[1] + 0.095 + 0.08 * Math.sin(f[3]);
             h = Math.min(h, ay + Math.sqrt(Math.max(0.01, 0.868 * 0.868 - dx * dx - dz * dz)));
         }
         m.P.h = h;
-        ik.fore = Human.LO + PALM;
-        ik.apply(m.rig, m.b[0], m.b[1], m.b[2], m.b[3], m.P, 0);
-        ik.legs(m.rig, h, m.fl, m.fr);
+        double br = calm ? 0 : Math.sin(clock * 1.7 + m.r * 1.9 + (m.staff ? 5.7 : 0)); // 呼吸
+        ik.fore = Human.LO + Human.PALM;
+        ik.apply(m.rig, m.b[0], m.b[1], m.b[2], m.b[3], m.P, br);
+        ik.legs(m.rig, h + 0.004 * br, m.fl, m.fr);
+        if (m.body != null) {
+            double g = 0.2 + 0.35 * m.held;
+            m.body.gripL = g + (-0.12 - g) * m.openL;
+            m.body.gripR = g + (-0.12 - g) * m.openR;
+            m.body.update();
+        }
         int i = men.indexOf(m);
         if (blobs[i] != null) {
             double y = Math.min(m.ft[1], m.ft[6]);
@@ -627,11 +547,11 @@ final class PodiumPeople {
         double[] o = {0, 0, 0}, q = new double[3];
         for (Man m : men) {
             if (m.gripL) {
-                Three.worldPoint(m.rig.hdL, 0, -PALM, 0, q);
+                Three.worldPoint(m.rig.hdL, 0, -Human.PALM, 0, q);
                 o[0] = Math.max(o[0], dist(q, m.tL));
             }
             if (m.gripR) {
-                Three.worldPoint(m.rig.hdR, 0, -PALM, 0, q);
+                Three.worldPoint(m.rig.hdR, 0, -Human.PALM, 0, q);
                 o[0] = Math.max(o[0], dist(q, m.tR));
             }
             for (int k = 0; k < 2; k++) {

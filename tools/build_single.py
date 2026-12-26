@@ -17,7 +17,7 @@ def inline_js(m):
     code = (site / m.group(1)).read_text(encoding='utf-8')
     # a literal "</script" inside the code would end the inline script early; "<\/script" means the same in JS
     code = re.sub(r'</(script)', r'<\\/\1', code, flags=re.I)
-    names = {'lib/three.min.js': 'Three.js r128（3D 繪圖函式庫）', 'lib/assets.js': '貼圖與樹木（CC0 素材，見 CREDITS.md）', 'js/grid2026.js': '遊戲本體（Java 撰寫，TeaVM 編譯）'}
+    names = {'lib/three.min.js': 'Three.js r128（3D 繪圖函式庫）', 'lib/assets.js': '貼圖、樹木與人物（CC0 素材，見 CREDITS.md）', 'js/grid2026.js': '遊戲本體（Java 撰寫，TeaVM 編譯）'}
     banner = f'/* {"=" * 24} {names.get(m.group(1), m.group(1))} · {m.group(1)} {"=" * 24} */'
     return '<script>\n' + banner + '\n' + code + '\n</script>'
 
