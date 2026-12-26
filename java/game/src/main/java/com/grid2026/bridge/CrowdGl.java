@@ -36,6 +36,11 @@ public final class CrowdGl {
             + "if(begin!=null)v=v.replace('#include <begin_vertex>',begin);sh.vertexShader=v};m.customProgramCacheKey=function(){return key};")
     public static native void patch(Three.Material m, JSObject u, String head, String color, String normal, String begin, String key);
 
+    /** 在已經改過著色器的材質上再加：common 之後的宣告 head、begin_vertex 換成 begin；uniform 共用 u。 */
+    @JSBody(params = {"m", "u", "head", "begin"}, script = "var p=m.onBeforeCompile;m.onBeforeCompile=function(sh,r){p.call(m,sh,r);for(var k in u)sh.uniforms[k]=u[k];"
+            + "sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\\n'+head).replace('#include <begin_vertex>',begin)};var c=m.customProgramCacheKey();m.customProgramCacheKey=function(){return c+'move'};")
+    public static native void patchMore(Three.Material m, JSObject u, String head, String begin);
+
     /**
      * 觀眾（或旗子）的實例幾何（原 crInstGeo）：沿用 base 的索引與頂點屬性，加上每實例的 aPos(4)、aCol(3)、
      * aInf(4)，旗子另有 aCol2(3)；容量 cap，一開始畫 0 個。

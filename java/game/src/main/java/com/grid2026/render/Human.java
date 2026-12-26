@@ -5,14 +5,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 低多邊形的人（3.7 從 {@link Crew} 抽出來，車庫維修人員與頒獎典禮共用）：骨架（{@link Rig}）、姿勢（{@link Pose}）、
- * 走路姿勢、身體零件表（{@link Part}）與雙骨手臂 IK（{@link Ik}）。人站在原點、面向 +z，x = 他的左邊；單位公尺。
+ * 人（3.7 從 {@link Crew} 抽出來，車庫維修人員與頒獎典禮共用）：骨架（{@link Rig}）、姿勢（{@link Pose}）、
+ * 走路姿勢、頭上戴的零件表（{@link Part}）與雙骨手臂 IK（{@link Ik}）。人站在原點、面向 +z，x = 他的左邊；單位公尺。
  */
 final class Human {
     private Human() {
     }
 
-    static final double UP = 0.28, LO = 0.27; // 上臂、前臂（到手的骨頭）
+    static final double UP = 0.28, LO = 0.27, SHX = 0.2, SHY = 0.455, PALM = 0.05; // 上臂、前臂（到手腕）、肩膀的位置、手腕到手掌中心
 
     private static double clamp(double v, double a, double b) {
         return v < a ? a : v > b ? b : v;
@@ -21,6 +21,8 @@ final class Human {
     // ================= 姿勢：都是數字，兩個姿勢用線性內插混合；手是人自己座標裡的 IK 目標 =================
     static final class Pose {
         double h = 0.965, lean = 0.04, side, twist, hy, hp = 0.05, lh = 0.02, lk = 0.04, la = -0.02, rh = -0.03, rk = 0.05, ra = -0.02, lz = 0.05, rz = 0.05;
+        /** 骨盆左右移動（公尺）與轉動：上半身的方向不受影響（twist 是上半身對人的方向）。 */
+        double hx, pel;
         double[] L = {0.25, 0.86, 0.02}, R = {-0.25, 0.86, 0.02}, Lp = {1, -0.2, -0.6}, Rp = {-1, -0.2, -0.6};
 
         Pose mix(Pose a, Pose b, double k) {
@@ -38,6 +40,8 @@ final class Human {
             ra = a.ra + (b.ra - a.ra) * k;
             lz = a.lz + (b.lz - a.lz) * k;
             rz = a.rz + (b.rz - a.rz) * k;
+            hx = a.hx + (b.hx - a.hx) * k;
+            pel = a.pel + (b.pel - a.pel) * k;
             lerp3(L, a.L, b.L, k);
             lerp3(R, a.R, b.R, k);
             lerp3(Lp, a.Lp, b.Lp, k);
@@ -78,10 +82,18 @@ final class Human {
         o.rk = S.rk + amp * (0.05 + 0.6 * Math.max(0, -c));
         o.la = S.la + 0.1 * s + 0.12 * amp;
         o.ra = S.ra - 0.1 * s + 0.12 * amp;
-        o.lz = 0.04;
-        o.rz = 0.04;
-        o.L[2] = S.L[2] + (-0.16 * s - 0.02 * amp);
-        o.R[2] = S.R[2] + (0.16 * s - 0.02 * amp);
+        // 骨盆跟著往前跨的腳轉、重心移到踩地的腳上；肩膀往反方向轉，頭保持朝前
+        o.pel = -0.13 * s;
+        o.twist = 0.11 * s;
+        o.hy = -0.09 * s;
+        o.hx = -0.018 * c * amp;
+        o.side = 0.022 * c * amp;
+        o.lz = 0.04 + 0.02 * c * amp;
+        o.rz = 0.04 - 0.02 * c * amp;
+        o.L[1] = S.L[1] + amp * 0.035 + 0.05 * Math.max(0, -s);
+        o.R[1] = S.R[1] + amp * 0.035 + 0.05 * Math.max(0, s);
+        o.L[2] = S.L[2] + (-0.21 * s + 0.03 * amp);
+        o.R[2] = S.R[2] + (0.21 * s + 0.03 * amp);
         o.L[0] = S.L[0] - 0.01 * amp;
         o.R[0] = S.R[0] + 0.01 * amp;
         o.Lp[1] = S.Lp[1] + 0.2 * amp;
@@ -109,7 +121,7 @@ final class Human {
         }
 
         private void arm(Three.Obj3D sh, Three.Obj3D el, Three.Obj3D hd, Three.Obj3D hp, Three.Obj3D kn, Three.Obj3D ft, int s) {
-            sh.getPosition().set(s * 0.215, 0.47, 0);
+            sh.getPosition().set(s * SHX, SHY, 0);
             el.getPosition().setY(-UP);
             hd.getPosition().setY(-LO);
             torso.add(sh);
@@ -163,47 +175,32 @@ final class Human {
         }
     }
 
-    static final List<Part> BODY = new ArrayList<>(), HELM = new ArrayList<>(), CAP = new ArrayList<>(), PHONES = new ArrayList<>();
+    static final List<Part> HELM = new ArrayList<>(), CAP = new ArrayList<>(), PHONES = new ArrayList<>();
 
     static void p(List<Part> l, String shape, String key, String bone, double px, double py, double pz, double sx, double sy, double sz) {
         l.add(new Part(shape, key, bone, px, py, pz, sx, sy, sz, 0));
     }
 
-    /** 直接用公尺做的網格（手、頭、頭盔、帽子）：原點就在骨頭上。 */
-    static void at(List<Part> l, String shape, String key, String bone) {
-        p(l, shape, key, bone, 0, 0, 0, 1, 1, 1);
-    }
+    /** 腳尖自然往外的角度。 */
+    static final double TOE = 0.13;
+    /** 頭的中心在頭的關節前面多少：帽子、頭盔、耳機以頭的中心為準。 */
+    private static final double HEAD_Z = 0.056;
 
-    /** 手腳與軀幹共用的一套（車庫、頒獎典禮）：suit 上衣、legs 褲子、hand 手、shoe 鞋的顏色。 */
-    static void limbs(List<Part> l, String suit, String sleeve, String legs, String hand) {
-        p(l, "torso", suit, "torso", 0, 0.27, 0.004, 0.42, 0.52, 0.25);
-        p(l, "hips", legs, "hips", 0, 0.01, 0, 0.345, 0.22, 0.225);
-        for (String n : new String[] {"L", "R"}) {
-            p(l, "upper", sleeve, "sh" + n, 0, -0.14, 0, 0.112, 0.28, 0.118);
-            p(l, "fore", sleeve, "el" + n, 0, -0.135, 0, 0.094, 0.27, 0.098);
-            at(l, "hand" + n, hand, "hd" + n);
-            p(l, "thigh", legs, "hp" + n, 0, -0.21, 0.002, 0.168, 0.46, 0.178);
-            p(l, "calf", legs, "kn" + n, 0, -0.205, 0, 0.13, 0.46, 0.14);
-            p(l, "shoe", "shoe", "ft" + n, 0, -0.045, 0.055, 0.105, 0.1, 0.275);
-        }
+    /** 直接用公尺做的網格（頭盔、帽子）。 */
+    static void at(List<Part> l, String shape, String key, String bone) {
+        p(l, shape, key, bone, 0, 0, HEAD_Z, 1, 1, 1);
     }
 
     static {
-        limbs(BODY, "shirt", "acc", "pants", "glove");
-        p(BODY, "chest", "acc", "torso", 0, 0.27, 0.004, 0.42, 0.52, 0.25);
-        p(BODY, "belt", "glove", "torso", 0, 0.27, 0.004, 0.42, 0.52, 0.25);
-        p(BODY, null, "skin", "torso", 0, 0.545, 0, 0.11, 0.14, 0.115);
-        at(BODY, "head", "skin", "head");
         at(HELM, "helmet", "dome", "head");
         at(HELM, "crest", "acc", "head");
-        at(CAP, "cap", "cap", "head");
-        at(CAP, "brim", "acc", "head");
+        for (String n : new String[] {"cap", "brim"}) p(CAP, n, "cap".equals(n) ? "cap" : "acc", "head", 0, 0.03, HEAD_Z - 0.002, 0.93, 1, 0.975);
         for (int s = -1; s <= 1; s += 2) {
-            p(PHONES, null, "phones", "head", s * 0.106, 0.126, -0.004, 0.044, 0.088, 0.078);
-            p(PHONES, null, "phones", "head", s * 0.108, 0.205, -0.004, 0.022, 0.13, 0.03);
+            p(PHONES, null, "phones", "head", s * 0.1, 0.132, HEAD_Z - 0.034, 0.044, 0.088, 0.078);
+            p(PHONES, null, "phones", "head", s * 0.104, 0.215, HEAD_Z - 0.034, 0.022, 0.16, 0.03);
         }
-        p(PHONES, null, "phones", "head", 0, 0.276, -0.004, 0.21, 0.022, 0.034);
-        p(PHONES, null, "phones", "head", 0.075, 0.072, 0.096, 0.014, 0.014, 0.06); // 麥克風
+        p(PHONES, null, "phones", "head", 0, 0.302, HEAD_Z - 0.034, 0.205, 0.022, 0.034);
+        p(PHONES, null, "phones", "head", 0.075, 0.072, 0.14, 0.014, 0.014, 0.06); // 麥克風
     }
 
     /** 姿勢 → 骨架：手臂用雙骨 IK 伸到手的目標（每個使用的地方一個，暫存陣列不共用）。 */
@@ -212,23 +209,26 @@ final class Human {
         private final double[] tT = new double[3], tP = new double[3], q1 = new double[4], q2 = new double[4], q3 = new double[4];
         private final double[] Rm = new double[9];
 
+        private double hx, pel;
+
         /** 姿勢套到骨架上，手臂用 IK，最後更新整副骨架的世界矩陣。 */
         void apply(Rig R, double x, double y, double z, double yaw, Pose P, double br) {
             R.root.getPosition().set(x, y, z);
             R.root.getRotation().setY(yaw);
             double hipY = P.h + 0.004 * br, lean = P.lean + 0.014 * br;
-            R.hips.getPosition().setY(hipY);
-            R.torso.getRotation().set(lean, P.twist, P.side, "YXZ");
+            hx = P.hx;
+            pel = P.pel;
+            R.hips.getPosition().set(hx, hipY, 0);
+            R.hips.getRotation().setY(pel);
+            R.torso.getRotation().set(lean, P.twist - pel, P.side, "YXZ");
             R.head.getRotation().set(P.hp, P.hy, 0, "YXZ");
             R.hpL.getRotation().set(P.lh, 0, P.lz, "XYZ");
             R.knL.getRotation().setX(P.lk);
-            R.ftL.getRotation().setX(P.la);
+            R.ftL.getRotation().set(P.la, TOE, 0, "XYZ");
             R.hpR.getRotation().set(P.rh, 0, -P.rz, "XYZ");
             R.knR.getRotation().setX(P.rk);
-            R.ftR.getRotation().setX(P.ra);
-            double shY = 0.47 + 0.005 * br;
-            R.shL.getPosition().setY(shY);
-            R.shR.getPosition().setY(shY);
+            R.ftR.getRotation().set(P.ra, -TOE, 0, "XYZ");
+            double shY = SHY + 0.005 * br;
             // 人的座標 → 軀幹座標：p' = Rᵀ (p − (0, 臀部高 + 0.05, 0))，R 是軀幹的轉動（YXZ）
             double a = Math.cos(lean), b = Math.sin(lean), c = Math.cos(P.twist), d = Math.sin(P.twist), e = Math.cos(P.side), f = Math.sin(P.side);
             double ce = c * e, cf = c * f, de = d * e, df = d * f;
@@ -243,13 +243,13 @@ final class Human {
             Rm[7] = -b;
             Rm[8] = a * c;
             double oy = hipY + 0.05;
-            arm(R.shL, R.elL, P.L, P.Lp, 0.215, shY, oy);
-            arm(R.shR, R.elR, P.R, P.Rp, -0.215, shY, oy);
+            arm(R.shL, R.elL, P.L, P.Lp, SHX, shY, oy);
+            arm(R.shR, R.elR, P.R, P.Rp, -SHX, shY, oy);
             R.root.updateMatrixWorld(true);
         }
 
         private void toTorso(double[] p, double oy, double[] out, boolean dir) {
-            double x = p[0], y = dir ? p[1] : p[1] - oy, z = p[2];
+            double x = dir ? p[0] : p[0] - hx, y = dir ? p[1] : p[1] - oy, z = p[2];
             out[0] = Rm[0] * x + Rm[1] * y + Rm[2] * z;
             out[1] = Rm[3] * x + Rm[4] * y + Rm[5] * z;
             out[2] = Rm[6] * x + Rm[7] * y + Rm[8] * z;
@@ -268,15 +268,17 @@ final class Human {
          * 鞋底保持水平（加上下壓的角度）、腳尖朝自己的方向，身體轉動時踩著的腳不會跟著轉；先呼叫 apply 再呼叫這個，最後自己更新世界矩陣。
          */
         void legs(Rig R, double hipY, double[] fl, double[] fr) {
-            leg(R.hpL, R.knL, R.ftL, fl, 0.1, hipY);
-            leg(R.hpR, R.knR, R.ftR, fr, -0.1, hipY);
+            leg(R.hpL, R.knL, R.ftL, fl, 0.1, hipY, hx, pel);
+            leg(R.hpR, R.knR, R.ftR, fr, -0.1, hipY, hx, pel);
             R.root.updateMatrixWorld(true);
         }
 
-        private static void leg(Three.Obj3D hp, Three.Obj3D kn, Three.Obj3D ft, double[] f, double sx, double hipY) {
+        private static void leg(Three.Obj3D hp, Three.Obj3D kn, Three.Obj3D ft, double[] f, double sx, double hipY, double hx, double pel) {
             double A = 0.44, sole = 0.095, cp = Math.cos(f[3]), sp = Math.sin(f[3]);
             // 腳踝：鞋底中心（腳踝前方 0.06）放在目標上，腳尖下壓時以腳尖為支點
-            double dx = f[0] - sx, dy = f[1] + sole * cp + 0.2 * sp - hipY, dz = f[2] - 0.0 - 0.02 * sp;
+            // 先換到骨盆的座標（骨盆可以左右移、轉動）
+            double cy = Math.cos(pel), sy = Math.sin(pel), wx = f[0] - hx, wz = f[2] - 0.02 * sp;
+            double dx = wx * cy - wz * sy - sx, dy = f[1] + sole * cp + 0.2 * sp - hipY, dz = wx * sy + wz * cy;
             double D = Math.sqrt(dx * dx + dy * dy + dz * dz), M = 2 * A - 0.002;
             if (D > M) {
                 dx *= M / D;
@@ -294,7 +296,7 @@ final class Human {
             mul(qa, qb, qc);
             quat(-a, 0, 0, qa);
             mul(qc, qa, qb);
-            quat(0, f[4], 0, qa);
+            quat(0, f[4] - pel, 0, qa);
             mul(qb, qa, qc);
             quat(f[3], 0, 0, qa);
             mul(qc, qa, qb);
@@ -340,13 +342,19 @@ final class Human {
             q[3] = qw / l;
         }
 
-        /** 前臂到目標點的長度：手腕（{@link #LO}），或手掌中心（+0.05，握住東西時用）。 */
+        /** 前臂到目標點的長度：手腕（{@link #LO}），或手掌中心（+{@link #PALM}，握住東西時用）。 */
         double fore = LO;
 
         private void arm(Three.Obj3D sh, Three.Obj3D el, double[] t, double[] p, double sx, double sy, double oy) {
             double LO = fore;
             toTorso(t, oy, tT, false);
             toTorso(p, oy, tP, true);
+            // 手舉高時肩膀跟著抬起來、往內收（肩胛骨轉動），伸得到的地方也比較高
+            double ax0 = tT[0] - sx, ay0 = tT[1] - sy, az0 = tT[2], lift = clamp((ay0 / Math.max(0.05, Math.sqrt(ax0 * ax0 + ay0 * ay0 + az0 * az0)) + 0.1) / 1.1, 0, 1);
+            lift *= lift * (3 - 2 * lift);
+            sy += 0.055 * lift;
+            sx *= 1 - 0.1 * lift;
+            sh.getPosition().set(sx, sy, 0);
             double ux = tT[0] - sx, uy = tT[1] - sy, uz = tT[2], dd = Math.sqrt(ux * ux + uy * uy + uz * uz);
             if (dd > 0) {
                 ux /= dd;
