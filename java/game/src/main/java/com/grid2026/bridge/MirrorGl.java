@@ -40,7 +40,10 @@ public final class MirrorGl {
             + "vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}',"
             + "fragmentShader:'uniform sampler2D map;uniform vec2 px;uniform float rad;uniform float alpha;varying vec2 vUv;void main(){vec2 p=vUv*px;vec2 q=min(p,px-p);"
             + "if(q.x<rad&&q.y<rad&&length(vec2(rad)-q)>rad)discard;vec4 c=texture2D(map,vec2(1.0-vUv.x,vUv.y));gl_FragColor=vec4(c.rgb,alpha);}'});"
-            + "var qd=new THREE.Mesh(new THREE.PlaneGeometry(2,2),M.mat);qd.frustumCulled=false;M.scene.add(qd);M.scene.matrixAutoUpdate=false;qd.matrixAutoUpdate=false;return M;")
+            + "var qd=new THREE.Mesh(new THREE.PlaneGeometry(2,2),M.mat);qd.frustumCulled=false;M.scene.add(qd);M.scene.matrixAutoUpdate=false;qd.matrixAutoUpdate=false;"
+            // three.js 的 Points 大小照整個畫布的高度算，畫進小張的後照鏡時會大好幾倍（夜間的燈暈蓋成一片白、遠處的樹太大）：照高度比例縮小
+            + "var P=THREE.Points.prototype;P.onBeforeRender=function(r,s,c,g,m){if(c!==M.cam||!m.isPointsMaterial)return;M.ps=m.size;m.size*=M.h/r.getDrawingBufferSize(M.sz).y};"
+            + "P.onAfterRender=function(r,s,c,g,m){if(c===M.cam&&m.isPointsMaterial)m.size=M.ps};return M;")
     public static native JSObject init(int w, int h);
 
     /** 換 render target 的大小（不同時才換）。 */
