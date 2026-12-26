@@ -344,9 +344,9 @@ public final class RaceSession {
     }
 
     /** 每個物理步之後：過線開始錄、每秒 15 筆、衝線收好（只讀玩家車的狀態）。 */
-    private void ghostStep(double laps0) {
+    private void ghostStep(boolean line) {
         CarState p = player.st;
-        if (p.laps > laps0) {
+        if (line) {
             lapDone = p.laps >= 1 ? ghRec.end(p, p.lastLap) : null;
             if (lapDone != null) {
                 telLap = lapDone;
@@ -587,10 +587,12 @@ public final class RaceSession {
         packSet(o, player);
         liveIn();
         world.buf = buf;
-        double laps0 = player.st.laps;
+        double laps0 = player.st.laps, done0 = player.st.nLaps;
         race.step(h);
-        if (race.tt) ghostStep(laps0);
-        if (player.st.laps > laps0) { // 過線：這一圈的紀錄收好，重新開始記
+        // 跑完一圈，或計時賽剛出發過線；掉頭開回線後再過一次的不算
+        boolean line = player.st.nLaps > done0 || player.st.laps > laps0 && player.st.laps < 1;
+        if (race.tt) ghostStep(line);
+        if (line) { // 過線：這一圈的紀錄收好，重新開始記
             lapAbs = core.absLap;
             core.absLap = false;
         }
