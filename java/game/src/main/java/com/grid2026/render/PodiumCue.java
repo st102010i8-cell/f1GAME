@@ -83,7 +83,17 @@ public final class PodiumCue {
         cap1[0] = e;
     }
 
+    /** 抱著獎盃握拳歡呼的時間（4.0.0-alpha.72；放下獎盃之前）；精簡版沒有。 */
+    public double fist() {
+        return kind == 2 ? 0 : 1.7;
+    }
+
     private void set(double g, double r, double p, double e) {
+        if (kind != 2) { // 舉起來之前先親吻獎盃，舉高之後再單手抱著歡呼
+            r += 1.2;
+            p += 2.8;
+            e += 2.8;
+        }
         give[2] = g;
         give[1] = g + 0.1 * k;
         give[0] = g + 0.25 * k;
