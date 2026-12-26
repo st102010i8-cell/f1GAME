@@ -19,6 +19,7 @@ import com.grid2026.save.Settings;
 import com.grid2026.track.TrackData;
 import com.grid2026.tyre.Tyres;
 import com.grid2026.util.Fmt;
+import com.grid2026.util.JsMath;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -97,6 +98,7 @@ public final class Hud {
         hudT = 0;
         lastSt = "";
         lastCue = "";
+        wrongFrom = Double.NaN;
         launchShown = -1;
         radioQ.clear();
         radioT = 0;
@@ -390,6 +392,25 @@ public final class Hud {
 
     private static final double FORM_PARK_S = 2.0, FORM_CREEP = 40, FORM_CUE = 400;
 
+    /** 車頭朝後多久才提示（秒）；從哪個時間點開始朝後（NaN = 沒有朝後）、現在提示中。 */
+    private static final double WRONG_T = 1.5;
+    private static double wrongFrom = Double.NaN;
+    private static final TrackData.At wrongAt = new TrackData.At();
+
+    /** 玩家的車頭朝著反方向超過 {@link #WRONG_T} 秒：維修道裡、完賽後、還沒起跑都不算。轉回到側向以內就收掉。 */
+    private static boolean wrongWay(RaceSession S) {
+        if (!Game.inRace() || Game.paused() || S.player == null) return false;
+        CarState c = S.player.st;
+        if (S.race.raceT <= 0 || c.finished || c.inPit) {
+            wrongFrom = Double.NaN;
+            return false;
+        }
+        double a = Math.abs(JsMath.wrapPi(c.h - S.T.at(c.s, c.d, wrongAt).h)), now = S.race.raceT;
+        if (a < (Double.isNaN(wrongFrom) ? 2.2 : 1.6)) wrongFrom = Double.NaN;
+        else if (Double.isNaN(wrongFrom) || now < wrongFrom) wrongFrom = now;
+        return !Double.isNaN(wrongFrom) && now - wrongFrom >= WRONG_T;
+    }
+
     /** 上方橫幅：回到發車格的路上要做什麼、還有幾公尺（原 formCue + formCueShow）。 */
     private static void formCueShow(RaceSession S, boolean force) {
         Dom.El el = $("gridCue");
@@ -453,6 +474,13 @@ public final class Hud {
                 sub = "剩 " + (int) Math.ceil(left) + " 秒 · 沒有讓回罰 3 秒";
                 k = "warn";
             }
+        }
+        if (wrongWay(S) && (t == null || !S.formOn())) { // 4.0.0-alpha.74：車頭朝後（打滑轉了半圈、撞牆後掉頭開錯）
+            t = "方向反了 · 請掉頭";
+            String rk = keyHtml("reset").replace("<kbd>", "").replace("</kbd>", "");
+            sub = com.grid2026.input.Pad.touchHints() || rk.contains("未設定") ? "暫停後可以「回到賽道」" : "掉不了頭就按 " + rk + " 回到賽道";
+            k = "bad";
+            d = Double.NaN;
         }
         String key = t == null ? "" : t + "|" + (Double.isNaN(d) ? "" : String.valueOf(Math.max(0, Math.round(d)))) + "|" + (sub == null ? "" : sub) + "|" + k;
         if (key.equals(lastCue) && !force) return;
