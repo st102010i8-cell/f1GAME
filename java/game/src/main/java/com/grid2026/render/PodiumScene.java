@@ -6,6 +6,7 @@ import com.grid2026.bridge.Js;
 import com.grid2026.bridge.Params;
 import com.grid2026.bridge.People;
 import com.grid2026.bridge.Three;
+import com.grid2026.bridge.Warm;
 import com.grid2026.car.Team;
 import com.grid2026.track.TrackDef;
 import java.util.ArrayList;
@@ -63,35 +64,60 @@ public final class PodiumScene {
         camera();
     }
 
-    /** 建造的步驟（黑幕後面一格一個）。 */
-    public List<Runnable> steps() {
-        List<Runnable> l = new ArrayList<>();
-        l.add(this::lights);
-        l.add(this::stage);
-        l.add(this::around);
-        l.add(this::crowd);
-        l.add(this::parkCar);
-        l.add(() -> {
-            people = new PodiumPeople(this, teams, nums, cue, calm);
-            cups();
-        });
-        l.add(this::fx);
-        l.add(() -> {
+    /** 建造的一步：做完傳回 true；傳回 false 的下一格再呼叫一次（每次都不會太久）。 */
+    public interface Step {
+        boolean run();
+    }
+
+    private static Step once(Runnable r) {
+        return () -> {
+            r.run();
+            return true;
+        };
+    }
+
+    /** 每一步在一格裡最多花的時間（毫秒）。 */
+    private static final double SLICE = 6;
+    private JSObject warm;
+
+    /** 建造的步驟：黑幕淡入時就開始（賽道還在畫），一格一步。{@link #COVERED} 以後的要等黑幕蓋滿。 */
+    public List<Step> steps() {
+        List<Step> l = new ArrayList<>();
+        l.add(once(this::lights));
+        l.add(once(this::crowd));
+        l.add(once(this::parkCar));
+        l.add(once(() -> people = new PodiumPeople(this, teams, nums, cue, calm)));
+        l.add(once(this::cups));
+        l.add(once(this::fx));
+        l.add(once(this::stage)); // 背板的字型在前面幾格載好
+        l.add(once(this::around));
+        l.add(once(() -> {
             tick(0, 0);
-            Gfx.renderer.compile(scene, cam);
-        });
-        l.add(() -> { // 黑幕後面先畫一次慶祝的畫面：紙片、香檳、軟木塞的著色器與貼圖都先準備好，播放時不會卡
-            tick(cue.pop + 0.2, 0);
+            warm = Warm.begin(Gfx.renderer, scene, cam);
+        }));
+        l.add(() -> Warm.link(warm, SLICE));
+        l.add(() -> Warm.textures(warm, SLICE));
+        l.add(() -> Warm.ready(warm, SLICE));
+        // 黑幕後面先畫一次慶祝的畫面：紙片、香檳、軟木塞都先準備好，播放時不會卡
+        l.add(once(() -> tick(cue.pop + 0.2, 0)));
+        l.add(() -> Warm.draw(warm, 2));
+        l.add(once(() -> {
+            warm = null;
             draw();
             for (int i = 0; i < sprayL.length; i++) { // 這一格噴出來的先收掉
                 sprayL[i] = 0;
                 sprayP[i * 3 + 1] = -50;
             }
+        }));
+        l.add(once(() -> {
             tick(0, 0);
             draw();
-        });
+        }));
         return l;
     }
+
+    /** 從第幾步開始會畫到畫布上，要等黑幕蓋滿。 */
+    public static final int COVERED = 12;
 
     <T extends JSObject> T own(T o) {
         own.add(o);

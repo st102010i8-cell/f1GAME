@@ -37,11 +37,12 @@ public final class Podium {
     private static Standings R;
     private static PodiumCue cue;
     private static PodiumScene scene;
-    private static List<Runnable> steps;
+    private static List<PodiumScene.Step> steps;
     private static int stepI, capN;
     private static double blackT0, seek = Double.NaN;
     private static boolean calm;
-    private static String capNow = "";
+    private static String capNow = "", brokeAt;
+    private static Throwable broke;
 
     /** 典禮進行中（含黑幕建場景）：Main 不跑物理、不畫賽道。 */
     public static boolean on() {
@@ -164,6 +165,8 @@ public final class Podium {
         Flow.nav = true;
         ph = 1;
         pt = 0;
+        stepI = 0;
+        broke = null;
         black = 0;
         capNow = "";
         Engine.silence();
@@ -279,14 +282,16 @@ public final class Podium {
         pt += dt;
         if (ph == 1) {
             cover(Flow.ezIO3(pt / 0.35));
-            if (pt < 0.35) return;
+            if (pt < 0.35) {
+                if (pt > 0.05) build(false);
+                return;
+            }
             cover(1);
             if (Game.session != null) Game.podiumOpen();
             ph = 2;
             pt = 0;
-            stepI = 0;
             blackT0 = Js.now();
-        } else if (ph == 2) build();
+        } else if (ph == 2) build(true);
         else if (ph == 7) {
             cover(Flow.ezIO3(pt / 0.22));
             if (pt < 0.22) return;
@@ -308,7 +313,13 @@ public final class Podium {
         }
     }
 
-    private static void build() {
+    /** 建場景的一格。covered = 黑幕已經蓋滿；還沒蓋滿時一格只做一步，出錯也先記著，等蓋滿再退回原本的結算背景。 */
+    private static void build(boolean covered) {
+        if (broke != null) {
+            if (covered) fail(brokeAt, broke);
+            return;
+        }
+        if (!covered && stepI >= PodiumScene.COVERED) return;
         String at = "建立場景第 " + (stepI + 1) + " 步";
         try {
             if ("podium".equals(Js.query("fail")) && stepI == 3) Js.throwError("測試：頒獎場景出錯");
@@ -321,11 +332,16 @@ public final class Podium {
                 }
                 scene = new PodiumScene(R.track, Night.isNight(R.track), tm, nm, cue, calm);
                 steps = scene.steps();
-            } else steps.get(stepI++).run();
+            } else if (steps.get(stepI).run()) stepI++;
         } catch (Throwable e) {
-            fail(at, e);
+            if (covered) fail(at, e);
+            else {
+                broke = e;
+                brokeAt = at;
+            }
             return;
         }
+        if (!covered) return;
         if (stepI < steps.size()) {
             if (Js.now() - blackT0 > 8000) fail("場景超過 8 秒還沒好", null);
             return;
