@@ -92,8 +92,9 @@ public final class PodiumCue {
         raise[0] = r + 0.45 * k;
         put = p;
         grab = p + 1.15 * k;
-        pop = p + 2.25 * k;
-        end = e;
+        double more = kind == 2 ? 0.45 : 1.1; // 搖香檳多留一點時間（4.0.0-alpha.71）
+        pop = p + 2.25 * k + more;
+        end = e + more;
         confetti = r + 0.5 * k;
     }
 }
