@@ -144,12 +144,13 @@ final class Human {
         }
     }
 
-    /** 身體零件：[網格類別, 骨頭, 位置, 縮放, x 轉角]。 */
+    /** 身體零件：[顏色, 骨頭, 位置, 縮放, x 轉角, 網格（{@link Body}；null = 圓角方塊）]。 */
     static final class Part {
-        final String key, bone;
+        final String key, bone, shape;
         final double px, py, pz, sx, sy, sz, rx;
 
-        Part(String key, String bone, double px, double py, double pz, double sx, double sy, double sz, double rx) {
+        Part(String shape, String key, String bone, double px, double py, double pz, double sx, double sy, double sz, double rx) {
+            this.shape = shape;
             this.key = key;
             this.bone = bone;
             this.px = px;
@@ -164,33 +165,45 @@ final class Human {
 
     static final List<Part> BODY = new ArrayList<>(), HELM = new ArrayList<>(), CAP = new ArrayList<>(), PHONES = new ArrayList<>();
 
-    static void p(List<Part> l, String key, String bone, double px, double py, double pz, double sx, double sy, double sz) {
-        l.add(new Part(key, bone, px, py, pz, sx, sy, sz, 0));
+    static void p(List<Part> l, String shape, String key, String bone, double px, double py, double pz, double sx, double sy, double sz) {
+        l.add(new Part(shape, key, bone, px, py, pz, sx, sy, sz, 0));
+    }
+
+    /** 直接用公尺做的網格（手、頭、頭盔、帽子）：原點就在骨頭上。 */
+    static void at(List<Part> l, String shape, String key, String bone) {
+        p(l, shape, key, bone, 0, 0, 0, 1, 1, 1);
+    }
+
+    /** 手腳與軀幹共用的一套（車庫、頒獎典禮）：suit 上衣、legs 褲子、hand 手、shoe 鞋的顏色。 */
+    static void limbs(List<Part> l, String suit, String sleeve, String legs, String hand) {
+        p(l, "torso", suit, "torso", 0, 0.27, 0.004, 0.42, 0.52, 0.25);
+        p(l, "hips", legs, "hips", 0, 0.01, 0, 0.345, 0.22, 0.225);
+        for (String n : new String[] {"L", "R"}) {
+            p(l, "upper", sleeve, "sh" + n, 0, -0.14, 0, 0.112, 0.28, 0.118);
+            p(l, "fore", sleeve, "el" + n, 0, -0.135, 0, 0.094, 0.27, 0.098);
+            at(l, "hand" + n, hand, "hd" + n);
+            p(l, "thigh", legs, "hp" + n, 0, -0.21, 0.002, 0.168, 0.46, 0.178);
+            p(l, "calf", legs, "kn" + n, 0, -0.205, 0, 0.13, 0.46, 0.14);
+            p(l, "shoe", "shoe", "ft" + n, 0, -0.045, 0.055, 0.105, 0.1, 0.275);
+        }
     }
 
     static {
-        p(BODY, "skin", "head", 0, 0.13, 0.01, 0.1, 0.118, 0.108);
-        p(BODY, "shirt", "torso", 0, 0.27, 0, 0.4, 0.5, 0.23);
-        p(BODY, "acc", "torso", 0, 0.39, 0, 0.41, 0.06, 0.24);
-        p(BODY, "pants", "hips", 0, 0.02, 0, 0.34, 0.2, 0.21);
-        for (String n : new String[] {"L", "R"}) {
-            p(BODY, "acc", "sh" + n, 0, -0.14, 0, 0.1, 0.29, 0.11);
-            p(BODY, "acc", "el" + n, 0, -0.13, 0, 0.088, 0.26, 0.092);
-            p(BODY, "glove", "hd" + n, 0, -0.05, 0.008, 0.09, 0.11, 0.065);
-            p(BODY, "pants", "hp" + n, 0, -0.21, 0, 0.155, 0.45, 0.165);
-            p(BODY, "pants", "kn" + n, 0, -0.21, 0, 0.125, 0.44, 0.135);
-            p(BODY, "shoe", "ft" + n, 0, -0.05, 0.06, 0.115, 0.09, 0.27);
+        limbs(BODY, "shirt", "acc", "pants", "glove");
+        p(BODY, "chest", "acc", "torso", 0, 0.27, 0.004, 0.42, 0.52, 0.25);
+        p(BODY, "belt", "glove", "torso", 0, 0.27, 0.004, 0.42, 0.52, 0.25);
+        p(BODY, null, "skin", "torso", 0, 0.545, 0, 0.11, 0.14, 0.115);
+        at(BODY, "head", "skin", "head");
+        at(HELM, "helmet", "dome", "head");
+        at(HELM, "crest", "acc", "head");
+        at(CAP, "cap", "cap", "head");
+        at(CAP, "brim", "acc", "head");
+        for (int s = -1; s <= 1; s += 2) {
+            p(PHONES, null, "phones", "head", s * 0.106, 0.126, -0.004, 0.044, 0.088, 0.078);
+            p(PHONES, null, "phones", "head", s * 0.108, 0.205, -0.004, 0.022, 0.13, 0.03);
         }
-        p(HELM, "dome", "head", 0, 0.14, 0, 0.135, 0.145, 0.148);
-        p(HELM, "visor", "head", 0, 0.112, 0.118, 0.2, 0.075, 0.06);
-        p(HELM, "acc", "head", 0, 0.24, 0.01, 0.035, 0.06, 0.25);
-        p(CAP, "cap", "head", 0, 0.155, 0.006, 0.113, 0.088, 0.12);
-        CAP.add(new Part("brim", "head", 0, 0.162, 0.128, 0.17, 0.016, 0.1, -0.12));
-        p(PHONES, "phones", "head", 0.118, 0.13, 0, 0.05, 0.1, 0.09);
-        p(PHONES, "phones", "head", -0.118, 0.13, 0, 0.05, 0.1, 0.09);
-        p(PHONES, "phones", "head", 0, 0.262, 0, 0.21, 0.025, 0.04);
-        p(PHONES, "phones", "head", 0.11, 0.21, 0, 0.025, 0.1, 0.035);
-        p(PHONES, "phones", "head", -0.11, 0.21, 0, 0.025, 0.1, 0.035);
+        p(PHONES, null, "phones", "head", 0, 0.276, -0.004, 0.21, 0.022, 0.034);
+        p(PHONES, null, "phones", "head", 0.075, 0.072, 0.096, 0.014, 0.014, 0.06); // 麥克風
     }
 
     /** 姿勢 → 骨架：手臂用雙骨 IK 伸到手的目標（每個使用的地方一個，暫存陣列不共用）。 */

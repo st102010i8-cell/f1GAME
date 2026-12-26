@@ -725,7 +725,9 @@ public final class Game {
 
     public static void applyCamClass() {
         Dom.El b = Dom.body();
-        b.getClassList().toggle("cpbar", "bar".equals(Settings.a("cpGauge")));
+        String g = SettingsView.cockpitGauge();
+        b.getClassList().toggle("cpbar", "bar".equals(g));
+        b.getClassList().toggle("cpwheel", "wheel".equals(g) && !Tutorial.active());
         String k = String.valueOf(Options.camMode);
         if (k.equals(camClass)) return;
         camClass = k;

@@ -593,7 +593,21 @@ public final class Hud {
         c.fillRect(10, 86, 236, 7);
         c.setFillStyle(otOn ? "#ff5ad1" : "#ffd23f");
         c.fillRect(10, 86, 236 * soc, 7);
+        // 下面一排（4.0）：直線／彎道模式、OT、轉速
+        boolean x = !st.inPit && st.aero >= 0.5;
+        c.setTextAlign("center");
+        c.setFont("700 19px Arial,sans-serif");
+        chip(c, 10, 74, x ? "#35d873" : "#18232e", x ? "#04130a" : "#c5cfda", x ? "直線" : "彎道");
+        chip(c, 91, 74, otOn ? "#ff5ad1" : "#18232e", otOn ? "#1c0414" : "#c5cfda", "OT");
+        chip(c, 172, 74, "#18232e", "#c5cfda", String.valueOf(Math.round(rpm / 100) * 100));
         ((Three.Texture) s[1]).setNeedsUpdate(true);
+    }
+
+    private static void chip(Canvas2D.Ctx c, double x, double w, String bg, String fg, String t) {
+        c.setFillStyle(bg);
+        c.fillRect(x, 106, w, 34);
+        c.setFillStyle(fg);
+        c.fillText(t, x + w / 2, 124);
     }
 
     // ================= 每格 =================

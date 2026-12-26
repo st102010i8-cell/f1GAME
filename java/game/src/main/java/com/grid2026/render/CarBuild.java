@@ -911,7 +911,16 @@ final class CarBuild {
     private void helmet(CarMesh m, double a, double z) {
         double hx = 1.435, hy = .752;
         double[] tx = CarPaint.rect(CarPaint.HELM);
-        m.color(0xffffff, 1).ball(0, hy, hx, .118, .126, .134, n(20, 14, 10, 7), n(12, 9, 6, 4), tx);
+        // 殼：兩側略平、下巴往前、後下方收進去、頂部後緣一道小擾流
+        m.color(0xffffff, 1).grid(n(16, 12, 7, 4), n(24, 16, 10, 7), true, (u, v, o) -> {
+            double A = u * PI, B = v * 2 * PI, s = Math.sin(A), y = Math.cos(A), f = Math.cos(B), low = CarShape.smooth(.05, -.75, y);
+            double k = f > 0 ? 1 + .17 * low * f : 1 - .10 * low * -f + .05 * Math.exp(-Math.pow((y - .55) / .13, 2)) * f * f;
+            o[0] = .116 * Math.pow(s, low > 0 ? 1 - .35 * low : 1) * Math.sin(B);
+            o[1] = hy + (y > 0 ? .127 : .131) * y;
+            o[2] = hx - .134 * Math.pow(s, low > 0 ? 1 - .35 * low : 1) * f * k;
+            o[3] = tx[0] + (tx[2] - tx[0]) * v;
+            o[4] = tx[1] + (tx[3] - tx[1]) * u;
+        });
         if (d == 3) return;
         // 面罩：前面的一塊，比頭盔大 2 mm
         sw(m, 6, 1);

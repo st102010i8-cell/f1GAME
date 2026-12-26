@@ -59,6 +59,9 @@ public final class CarModel {
     final List<Three.Geometry> ownGeo = new ArrayList<>();
 
     private Three.Mesh shade, parts, num, light, amber, helmet, swMesh, fMesh, rMesh;
+    /** 駕駛艙視角的手套（跟著方向盤轉）與左右前臂；第一次進駕駛艙時才做（{@link Wheel}）。 */
+    private Three.Mesh gloves;
+    private final Three.Mesh[] arms = new Three.Mesh[2];
     private final Three.Mesh[] tyre = new Three.Mesh[4], bands = new Three.Mesh[4];
     /** 4.0.0-alpha.8：煞車碟發熱的光圈、輪輻轉快時的模糊圓盤（材質每台車自己的，透明度各自變化）。 */
     private final Three.Mesh[] glow = new Three.Mesh[4], blur = new Three.Mesh[4];
@@ -436,7 +439,7 @@ public final class CarModel {
             rMesh.setGeometry(g.rFlap);
             helmet.setGeometry(g.head);
             col.setGeometry(g.col);
-            swMesh.setGeometry(g.sw);
+            swMesh.setGeometry(cpOn ? Wheel.get(0) : g.sw);
         }
     }
 
@@ -444,7 +447,32 @@ public final class CarModel {
     void setCockpit(boolean on) {
         cpOn = on;
         head.setVisible(!on);
+        if (on && gloves == null) {
+            gloves = mesh(Wheel.get(1), body.getMaterial(), sw);
+            for (int i = 0; i < 2; i++) arms[i] = mesh(Wheel.get(2), body.getMaterial(), swT);
+            steerArms();
+        }
+        if (gloves != null) {
+            gloves.setVisible(on);
+            for (Three.Mesh a : arms) a.setVisible(on);
+        }
+        scr.getScale().set(on ? Wheel.SCR_W : 0.085, on ? Wheel.SCR_H : 0.05, 0.004);
+        scr.getPosition().set(0, on ? Wheel.SCR_Y : 0.012, on ? -Wheel.SCR_T : -0.017);
         apply();
+    }
+
+    /** 駕駛艙視角：前臂從手肘伸到跟著方向盤轉的手腕（每格轉完方向盤之後呼叫）。 */
+    void steerArms() {
+        if (!cpOn || gloves == null) return;
+        double a = sw.getRotation().getZ(), c = Math.cos(a), s = Math.sin(a);
+        for (int i = 0; i < 2; i++) {
+            int k = i == 0 ? 1 : -1;
+            double wx = k * Wheel.WRIST[0], wy = Wheel.WRIST[1], x = wx * c - wy * s, y = wx * s + wy * c, z = Wheel.WRIST[2];
+            double dx = k * Wheel.ELBOW[0] - x, dy = Wheel.ELBOW[1] - y, dz = Wheel.ELBOW[2] - z, l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            arms[i].getPosition().set(x, y, z);
+            arms[i].getRotation().set(Math.asin(dy / l), Math.atan2(-dx, -dz), 0, "YXZ");
+            arms[i].getScale().set(1, 1, l);
+        }
     }
 
     /** 輪胎配方（0 軟、1 中、2 硬）：胎壁色環的顏色。 */

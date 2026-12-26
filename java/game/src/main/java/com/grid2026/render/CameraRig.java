@@ -26,8 +26,8 @@ public final class CameraRig {
 
     /** 視角名稱（切換時的提示）。 */
     public static final String[] CAM_NAME = {"追尾視角", "第一人稱 · 駕駛艙", "車頂視角"};
-    /** 駕駛艙：眼睛、注視點、方向盤（駕駛艙視角時與平常）的位置。 */
-    static final double[] CP_EYE = {0, 0.875, 0.28}, CP_AHEAD = {0, 0.8, 30}, CP_SW = {0, 0.720, 0.690}, CP_SW0 = {0, 0.755, 0.64};
+    /** 駕駛艙：眼睛、注視點、方向盤（駕駛艙視角、直拿的駕駛艙視角、平常）的位置。直拿時畫面窄，方向盤放遠一點才看得到握把與手。 */
+    static final double[] CP_EYE = {0, 0.875, 0.28}, CP_AHEAD = {0, 0.8, 30}, CP_SW = {0, 0.722, 0.620}, CP_SWP = {0, 0.706, 0.720}, CP_SW0 = {0, 0.755, 0.64};
 
     private static RaceSession.Car chaseCar;
     private static double chaseYaw, chaseY;
@@ -60,9 +60,9 @@ public final class CameraRig {
     // ================= 駕駛艙 =================
     /** 駕駛艙視角開關：車身換成駕駛艙版（見 {@link CarModel#setCockpit}），頭盔藏起來，方向盤移到眼前。 */
     public static void cockpitView(CarModel m, boolean on) {
-        if (m.cpOn == on) return;
-        m.setCockpit(on);
-        double[] p = on ? CP_SW : CP_SW0;
+        if (m.cpOn != on) m.setCockpit(on);
+        else if (!on) return;
+        double[] p = !on ? CP_SW0 : Gfx.aspect() < 0.8 ? CP_SWP : CP_SW; // 直拿時轉方向也要跟著換
         m.swT.getPosition().set(p[0], p[1], p[2]);
     }
 
@@ -348,6 +348,7 @@ public final class CameraRig {
             double sa = c.me ? s.steer * 0.34 / (1 + Math.abs(s.v) / 24) : clamp(s.yaw * Phy.WB / Math.max(s.v, 5) - slide * 2.2, -0.34, 0.34);
             for (Three.Obj3D st : c.model.steer) st.getRotation().setY(sa);
             c.model.sw.getRotation().setZ(-sa * 4.2);
+            c.model.steerArms();
         }
     }
 }
