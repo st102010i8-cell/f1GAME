@@ -32,7 +32,9 @@ public final class Gfx {
     public static int lv = 1, shadowSize = 0;
     /** 電影畫質（4.0.0-alpha.3）：lv 仍然是 2（模型、貼圖跟高畫質一樣），影子貼圖更細。 */
     public static boolean cine;
-    public static double pixelRatioMax = 1.5, renderScale = 1;
+    public static double renderScale = 1;
+    /** 畫質的解析度：min = 至少到這個像素比；lo = 動態解析度最低降到這裡；budget = 3D 畫面最多畫這麼多像素（百萬），小螢幕（手機）因此能用到更高的像素比。 */
+    private static double ratioMin = 1.75, ratioLo = 0.75, budget = 2.1;
     /** 樹木與建築的數量比例、輪胎煙的量（原 GFX 的 trees、smoke）。 */
     public static double trees = 0.7, smoke = 0.5;
     private static final List<Three.Texture> KEEP = new ArrayList<>();
@@ -47,7 +49,7 @@ public final class Gfx {
     public static void init() {
         Dom.El canvas = Dom.byId("gl");
         renderer = Three.renderer(canvas);
-        renderer.setPixelRatio(Math.min(Dom.dpr(), 1.5));
+        renderer.setPixelRatio(ratioBase());
         Look.init(renderer); // 4.0.0-alpha.3：要在任何材質編譯之前
         maxAniso = Math.min(8, Three.maxAnisotropy(renderer)); // 8 倍以上看不出差別，低階顯示卡卻慢很多
         scene = Three.scene();
@@ -151,6 +153,17 @@ public final class Gfx {
         camera.updateProjectionMatrix();
     }
 
+    /** 動態解析度還沒降低時的像素比：不超過螢幕本身；電影畫質在一般螢幕上畫 1.5 倍再縮小，邊緣更平滑。 */
+    public static double ratioBase() {
+        double px = Math.max(1, Dom.width() * Dom.height()) / 1e6;
+        return Math.min(cine ? Math.max(1.5, Dom.dpr()) : Dom.dpr(), Math.max(ratioMin, Math.sqrt(budget / px)));
+    }
+
+    /** 動態解析度最低降到哪個比例（一般螢幕是一半）。 */
+    public static double scaleMin() {
+        return Math.min(1, Math.min(0.5 * Dom.dpr(), ratioLo) / ratioBase());
+    }
+
     /** 畫面的寬高比。 */
     public static double aspect() {
         return Dom.width() / Math.max(1.0, Dom.height());
@@ -161,25 +174,31 @@ public final class Gfx {
         cine = "cine".equals(q);
         if ("low".equals(q)) {
             lv = 0;
-            pixelRatioMax = 1;
+            ratioMin = 1;
+            ratioLo = 0.5;
+            budget = 0.75;
             shadowSize = 0;
             trees = 0.35;
             smoke = 0;
         } else if ("high".equals(q) || "cine".equals(q)) {
             lv = 2;
-            pixelRatioMax = 2;
+            ratioMin = 2;
+            ratioLo = 1;
+            budget = cine ? 5 : 3.9;
             shadowSize = 1024;
             trees = 1;
             smoke = 1;
         } else {
             lv = 1;
-            pixelRatioMax = 1.5;
+            ratioMin = 1.75;
+            ratioLo = 0.75;
+            budget = 2.1;
             shadowSize = 0;
             trees = 0.7;
             smoke = 0.5;
         }
         Look.quality(lv);
-        renderer.setPixelRatio(Math.min(Dom.dpr(), pixelRatioMax) * renderScale);
+        renderer.setPixelRatio(ratioBase() * renderScale);
         resize();
         if (Look.on) shadowQuality();
         else {
