@@ -16,8 +16,8 @@ import com.grid2026.save.Settings;
  * 每格主執行緒時間（JS：遊戲邏輯加上交給 GPU 的時間）、近 4 秒的畫面時間圖（33 ms 那條線）、
  * 超過 33 ms 的格數（圖裡的與打開面板以來的累計）、比賽時每秒物理步數、繪製次數、三角形數、解析度。
  *
- * <p>動態解析度：比目標（60 FPS 或 FPS 上限）慢一陣子，畫面解析度每次降 10%（最低是畫質本身的一半）；
- * 有餘裕時再升回來。比賽中與選賽道畫面的預覽各自有一個比例。
+ * <p>動態解析度：比目標（60 FPS 或 FPS 上限）慢一陣子，畫面解析度每次降 10%（慢很多時 20%；最低到哪裡見 Gfx.scaleMin）；
+ * 有餘裕時再升回來，升了馬上又變慢的話，下次多等一倍的時間再試，畫面不會忽清忽糊。比賽中、車庫與選賽道畫面的預覽各自有一個比例。
  */
 public final class Perf {
     private Perf() {
@@ -35,7 +35,9 @@ public final class Perf {
     private static final float[] ring = new float[RING], ringJ = new float[RING];
 
     // 動態解析度
-    private static double dynScale = 1, dynSlow = 0, dynFast = 0, dynT = 0, tpScale = 1;
+    private static double dynScale = 1, dynSlow = 0, dynFast = 0, dynT = 0, tpScale = 1, garScale = 1;
+    /** 要順暢多久才試著升回解析度（秒）；upT = 上次升回來之後過了多久。 */
+    private static double upWait = 4, upT = 1e9;
     private static String dynKey = "";
     private static int noDyn;
 
@@ -50,21 +52,21 @@ public final class Perf {
         tris = Three.triangles(Gfx.renderer);
     }
 
-    /** 現在這個畫面用的解析度比例（選賽道畫面的預覽有自己的）。 */
+    /** 現在這個畫面用的解析度比例（車庫與選賽道畫面的預覽有自己的）。 */
     private static double scaleNow() {
-        return "tracks".equals(Game.state) ? tpScale : dynScale;
+        return "tracks".equals(Game.state) ? tpScale : Game.onMenu() ? garScale : dynScale;
     }
 
     private static void applyRenderScale() {
         Gfx.renderScale = scaleNow();
-        Gfx.renderer.setPixelRatio(Math.min(Dom.dpr(), Gfx.pixelRatioMax) * Gfx.renderScale);
+        Gfx.renderer.setPixelRatio(Gfx.ratioBase() * Gfx.renderScale);
         Gfx.resize();
         ratio = Gfx.renderer.getPixelRatio();
     }
 
     /** 每格一開始：比例屬於畫面，換畫面時（例如進出選賽道畫面）先調好再畫，不會畫出空白（原 renderScaleCheck）。 */
     public static void renderScaleCheck() {
-        double want = Math.min(Dom.dpr(), Gfx.pixelRatioMax) * scaleNow();
+        double want = Gfx.ratioBase() * scaleNow();
         if (Math.abs(Gfx.renderer.getPixelRatio() - want) > 1e-3) applyRenderScale();
     }
 
@@ -72,16 +74,19 @@ public final class Perf {
     public static void dynResolution(double frameMs, double dt, double vsyncMs) {
         if (noDyn == 0) noDyn = "0".equals(Js.query("dynres")) || Bench.on() ? 1 : -1; // 測試用：網址加 ?dynres=0 時固定解析度（效能比較）
         if (noDyn > 0) return;
-        String key = "tracks".equals(Game.state) ? "tp" : "race";
+        String key = "tracks".equals(Game.state) ? "tp" : Game.onMenu() ? "gar" : "race";
         if (!key.equals(dynKey)) {
             dynKey = key;
             dynSlow = 0;
             dynFast = 0;
-            dynT = 0;
+            dynT = "gar".equals(key) ? -3 : 0; // 剛進車庫還在準備貼圖，先不算
+            upWait = 4;
+            upT = 1e9;
         }
         double cap = Settings.an("fps");
         double target = cap > 0 ? 1000 / cap : Math.max(16.67, vsyncMs);
         dynT += dt;
+        upT += dt;
         if (frameMs > target * 1.2) dynSlow += dt;
         else dynSlow = Math.max(0, dynSlow - dt * 0.5);
         if (frameMs < target * 1.06) dynFast += dt;
@@ -89,16 +94,22 @@ public final class Perf {
         if (dynT < 1.5) return;
         double sc = scaleNow();
         // 後照鏡（3.3）：慢的時候先降後照鏡的解析度，有餘裕時主畫面先升回 100% 再升後照鏡
-        if ("race".equals(key) && (dynSlow > 1 && com.grid2026.render.Mirror.lower() || dynFast > 4 && sc >= 1 && com.grid2026.render.Mirror.raise())) {
+        if ("race".equals(key) && (dynSlow > 1 && com.grid2026.render.Mirror.lower() || dynFast > upWait && sc >= 1 && com.grid2026.render.Mirror.raise())) {
             dynSlow = 0;
             dynFast = 0;
             dynT = 0;
             return;
         }
-        if (dynSlow > 1 && sc > 0.5) sc = Math.max(0.5, com.grid2026.util.JsMath.parse(Js.fixed(sc - 0.1, 2)));
-        else if (dynFast > 4 && sc < 1) sc = Math.min(1, com.grid2026.util.JsMath.parse(Js.fixed(sc + 0.1, 2)));
-        else return;
+        double lo = Gfx.scaleMin();
+        if (dynSlow > 1 && sc > lo) {
+            sc = Math.max(lo, com.grid2026.util.JsMath.parse(Js.fixed(sc - (frameMs > target * 1.6 ? 0.2 : 0.1), 2)));
+            if (upT < 12) upWait = Math.min(60, upWait * 2);
+        } else if (dynFast > upWait && sc < 1) {
+            sc = Math.min(1, com.grid2026.util.JsMath.parse(Js.fixed(sc + 0.1, 2)));
+            upT = 0;
+        } else return;
         if ("tp".equals(key)) tpScale = sc;
+        else if ("gar".equals(key)) garScale = sc;
         else dynScale = sc;
         applyRenderScale();
         dynSlow = 0;

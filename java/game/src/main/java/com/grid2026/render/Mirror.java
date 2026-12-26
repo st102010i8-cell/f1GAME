@@ -195,15 +195,15 @@ public final class Mirror {
             fresh = true;
             return;
         }
-        // 大小：上方後視畫面依框的 CSS 大小（最多 1.25 倍像素），駕駛艙鏡片用固定大小；再乘上動態解析度的比例
+        // 大小：上方後視畫面依框的 CSS 大小（最多 2 倍像素，低畫質 1.25 倍），駕駛艙鏡片用固定大小；再乘上動態解析度的比例
         if (top && ((rectT -= dt) <= 0 || settleT > 0 || rw == 0)) {
             rectT = 0.25;
             measure(fr);
         }
         double base;
-        if (top && rw > 0) base = rw * Math.min(Dom.dpr(), 1.25);
+        if (top && rw > 0) base = rw * Math.min(Dom.dpr(), Gfx.lv == 0 ? 1.25 : 2);
         else base = Dom.body().getClassList().contains("compact") ? 300 : 360;
-        base = Math.max(160, Math.min(440, base));
+        base = Math.max(160, Math.min(Gfx.lv == 0 ? 440 : 640, base));
         int w = (int) Math.round(base * scale), h = (int) Math.round(w / ASPECT);
         MirrorGl.setSize(M, w, h);
         frameNo++;

@@ -340,6 +340,7 @@ public final class Main {
         boolean gar = Game.onMenu() && Garage.ready(), tp = "tracks".equals(Game.state) && TrackPreview.active();
         if (gar || tp) Engine.tick(now, null, 0, false, Crowd.level("race".equals(Game.state) && !Game.paused()), true, Dom.shown(Dom.byId("revBtn"))); // 選賽道畫面也要更新，不然最後一個預覽音會一直響
         if (gar) {
+            if (!Flow.animating()) Perf.dynResolution(frameMs, dt, vsyncMs);
             Garage.tick();
             Garage.draw();
         } else if (tp) {
