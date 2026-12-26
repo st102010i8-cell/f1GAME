@@ -34,6 +34,8 @@ final class PodiumPeople {
     /** 小桌在車手的哪一側（+1 = 畫面右邊）。 */
     static final int[] SIDE = {1, 1, -1};
     /** 獎盃握點（杯身兩側）：高度、離中心多遠、杯壁往外斜的角度。 */
+    /** 親吻獎盃的地方：比握點高多少、離中心多遠、杯子往外傾的角度（杯口的冠才不會碰到臉）。 */
+    private static final double[] KY = {0.15, 0.09, 0.1}, KR = {0.118, 0.06, 0.155}, KP = {0.62, 0.4, 0.3};
     private static final double[] GY = {0.235, 0.17, 0.17}, GX = {0.102, 0.071, 0.114}, GB = {0.42, 0.1, 0.56};
     /** 拿在胸前時杯底的高度：大的拿低一點，不會擋住臉。 */
     private static final double[] CARRY = {0.9, 0.98, 1.08};
@@ -259,6 +261,8 @@ final class PodiumPeople {
     private final double[][] cupG = new double[3][3], cupA = new double[3][9];
     /** 舉獎盃的動作（每個車手）：舉高的程度、舉之前往下蓄力、舉高後一上一下、左右搖擺（−1..1）。 */
     private final double[] hiA = new double[3], gaA = new double[3], puA = new double[3], swA = new double[3];
+    /** 親吻獎盃、踮腳、單手抱著握拳歡呼的程度、握拳的手舉高的程度。 */
+    private final double[] kiA = new double[3], tiA = new double[3], fiA = new double[3], fyA = new double[3];
     private final double[] qt = new double[4], ax = new double[3], ay = new double[3], az3 = new double[3];
     private final double[][] cupP = new double[3][4], botP = new double[3][3], botA = new double[3][3];
     private final double[] w1 = new double[3], w2 = new double[3], w3 = new double[3];
@@ -279,11 +283,9 @@ final class PodiumPeople {
         idle = it;
         tp = it < 0 ? t : cut ? cue.put : Math.max(cue.put, cue.pop + 0.35 * sl - it);
         wt = it < 0 ? -1 : cut ? it + 1.2 : it - settle();
+        for (int r = 0; r < 3; r++) motion(r);
         for (Man m : men) base(m, t);
-        for (int r = 0; r < 3; r++) {
-            motion(r);
-            props(r, t);
-        }
+        for (int r = 0; r < 3; r++) props(r, t);
         for (Man m : men) {
             if (m.staff) staff(m, t);
             else driver(m, t);
@@ -314,6 +316,10 @@ final class PodiumPeople {
         m.w.body(w0, m.b);
         m.w.foot(0, w0, m.ft, 0);
         m.w.foot(1, w0, m.ft, 5);
+        if (!m.staff) { // 踮腳
+            m.ft[4] += 0.42 * tiA[m.r];
+            m.ft[9] += 0.42 * tiA[m.r];
+        }
         for (int k = 0; k < 2; k++) {
             double[] f = k == 0 ? m.fl : m.fr;
             w1[0] = m.ft[k * 5];
@@ -378,9 +384,14 @@ final class PodiumPeople {
         double k = up(tp, g - 0.55 * sl, 0.55 * sl);
         Human.lerp3(c, w1, w2, k);
         // 車手胸前；待機揮手時移到左手那一邊
-        double wv = wave(r), hi = hiA[r], sw = swA[r], arc = 4 * hi * (1 - hi);
+        double wv = Math.max(wave(r), fiA[r]), hi = hiA[r], sw = swA[r], arc = 4 * hi * (1 - hi);
         k = up(tp, g + 0.3 * sl, 0.6 * sl);
-        toWorld(d, 0.07 * wv + 0.07 * sw, CARRY[r] - 0.02 * wv - 0.09 * gaA[r] + (2.055 - GY[r] - CARRY[r]) * hi - 0.11 * puA[r] - sprayDip(r, t), 0.34 - 0.13 * hi + 0.06 * arc, w1);
+        toWorld(d, 0.07 * wv + 0.07 * sw, CARRY[r] - 0.02 * wv - 0.09 * gaA[r] + (2.075 - GY[r] - CARRY[r]) * hi - 0.05 * puA[r] - drop(r) - sprayDip(r, t), 0.34 - 0.18 * hi + 0.1 * arc, w1);
+        double pt = KP[r] * kiA[r];
+        if (kiA[r] > 0) { // 親吻：杯身靠到嘴邊
+            toWorld(d, 0, 1.585 - KY[r] * Math.cos(pt) + KR[r] * Math.sin(pt) - GY[r], 0.215 + KY[r] * Math.sin(pt) + KR[r] * Math.cos(pt), w2);
+            mix(w1, w2[0], w2[1], w2[2], kiA[r]);
+        }
         mix(c, w1[0], w1[1], w1[2], k);
         // 桌上
         table(r, 0.115, 0.53, w1);
@@ -398,6 +409,14 @@ final class PodiumPeople {
         A[6] = sy;
         A[7] = 0;
         A[8] = cy;
+        if (pt > 0) { // 往外傾：上、前兩個軸繞著左右的軸轉
+            double cp = Math.cos(pt), sp = Math.sin(pt);
+            for (int i = 3; i < 6; i++) {
+                double u = A[i], f = A[i + 3];
+                A[i] = u * cp + f * sp;
+                A[i + 3] = f * cp - u * sp;
+            }
+        }
         Human.set3(G, c[0], c[1] + GY[r], c[2]);
         for (int i = 0; i < 3; i++) c[i] = G[i] - A[3 + i] * GY[r];
         // 瓶子
@@ -423,14 +442,31 @@ final class PodiumPeople {
         for (int i = 0; i < 3; i++) a[i] /= l;
     }
 
-    /** 舉獎盃的動作：先往下蓄力，一口氣舉過頭，再跟著歡呼上下舉、左右搖；待機時不再舉（倒回去時直接停在胸前）。 */
+    /**
+     * 舉獎盃的動作（4.0.0-alpha.72 重新編排）：親吻獎盃 → 蹲低蓄力 → 手臂伸直一口氣舉過頭、踮起腳 → 膝蓋一彎一蹬跟著歡呼、左右轉給觀眾看 →
+     * 收回胸前用左手抱著，右手握拳歡呼。待機時不再舉（倒回去時直接停在胸前）。
+     */
     private void motion(int r) {
-        double a = cue.raise[r], u = tp - a;
-        hiA[r] = idle >= 0 ? 0 : up(tp, a + 0.26 * sl, 0.46 * sl) * (1 - up(tp, cue.put, 0.55 * sl));
-        gaA[r] = calm || idle >= 0 ? 0 : sm(u / (0.3 * sl)) * (1 - sm((u - 0.3 * sl) / (0.28 * sl)));
-        double p = u - 0.8 * sl, env = calm || idle >= 0 ? 0 : win(tp, a + 0.8 * sl, cue.put + 0.1, 0.4);
+        hiA[r] = gaA[r] = puA[r] = swA[r] = kiA[r] = tiA[r] = fiA[r] = fyA[r] = 0;
+        if (idle >= 0) return;
+        double a = cue.raise[r], u = tp - a, end = cue.put - cue.fist();
+        hiA[r] = up(tp, a + 0.3 * sl, 0.4 * sl) * (1 - up(tp, end, 0.42 * sl));
+        if (cue.kind != 2) {
+            kiA[r] = up(tp, a - 1.15, 0.6) * (1 - up(tp, a - 0.1, 0.5));
+            fiA[r] = win(tp, end + 0.1, cue.put + 0.35, 0.5);
+        }
+        if (calm) return;
+        gaA[r] = sm(u / (0.34 * sl)) * (1 - sm((u - 0.34 * sl) / (0.26 * sl)));
+        double p = u - 0.95 * sl, env = win(tp, a + 0.95 * sl, end + 0.1, 0.35);
         puA[r] = env * (0.5 - 0.5 * Math.cos(p * 7.4));
         swA[r] = env * Math.sin(p * 2.7) * (r == 1 ? -1 : 1);
+        tiA[r] = Math.max(sm((u - 0.42 * sl) / (0.24 * sl)) * (1 - sm((u - 0.8 * sl) / (0.3 * sl))), env * 0.55 * sm(1 - 1.6 * puA[r]));
+        fyA[r] = 0.5 - 0.5 * Math.cos((tp - end - 0.3) * 9.2);
+    }
+
+    /** 舉獎盃時臀部比站直低多少（蹲低是正的、踮腳是負的）；獎盃跟著身體一起上下，手臂保持伸直。 */
+    private double drop(int r) {
+        return 0.1 * gaA[r] + 0.075 * puA[r] - 0.075 * tiA[r] + 0.03 * fiA[r] * (1 - fyA[r]);
     }
 
     /** 搖香檳的程度。 */
@@ -495,9 +531,9 @@ final class PodiumPeople {
         P.lean += 0.42 * reach + 0.24 * tb;
         P.hp += 0.2 * reach + 0.28 * tb;
         double hi = hiA[r], sw = swA[r], sp = up(tp, cue.pop - 0.1, 0.35 * sl), sh = shake();
-        P.lean += 0.08 * gaA[r] - 0.07 * hi + 0.03 * puA[r] + 0.07 * sh - 0.08 * sp;
-        P.hp += 0.1 * gaA[r] - 0.26 * hi * (1 - 0.6 * Math.abs(sw)) + 0.08 * sh - 0.1 * sp;
-        P.twist += 0.2 * sw;
+        P.lean += 0.2 * gaA[r] - 0.06 * hi + 0.03 * puA[r] + 0.03 * kiA[r] - 0.05 * fiA[r] + 0.07 * sh - 0.08 * sp;
+        P.hp += 0.05 * gaA[r] - (0.16 + 0.2 * tiA[r]) * hi * (1 - 0.6 * Math.abs(sw)) + 0.16 * kiA[r] - 0.08 * fiA[r] + 0.08 * sh - 0.1 * sp;
+        P.twist += 0.24 * sw + 0.16 * fiA[r] * (0.4 + 0.6 * fyA[r]);
         P.side -= 0.07 * sw;
         P.hy += 0.12 * sw;
         P.hx += 0.045 * sw;
@@ -515,6 +551,13 @@ final class PodiumPeople {
             mix(P.L, 0.3, 1.1, 0.24, win(tp, cue.grab - 0.1, cue.grab + 0.9 * sl, 0.25 * sl)); // 換手時左手停在桌面上方，不會穿過桌子
             Human.set3(P.Lp, 1, -0.75 + 0.6 * hi, -0.35);
             Human.set3(P.Rp, -1, -0.75 + 0.6 * hi, -0.35);
+            double fi = fiA[r];
+            if (fi > 0) { // 左手抱著獎盃，右手握拳上下揮
+                Grasp q = free(m, tr, -0.36 - 0.02 * fyA[r], 1.56 + 0.42 * fyA[r] - drop(r), 0.3 - 0.1 * fyA[r], 0.1, 1, 0.3, 0.75, 0, 0.65);
+                q.curl = 1.05;
+                hand(m, q, fi);
+                Human.set3(P.Rp, -1 + 0.4 * fi, -0.75 - 0.35 * fi, -0.35);
+            }
             double v = wave(r);
             if (v > 0) { // 待機：左手抱著獎盃，右手揮
                 hand(m, free(m, tr, -0.38 + 0.08 * wv, 1.93, 0.18, 0.22 * wv - 0.08, 1, 0.05, 0.1, 0, 1), v);
@@ -523,7 +566,7 @@ final class PodiumPeople {
             }
         }
         if (!calm) { // 膝蓋跟著彎，腳不離地
-            m.hipY -= 0.07 * gaA[r] + 0.06 * puA[r] + sprayDip(r, t) + 0.02 * sh * (1 + Math.sin(t * 10.5 + r));
+            m.hipY -= drop(r) + sprayDip(r, t) + 0.02 * sh * (1 + Math.sin(t * 10.5 + r));
             double e = (t - cue.pop) * 1.7 + r * 1.3;
             P.twist += 0.3 * sp * Math.sin(e);
             P.side -= 0.07 * sp * Math.sin(e);

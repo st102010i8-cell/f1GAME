@@ -58,14 +58,14 @@ public final class People {
             + "var B=[];for(var i=0;i<n;i++)B.push(new THREE.Bone());var S=new THREE.Skeleton(B,P.inv);S.rig=rig;S.w=[];for(i=0;i<n;i++)S.w.push(new THREE.Matrix4());S.update=function(){};S.grip=[0,0];return S;")
     public static native JSObject skeleton(JSObject rig);
 
-    /** 關節的世界矩陣 → 33 根骨頭。gl、gr = 左右手握起來的程度（0 自然張開、1 握拳；負的 = 手指伸直）。 */
+    /** 關節的世界矩陣 → 33 根骨頭。gl、gr = 左右手握起來的程度（0 自然張開、1 握拳，拇指也收進來；負的 = 手指伸直）。 */
     @JSBody(params = {"S", "gl", "gr"}, script = "var P=G26P,r=S.rig,W=S.w,k=0,q=P.q||(P.q=new THREE.Quaternion()),a=P.a||(P.a=new THREE.Matrix4()),v=P.v3||(P.v3=new THREE.Vector3()),one=P.one||(P.one=new THREE.Vector3(1,1,1));"
             + "var full=function(o){W[k++].copy(o.matrixWorld)},half=function(o){q.copy(o.quaternion);if(q.w<0)q.set(-q.x,-q.y,-q.z,-q.w);q.w+=1;q.normalize();a.compose(o.position,q,one);W[k++].multiplyMatrices(o.parent.matrixWorld,a)};"
-            + "var fin=function(p,o,x,z){var e=P.eu||(P.eu=new THREE.Euler());e.set(x,0,z);q.setFromEuler(e);v.set(o[0],o[1],o[2]);a.compose(v,q,one);W[k++].multiplyMatrices(p,a)};"
+            + "var fin=function(p,o,x,z,y){var e=P.eu||(P.eu=new THREE.Euler());e.set(x,y||0,z);q.setFromEuler(e);v.set(o[0],o[1],o[2]);a.compose(v,q,one);W[k++].multiplyMatrices(p,a)};"
             + "full(r[0]);half(r[1]);full(r[1]);half(r[2]);full(r[2]);"
             + "for(var s=0;s<2;s++){var b=3+s*6,g=s?gr:gl,d=s?1:-1,F=P.fing;half(r[b]);full(r[b]);half(r[b+1]);full(r[b+1]);"
             + "var h=r[b+2].quaternion,t=Math.atan2(h.y,h.w);t-=Math.PI*Math.round(t/Math.PI);q.set(0,Math.sin(t/2),0,Math.cos(t/2));a.makeRotationFromQuaternion(q);W[k++].multiplyMatrices(r[b+1].matrixWorld,a);"
-            + "full(r[b+2]);var H=W[k-1];fin(H,F[s*3],0,d*g*1.15);fin(W[k-1],F[s*3+1],0,d*g*1.35);fin(H,F[s*3+2],-g*.35,d*g*.55);half(r[b+3]);full(r[b+3]);half(r[b+4]);full(r[b+4]);full(r[b+5])}"
+            + "full(r[b+2]);var H=W[k-1];fin(H,F[s*3],0,d*g*1.15);fin(W[k-1],F[s*3+1],0,d*g*1.35);var o=Math.max(0,Math.min(1,(g-.85)*5));fin(H,F[s*3+2],o*1.4-(1-o)*g*.35,d*(1-o)*g*.55,-d*o*.9);half(r[b+3]);full(r[b+3]);half(r[b+4]);full(r[b+4]);full(r[b+5])}"
             + "for(k=0;k<W.length;k++){a.multiplyMatrices(W[k],P.inv[k]);a.toArray(S.boneMatrices,k*16)}if(S.boneTexture)S.boneTexture.needsUpdate=true;")
     public static native void pose(JSObject S, double gl, double gr);
 
