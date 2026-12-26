@@ -40,8 +40,8 @@ public final class CareerView {
                 + "<div class=\"crSt\" id=\"crSt\"></div><p class=\"note\" id=\"crNext\"></p><div class=\"crCols\"><div><div id=\"crSign\"><h3 id=\"crSignT\"></h3><div id=\"crTeams\"></div>"
                 + "<h3>這一季跑幾站</h3><div class=\"seg\" id=\"crSize\"><button type=\"button\" data-v=\"5\">5 站</button><button type=\"button\" data-v=\"10\">10 站</button><button type=\"button\" data-v=\"18\">18 站</button></div></div>"
                 + "<div id=\"crUps\"><h3>升級賽車</h3><div id=\"crUpL\"></div><p class=\"note\">只在生涯的比賽有效。換車隊時每項會少一級。</p></div></div>"
-                + "<div><div id=\"crSet\"><h3>比賽設定</h3><div class=\"optl\">圈數</div><div class=\"seg\" id=\"crLaps\"></div><div class=\"optl\">對手強度（越強獎金越多）</div><div class=\"seg\" id=\"crDiff\"></div>"
-                + "<div class=\"optl\">起跑位置</div><div class=\"seg\" id=\"crStart\"></div><div class=\"optl\">起跑輪胎</div><div class=\"seg\" id=\"crTyre\"></div><div id=\"crWxBox\"><div class=\"optl\">天氣（只改畫面）</div><div class=\"seg\" id=\"crWx\"></div></div></div>"
+                + "<div><div id=\"crSet\"><h3>比賽設定</h3><div class=\"optl\">比賽長度</div><div class=\"seg\" id=\"crLen\"></div><p class=\"note\" id=\"crRule\" style=\"margin:4px 0 0\"></p><div class=\"optl\">對手強度（越強獎金越多）</div><div class=\"seg\" id=\"crDiff\"></div>"
+                + "<div class=\"optl\">起跑位置</div><div class=\"seg\" id=\"crStart\"></div><div class=\"optl\">起跑輪胎</div><div class=\"seg\" id=\"crTyre\"></div><div class=\"optl\">進站換上（比賽中可在暫停選單改）</div><div class=\"seg\" id=\"crPit\"></div><p class=\"note\" id=\"crTyN\" style=\"margin:4px 0 0\"></p><div id=\"crWxBox\"><div class=\"optl\">天氣（只改畫面）</div><div class=\"seg\" id=\"crWx\"></div></div></div>"
                 + "<div id=\"crPast\"><h3>歷年成績</h3><ul class=\"crHist\" id=\"crHist\"></ul></div>"
                 + "<div class=\"crEnd\" id=\"crEnd\"><button class=\"mini-btn\" id=\"crTable\" type=\"button\">積分榜與賽程</button> <button class=\"mini-btn\" id=\"crQuit\" type=\"button\">放棄這段生涯</button></div></div></div>"
                 + "<div class=\"crBar\"><button class=\"btn ghost\" id=\"crClose\" type=\"button\">關閉</button><button class=\"btn\" id=\"crGo\" type=\"button\"></button></div></div></div>";
@@ -54,11 +54,11 @@ public final class CareerView {
     private static int pick = -1, size = 5;
     private static double askT = -1e9;
     /** 生涯比賽前的選擇，離開時還原。 */
-    private static int wasTeam, wasTrack;
+    private static int wasTeam, wasTrack, wasLaps;
     private static String wasMode;
 
     /** 總部裡的比賽設定直接按原本的選項：id、原本的 id。 */
-    private static final String[][] SETS = {{"crLaps", "optLaps"}, {"crDiff", "optDiff"}, {"crStart", "optStart"}, {"crTyre", "optTyre"}, {"crWx", "optWx"}};
+    private static final String[][] SETS = {{"crDiff", "optDiff"}, {"crStart", "optStart"}, {"crTyre", "optTyre"}, {"crPit", "pauseTyre"}, {"crWx", "optWx"}};
 
     // ================= 安裝 =================
     /** SeasonView、QuickStart、Menus 安裝之後。 */
@@ -84,6 +84,17 @@ public final class CareerView {
                 }, false);
                 to.appendChild(b);
             }
+        }
+        for (int m : Career.MINUTES) {
+            Dom.El b = Dom.create("button");
+            b.setAttribute("type", "button");
+            b.setAttribute("data-v", String.valueOf(m));
+            b.setTextContent("約 " + m + " 分鐘");
+            Dom.on(b, "click", e -> {
+                Career.minutes(m);
+                sets();
+            }, false);
+            Dom.byId("crLen").appendChild(b);
         }
         Dom.El sz = Dom.byId("crSize");
         for (int i = 0; i < sz.getChildElementCount(); i++) {
@@ -134,6 +145,7 @@ public final class CareerView {
     static void open() {
         Season.use(true);
         Menus.renderMode();
+        Screens.renderPause(); // 進站換的胎：標出目前的選擇
         Menus.renderTod(); // 選賽道畫面還沒打開過時，原本的選項還沒標出目前的選擇
         pick = Career.exists() ? Career.team : -1;
         if (Season.size() > 0) size = Season.size();
@@ -163,6 +175,7 @@ public final class CareerView {
         Dom.byId("career").setHidden(true);
         Options.team = wasTeam;
         Options.track = wasTrack;
+        Options.laps = wasLaps;
         Options.mode = wasMode;
         release();
     }
@@ -194,12 +207,14 @@ public final class CareerView {
         if (!Career.racing) {
             wasTeam = Options.team;
             wasTrack = Options.track;
+            wasLaps = Options.laps;
             wasMode = Options.mode;
             Career.racing = true;
         }
         SeasonView.leave();
         Options.team = Career.team;
         Options.track = Season.next();
+        Options.laps = Career.laps(Options.track);
         Options.mode = "race";
         Career.gain = null;
         Dom.byId("career").setHidden(true);
@@ -315,6 +330,10 @@ public final class CareerView {
 
     /** 比賽設定的按鈕和原本的選項一致。 */
     private static void sets() {
+        Dom.El len = Dom.byId("crLen");
+        for (int i = 0; i < len.getChildElementCount(); i++) Dom.child(len, i).setAttribute("aria-pressed", String.valueOf(Dom.child(len, i).getAttribute("data-v").equals(String.valueOf(Career.minutes()))));
+        if (Season.next() >= 0) Dom.byId("crTyN").setTextContent("軟胎最快，約 " + Career.tyreLaps(0, Season.next()) + " 圈後衰退；中性胎約 " + Career.tyreLaps(1, Season.next()) + " 圈；硬胎較慢，可以跑完整場。");
+        if (Season.next() >= 0) Dom.byId("crRule").setTextContent("這一站 " + Career.laps(Season.next()) + " 圈，每台車至少進站換胎一次；你沒進站會加罰 30 秒。");
         Dom.byId("crWxBox").setHidden(Dom.byId("wxOpts").isHidden());
         for (String[] s : SETS) {
             Dom.El to = Dom.byId(s[0]), from = Dom.byId(s[1]);

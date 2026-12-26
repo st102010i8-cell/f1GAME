@@ -12,7 +12,7 @@ import java.util.List;
  */
 public final class ReplayTape {
     public static final int HZ = 15;
-    private static final int CH = 23, FR = HZ * 30, MAX = 16;
+    private static final int CH = 23, FR = HZ * 30, MAX = 30;
     private static final int X = 0, Y = 1, Z = 2, H = 3, V = 4, YAW = 5, STEER = 6, PITCH = 7, ROLL = 8, AERO = 9, BRK = 10, THR = 11, S = 12, D = 13, LAPS = 14, ERS = 15, RPM = 16,
             LOCK = 17, SLIDE = 18, GEAR = 19, PSIDE = 20, TYRE = 21, FLAGS = 22;
 

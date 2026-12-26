@@ -580,6 +580,10 @@ public final class Main {
                     + ",\"t\":" + num(S.ghostTime(1)) + ",\"x\":" + num(q != null ? q[0] : Double.NaN) + ",\"z\":" + num(q != null ? q[1] : Double.NaN) + ",\"delta\":" + num(S.ghostDelta())
                     + ",\"laps\":" + num(S.player.st.laps) + ",\"last\":" + num(S.player.st.lastLap) + "}";
         }
+        if (a.startsWith("autopit,")) { // 測試用（4.0.0-alpha.75）：自動駕駛在第幾圈（從 0 起算）的圈末進站，-1 = 不進站
+            autoPitLap = (int) JsMath.parse(a.substring(8));
+            return "";
+        }
         if (a.startsWith("autoset,")) {
             String[] f = com.grid2026.util.Str.split(a, ',');
             autoK = JsMath.parse(f[1]);
@@ -614,6 +618,8 @@ public final class Main {
     private static boolean simAutoRT;
 
     /** 測試用自動駕駛的一步：追蹤賽車線、依速度曲線踩油門與煞車。 */
+    private static int autoPitLap = -1;
+
     private static void autoInput(RaceSession S) {
         TrackData T = S.T;
         {
@@ -625,6 +631,9 @@ public final class Main {
                 int j = (int) ((i + Math.round(L / T.ds)) % T.n);
                 double ld = T.line[j], mm = Math.max(0, T.hwa[j] - autoM);
                 if (autoM > 0) ld = Math.max(-mm, Math.min(mm, ld));
+                double toPit = T.tl - T.pitRel(c.s), inPit = T.pitRel(c.s);
+                boolean box = T.hasPit && c.laps == autoPitLap && c.ap == 0 && (toPit < 200 || inPit < T.pitT + 40);
+                if (box) ld = T.pitSide * (toPit < 200 ? T.hwa[j] - 1.6 : (T.pitL0 + T.pitL1) / 2);
                 double tx = T.px[j] + T.nx[j] * ld, tz = T.pz[j] + T.nz[j] * ld;
                 double ang = Math.atan2(tx - c.x, tz - c.z) - c.h;
                 while (ang > Math.PI) ang -= 2 * Math.PI;
@@ -634,10 +643,12 @@ public final class Main {
                     double pp = prof[(i + q) % T.n] * autoK;
                     vt = Math.min(vt, Math.sqrt(pp * pp + 2 * 18 * q * T.ds));
                 }
+                if (box) vt = Math.min(vt, Math.sqrt(21 * 21 + 2 * 9 * Math.max(0, toPit < 200 ? toPit + T.pitT - 15 : T.pitT - 15 - inPit)));
                 RaceSession.Input in = S.input;
                 in.thrK = c.v < vt - 0.5 ? 1 : 0;
                 in.brkK = c.v > vt + 1.5 ? 1 : 0;
                 in.steerT = Math.max(-1, Math.min(1, ang * 2.2));
+                if (c.ap != 0) in.thrK = in.brkK = in.steerT = 0; // 自動進站：放手
                 in.steerTOn = true;
             }
         }

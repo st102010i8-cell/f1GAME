@@ -295,6 +295,7 @@ public final class RaceSession {
         r.modeRace = !Options.tt();
         r.tt = !r.modeRace;
         r.laps = Options.laps;
+        r.mustPit = Career.racing && r.modeRace && T.hasPit;
         r.ttFly = "fly".equals(Options.ttStart);
         r.formMode = "self".equals(Options.form) ? 1 : "auto".equals(Options.form) ? 2 : 0;
         if (r.modeRace && Js.query("podium") != null) r.formMode = 0; // 測試用（3.7）：?podium=N 不跑暖胎圈
@@ -739,6 +740,7 @@ public final class RaceSession {
             case Rules.R_LONG: return at + "一直開在界線外" + cnt;
             case Rules.R_CUT: return at + "抄捷徑，省下 " + Math.round(e.val) + " 公尺" + pen;
             case Rules.R_GIVE: return at + "界線外超過 " + carName(e.other) + "，沒有讓回位置" + pen;
+            case Rules.R_STOP: return "整場沒有進站換胎" + pen;
             case Rules.R_TT: return e.val > 0 ? "在界線外過線，這一圈不計" : at + "出界，這一圈不計";
             default:
                 return e.why == Rules.F_PUSH ? at + "被 " + carName(e.other) + " 推出賽道，不追究" : e.why == Rules.F_AVOID ? at + "閃避事故車，不追究" : at + "失控出界，已經損失時間，不追究";
@@ -806,6 +808,12 @@ public final class RaceSession {
                     break;
                 case Events.LAST_LAP:
                     radio("最後一圈，全力推進！", "final", 1);
+                    break;
+                case Events.PIT_DUE:
+                    radio(a <= 1 ? "最後一圈，還沒進站：這圈不進站會罰 " + num(Rules.STOP_PEN) + " 秒" : "還剩 " + num(a) + " 圈，記得要進站一次", "due", 1);
+                    break;
+                case Events.PIT_NEAR:
+                    ui.toast("維修道入口在前面" + (a > 0 ? "左" : "右") + "側，要進站就往" + (a > 0 ? "左" : "右") + "靠");
                     break;
                 case Events.OT_ON:
                     radio("偵測點差距 " + Js.fixed(a, 2) + " 秒 — 接下來一圈 OT 解鎖 350 kW", "ot", 3);

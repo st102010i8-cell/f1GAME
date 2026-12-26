@@ -74,6 +74,144 @@ public final class World {
     /** 世界事件（{@link #WEV_BUZZ}）。 */
     public int ev;
 
+    // ---- 電腦車進站（4.0.0-alpha.75，生涯：每台車至少進站一次） ----
+    /** 每台電腦車在第幾圈（從 0 起算）的圈末進站；-1 = 不進站或已經進過。 */
+    public int[] pitLap = new int[0];
+    /** 每台車停在維修位多久才走（秒）。 */
+    private double[] pitDwell = new double[0];
+    /** 進站路線：快車道與維修位的橫向位置（往維修道那一側為正；由 Race 寫入）。 */
+    public double pitFast, pitMid;
+    /** 進站前多遠開始往維修道那一側靠（公尺）、進入維修道後的速度（m/s）。 */
+    private static final double PIT_APP = 260, PIT_V = 21.8;
+
+    /** 排進站的圈：第 2 圈到倒數第 2 圈之間平均分散，同隊兩台錯開；早晚由亂數種子決定。 */
+    public void planPits(int laps, double seed) {
+        pitLap = new int[n];
+        pitDwell = new double[n];
+        java.util.Arrays.fill(pitLap, -1);
+        if (!tr.hasPit || laps < 3) return;
+        int span = laps - 2; // 第一圈與最後一圈不進站
+        int[] seen = new int[tr.pitBoxes.length];
+        for (int k = 0; k < n; k++) {
+            CarState c = cars[k];
+            prnd[0] = Rng.seed(seed, 5000 + k);
+            double u = Rng.next(prnd, 0);
+            pitDwell[k] = 2.3 + 1.4 * Rng.next(prnd, 0);
+            int mate = seen[c.ti]++;
+            if (c.me) continue;
+            // 同隊一台在前半、一台在後半
+            pitLap[k] = 1 + (int) Math.min(span - 1, Math.floor((mate + u) / 2 * span));
+        }
+    }
+
+    private final double[] prnd = new double[1];
+
+    /** 這台車在維修道的路線上：離入口 rr 公尺的橫向位置（往維修道那一側為正）。 */
+    private double pitPath(CarState c, double rr, double rb) {
+        double T = tr.pitT, E = tr.pitLen;
+        if (rr < T) return lerp(c.apIn, pitFast, formSmooth((rr - c.apR0) / Math.max(8, T - c.apR0)));
+        if (rr < rb - 28) return pitFast;
+        if (rr < rb - 6) return lerp(pitFast, pitMid, formSmooth((rr - (rb - 28)) / 22));
+        if (rr < rb) return pitMid;
+        if (rr < rb + 24) return lerp(pitMid, pitFast, formSmooth((rr - rb) / 24));
+        if (rr < E - T) return pitFast;
+        return lerp(pitFast, tr.hwAt(c.s) - 2.2, formSmooth((rr - (E - T)) / T));
+    }
+
+    /** 維修道裡前方最近的車（同一條路線上、或停在同一個維修位）限制的車速；沒有時是無限大。玩家的自動進站也用。 */
+    public double pitFollow(CarState c) {
+        double rr = tr.pitRel(c.s), vt = Double.POSITIVE_INFINITY;
+        for (int q = 0; q < n; q++) {
+            CarState o = cars[q];
+            if (o == c || o.ap == 0 && !o.inPit) continue;
+            double g = tr.pitRel(o.s) - rr;
+            if (g <= 0 || g > 60 || g == 0) continue;
+            boolean box = o.ti == c.ti && c.ap == 1 && o.ap == 1;
+            if (Math.abs(o.d - c.d) > CAR_W + 0.3 && !box) continue;
+            vt = Math.min(vt, Math.max(0, Math.min(o.v + (g - CAR_L - 3) * 0.8, Math.sqrt(2 * 6 * Math.max(0, g - CAR_L - 1.5)))));
+        }
+        return vt;
+    }
+
+    /** 快車道後方有車靠近：先別出維修位。 */
+    private boolean pitBusy(CarState c) {
+        double rr = tr.pitRel(c.s);
+        for (int q = 0; q < n; q++) {
+            CarState o = cars[q];
+            if (o == c || o.ap == 0 && !o.inPit || o.v < 5) continue;
+            double g = rr - tr.pitRel(o.s);
+            if (g > -CAR_L && g < 26 && Math.abs(o.d * tr.pitSide - pitFast) < 1.2) return true;
+        }
+        return false;
+    }
+
+    /** 這一圈要進站，而且已經接近入口。 */
+    private boolean pitComing(int k, CarState c) {
+        return live && !formOn && k < pitLap.length && pitLap[k] >= 0 && c.laps == pitLap[k] && !c.finished && tr.pitRel(c.s) > tr.tl - PIT_APP;
+    }
+
+    /** 電腦車在維修道裡的一步：進站、停在自己的維修位、出站。傳回 false = 沒有進站，照常跑。 */
+    private boolean pitDrive(int k, double dt) {
+        CarState c = cars[k];
+        double rr = tr.pitRel(c.s), prevSv = c.s, prevD = c.d;
+        if (c.ap == 0) {
+            if (k >= pitLap.length || pitLap[k] < 0 || c.laps != pitLap[k] || c.finished || rr > tr.pitT * 0.6) return false;
+            c.ap = 1;
+            c.apIn = c.d * tr.pitSide;
+            c.apR0 = rr;
+            c.pitT = 0;
+            c.pitDone = false;
+            c.lane = 0;
+            c.laneT = 0;
+        }
+        double rb = tr.pitRel(tr.pitBoxes[c.ti]), T = tr.pitT, E = tr.pitLen;
+        double vt = rr < T ? Math.sqrt(PIT_V * PIT_V + 2 * 11 * (T - rr)) : rr < E - T ? PIT_V : 45;
+        vt = Math.min(vt, pitFollow(c));
+        if (c.ap == 1) {
+            vt = Math.min(vt, Math.sqrt(2 * 4.5 * Math.max(0, rb - rr)));
+            if (rb - rr < 0.5) {
+                vt = 0;
+                c.v = 0;
+                c.pitT += dt;
+                if (c.pitT > pitDwell[k]) {
+                    if (!c.pitDone) drv.newTyres(k);
+                    c.pitDone = true;
+                    if (!pitBusy(c) || c.pitT > pitDwell[k] + 4) {
+                        c.ap = 2;
+                        c.pitT = 0;
+                        pitLap[k] = -1;
+                    }
+                }
+            } else vt = Math.max(vt, Math.min(0.8, pitFollow(c)));
+        }
+        c.v = c.v < vt ? Math.min(vt, c.v + (rr > E - T ? 9 : 7) * dt) : Math.max(vt, c.v - 14 * dt);
+        c.s = tr.wrapS(c.s + c.v * dt);
+        rr = tr.pitRel(c.s);
+        double want = tr.pitSide * pitPath(c, rr, rb);
+        c.d = prevD + clamp(want - prevD, -6 * dt, 6 * dt);
+        c.dv = 0;
+        c.dT = c.d;
+        c.dvel = (c.d - prevD) / dt;
+        c.xmode = false;
+        c.otActive = false;
+        c.inPit = tr.inPit(c.s, c.d);
+        c.pside = rr > T && rr < E - T ? 1 : 0;
+        steerHead(c, dt);
+        core.rideHeight(c, dt);
+        c.aero += (0 - c.aero) * Math.min(1, dt * 5);
+        c.idx = (int) (Math.floor(c.s / tr.ds) % tr.n);
+        if (c.ap == 2 && rr >= E - 4) { // 回到賽道：先守在外側，再慢慢回賽車線
+            c.ap = 0;
+            c.inPit = false;
+            c.pside = 0;
+            offV[k] = 0;
+            c.lane = c.d - lineAt(c.s);
+            c.laneT = 2;
+        }
+        adv(k, prevSv);
+        return true;
+    }
+
     // ---- 走物理的電腦車用的設定（原 js/ai.js AI_PHYS_SET） ----
     public static final double AI_STEER_A = 1, AI_WEIGHT = 1, AI_DEAD = 10, AI_DF = 0, AI_RATIO = 1, AI_BIAS = 56, AI_CHARGE = 2, AI_MODE_KW = 220;
 
@@ -237,6 +375,8 @@ public final class World {
     // ================= 電腦車：沿賽道移動（原版模型，原 js/ai.js updateAI） =================
     public void updateAI(int k, double dt) {
         CarState c = cars[k];
+        if (pitDrive(k, dt)) return;
+        boolean toPit = pitComing(k, c);
         double[] P = prof[c.ti], K = paceK();
         double prevSv = c.s, prevD = c.d;
         boolean racing = raceT > or(c.react, 0);
@@ -275,6 +415,7 @@ public final class World {
         c.otActive = c.otAvail && zi >= 0 && drv.useOT(k, attacking, defending);
         if (c.otActive) target *= 1.015;
         if (k < yieldTo.length && yieldTo[k] >= 0) target = Math.min(target, Math.max(10, cars[yieldTo[k]].v - 6)); // 4.0.0-alpha.6：把位置讓回去
+        if (toPit) target = Math.min(target, Math.sqrt(PIT_V * PIT_V + 2 * 11 * (tr.tl - tr.pitRel(c.s) + tr.pitT)));
         double want = target;
         // 前車停在路上、自己也停在它後面：停著時沒辦法往旁邊移，會一直卡住。停 1 秒後慢慢往空的那一側移，旁邊剛好過得去就慢慢開過去
         if (!racing || !(raceT > 8) || fo < 0 || cars[fo].v >= 3) stopT[k] = 0;
@@ -287,7 +428,7 @@ public final class World {
             if (vAllow < target) target = vAllow;
             if (gap < 1) c.v = Math.min(c.v, Math.max(0, o.v - (1 - gap) * 2));
         }
-        pullOut(c, fo, fg, want, racing, hold, base, pc);
+        if (!toPit) pullOut(c, fo, fg, want, racing, hold, base, pc);
         if (!around) target = Math.min(target, drv.abortCheck(k, c, vNext, pc)); // 煞車點前還沒並排：放棄超車
         else if (!squeeze && c.laneT > 0 && fg - CAR_L > 0.8) target = Math.max(target, Math.min(want, 1.5));
         c.laneT -= dt;
@@ -323,6 +464,7 @@ public final class World {
         double base1 = holdNow ? c.col : lineAt(c.s);
         // 3.5：每台車的過彎線有一點不一樣；失誤時往外側跑寬（最多兩輪壓出路面）
         double dT = (holdNow ? c.col : lineAt(c.s) + drv.lineVar(k, c, ksH) + drv.misOff(k)) + c.lane;
+        if (toPit) dT = tr.pitSide * (hwd - 1.8); // 要進站：靠到維修道那一側
         if (startPhase(c) && racing && !holdNow && blockedAcross(c, dT, pc)) dT = c.d;
         dT = keepClear(c, dT, pc, dt);
         dT = clamp(dT, -(hwd - 1.1 + allow), hwd - 1.1 + allow);

@@ -68,7 +68,9 @@ public final class Rules {
 
     // ================= 判罰紀錄（無線電、結算表明細） =================
     /** 種類：搶跑、維修道超速、出界、一直開在外面、抄捷徑、沒有讓回位置、不追究、計時賽這一圈不計。 */
-    public static final int R_JUMP = 0, R_PIT = 1, R_LIMIT = 2, R_LONG = 3, R_CUT = 4, R_GIVE = 5, R_FREE = 6, R_TT = 7;
+    public static final int R_JUMP = 0, R_PIT = 1, R_LIMIT = 2, R_LONG = 3, R_CUT = 4, R_GIVE = 5, R_FREE = 6, R_TT = 7, R_STOP = 8;
+    /** 規定要進站卻沒有進站的罰秒（比進站一次多花的時間長，不進站不會比較快）。 */
+    public static final double STOP_PEN = 30;
     /** 不追究的原因：被推出去、閃避前方的車、失控而且已經損失時間。 */
     public static final int F_PUSH = 1, F_AVOID = 2, F_SPIN = 3;
 
@@ -495,6 +497,7 @@ public final class Rules {
     /** 衝線的那一刻（算完賽時間之前）：還欠著的位置直接罰。 */
     void finish(int k) {
         if (k < off.length && off[k].give != 0) giveFail(k, off[k]);
+        if (k == r.pk && r.pitDue()) post(rec(k, R_STOP, r.car(k).s, STOP_PEN));
     }
 
     /** 計時賽：這一圈不計（不套用免罰）；一直到過線都還在外面的話，新的一圈也不計（{@link Timing}）。 */
@@ -626,6 +629,7 @@ public final class Rules {
             if (rb - rr < 1.2) vt = 0;
         } else if (rr > tr.pitLen - tr.pitT) vt = 40;
         if (c.ap == AP_IN && pos(c.pitT)) vt = 0;
+        else vt = Math.min(vt, r.world.pitFollow(c)); // 維修道裡前面有車：跟著，不要撞上去
         double e = vt - v;
         double thr = e > 0.3 ? clamp(e * 0.35, 0.15, 1) : 0, brk = e < -0.3 ? clamp(-e * 0.22, 0.1, 1) : 0;
         if (vt == 0) { // 停住時不踩煞車，坡道駐車會讓車停住（3.3.1 起玩家的車按煞車本來就不會倒車）
