@@ -147,6 +147,7 @@ public final class Page {
             + "#settings:not(#z) .set{margin:0 0 auto}\n" // 靠上固定：換分頁時分頁列不會跟著內容長短上下跳
             + "#lb:not(#z) #lbClose,#season:not(#z) #ssClose{position:sticky;bottom:0;z-index:2;box-shadow:0 0 0 8px #0f151d,0 calc(10px + var(--sab)) 0 8px #0f151d}\n" // 手機上名單很長，關閉鈕不用捲到最底才看得到
             + "#career .crBar::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:20px;background:linear-gradient(rgba(15,21,29,0),#0f151d);pointer-events:none}\n" // 手機上「這一季跑幾站」在下面，淡出讓人知道可以往下捲
+            + "body.compact .driverRow.glass:not(#z){background:rgba(9,12,17,.66)}\n" // 這張卡疊在車子上，沒有底色時「車號」和說明會被輪胎蓋糊
             // 寬而不高的螢幕（例如 1707×876）：生涯的結算多了積分與獎金，表格縮一點才不會被捲軸切掉
             + "@media (min-width:1500px) and (min-height:800px) and (max-height:1000px){body.podRes:not(#z) #results .res{width:min(46vw,860px);padding:16px 22px}body.podRes:not(#z) #results .res table{font-size:14px}body.podRes:not(#z) #results .res :is(td,th){padding:4px 7px}}\n"
             // 選賽道畫面後面發光的賽道會穿過字：面板與賽道卡片加上底色
