@@ -39,6 +39,15 @@ public final class Perf {
     /** 要順暢多久才試著升回解析度（秒）；upT = 上次升回來之後過了多久。 */
     private static double upWait = 4, upT = 1e9;
     private static String dynKey = "";
+    /**
+     * 降解析度有沒有用（4.0.0-alpha.81）：0 = 還沒降；1 = 正在降（from = 開始降之前每格幾毫秒、fromSc、fromMir = 那時的比例）；
+     * 2 = 降到底也沒有變快，升回原本的比例再量一次確認（low = 降到底時每格幾毫秒、lowSc、lowMir）；3 = 確認有用，不再試；
+     * 4 = 確認沒有用（手機的省電模式固定 30 FPS、或慢的是處理器），holdT 秒內不再降。
+     */
+    private static int probe;
+    private static double from, fromSc, fromMir, low, lowSc, lowMir, holdT, hold = 120;
+    /** 最近約半秒的平均每格毫秒數（NaN = 重新開始量）。 */
+    private static double avg = Double.NaN;
     private static int noDyn;
 
     /** 物理跑了幾步（runPhysics 每次呼叫）。 */
@@ -71,7 +80,7 @@ public final class Perf {
     }
 
     /** 動態解析度（原 dynResolution）：比賽中（沒暫停、黑幕已淡出）每格呼叫。 */
-    public static void dynResolution(double frameMs, double dt, double vsyncMs) {
+    public static void dynResolution(double frameMs, double dt) {
         if (noDyn == 0) noDyn = "0".equals(Js.query("dynres")) || Bench.on() ? 1 : -1; // 測試用：網址加 ?dynres=0 時固定解析度（效能比較）
         if (noDyn > 0) return;
         String key = "tracks".equals(Game.state) ? "tp" : Game.onMenu() ? "gar" : "race";
@@ -82,39 +91,88 @@ public final class Perf {
             dynT = "gar".equals(key) ? -3 : 0; // 剛進車庫還在準備貼圖，先不算
             upWait = 4;
             upT = 1e9;
+            if (probe != 4) probe = 0;
+            avg = Double.NaN;
         }
         double cap = Settings.an("fps");
-        double target = cap > 0 ? 1000 / cap : Math.max(16.67, vsyncMs);
+        // 目標不看量到的螢幕更新間隔：畫面一直只有 30 FPS 時，量到的也是 33 ms，會以為螢幕就是這樣而永遠不降（4.0.0-alpha.81）
+        double target = cap > 0 ? 1000 / cap : 16.67;
         dynT += dt;
         upT += dt;
         if (frameMs > target * 1.2) dynSlow += dt;
         else dynSlow = Math.max(0, dynSlow - dt * 0.5);
         if (frameMs < target * 1.06) dynFast += dt;
         else dynFast = 0;
+        if (holdT > 0) holdT -= dt;
+        if (dynT > 0.5) { // 剛換解析度的半秒不算
+            avg = Double.isNaN(avg) ? frameMs : avg + (frameMs - avg) * Math.min(1, dt / 0.6);
+        }
         if (dynT < 1.5) return;
         double sc = scaleNow();
-        // 後照鏡（3.3）：慢的時候先降後照鏡的解析度，有餘裕時主畫面先升回 100% 再升後照鏡
-        if ("race".equals(key) && (dynSlow > 1 && com.grid2026.render.Mirror.lower() || dynFast > upWait && sc >= 1 && com.grid2026.render.Mirror.raise())) {
-            dynSlow = 0;
-            dynFast = 0;
-            dynT = 0;
+        boolean race = "race".equals(key);
+        if (probe == 2) { // 升回去之後：真的變慢就回到降過的比例，不然以後就維持清楚的畫面
+            if (avg > low * 1.1) {
+                probe = 3;
+                if (race) com.grid2026.render.Mirror.scale(lowMir);
+                setScale(key, lowSc);
+            } else {
+                probe = 4;
+                holdT = hold;
+                hold = Math.min(600, hold * 2);
+                settle();
+            }
             return;
         }
+        if (probe == 4 && holdT <= 0) probe = 0;
         double lo = Gfx.scaleMin();
-        if (dynSlow > 1 && sc > lo) {
+        boolean slow = dynSlow > 1 && probe != 4;
+        if (slow && probe == 0) {
+            probe = 1;
+            from = avg;
+            fromSc = sc;
+            fromMir = com.grid2026.render.Mirror.scale();
+        }
+        // 後照鏡（3.3）：慢的時候先降後照鏡的解析度，有餘裕時主畫面先升回 100% 再升後照鏡
+        if (race && (slow && com.grid2026.render.Mirror.lower() || dynFast > upWait && sc >= 1 && com.grid2026.render.Mirror.raise())) {
+            settle();
+            return;
+        }
+        if (slow && sc > lo) {
             sc = Math.max(lo, com.grid2026.util.JsMath.parse(Js.fixed(sc - (frameMs > target * 1.6 ? 0.2 : 0.1), 2)));
             if (upT < 12) upWait = Math.min(60, upWait * 2);
+        } else if (slow && probe == 1) { // 已經降到底了還是慢：跟開始時比，看有沒有用
+            if (avg < from * 0.9) {
+                probe = 3;
+                return;
+            }
+            probe = 2;
+            low = avg;
+            lowSc = sc;
+            lowMir = com.grid2026.render.Mirror.scale();
+            if (race) com.grid2026.render.Mirror.scale(fromMir);
+            sc = fromSc;
         } else if (dynFast > upWait && sc < 1) {
             sc = Math.min(1, com.grid2026.util.JsMath.parse(Js.fixed(sc + 0.1, 2)));
             upT = 0;
+            if (probe == 1) probe = 0;
         } else return;
+        setScale(key, sc);
+    }
+
+    private static void setScale(String key, double sc) {
         if ("tp".equals(key)) tpScale = sc;
         else if ("gar".equals(key)) garScale = sc;
         else dynScale = sc;
         applyRenderScale();
+        settle();
+    }
+
+    /** 剛換過比例：重新開始量。 */
+    private static void settle() {
         dynSlow = 0;
         dynFast = 0;
         dynT = 0;
+        avg = Double.NaN;
     }
 
     /** 從背景分頁切回來、3D 中斷恢復：重新開始算，停住的時間不算進去（3.5.2）。 */

@@ -400,6 +400,13 @@ public final class Pad {
         }
         boolean mv = moved() || first;
         if (mv) used = true;
+        // 4.0.0-alpha.81：開車中按了一下鍵盤（例如方向鍵），手把的扳機還一直按著：鍵盤放開後接回手把，不用先放開扳機再按
+        boolean still = !mv && used && dev == KEY && driving && standard() && Game.driving() && (val(THR) > 0.5 || val(BRK) > 0.5) && keysUp(Game.session.input);
+        backT = still ? backT + dt : 0;
+        if (backT > 0.15) {
+            backT = 0;
+            mv = true;
+        }
         if (mv && dev != PAD) {
             use(PAD);
             if (!driving) block(); // 選單裡的第一下只叫出外框，不直接確認
@@ -415,6 +422,12 @@ public final class Pad {
         if (dev != PAD) return;
         if (drive) drive(dt);
         else PadNav.tick(dt);
+    }
+
+    private static double backT;
+
+    private static boolean keysUp(RaceSession.Input i) {
+        return i.thrK + i.brkK + i.left + i.right + i.ot + i.clutchK == 0;
     }
 
     /** 現在按著的都要放開後才算新的一次。 */

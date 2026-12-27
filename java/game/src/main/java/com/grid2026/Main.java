@@ -300,7 +300,7 @@ public final class Main {
         if (!CameraRig.lookBack) Mirror.tag(false);
         if (!Game.inRace()) Mirror.idle();
         if (Game.inRace() && !Game.paused() && !Loader.hold() || "tracks".equals(Game.state) && TrackPreview.steady() && !Flow.animating())
-            Perf.dynResolution(frameMs, dt, vsyncMs);
+            Perf.dynResolution(frameMs, dt);
         lineTick();
         Hud.tickToast(dt);
         Game.applyCamClass();
@@ -318,13 +318,13 @@ public final class Main {
         Menus.tick(uiDt);
         Podium.tick(uiDt); // 3.7：頒獎典禮的黑幕與場景建造
         if (Podium.on()) { // 典禮中：不跑物理、不畫賽道，引擎聲停著
-            Perf.dynResolution(frameMs, dt, vsyncMs);
+            Perf.dynResolution(frameMs, dt);
             Podium.frame(uiDt);
             Engine.tick(now, null, 0, false, 0);
             return;
         }
         if (com.grid2026.ui.Replay.on() && !Loader.covered()) { // 4.0.0-alpha.17：賽後重播：不跑物理，車的位置來自錄影
-            Perf.dynResolution(frameMs, dt, vsyncMs);
+            Perf.dynResolution(frameMs, dt);
             com.grid2026.ui.Replay.frame(now, dt);
             draw();
             Snap.afterDraw();
@@ -342,7 +342,7 @@ public final class Main {
         boolean gar = Game.onMenu() && Garage.ready(), tp = "tracks".equals(Game.state) && TrackPreview.active();
         if (gar || tp) Engine.tick(now, null, 0, false, Crowd.level("race".equals(Game.state) && !Game.paused()), true, Dom.shown(Dom.byId("revBtn"))); // 選賽道畫面也要更新，不然最後一個預覽音會一直響
         if (gar) {
-            if (!Flow.animating()) Perf.dynResolution(frameMs, dt, vsyncMs);
+            if (!Flow.animating()) Perf.dynResolution(frameMs, dt);
             Garage.tick();
             Garage.draw();
         } else if (tp) {
