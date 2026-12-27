@@ -400,7 +400,7 @@ public final class Pad {
         }
         boolean mv = moved() || first;
         if (mv) used = true;
-        // 4.0.0-alpha.76：開車中按了一下鍵盤（例如方向鍵），手把的扳機還一直按著：鍵盤放開後接回手把，不用先放開扳機再按
+        // 4.0.0-alpha.74：開車中按了一下鍵盤（例如方向鍵），手把的扳機還一直按著：鍵盤放開後接回手把，不用先放開扳機再按
         boolean still = !mv && used && dev == KEY && driving && standard() && Game.driving() && (val(THR) > 0.5 || val(BRK) > 0.5) && keysUp(Game.session.input);
         backT = still ? backT + dt : 0;
         if (backT > 0.15) {
