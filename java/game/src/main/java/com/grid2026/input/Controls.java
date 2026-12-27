@@ -166,7 +166,7 @@ public final class Controls {
                 break;
         }
         if (e.isRepeat()) return;
-        if (Game.paused() && ("reset".equals(act) || "overtake".equals(act) || "aero".equals(act) || act.startsWith("shift") || act.startsWith("ers"))) return; // 暫停中按到 R 不會把車停下來重置，也不換檔、不換電能
+        if (Game.paused() && ("reset".equals(act) || "pitLim".equals(act) || "overtake".equals(act) || "aero".equals(act) || act.startsWith("shift") || act.startsWith("ers"))) return; // 暫停中按到 R 不會把車停下來重置，也不換檔、不換電能
         switch (act) {
             case "aero":
                 Game.pressAero(i);
@@ -192,6 +192,9 @@ public final class Controls {
                 break;
             case "lookBack":
                 LookBack.press(0);
+                break;
+            case "pitLim":
+                Game.toggleLimiter();
                 break;
             case "line":
                 com.grid2026.ui.Screens.cycleLine();
@@ -513,6 +516,7 @@ public final class Controls {
         tap("tX", () -> Game.pressAero(in()));
         tap("tOT", Game::toggleOT);
         tap("tCam", Game::cycleCam);
+        tap("tLim", Game::toggleLimiter);
         // 向後看：按住型的觸控鈕，手指滑出按鈕 24 px、多指、取消、失焦都會放開
         {
             Dom.El tb = Dom.byId("tBack");

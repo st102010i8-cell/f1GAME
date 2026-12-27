@@ -28,15 +28,15 @@ public final class Settings {
     /** 預設設定（原 DEF_SET，JSON 原文）。 */
     public static final String DEF_SET = "{\"keys\":{\"throttle\":[\"KeyW\",\"ArrowUp\"],\"brake\":[\"KeyS\",\"ArrowDown\"],\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],"
             + "\"shiftUp\":[\"KeyE\",\"PageUp\"],\"shiftDown\":[\"KeyQ\",\"PageDown\"],\"aero\":[\"Space\",null],\"overtake\":[\"ShiftLeft\",\"ShiftRight\"],\"ersUp\":[\"KeyF\",\"Equal\"],"
-            + "\"ersDown\":[\"KeyV\",\"Minus\"],\"camera\":[\"KeyC\",null],\"lookBack\":[\"KeyB\",null],\"line\":[\"KeyL\",null],\"reset\":[\"KeyR\",null],\"mute\":[\"KeyM\",null],\"fullscreen\":[\"KeyG\",null],"
+            + "\"ersDown\":[\"KeyV\",\"Minus\"],\"camera\":[\"KeyC\",null],\"lookBack\":[\"KeyB\",null],\"pitLim\":[\"KeyN\",null],\"line\":[\"KeyL\",null],\"reset\":[\"KeyR\",null],\"mute\":[\"KeyM\",null],\"fullscreen\":[\"KeyG\",null],"
             + "\"pause\":[\"Escape\",\"KeyP\"]},"
             + "\"assist\":{\"gearbox\":\"auto\",\"aero\":\"auto\",\"aeroV\":1,\"steer\":1,\"weight\":1,\"dead\":10,\"steerMode\":\"drag\",\"vol\":70,\"line\":\"full\",\"lineStyle\":\"3d\",\"fps\":0,"
-            + "\"gfx\":\"mid\",\"launch\":\"manual\",\"guard\":true,\"perf\":false,\"perfMenu\":false,\"touch\":\"auto\",\"ramp\":false,\"abs\":\"auto\",\"brkRamp\":true,\"wheelLock\":120,\"autoPit\":true,\"cpGauge\":\"small\",\"showcase\":true,"
+            + "\"gfx\":\"mid\",\"launch\":\"manual\",\"guard\":true,\"perf\":false,\"perfMenu\":false,\"touch\":\"auto\",\"ramp\":false,\"abs\":\"auto\",\"brkRamp\":true,\"wheelLock\":120,\"autoPit\":true,\"pitLim\":\"auto\",\"cpGauge\":\"small\",\"showcase\":true,"
             + "\"stands\":true,\"crowdSnd\":true,\"mirror\":\"auto\",\"lookBack\":\"hold\",\"ghost\":true,\"ghostOp\":45,\"podium\":\"full\",\"camFx\":true},\"touchLayout\":{},\"touchLayoutM\":{},"
             + "\"setup\":{\"df\":0,\"gearing\":\"std\",\"bias\":56,\"ers\":\"balance\",\"tyre\":\"M\",\"pitTyre\":\"M\",\"mode\":2,\"prevMode\":2,\"trim\":[0,0,0,0],\"charge\":2}}";
     /** 動作與中文名稱（原 ACTIONS，設定畫面的鍵位表順序）。 */
     public static final String[][] ACTIONS = {{"throttle", "油門"}, {"brake", "煞車"}, {"left", "左轉"}, {"right", "右轉"}, {"shiftUp", "升檔"}, {"shiftDown", "降檔"},
-            {"aero", "直道模式 X / Z"}, {"overtake", "Overtake 超車模式"}, {"ersUp", "電能模式 往上"}, {"ersDown", "電能模式 往下"}, {"camera", "切換視角"}, {"lookBack", "向後看"},
+            {"aero", "直道模式 X / Z"}, {"overtake", "Overtake 超車模式"}, {"ersUp", "電能模式 往上"}, {"ersDown", "電能模式 往下"}, {"camera", "切換視角"}, {"lookBack", "向後看"}, {"pitLim", "維修道限速器（手動時）"},
             {"line", "賽車線 完整／僅彎道／關閉"}, {"reset", "回到賽道"}, {"mute", "引擎聲開關"}, {"fullscreen", "全螢幕"}, {"pause", "暫停"}};
 
     /** 目前的設定（JS 物件，格式即存檔格式）。 */
@@ -68,21 +68,9 @@ public final class Settings {
                     JSObject v = Js.get(k, ac[0]);
                     if (v != null && Js.isArray(v)) Js.set(mine, ac[0], v);
                 }
-                // 3.3 新增的「向後看」：舊存檔若已把 B 給了別的動作，就先不設定，避免一鍵兩用
-                JSObject lb = Js.get(k, "lookBack");
-                if (lb == null || !Js.isArray(lb)) {
-                    boolean taken = false;
-                    for (String[] ac : ACTIONS) {
-                        if ("lookBack".equals(ac[0])) continue;
-                        JSObject arr = Js.get(mine, ac[0]);
-                        if (arr == null || !Js.isArray(arr)) continue;
-                        for (int i = 0; i < Js.len(arr); i++) {
-                            JSObject c = Js.at(arr, i);
-                            if (c != null && !Js.isNull(c) && "KeyB".equals(Js.asString(c))) taken = true;
-                        }
-                    }
-                    if (taken) Js.set(mine, "lookBack", Json.parse("[null,null]"));
-                }
+                // 後來新增的動作：舊存檔若已把預設的鍵給了別的動作，就先不設定，避免一鍵兩用
+                freeKey(k, mine, "lookBack", "KeyB");
+                freeKey(k, mine, "pitLim", "KeyN");
             }
         }
         JSObject S = setup();
@@ -93,6 +81,29 @@ public final class Settings {
         JSObject tr = Js.get(S, "trim");
         if (tr == null || !Js.isArray(tr) || Js.len(tr) != 4) Js.set(S, "trim", Json.parse("[0,0,0,0]"));
         buildKeyMap();
+    }
+
+    /** 存檔 k 裡還沒有動作 act 時：它的預設鍵 code 已經給了別的動作，就改成沒有設定。 */
+    private static void freeKey(JSObject k, JSObject mine, String act, String code) {
+        JSObject old = Js.get(k, act);
+        if (old != null && Js.isArray(old)) return;
+        for (String[] ac : ACTIONS) {
+            if (act.equals(ac[0])) continue;
+            JSObject arr = Js.get(mine, ac[0]);
+            if (arr == null || !Js.isArray(arr)) continue;
+            for (int i = 0; i < Js.len(arr); i++) {
+                JSObject c = Js.at(arr, i);
+                if (c != null && !Js.isNull(c) && code.equals(Js.asString(c))) {
+                    Js.set(mine, act, Json.parse("[null,null]"));
+                    return;
+                }
+            }
+        }
+    }
+
+    /** 4.0.0-alpha.86：維修道限速器由玩家自己開關（和自動進站只能選一個：車隊開車時限速器用不到）。 */
+    public static boolean pitManual() {
+        return "manual".equals(a("pitLim")) && Js.isFalse(assist(), "autoPit");
     }
 
     private static String orEmpty(String v) {

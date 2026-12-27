@@ -37,6 +37,8 @@ public final class CarCore {
     // ---- 4.0.0-alpha.5：防鎖死煞車、鍵盤煞車漸進（只有玩家的車；這些欄位不在共用陣列裡，電腦車用不到） ----
     /** 防鎖死煞車：0 關、1 自動（只有用鍵盤煞車時）、2 開。 */
     public int absMode;
+    /** 4.0.0-alpha.86：玩家自己開關維修道限速器（關掉時維修道裡照原本自動限速）、限速器開著。 */
+    public boolean pitMan, limOn;
     /** 生涯模式的「輪胎保養」：磨耗的倍率（只有玩家的車算輪胎，1 = 照原本）。 */
     public double wearK = 1;
     /** 鍵盤煞車漸進：按下約 0.15 秒到 100%，放開約 0.08 秒歸零。 */
@@ -206,6 +208,8 @@ public final class CarCore {
             }
             if (c.lSpin > 0) c.lSpin -= dt;
         }
+        // 手動限速器：只斷油，不會幫忙煞車
+        if (c.me && pitMan && limOn && !c.uAp) thr *= clamp((22.2 - v) / 0.8, 0, 1);
         locate(c);
         double slope = or(c.slope, 0);
         double ad = Math.abs(c.d), hwc = tr.hwAt(c.s);
@@ -419,7 +423,7 @@ public final class CarCore {
         {
             boolean pin = tr.inPit(c.s, c.d);
             c.inPit = pin;
-            if (pin && v > 22.2) v = Math.max(22.2, v - 30 * dt);
+            if (pin && v > 22.2 && !(c.me && pitMan)) v = Math.max(22.2, v - 30 * dt);
             double db = c.s - c.boxS;
             if (db > tr.tl / 2) db -= tr.tl;
             if (db < -tr.tl / 2) db += tr.tl;

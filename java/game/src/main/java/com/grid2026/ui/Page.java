@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.85";
+    public static final String VERSION = "4.0.0-alpha.86";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "*{touch-action:manipulation}\n#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -129,6 +129,13 @@ public final class Page {
             + "#tBack svg{width:19px;height:19px;flex:none;pointer-events:none}\n#tBack b{font:inherit;pointer-events:none}\n"
             + "body.compact #touch > #tBack{width:42px;height:26px;border-radius:15px;font-size:11px;left:calc(var(--sl) + 91px);bottom:calc(var(--sb) + 135px)}\n"
             + "body.compact #tBack svg{width:15px;height:15px}\nbody.compact #tBack b{display:none}\n"
+            // 維修道限速器按鈕（手動時才有）：和向後看一樣大
+            + "#touch > #tLim{width:58px;height:44px;left:max(24px,var(--sal));bottom:calc(18px + 176px + 12px + 44px + 10px + 54px + var(--sab));touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}\n"
+            + "#touch > #tLim[hidden]{display:none}\n#touch > #tLim.act{background:var(--signal);color:#0b1016;border-color:var(--signal)}\n"
+            + "body.compact #touch > #tLim{width:42px;height:26px;border-radius:15px;font-size:11px;left:calc(var(--sl) + 141px);bottom:calc(var(--sb) + 135px)}\n"
+            // 進站比較
+            + "#resSeg{margin:6px 0}#resSeg[hidden]{display:none}#pitTbl{width:100%}#pitTbl[hidden]{display:none}#pitTbl td:nth-child(3),#pitTbl th:nth-child(3){display:table-cell!important}#pitTbl .best{color:#c98bff}\n"
+            + "body.compact #resSeg{margin:3px 0}body.compact #resSeg button{min-height:32px;padding-top:2px;padding-bottom:2px}\n"
             // 配置編輯器的工具列也可以靠左、靠右（手機橫放時避開上方中間的後照鏡）
             + "#touchBar.tbl{left:calc(12px + var(--sal));transform:none}\n#touchBar.tbr{left:auto;right:calc(12px + var(--sar));transform:none}\n"
             + "#touchBar.mid.tbl,#touchBar.mid.tbr{transform:translateY(-50%)}\n"
@@ -197,7 +204,7 @@ public final class Page {
         {
             Dom.El t = Dom.byId("touch");
             if (t != null) Dom.appendHtml(t, "<div class=\"tc\" id=\"tBack\" aria-label=\"向後看\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\">"
-                    + "<path d=\"M9 15 4 10l5-5M4 10h10.5a5.5 5.5 0 0 1 0 11H11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><b>後</b></div>");
+                    + "<path d=\"M9 15 4 10l5-5M4 10h10.5a5.5 5.5 0 0 1 0 11H11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><b>後</b></div><div class=\"tc\" id=\"tLim\" aria-label=\"維修道限速器\" hidden>限速</div>");
         }
         // 經典版的連結：新版在網站根目錄時是 classic/，預覽版在 /next/ 底下時是 ../classic/
         {

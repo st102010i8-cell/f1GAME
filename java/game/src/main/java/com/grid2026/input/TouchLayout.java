@@ -26,7 +26,7 @@ public final class TouchLayout {
     }
 
     /** 觸控按鈕（原 TC）。 */
-    public static final String[] TC = {"tWheel", "tLeft", "tRight", "tBrake", "tThr", "tUp", "tDn", "tX", "tOT", "tMode", "tClutch", "tCam", "tBack"};
+    public static final String[] TC = {"tWheel", "tLeft", "tRight", "tBrake", "tThr", "tUp", "tDn", "tX", "tOT", "tMode", "tClutch", "tCam", "tBack", "tLim"};
     /** 也可以移動的 HUD 面板（原 TC_HUD）；儀表與輪胎面板的自訂位置只在用觸控時生效，地圖與效能面板一直生效。 */
     public static final String[] TC_HUD = {"cluster", "mini", "tyreHud", "perfHud", "rMirror"};
     private static final List<String> HUD_ALWAYS = Arrays.asList("perfHud", "mini", "rMirror");
@@ -40,7 +40,7 @@ public final class TouchLayout {
     static {
         String[] kv = {"tLeft", "左轉鍵 ◀", "tRight", "右轉鍵 ▶", "tClutch", "離合器（起跑）", "tMode", "電能模式", "tERSp", "電能微調 +",
             "tERSm", "電能微調 −", "tCam", "切換視角", "tWheel", "方向盤", "tBrake", "煞車踏板", "tThr", "油門踏板", "tUp", "升檔", "tDn", "降檔",
-            "tX", "直道模式", "tOT", "Overtake", "cluster", "儀表板", "mini", "賽道地圖", "tyreHud", "輪胎狀態", "perfHud", "效能面板", "tBack", "向後看", "rMirror", "後照鏡"};
+            "tX", "直道模式", "tOT", "Overtake", "cluster", "儀表板", "mini", "賽道地圖", "tyreHud", "輪胎狀態", "perfHud", "效能面板", "tBack", "向後看", "tLim", "維修道限速器", "rMirror", "後照鏡"};
         for (int i = 0; i < kv.length; i += 2) NAME.put(kv[i], kv[i + 1]);
     }
 
@@ -156,6 +156,7 @@ public final class TouchLayout {
             }
         }
         backDefault(L);
+        limDefault(L);
         applyHud();
         TouchEdit.drawLabels();
     }
@@ -189,6 +190,20 @@ public final class TouchLayout {
         // 3.3.1：離螢幕左邊緣至少 24 px（也不進安全區），避免被瀏覽器的邊緣返回手勢吃掉觸控
         double minL = Math.max(BACK_EDGE, safeBox()[0]), l = Dom.cssNum(b, "left");
         if (!Double.isNaN(l) && l < minL) st.setProperty("left", minL + "px");
+        st.setProperty("right", "auto");
+        st.setProperty("bottom", "auto");
+        st.setProperty("transform", "");
+    }
+
+    /** 限速器按鈕（只有手動限速器時顯示）沒有自訂位置時：放在向後看按鈕右邊；之後的防重疊照常處理。 */
+    private static void limDefault(JSObject L) {
+        if (item(L, "tLim") != null) return;
+        Dom.El b = $("tLim"), c = $("tBack");
+        if (b.getOffsetWidth() == 0 || c == null || c.getOffsetWidth() == 0) return;
+        Dom.rect(c, R);
+        Dom.Style st = b.getStyle();
+        st.setProperty("left", (R[2] + GAP + 2) + "px");
+        st.setProperty("top", ((R[1] + R[3]) / 2 - b.getOffsetHeight() / 2.0) + "px");
         st.setProperty("right", "auto");
         st.setProperty("bottom", "auto");
         st.setProperty("transform", "");
