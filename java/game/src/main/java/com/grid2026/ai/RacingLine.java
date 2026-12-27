@@ -10,8 +10,8 @@ import com.grid2026.track.TrackData;
  * 賽車線、速度曲線與賽車線顏色（綠／黃／紅）的計算，原 js/core.js 與 原 js/graphics.js 的逐行移植。
  *
  * <ul>
- *   <li>{@link #line}：賽車線（out-in-out）。先用曲率 K 平滑 22 點的反向值當起點，再把粗取樣的線往「讓前後四點最直」的位置
- *       反覆鬆弛 900 次（限制在路面內 1.5 公尺），最後 Catmull-Rom 補回每個取樣點、平滑 3 點。</li>
+ *   <li>{@link #line}：賽車線（out-in-out）。{@link #coarse} 先用粗取樣的線找出大致走法，再對每個取樣點求整條線最平順的位置
+ *       （4.0.0-alpha.80；以前直接用粗取樣的線，會跟著中心線一點一點地擺動）。</li>
  *   <li>{@link #profile}：一支車隊的速度曲線（每個取樣點能跑的最高速度）：過彎速度（下壓力、傾斜彎）→ 往前的加速限制
  *       （引擎與電能、牽引力、空氣阻力、坡度）→ 往後的煞車限制（就是煞車點）。</li>
  *   <li>{@link #severity}：玩家車前方每一點「要煞多重才能降到那一點的速度」（0 = 全油門、約 0.3 = 鬆油、約 0.65 以上 = 重煞），
@@ -46,13 +46,122 @@ public final class RacingLine {
         return o;
     }
 
+    /** {@link #line} 的參數：曲率變化的權重（公尺）、離路邊的餘裕（公尺）、超出時拉回來的力道、數值阻尼、每次最多移動的距離（公尺）、最多求解次數、接頭兩側多算的點數。 */
+    private static final double L_JERK = 9, L_EDGE = 1.6, L_PULL = 4e-2, L_DAMP = 1e-7, L_STEP = 0.5;
+    private static final int L_ITER = 60, L_WRAP = 200;
+
     /**
-     * 賽車線（每個取樣點離中心線的距離，左正）。
+     * 賽車線（每個取樣點離中心線的距離，左正）：從 {@link #coarse} 出發，讓「實際走出來的線」彎得最少、彎度變化也最平順。
+     *
+     * <p>中心線由稀疏的座標點內插而成，方向一點一點地小幅擺動；只求粗取樣的線再補點的話，擺動會原封不動地留在賽車線上。
+     * 所以這裡直接用每個取樣點（2.5 m）的世界座標算曲率 κ，最小化 Σκ² + (L_JERK·κ′)²，路邊用彈性的界線（硬切會在切到的地方留下折角）。
+     * 每次把 κ 對橫向位移線性化，解一個半寬 3 的帶狀方程組（Cholesky）；整圈的接頭前後各多算 L_WRAP 點，取中間。
+     */
+    public static double[] line(int n, double ds, double[] px, double[] pz, double[] nx, double[] nz, double[] hwa, double[] k) {
+        double[] d = coarse(n, ds, px, pz, nx, nz, hwa, k);
+        int wrap = Math.min(L_WRAP, n / 2), m = n + 2 * wrap;
+        double[] c = new double[n], ja = new double[n], jb = new double[n], jc = new double[n];
+        double[] b0 = new double[m], b1 = new double[m], b2 = new double[m], b3 = new double[m], r = new double[m], g = new double[4];
+        double jw = L_JERK / ds, w2 = jw * jw;
+        for (int it = 0; it < L_ITER; it++) {
+            for (int i = 0; i < n; i++) {
+                int a = (i - 1 + n) % n, b = (i + 1) % n;
+                double x = px[i] + nx[i] * d[i], z = pz[i] + nz[i] * d[i];
+                double ax = x - px[a] - nx[a] * d[a], az = z - pz[a] - nz[a] * d[a], bx = px[b] + nx[b] * d[b] - x, bz = pz[b] + nz[b] * d[b] - z;
+                double la = Math.sqrt(ax * ax + az * az), lb = Math.sqrt(bx * bx + bz * bz), q = 2 / (la * lb * (la + lb));
+                c[i] = 2 * Math.atan2(ax * bz - az * bx, ax * bx + az * bz) / (la + lb);
+                ja[i] = (nz[a] * bx - nx[a] * bz) * q;
+                jb[i] = (nx[i] * (bz + az) - nz[i] * (bx + ax)) * q;
+                jc[i] = (ax * nz[b] - az * nx[b]) * q;
+                // 點與點的間隔也會跟著變（髮夾彎內側最明顯）
+                double u = c[i] / (la + lb);
+                ja[i] += (ax * nx[a] + az * nz[a]) / la * u;
+                jb[i] -= ((ax * nx[i] + az * nz[i]) / la - (bx * nx[i] + bz * nz[i]) / lb) * u;
+                jc[i] -= (bx * nx[b] + bz * nz[b]) / lb * u;
+            }
+            for (int e = 0; e < m; e++) {
+                int i = (e - wrap + n) % n;
+                double lim = hwa[i] - L_EDGE, over = d[i] > lim ? d[i] - lim : d[i] < -lim ? d[i] + lim : 0;
+                b0[e] = L_DAMP + (over != 0 ? L_PULL : 0);
+                b1[e] = b2[e] = b3[e] = 0;
+                r[e] = -L_PULL * over;
+            }
+            for (int e = 1; e < m - 2; e++) {
+                int i = (e - wrap + n) % n, j = (i + 1) % n;
+                g[0] = ja[i];
+                g[1] = jb[i];
+                g[2] = jc[i];
+                g[3] = 0;
+                add(b0, b1, b2, b3, r, e - 1, g, c[i], 1);
+                g[0] = -ja[i];
+                g[1] = ja[j] - jb[i];
+                g[2] = jb[j] - jc[i];
+                g[3] = jc[j];
+                add(b0, b1, b2, b3, r, e - 1, g, c[j] - c[i], w2);
+            }
+            solve(b0, b1, b2, b3, r);
+            double worst = 0;
+            for (int i = 0; i < n; i++) worst = Math.max(worst, Math.abs(r[i + wrap]));
+            double f = worst > L_STEP ? L_STEP / worst : 1; // 整條線一起縮小步幅：逐點截斷會留下折角
+            for (int i = 0; i < n; i++) d[i] += f * r[i + wrap];
+            if (worst < 1e-3) break;
+        }
+        for (int i = 0; i < n; i++) d[i] = f32(clamp(d[i], -(hwa[i] - 1.3), hwa[i] - 1.3));
+        return d;
+    }
+
+    /** 把 w·(v + g·δ)² 加進帶狀方程組，g 對應第 o..o+3 個未知數。 */
+    private static void add(double[] b0, double[] b1, double[] b2, double[] b3, double[] r, int o, double[] g, double v, double w) {
+        for (int p = 0; p < 4; p++) {
+            double t = w * g[p];
+            r[o + p] -= t * v;
+            b0[o + p] += t * g[p];
+            if (p < 3) b1[o + p] += t * g[p + 1];
+            if (p < 2) b2[o + p] += t * g[p + 2];
+            if (p < 1) b3[o + p] += t * g[p + 3];
+        }
+    }
+
+    /** 解對稱正定、半寬 3 的帶狀方程組（b0 對角線、b1..b3 往後 1..3 格），答案寫回 r。 */
+    private static void solve(double[] b0, double[] b1, double[] b2, double[] b3, double[] r) {
+        int m = r.length;
+        for (int i = 0; i < m; i++) {
+            double h = b0[i], u1 = b1[i] / h, u2 = b2[i] / h, u3 = b3[i] / h;
+            if (i + 1 < m) {
+                b0[i + 1] -= u1 * b1[i];
+                b1[i + 1] -= u1 * b2[i];
+                b2[i + 1] -= u1 * b3[i];
+                r[i + 1] -= u1 * r[i];
+            }
+            if (i + 2 < m) {
+                b0[i + 2] -= u2 * b2[i];
+                b1[i + 2] -= u2 * b3[i];
+                r[i + 2] -= u2 * r[i];
+            }
+            if (i + 3 < m) {
+                b0[i + 3] -= u3 * b3[i];
+                r[i + 3] -= u3 * r[i];
+            }
+            r[i] /= h;
+            b1[i] = u1;
+            b2[i] = u2;
+            b3[i] = u3;
+        }
+        for (int i = m - 2; i >= 0; i--) {
+            double x = r[i] - b1[i] * r[i + 1];
+            if (i + 2 < m) x -= b2[i] * r[i + 2];
+            if (i + 3 < m) x -= b3[i] * r[i + 3];
+            r[i] = x;
+        }
+    }
+
+    /**
+     * 粗略的賽車線：{@link #line} 的起點，也是 {@link #radiusFactor} 的依據（速度曲線、獎牌與基準成績因此不受平滑影響）。
      *
      * @param k   每點曲率 K（原 js/core.js loadTrackCore）
      * @param hwa 每點路寬的一半
      */
-    public static double[] line(int n, double ds, double[] px, double[] pz, double[] nx, double[] nz, double[] hwa, double[] k) {
+    private static double[] coarse(int n, double ds, double[] px, double[] pz, double[] nx, double[] nz, double[] hwa, double[] k) {
         double[] kl = smooth(k, 22, n);
         double[] line = new double[n];
         for (int i = 0; i < n; i++) line[i] = f32(clamp(-kl[i] * 420, -(hwa[i] - 1.8), hwa[i] - 1.8));
@@ -103,10 +212,10 @@ public final class RacingLine {
      * 路寬改變後賽車線半徑的倍率（1 = 跟整圈一樣寬 hw 的時候相同；窄的彎小於 1）：兩種路寬各算一條賽車線，比較彎裡的最大曲率。
      * 速度曲線、賽車線顏色與煞車牌都用這個倍率。
      */
-    public static double[] radiusFactor(int n, double ds, double[] px, double[] pz, double[] nx, double[] nz, double[] line, double[] k, double hw) {
+    public static double[] radiusFactor(int n, double ds, double[] px, double[] pz, double[] nx, double[] nz, double[] hwa, double[] k, double hw) {
         double[] same = new double[n];
         java.util.Arrays.fill(same, hw);
-        double[] a = lineCurv(n, ds, px, pz, nx, nz, line(n, ds, px, pz, nx, nz, same, k)), b = lineCurv(n, ds, px, pz, nx, nz, line), r = new double[n];
+        double[] a = lineCurv(n, ds, px, pz, nx, nz, coarse(n, ds, px, pz, nx, nz, same, k)), b = lineCurv(n, ds, px, pz, nx, nz, coarse(n, ds, px, pz, nx, nz, hwa, k)), r = new double[n];
         for (int i = 0; i < n; i++) r[i] = b[i] < 1e-4 ? 1 : clamp((a[i] + 2e-4) / (b[i] + 2e-4), 0.75, 1.15);
         return smooth(r, 6, n);
     }
