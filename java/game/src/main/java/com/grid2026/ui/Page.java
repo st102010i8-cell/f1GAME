@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.87";
+    public static final String VERSION = "4.0.0-alpha.88";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "*{touch-action:manipulation}\n#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -98,7 +98,7 @@ public final class Page {
             + "@media (max-height:760px){#trackScreen .trk .c{display:none}}\n"
             // 手機選賽道：比賽設定比畫面高時可以往下捲（下緣淡出＝下面還有）；賽道卡片縮小時不顯示輪廓圖與灰色的星，長度不超出卡片
             + "@media (orientation:landscape){body.compact:not(#z) #trackScreen .tdPane{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}"
-            + "body.compact:not(#z) #trackScreen #tdPaneSet{padding-bottom:18px;-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}}\n"
+            + "#trackScreen:not(#z) #tdPaneSet{padding-bottom:18px;-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}}\n"
             // 直拿是整頁一起捲：面板自己不能是捲動區，否則手指放在面板上會捲不動
             + "@media (orientation:portrait){body.compact:not(#z) #trackScreen .tdPane{overflow:visible;overscroll-behavior:auto}}\n"
             + "@media (orientation:landscape) and (max-width:900px){body.compact:not(#z) #trackScreen .trks{grid-template-columns:repeat(3,minmax(0,1fr))}body.compact:not(#z) #trackScreen .trk{grid-template-columns:minmax(0,1fr)}body.compact:not(#z) #trackScreen .trk canvas,body.compact:not(#z) #trackScreen .trk .stars i{display:none}}\n"

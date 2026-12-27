@@ -416,7 +416,7 @@ public final class SettingsView {
         return "<div class=\"srow mir\"><div class=\"lbl\">後照鏡位置（" + mirProf() + "）</div>"
                 + seg("sMirPos", com.grid2026.input.MirrorBox.pos(), new String[][] {{"top", "上方置中"}, {"tl", "左上"}, {"tr", "右上"}, {"custom", "自訂"}})
                 + "<p>上方置中在無線電訊息下方；左上在名次表右邊；右上在計時面板左邊。<b>自訂</b>：到「調整觸控配置」拖曳後照鏡（拖過就自動變成自訂）。</p>"
-                + "<button class=\"btn sec\" id=\"mirReset\" type=\"button\" style=\"margin-top:8px\">重設後照鏡位置</button></div>";
+                + "<button class=\"btn ghost\" id=\"mirReset\" type=\"button\" style=\"margin-top:8px\">重設後照鏡位置</button></div>";
     }
 
     private static String rowMirrorAlpha() {
