@@ -293,6 +293,11 @@ public final class Mirror {
         return true;
     }
 
+    /** 直接設定解析度比例（動態解析度確認「降了有沒有用」時還原用；4.0.0-alpha.81）。 */
+    public static void scale(double v) {
+        scale = v;
+    }
+
     public static double scale() {
         return scale;
     }
