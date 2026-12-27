@@ -473,6 +473,19 @@ public final class Main {
             CameraRig.testCam = new double[] {e.x + ox * 28, c.y + 34, e.z + oz * 28, c.x, c.y, c.z};
             return "";
         }
+        if (a.startsWith("pitcam")) { // 測試用（4.0.0-alpha.84）："pitcam,in|out[,高度]"：從斜上方看維修道的入口或出口（"pitcam,off" 還原）
+            TrackData T = S.T;
+            if (a.endsWith("off") || !T.hasPit) {
+                CameraRig.testCam = null;
+                return "";
+            }
+            String[] f = com.grid2026.util.Str.split(a, ',');
+            boolean in = "in".equals(f[1]);
+            double r = in ? 15 : T.pitLen - 15, up = f.length > 2 ? JsMath.parse(f[2]) : 30;
+            TrackData.At c = T.at(T.pitA + r, T.pitSide * T.hw, new TrackData.At()), e = T.at(T.pitA + r + (in ? -50 : 50), T.pitSide * (T.hw - 8), new TrackData.At());
+            CameraRig.testCam = new double[] {e.x, c.y + up, e.z, c.x, c.y, c.z};
+            return "";
+        }
         if ("freeze".equals(a)) { // 測試用：物理停住、畫面照常
             simDrive = true;
             simFreeze = true;

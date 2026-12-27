@@ -310,7 +310,7 @@ public final class RaceSession {
         r.aiPhys = "1".equals(Js.query("aiphys"));
         String rec = Options.tt() ? Storage.get(Leaderboard.ttKey()) : null;
         ttRec = rec == null ? Double.NaN : JsMath.parse(rec);
-        core.wearK = Career.wear();
+        core.wearK = Options.tt() ? 0 : Career.wear(); // 4.0.0-alpha.84：計時賽的輪胎不磨耗（溫度照舊）
         core.absReset();
         lapAbs = false;
         liveIn();

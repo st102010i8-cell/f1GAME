@@ -84,7 +84,7 @@ final class Runoff {
         for (int i = 0; i < n; i++) {
             double s = i * t.ds;
             boolean grid = s < 140 || s > t.tl - 260;
-            if (grid || t.pitRel(s) < t.pitLen + 25) (t.pitSide > 0 ? t.tgl : t.tgr)[i] = A;
+            if (grid || t.pitRel(s) < t.pitLen + TAP + 10 || t.pitRel(s) > t.tl - TAP - 10) (t.pitSide > 0 ? t.tgl : t.tgr)[i] = A;
             if (grid) (t.pitSide > 0 ? t.tgr : t.tgl)[i] = A;
         }
         apron(t, t.tgl, t.wl, t.apl);
@@ -141,6 +141,26 @@ final class Runoff {
         // 維修道進出口：路緣石不蓋住車道
         double[] pk = t.pitSide > 0 ? t.kbl : t.kbr;
         for (int i = 0; i < n; i++) if (t.pitRel(i * ds) <= t.pitLen) pk[i] = 0;
+        // 4.0.0-alpha.84：車道在入口前、出口後各用一段長度從賽道邊緣展開、收回；附近有路緣石就短一點，至少 TAP_MIN 公尺
+        t.pitTapIn = tap(t, pk, t.pitA, -1);
+        t.pitTapOut = tap(t, pk, t.pitA + t.pitLen, 1);
+        clean(pk, t.pitSide > 0 ? t.wl : t.wr, t.hwa, ds);
+    }
+
+    private static final double TAP = 45, TAP_MIN = 20;
+
+    /** 從 s0 往 dir 方向，到路緣石為止最多 TAP 公尺；不到 TAP_MIN 時把那一段路緣石拿掉。 */
+    private static double tap(TrackData t, double[] pk, double s0, int dir) {
+        double len = 0;
+        while (len < TAP) {
+            int i = (int) Math.floor(t.wrapS(s0 + dir * (len + 4)) / t.ds) % t.n;
+            if (pk[i] > 0) {
+                if (len >= TAP_MIN) break;
+                pk[i] = 0;
+            }
+            len += t.ds;
+        }
+        return len;
     }
 
     /** 高速彎（半徑 140–450 公尺）內側的路緣石後面有沒有香腸路緣石（畫面與震動共用）。 */
