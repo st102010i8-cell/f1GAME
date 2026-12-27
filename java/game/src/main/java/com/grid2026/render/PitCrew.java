@@ -18,7 +18,7 @@ import java.util.Map;
 import org.teavm.jso.JSObject;
 
 /**
- * 進站時的維修人員（4.0.0-alpha.79）：每個輪子三個人（拿槍、拆輪、裝輪）、前後千斤頂手，共 14 人，加上放行燈。
+ * 進站時的維修人員（4.0.0-alpha.83）：每個輪子三個人（拿槍、拆輪、裝輪）、前後千斤頂手，共 14 人，加上放行燈。
  * 車開進維修道時從車庫走出來就位，換好、車開走後走回去。玩家的車一定有一組人；另一組給離鏡頭最近的電腦車（低畫質只有玩家的）。
  *
  * <p>只是畫面：動作照物理的停車秒數（{@link CarState#pitT}，2.2 秒換好）排，不影響換胎的時間與結果，重播與慢動作也對得上。
@@ -28,7 +28,7 @@ import org.teavm.jso.JSObject;
  */
 public final class PitCrew {
     /** 換胎時間表（秒，2.2 秒完成）：千斤頂頂起、放下；頂起的高度。 */
-    private static final double SERVICE = 2.2, UP0 = .22, UP1 = .42, DOWN0 = 1.84, DOWN1 = 2.0, LIFT = .075;
+    private static final double SERVICE = 2.2, UP0 = .16, UP1 = .5, DOWN0 = 1.78, DOWN1 = 2.04, LIFT = .075, PULL = .54;
     /** 輪子的位置（同 {@link CarModel}）、千斤頂托架的 z、輪胎半徑。 */
     private static final double[][] W = {{.80, 1.75}, {-.80, 1.75}, {.76, -1.65}, {-.76, -1.65}};
     private static final double NOSE = 2.84, TAIL = -2.35, R = .36;
@@ -38,6 +38,8 @@ public final class PitCrew {
     private static final double PIVY = .08, PIVZ = .12, LEVER = 1.2, STAND_OFF = 1.52;
     /** 抱著輪子時輪子在人前面多遠、多高；手臂伸直到手腕的長度（留一點彎）。 */
     private static final double CARRY = .42, CARRY_Y = .8, REACH = Human.UP + Human.LO - .012;
+    /** 身體跟上目標的時間（秒）；工作位置提早這麼多算，身體才會比手先動、不會落後。 */
+    private static final double LEAD = .07;
     private static final int GUN = 0, OFF = 1, ON = 2, JACK = 3, HOSE = 7;
 
     private PitCrew() {
@@ -55,6 +57,8 @@ public final class PitCrew {
         final Grasp gL = new Grasp(true), gR = new Grasp(false);
         Figure body;
         double x, z, yaw, v, vx, vz, kL, kR, bend, hy;
+        /** 有慣性的量：{位置 x, z, 方向, 彎腰, 骨盆高度} 與各自的速度。 */
+        final double[] s = new double[5], sv = new double[5];
         final Foot[] ft = {new Foot(), new Foot()};
     }
 
@@ -144,6 +148,22 @@ public final class PitCrew {
         free.serve(c, true);
     }
 
+    /** 測試用：第一組每個人的頭、左右手、左右肘、左右腳在世界座標的位置（公尺），以及換胎的時間；量動作順不順用。 */
+    public static String trace() {
+        if (units.isEmpty() || !units.get(0).shown) return "";
+        Unit u = units.get(0);
+        double[] q = new double[3];
+        StringBuilder b = new StringBuilder("[").append(u.stopT).append(',').append(u.goneT);
+        for (Man m : u.men) {
+            Three.Obj3D[] o = {m.rig.head, m.rig.hdL, m.rig.hdR, m.rig.elL, m.rig.elR, m.rig.ftL, m.rig.ftR};
+            for (Three.Obj3D x : o) {
+                Three.worldPoint(x, 0, 0, 0, q);
+                for (double v : q) b.append(',').append(Math.round(v * 1e5) / 1e5);
+            }
+        }
+        return b.append(']').toString();
+    }
+
     /** 測試用：{手與握點的最大距離, 著地的腳與地面的最大差距}（公尺），以及每一組服務的車位。 */
     public static String check() {
         double[] o = {0, 0}, q = new double[3], p = new double[3];
@@ -182,6 +202,29 @@ public final class PitCrew {
     private static double seg(double t, double a, double b) {
         double x = cl((t - a) / (b - a));
         return x * x * (3 - 2 * x);
+    }
+
+    /** 跟 seg 一樣由 0 到 1，起步與收尾的加速度也是 0（人揮手、搬東西的速度曲線）。 */
+    private static double ease(double t, double a, double b) {
+        double x = cl((t - a) / (b - a));
+        return x * x * x * (10 - 15 * x + 6 * x * x);
+    }
+
+    /** 二次曲線（a 出發、朝著 b、停在 c）的一個座標。 */
+    private static double arc(double a, double b, double c, double k) {
+        return (1 - k) * (1 - k) * a + 2 * k * (1 - k) * b + k * k * c;
+    }
+
+    /** 第 i 個量帶著慣性追到 to，約 lag 秒（臨界阻尼，不會來回晃）。 */
+    private static double follow(double[] s, double[] sv, int i, double to, double lag, double dt, boolean jump) {
+        if (jump) {
+            sv[i] = 0;
+            return s[i] = to;
+        }
+        if (dt <= 0) return s[i];
+        double w = 2 / lag, x = w * dt, k = 1 / (1 + x + .48 * x * x + .235 * x * x * x), d = s[i] - to, q = (sv[i] + w * d) * dt;
+        sv[i] = (sv[i] - w * q) * k;
+        return s[i] = to + (d + q) * k;
     }
 
     private static double lerp(double a, double b, double k) {
@@ -226,6 +269,9 @@ public final class PitCrew {
         int oldC, propO = -1, propN = -1, team = -1;
         /** 整組人的原點：沿賽道、橫向、方向（相對賽道）。 */
         double fs = Double.NaN, fd, fh;
+        private final double[] fp = new double[3], fv = new double[3];
+        /** 動作的時鐘（見 tick）。 */
+        double clock;
 
         Unit(TrackData T) {
             g = T.pitSide;
@@ -434,16 +480,21 @@ public final class PitCrew {
                     service = !s.pitDone;
                     oldC = s.tyComp;
                 }
-                stopT = pt;
+                // 物理每秒 120 步、畫面不一定：自己走時間，再慢慢對回物理的秒數，每一格前進的量才會一樣
+                double er = pt - stopT;
+                stopT = stopT <= 0 || Math.abs(er) > .12 ? pt : stopT + Math.max(0, dt + er * Math.min(1, dt * 8));
                 goneT = service ? 0 : 9;
             } else if (s.pitDone && Math.abs(db) <= 8) { // 換好了，正在開走（重播直接跳到這裡時，用車位的位置）
                 if (stopT < SERVICE && (stopT <= 0 || service)) {
+                    boolean late = stopT < SERVICE - .15;
                     service = true;
                     stopT = SERVICE;
-                    fs = rb - .4;
-                    fd = T.pitSide * T.pitMid;
-                    fh = 0;
-                    goneT = Math.max(goneT, .7);
+                    if (late) {
+                        fs = rb - .4;
+                        fd = T.pitSide * T.pitMid;
+                        fh = 0;
+                        goneT = Math.max(goneT, .7);
+                    }
                 }
                 goneT += dt;
             } else if (stopT > 0 && stopT < SERVICE || db < -8) { // 還沒換好就開走，或還沒到
@@ -462,20 +513,15 @@ public final class PitCrew {
                 td = fd;
                 th = fh;
             } else if (Math.abs(db) < 14 && s.v < 13) ts = Math.max(rb - 6, Math.min(rb + 6, rr + s.v * s.v / 9));
-            if (Double.isNaN(fs) || Math.abs(ts - fs) > 13 || dt <= 0 && snap) {
-                fs = ts;
-                fd = td;
-                fh = th;
-            } else {
-                double m = 4.5 * dt;
-                fs += Math.max(-m, Math.min(m, ts - fs));
-                fd += Math.max(-m, Math.min(m, td - fd));
-                fh += (th - fh) * Math.min(1, dt * 8);
-            }
+            boolean cut = Double.isNaN(fs) || Math.abs(ts - fs) > 13 || dt <= 0 && snap;
+            double lag = pt > 0 ? .12 : .3;
+            fs = follow(fp, fv, 0, ts, lag, dt, cut);
+            fd = follow(fp, fv, 1, td, lag, dt, cut);
+            fh = follow(fp, fv, 2, th, lag, dt, cut);
             // ---- 車：頂起、拆下的輪子 ----
-            double up = seg(t, UP0, UP1) - seg(t, DOWN0, DOWN1), lift = LIFT * up;
+            double up = ease(t, UP0, UP1) - ease(t, DOWN0, DOWN1), lift = LIFT * up;
             if (lift > 0) car.model.group.getPosition().setY(car.ry + lift);
-            boolean open = t > .55 && t < SERVICE;
+            boolean open = t > PULL && t < SERVICE;
             car.model.wheelsOff(open);
             // ---- 離鏡頭太遠、整組在鏡頭後面：不畫 ----
             T.at(T.pitA + fs, fd, at);
@@ -497,7 +543,13 @@ public final class PitCrew {
             if (propO != oldC && oldC >= 0) comp(oldM, propO = oldC);
             lampMat.getColor().setHex(t > 2.06 && (s.pitDone || car.me) || out > 0 ? 0x2cff5e : 0xff2a1c);
             double now = Js.now() / 1000;
-            for (Man m : men) man(m, t, out, db, lift, up, now, dt);
+            // 停下來以前是負的：還要幾秒會停（用車速與距離估），人才能在車停之前就開始動
+            double tau = t > 0 ? t + goneT : goneT > 0 ? 9 : -Math.max(s.v, Math.sqrt(9 * Math.abs(db))) / 4.5;
+            // 估的時間跟實際停下的瞬間會差一點：時鐘照常走，慢慢對過去
+            double off = tau - clock - dt;
+            clock = snap || Math.abs(off) > .6 ? tau : clock + dt + off * Math.min(1, dt * 7);
+            tau = clock;
+            for (Man m : men) man(m, t, tau, out, db, lift, up, now, dt);
             for (int i = 0; i < 4; i++) {
                 oldW[i].setVisible(open || service && stopT >= SERVICE);
                 newW[i].setVisible(goneT <= 0 && stopT < SERVICE);
@@ -518,58 +570,50 @@ public final class PitCrew {
             Human.set3(o, m.x + Math.sin(m.yaw) * d, y, m.z + Math.cos(m.yaw) * d);
         }
 
-        private void man(Man m, double t, double out, double db, double lift, double up, double now, double dt) {
+        private void man(Man m, double t, double tau, double out, double db, double lift, double up, double now, double dt) {
             Pose P = m.P;
             P.copy(Human.STAND);
             double sd = m.w % 2 == 0 ? 1 : -1, e = m.w < 2 ? 1 : -1;
             // ---- 這個人現在該在哪裡（工作的位置）----
             double px, pz, py, z0 = W[m.w][1], x0 = Math.abs(W[m.w][0]);
-            double in = seg(t, 0, .2) - seg(t + (t >= SERVICE ? goneT : 0), 1.98, m.w == 0 ? 2.35 : 2.95), go = seg(t, .2, .42), a = seg(t, .55, .8), b = seg(t, .74, 1.12), q = seg(t, .84, 1.14), f = seg(t, 1.1, 1.28);
-            if (m.job == JACK) {
-                double o = 1 - in, jx = g * (m.w == 0 ? 1.15 : 1.2) * o, jz = m.w == 0 ? NOSE + .35 * o : TAIL - .7 * o, y = m.w == 0 ? g * .7 : Math.PI - g * .8;
+            double tb = t > 0 || tau > -9 ? tau + LEAD : tau;
+            if (m.job == JACK) { // 前面的人先蹲在車頭會停的地方等；後面的人等車尾過去就跟進來
+                double o = m.w == 0 ? ease(tb, 1.92, 2.75) : 1 - ease(tb, -.85, .24) + ease(tb, 2.02, 3.1);
+                double jx = g * (m.w == 0 ? 1.15 : 1.2) * o, jz = m.w == 0 ? NOSE + .35 * o : TAIL - .7 * o, y = m.w == 0 ? g * .7 * (.35 + .65 * o) : Math.PI - g * .8 * (.45 + .55 * o);
                 px = jx + Math.sin(y) * STAND_OFF;
                 pz = jz + Math.cos(y) * STAND_OFF;
                 py = y + Math.PI;
             } else if (m.job == GUN) {
-                px = sd * (1.56 + .5 * out);
+                px = sd * (1.5 + .56 * out);
                 pz = z0 + e * (.44 + .1 * out);
                 py = Math.atan2(sd * 1.05 - px, z0 - pz);
-            } else if (m.job == OFF) {
-                px = sd * (lerp(lerp(lerp(1.8, 1.44, go), 1.74, a), 2.2, b) + .15 * out);
-                pz = z0 - e * lerp(lerp(.64, .5, go), 1.15, b);
-                double wx = sd * lerp(lerp(x0, 1.36, a), 1.72, b), wz = z0 - e * 1.15 * b;
-                Human.set3(oc[m.w], wx, lerp(HUB + lift, .42, b) + .05 * Math.sin(Math.PI * b), wz);
+            } else if (m.job == OFF) { // 輪子先順著輪軸拉出來，再繞一個弧放到旁邊；人先動
+                double go = ease(tb, -.1, .42), b = ease(tb, PULL - .06, 1.22), w = ease(t, PULL, 1.24);
+                px = sd * (arc(lerp(1.8, 1.46, go), 1.95, 2.2, b) + .15 * out);
+                pz = z0 - e * arc(lerp(.64, .52, go), .5, 1.15, b);
+                double wx = sd * arc(x0, 1.62, 1.72, w), wz = z0 - e * arc(0, .06, 1.15, w);
+                Human.set3(oc[m.w], wx, arc(HUB + lift, HUB + lift + .1, .42, w), wz);
                 py = Math.atan2(wx - px, wz - pz);
-            } else {
-                double bk = Math.max(seg(t, 1.5, 1.9), out);
-                px = sd * lerp(lerp(lerp(2.5, 1.76, q), 1.46, f), 2.2, bk);
-                pz = z0 - e * lerp(lerp(.15, .5, q), .34, bk);
-                Human.set3(nc[m.w], sd * lerp(lerp(2.5 - CARRY, 1.32, q), x0, f), lerp(CARRY_Y, HUB + lift, q), z0 - e * .15 * (1 - q));
-                py = t < .84 ? -sd * Math.PI / 2 : Math.atan2(nc[m.w][0] - px, nc[m.w][2] - pz);
+            } else { // 新輪子從側面繞進來，最後一段順著輪軸推上去
+                double q = ease(tb, .76, 1.3), bk = Math.max(ease(tb, 1.4, 2.05), out), w = ease(t, .78, 1.34);
+                px = sd * lerp(arc(2.5, 1.95, 1.46, q), 2.2, bk);
+                pz = z0 - e * lerp(arc(.15, .5, .5, q), .34, bk);
+                Human.set3(nc[m.w], sd * arc(2.5 - CARRY, 1.3, x0, w), arc(CARRY_Y, HUB + lift + .1, HUB + lift, w), z0 - e * arc(.15, 0, 0, w));
+                py = lerp2(-sd * Math.PI / 2, Math.atan2(nc[m.w][0] - px, nc[m.w][2] - pz), q);
             }
             // ---- 從車庫走出來、走回去 ----
             double st = m.k * .37 % 1, back = seg(goneT, 1.6 + st * .7, 4.6 + st * .8), H = goneT > 0 ? back : t > 0 ? 0 : 1 - seg(db, -88 + 10 * st, -46 + 14 * st);
             double hx = m.k < 4 ? g * (home - .75) : g * (home + 1.2), hz = m.k < 4 ? -3.4 + m.k * 2.27 : -3.6 + (m.k - 4) * .8, hy = -g * Math.PI / 2;
-            double tx = lerp(px, hx, H), tz = lerp(pz, hz, H), lx = m.x, lz = m.z;
+            double tx = lerp(px, hx, H), tz = lerp(pz, hz, H);
             boolean jump = snap || Math.hypot(tx - m.x, tz - m.z) > 6;
-            if (jump) {
-                m.x = tx;
-                m.z = tz;
-                m.v = m.vx = m.vz = 0;
-            } else {
-                double d = Math.hypot(tx - m.x, tz - m.z), mx = 6.5 * dt, k = d > mx ? mx / d : 1;
-                m.x += (tx - m.x) * k;
-                m.z += (tz - m.z) * k;
-                if (dt > 1e-4) {
-                    double w = Math.min(1, dt * 16);
-                    m.vx += ((m.x - lx) / dt - m.vx) * w;
-                    m.vz += ((m.z - lz) / dt - m.vz) * w;
-                    m.v = Math.hypot(m.vx, m.vz);
-                }
-            }
+            m.x = follow(m.s, m.sv, 0, tx, LEAD, dt, jump);
+            m.z = follow(m.s, m.sv, 1, tz, LEAD, dt, jump);
+            m.vx = m.sv[0];
+            m.vz = m.sv[1];
+            m.v = Math.hypot(m.vx, m.vz);
             double wk = H > 0 && H < 1 ? cl((m.v - .4) / .6) : 0, wy = H >= 1 ? hy : H > 0 ? py + ang(hy - py) * seg(H, .8, 1) : py;
             if (wk > 0) wy += ang(Math.atan2(m.vx, m.vz) - wy) * wk;
-            m.yaw += jump ? wy - m.yaw : ang(wy - m.yaw) * Math.min(1, dt * (H > 0 ? 9 : 26));
+            m.yaw = follow(m.s, m.sv, 2, jump ? wy : m.yaw + ang(wy - m.yaw), t > 0 ? LEAD : .24, dt, jump);
             // ---- 手和手上的東西 ----
             double kneel = 0, b0 = .06, kL = 0, kR = 0, look = 0;
             if (m.job == JACK) {
@@ -588,14 +632,18 @@ public final class PitCrew {
                     h.bar(jx - s * r + c * .165 * i, y, jz - c * r - s * .165 * i, ax, .017, s * .5, -1, c * .5, .95);
                 }
                 kL = kR = 1;
-                b0 = .12 + .5 * up;
+                b0 = .33 + .54 * (ease(t, UP0 - .11, UP1 - .09) - ease(t, DOWN0 - .06, DOWN1 - .03));
             } else if (m.job == GUN) {
                 kneel = 1 - Math.max(H > 0 ? 1 : 0, seg(out, .3, 1));
                 if (!jump) kneel = m.bend + Math.max(-dt * 3, Math.min(dt * 3, kneel - m.bend));
                 m.bend = kneel;
-                double on = seg(t, .02, .2) - seg(t, .5, .62) + seg(t, 1.24, 1.34) - seg(t, 1.74, 1.86), near = kneel * (1 - out) * (t > 0 ? 1 : .55), ok = seg(t, 1.86, 2.04) * (1 - seg(goneT, .7, 1.2));
+                kneel = kneel * kneel * (3 - 2 * kneel);
+                // 槍離螺帽多近：等車時先瞄著，停下來頂上去，換輪子時收回身邊，再頂一次
+                double on = ease(tau, -.12, .2) - ease(tau, .44, .74) + ease(tau, 1.12, 1.42) - ease(tau, 1.72, 2.1);
+                double at = .36 + .64 * ease(tau, -.12, .2) - .82 * ease(tau, .44, .74) + .82 * ease(tau, 1.12, 1.42) - ease(tau, 1.72, 2.3), near = kneel * (1 - out);
+                double ok = ease(tau, 1.84, 2.4) * (1 - ease(goneT, .7, 1.5));
                 Three.Obj3D o = guns[m.w];
-                double gy = -sd * Math.PI / 2, sh = on > .95 ? Math.sin(now * 95) * .003 : 0, k = near * (.62 + .38 * on), yw = m.yaw + ang(gy - m.yaw) * k;
+                double gy = -sd * Math.PI / 2, sh = on > .95 ? Math.sin(now * 95) * .003 : 0, k = near * at, yw = m.yaw + ang(gy - m.yaw) * k;
                 double s = Math.sin(m.yaw), c = Math.cos(m.yaw), low = lerp(.98, .6, kneel);
                 double ux = m.x + s * .5 - c * .06 * sd * e, uz = m.z + c * .5 + s * .06 * sd * e;
                 double vx = sd * (x0 + .165 + .22 * (1 - on) + sh), pch = lerp(.25, 0, k);
@@ -614,40 +662,46 @@ public final class PitCrew {
                 kL = kR = 1;
                 if (ok > 0) { // 換好了：空著的手舉高
                     Grasp r = h > 0 ? tl : tr;
-                    r.palm(m.x + h * c * .3 + s * .1, lerp(1.92, 1.5, kneel), m.z - h * s * .3 + c * .1, 0, 1, 0, s, 0, c, -.1);
+                    r.palm(m.x + h * c * .3 + s * .24, lerp(1.86, 1.42, kneel), m.z - h * s * .3 + c * .24, 0, 1, 0, s, 0, c, -.1);
                     help.mix(r, ok);
+                    double ar = .16 * Math.sin(Math.PI * ok); // 從身體前面繞上去，手不會貼著肩膀過
+                    help.wrist[0] += s * ar;
+                    help.wrist[2] += c * ar;
+                    help.at[0] += s * ar;
+                    help.at[2] += c * ar;
                 }
                 P.hp = lerp(.1, .22, kneel);
+                // 彎腰比手早一點開始；換輪子時留在低的位置，不必整個人起來再趴下去
+                b0 = .06 + kneel * (.44 + .84 * ease(tau, -.32, .08) - .4 * ease(tau, .46, .82) + .36 * ease(tau, .96, 1.32) - 1.1 * ease(tau, 1.72, 2.3));
                 look = 1 - ok;
                 if (hose[m.w] != null) hose(m.w, qx - fx * .235 - uax[0] * .2, qy - fy * .235 - uax[1] * .2, qz - fz * .235 - uax[2] * .2, m.x + sd * .25 + g * .2 * H, m.z + e * .75);
             } else {
                 boolean offJob = m.job == OFF;
                 double[] c = offJob ? oc[m.w] : nc[m.w];
-                double side, hold, rel;
-                if (offJob) {
-                    hold = go * (1 - 0);
-                    side = b;
-                    if (H > 0 || out > .99) ahead(m, .5, lerp(.42, CARRY_Y, seg(goneT, .9, 1.7)), c);
-                    else if (b >= 1) ahead(m, lerp(.48, .5, out), .42, c);
-                    rel = 0;
-                } else {
-                    hold = goneT > 0 ? 0 : 1 - seg(t, 1.32, 1.55);
-                    side = 1 - q;
-                    if (t < .84) ahead(m, CARRY, CARRY_Y, c);
-                    rel = 1;
+                double side, hold, wyaw;
+                if (offJob) { // 放到旁邊以後輪子跟著人
+                    hold = ease(tau, -.05, .46);
+                    side = ease(t, .7, 1.3);
+                    ahead(m, .5, lerp(.42, CARRY_Y, ease(goneT, .8, 1.8)), b3);
+                    Human.lerp3(c, c, b3, H > 0 ? 1 : ease(t, 1.1, 1.6));
+                    wyaw = lerp2(-sd * Math.PI / 2, m.yaw, side);
+                } else { // 等車時抱在身前
+                    hold = goneT > 0 && t <= 0 ? 0 : 1 - ease(tau, 1.32, 1.72);
+                    side = 1 - ease(t, .76, 1.2);
+                    ahead(m, CARRY, CARRY_Y, b3);
+                    Human.lerp3(c, b3, c, ease(t, .7, .98));
+                    wyaw = lerp2(m.yaw, -sd * Math.PI / 2, ease(t, .7, 1.05));
                 }
-                double wyaw = offJob ? lerp2(-sd * Math.PI / 2, m.yaw, b) : t < .84 ? m.yaw : -sd * Math.PI / 2;
                 place(offJob ? oldW[m.w] : newW[m.w], c, wyaw);
                 // 站在輪子哪一邊：靠自己這邊的手扶側面，另一隻手扶上緣；搬著走時兩手扶左右
-                double lside = (m.x - c[0]) * Math.cos(wyaw) - (m.z - c[2]) * Math.sin(wyaw);
                 double near = lerp(.12, -.1, side), top = lerp(1.62, Math.PI + .1, side);
-                boolean left = -sd * -e * 1 < 0 ? lside > -.2 && isLeft(sd, e) : isLeft(sd, e);
+                boolean left = sd * e < 0;
                 tyre(m.gL, c, wyaw, left ? near : Math.PI - top);
                 tyre(m.gR, c, wyaw, left ? top : Math.PI - near);
                 kL = kR = hold;
-                b0 = offJob ? lerp(.3 * (1 - H), .2, hold) : .05;
+                b0 = offJob ? .05 + (1 - H) * (.25 + ease(tau, -.24, .32) + .07 * ease(t, .8, 1.1)) * (1 - ease(goneT, .6, 1.7)) : goneT > 0 && t <= 0 ? .05 : .05 + .51 * (1 - ease(tau, 1.2, 1.8)) + .7 * (ease(tau, .72, 1.16) - ease(tau, 1.2, 1.76));
                 if (hold < 1) { // 手離開輪子時在身體前面準備
-                    double rd = offJob && H <= 0 ? .5 : .12;
+                    double rd = offJob ? lerp(.5, .12, H) : .12;
                     Human.set3(P.L, .27, .84 + .12 * rd, .04 + .5 * rd);
                     Human.set3(P.R, -.27, .84 + .12 * rd, .04 + .5 * rd);
                 }
@@ -666,10 +720,6 @@ public final class PitCrew {
             P.hy = m.hy * .75;
             P.twist = m.hy * .22 * (1 - Math.max(kL, kR));
             finish(m, b0, kneel, now, dt, jump);
-        }
-
-        private boolean isLeft(double sd, double e) {
-            return sd * e < 0;
         }
 
         private double lerp2(double a, double b, double k) {
@@ -702,8 +752,8 @@ public final class PitCrew {
         /** 身體彎到這個程度時，肩膀到手腕最遠超過手臂多少。 */
         private double over(double[] L, double[] R0, double kL, double kR, double h, double lean) {
             double y = h + .05 + Human.SHY * Math.cos(lean), z = Human.SHY * Math.sin(lean), r = -1;
-            if (kL > .5) r = Math.max(r, Math.sqrt(sq(L[0] - Human.SHX) + sq(L[1] - y) + sq(L[2] - z)) - REACH);
-            if (kR > .5) r = Math.max(r, Math.sqrt(sq(R0[0] + Human.SHX) + sq(R0[1] - y) + sq(R0[2] - z)) - REACH);
+            if (kL > .02) r = Math.max(r, Math.sqrt(sq(L[0] - Human.SHX) + sq(L[1] - y) + sq(L[2] - z)) - REACH);
+            if (kR > .02) r = Math.max(r, Math.sqrt(sq(R0[0] + Human.SHX) + sq(R0[1] - y) + sq(R0[2] - z)) - REACH);
             return r;
         }
 
@@ -740,7 +790,7 @@ public final class PitCrew {
                 }
             }
             double k = Math.max(m.kL, m.kR);
-            b = b0 + (best - b0) * k;
+            b = follow(m.s, m.sv, 3, b0 + (best - b0) * k, .1, dt, jump);
             P.h = hip(b, kneel);
             P.lean = lean(b, kneel);
             P.hp -= .28 * P.lean * (1 - .4 * k);
@@ -794,6 +844,7 @@ public final class PitCrew {
                 double dx = F[0] - (i == 0 ? .1 : -.1), ay = F[1] + .095 + .08 * Math.sin(F[3]);
                 P.h = Math.min(P.h, ay + Math.sqrt(Math.max(.01, .868 * .868 - dx * dx - F[2] * F[2])));
             }
+            P.h = follow(m.s, m.sv, 4, P.h, .06, dt, jump);
             ik.apply(m.rig, m.x, 0, m.z, m.yaw, P, br);
             hand(m.gL, m.rig.elL, m.rig.hdL, m.kL);
             hand(m.gR, m.rig.elR, m.rig.hdR, m.kR);
