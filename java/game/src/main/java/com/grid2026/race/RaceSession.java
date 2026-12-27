@@ -263,7 +263,7 @@ public final class RaceSession {
             io[9 + i * 3] = Team.ALL[list.get(i)[0]].pace + Career.pace(list.get(i)[0]);
         }
         race.startPos = Options.start;
-        race.ttBest = JsMath.parse(com.grid2026.bridge.Storage.get(com.grid2026.save.Leaderboard.ttKey()));
+        race.ttBest = Leaderboard.record(T.def.id);
         double[] in = io.clone();
         int n = race.grid(in, io);
         com.grid2026.render.CameraRig.fxWorld = world; // 3.5：電腦車的車身動態（畫面）讀這場比賽的提示
@@ -837,13 +837,13 @@ public final class RaceSession {
                     if (b != 0 && c != null) {
                         CarState s = c.st;
                         int comp = (int) s.tyComp;
-                        double best = Leaderboard.bestOf(T.def.id, Settings.playerName());
+                        double best = Leaderboard.bestOf(T.def.id, Settings.playerName()), ever = Leaderboard.bestEver(T.def.id, Settings.playerName());
                         String gh = ghostKeep(a, best);
                         int r = Leaderboard.add(a, new double[] {s.secT0, s.secT1, s.secT2}, comp >= 0 && comp < 3 ? Tyres.COMP[comp] : "M", lapAbs);
                         if (r == 0) ui.toast("NEW PB · " + Settings.playerName() + " · " + Fmt.lap(a) + gh);
                         else if (r > 0) ui.toast(Settings.playerName() + " · 這條賽道第 " + (r + 1) + " 快 · " + Fmt.lap(a) + gh);
                         else if (!gh.isEmpty()) ui.toast(Fmt.lap(a) + gh);
-                        medal(a, best);
+                        medal(a, ever);
                     } else {
                         lapDone = null; // 無效圈不會變成幽靈車
                         ui.toast("超出賽道界線 · 這一圈不計（" + Fmt.lap(a) + "）");

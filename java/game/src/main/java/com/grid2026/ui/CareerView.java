@@ -244,7 +244,7 @@ public final class CareerView {
         while (my < d.size() && !d.get(my).me) my++;
         boolean ranked = my < d.size();
         Dom.byId("crEye").setTextContent(!has ? "生涯模式" : "生涯模式 · 第 " + Career.year + " 季" + (end ? "結束" : " · 第 " + (r + 1) + " / " + n + " 站"));
-        Dom.byId("crTitle").setTextContent(!has ? "選擇你的第一支車隊" : end ? ranked && my == 0 ? "世界冠軍！" : "這一季：第 " + (my + 1) + " 名" : TrackDefs.ALL[Season.next()].zh);
+        Dom.byId("crTitle").setTextContent(!has ? "選擇你的第一支車隊" : end ? !ranked ? "這一季沒有名次" : my == 0 ? "世界冠軍！" : "這一季：第 " + (my + 1) + " 名" : TrackDefs.ALL[Season.next()].zh);
         Dom.byId("crLede").setTextContent(!has ? "六支車隊都可以選：後段車隊資源多、升級快又穩；強隊車快，但升級要等，還可能失敗。跑出好成績賺獎金、升級賽車、累積聲望，季末就能換到更強的車隊。"
                 : end ? "選下一季的車隊。聲望越高，願意簽你的車隊越好；對手每一季也會進步一點。" : Team.ALL[Career.team].name + " 希望你這一站跑進前 " + Career.goal(Career.team) + " 名。");
         Dom.byId("crGain").setHidden(Career.gain == null);
@@ -291,7 +291,7 @@ public final class CareerView {
         StringBuilder b = new StringBuilder();
         for (int i = Career.past.size() - 1; i >= 0; i--) {
             Career.Past p = Career.past.get(i);
-            b.append("<li><span>第 ").append(i + 1).append(" 季 · ").append(Screens.esc(Team.ALL[p.team].name)).append("</span><b>").append(p.pos == 1 ? "冠軍" : "P" + p.pos).append(" · ").append(p.pts).append(" 分").append(p.wins > 0 ? " · " + p.wins + " 勝" : "").append("</b></li>");
+            b.append("<li><span>第 ").append(i + 1).append(" 季 · ").append(Screens.esc(Team.ALL[p.team].name)).append("</span><b>").append(p.pos == 1 ? "冠軍" : p.pos < 1 ? "沒有名次" : "P" + p.pos).append(" · ").append(p.pts).append(" 分").append(p.wins > 0 ? " · " + p.wins + " 勝" : "").append("</b></li>");
         }
         Dom.byId("crPast").setHidden(Career.past.isEmpty());
         Dom.byId("crHist").setInnerHTML(b.toString());
