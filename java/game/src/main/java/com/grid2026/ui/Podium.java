@@ -68,7 +68,7 @@ public final class Podium {
             + "#podV{position:absolute;inset:0;background:#05070a;pointer-events:none}\n"
             + "#podSkip{position:absolute;top:max(14px,calc(var(--sat) + 8px));right:max(16px,calc(var(--sar) + 10px));min-height:44px;min-width:76px;padding:0 20px;font-size:15px;border-radius:999px;"
             + "background:rgba(11,16,22,.72);border:1px solid rgba(232,237,243,.55);color:#fff;touch-action:manipulation}\n"
-            + "#podT{position:absolute;top:max(16px,calc(var(--sat) + 10px));left:max(20px,calc(var(--sal) + 12px));display:flex;flex-direction:column;gap:2px;text-shadow:0 1px 3px rgba(0,0,0,.8);border-left:3px solid var(--signal);padding-left:10px}\n"
+            + "#podT{position:absolute;top:max(16px,calc(var(--sat) + 10px));left:max(20px,calc(var(--sal) + 12px));display:flex;flex-direction:column;gap:2px;background:rgba(9,13,19,.84);border-radius:8px;border-left:4px solid var(--signal);padding:7px 14px 8px 10px}\n"
             + "#podT b{font:800 17px/1.2 var(--f-body);letter-spacing:.12em}\n#podT span{font:600 13px/1.3 var(--f-display);letter-spacing:.06em;color:#dbe2ea}\n"
             + "#podCap{position:absolute;left:max(24px,calc(var(--sal) + 16px));bottom:max(26px,calc(var(--sab) + 18px));display:flex;align-items:stretch;background:rgba(9,13,19,.86);border-radius:10px;overflow:hidden;"
             + "box-shadow:0 6px 24px rgba(0,0,0,.4);max-width:calc(100vw - 48px - var(--sal) - var(--sar));animation:podIn .35s ease-out}\n"
