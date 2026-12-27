@@ -556,7 +556,7 @@ public final class Rules {
     /** 衝線的那一刻（算完賽時間之前）：還欠著的位置直接罰。 */
     void finish(int k) {
         if (k < off.length && off[k].give != 0) giveFail(k, off[k]);
-        if (k == r.pk && r.pitDue()) post(rec(k, R_STOP, r.car(k).s, STOP_PEN));
+        if (k == r.pk && r.pitDue()) post(rec(k, R_STOP, r.car(k).s, STOP_PEN * (r.mustPit - r.stops)));
     }
 
     /** 計時賽：這一圈不計（不套用免罰）；一直到過線都還在外面的話，新的一圈也不計（{@link Timing}）。 */

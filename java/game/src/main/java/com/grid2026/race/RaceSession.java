@@ -15,6 +15,7 @@ import com.grid2026.save.Career;
 import com.grid2026.save.GhostStore;
 import com.grid2026.save.Leaderboard;
 import com.grid2026.save.Medals;
+import com.grid2026.save.Season;
 import com.grid2026.save.Settings;
 import com.grid2026.track.TrackData;
 import com.grid2026.tyre.Tyres;
@@ -260,7 +261,8 @@ public final class RaceSession {
         for (int i = 0; i < list.size(); i++) {
             io[7 + i * 3] = list.get(i)[0];
             io[8 + i * 3] = list.get(i)[1];
-            io[9 + i * 3] = Team.ALL[list.get(i)[0]].pace + Career.pace(list.get(i)[0]);
+            // 電腦車跟著這條賽道的中性胎變快或變慢（玩家的車由輪胎計算）
+            io[9 + i * 3] = (Team.ALL[list.get(i)[0]].pace + Career.pace(list.get(i)[0])) * Math.sqrt(Phy.compGrip(1, tut ? 2 : Tyres.hard()));
         }
         race.startPos = Options.start;
         race.ttBest = Leaderboard.record(T.def.id);
@@ -297,7 +299,7 @@ public final class RaceSession {
         r.modeRace = !Options.tt();
         r.tt = !r.modeRace;
         r.laps = Options.laps;
-        r.mustPit = Career.racing && r.modeRace && T.hasPit;
+        r.mustPit = Career.racing && r.modeRace && T.hasPit ? Career.stops(Season.raced()) : 0;
         r.ttFly = "fly".equals(Options.ttStart);
         r.formMode = "self".equals(Options.form) ? 1 : "auto".equals(Options.form) ? 2 : 0;
         if (r.modeRace && Js.query("podium") != null) r.formMode = 0; // 測試用（3.7）：?podium=N 不跑暖胎圈
@@ -310,6 +312,8 @@ public final class RaceSession {
         r.aiPhys = "1".equals(Js.query("aiphys"));
         String rec = Options.tt() ? Storage.get(Leaderboard.ttKey()) : null;
         ttRec = rec == null ? Double.NaN : JsMath.parse(rec);
+        Phy.compounds(tut ? 2 : Tyres.hard());
+        pit2 = false;
         core.wearK = Options.tt() ? 0 : Career.wear(); // 4.0.0-alpha.84：計時賽的輪胎不磨耗（溫度照舊）
         core.absReset();
         lapAbs = false;
@@ -520,9 +524,18 @@ public final class RaceSession {
         put(o, "bias", or(Settings.un("bias"), 56));
         put(o, "charge", or(Settings.un("charge"), 2) * Career.charge());
         put(o, "modeKW", Ers.KW[ersMode()]);
-        String pt = Settings.u("pitTyre");
+        if (race.stops >= 1 && c.st.ap == 0) pit2 = true; // 第一次進站已經開出維修道
+        String pt = Settings.u(pitKey());
         put(o, "pitTyre", pt != null && !pt.isEmpty() ? indexOfComp(pt) : -1);
         put(o, "boxS", T.hasPit ? T.pitBoxes[Options.team] : 0);
+    }
+
+    /** 已經進站一次，下一次換第二次選的輪胎。 */
+    private boolean pit2;
+
+    /** 下次進站換哪種胎的設定名稱：規定進站兩次的比賽，第二次另外選（alpha.87）。 */
+    public String pitKey() {
+        return pit2 && race.mustPit > 1 ? "pitTyre2" : "pitTyre";
     }
 
     private static int indexOfComp(String k) {
@@ -745,7 +758,7 @@ public final class RaceSession {
             case Rules.R_LONG: return at + "一直開在界線外" + cnt;
             case Rules.R_CUT: return at + "抄捷徑，省下 " + Math.round(e.val) + " 公尺" + pen;
             case Rules.R_GIVE: return at + "界線外超過 " + carName(e.other) + "，沒有讓回位置" + pen;
-            case Rules.R_STOP: return "整場沒有進站換胎" + pen;
+            case Rules.R_STOP: return "規定進站 " + race.mustPit + " 次，只進站 " + race.stops + " 次" + pen;
             case Rules.R_TT: return e.val > 0 ? "在界線外過線，這一圈不計" : at + "出界，這一圈不計";
             default:
                 return e.why == Rules.F_PUSH ? at + "被 " + carName(e.other) + " 推出賽道，不追究" : e.why == Rules.F_AVOID ? at + "閃避事故車，不追究" : at + "失控出界，已經損失時間，不追究";
@@ -815,7 +828,7 @@ public final class RaceSession {
                     radio("最後一圈，全力推進！", "final", 1);
                     break;
                 case Events.PIT_DUE:
-                    radio(a <= 1 ? "最後一圈，還沒進站：這圈不進站會罰 " + num(Rules.STOP_PEN) + " 秒" : "還剩 " + num(a) + " 圈，記得要進站一次", "due", 1);
+                    radio((a <= 1 ? "最後一圈" : "還剩 " + num(a) + " 圈") + "，還要進站 " + (race.mustPit - race.stops) + " 次，每少一次罰 " + num(Rules.STOP_PEN) + " 秒", "due", 1);
                     break;
                 case Events.PIT_NEAR:
                     ui.toast("維修道入口在前面" + (a > 0 ? "左" : "右") + "側，要進站就往" + (a > 0 ? "左" : "右") + "靠");
@@ -954,7 +967,8 @@ public final class RaceSession {
         if ((e & CarCore.EV_TYRE_WARN) != 0) radio("Box, box：輪胎壽命剩不到 " + Math.round(Tyres.LIFE_LOW * 100) + "%，進站換新胎", "box", 99);
         if ((e & CarCore.EV_PIT_TYRE) != 0 && player != null) {
             int comp = (int) player.st.tyComp;
-            ui.toast("換上新的" + Tyres.NAME[comp >= 0 && comp < 3 ? comp : 1]);
+            int ty = comp >= 0 && comp < 3 ? comp : 1;
+            ui.toast("換上新的" + Tyres.NAME[ty] + " " + Tyres.code(ty, Tyres.hard()));
             radio("新胎裝好了，出發！", "pit", 1);
         }
     }

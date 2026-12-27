@@ -1,8 +1,10 @@
 package com.grid2026.save;
 
 import com.grid2026.bridge.Storage;
+import com.grid2026.car.Phy;
 import com.grid2026.car.Team;
 import com.grid2026.race.Options;
+import com.grid2026.tyre.Tyres;
 import com.grid2026.util.Rng;
 import com.grid2026.util.Str;
 
@@ -54,6 +56,8 @@ public final class Career {
     public static final int[] up = new int[4];
     /** 進行中的升級還要跑幾站（0 = 沒有）。 */
     public static final int[] wait = new int[4];
+    /** 這段生涯的亂數種子：每一季開始時換一個，決定每一站規定進站幾次（{@link #stops}）。以前的存檔沒有，是 0。 */
+    private static int luck;
     /** 剛跑完那一站有沒有升級完成：1 成功、-1 失敗、0 沒有。 */
     public static int built;
     public static final List<Past> past = new ArrayList<>();
@@ -83,6 +87,7 @@ public final class Career {
                 String[] w = Str.split(f[7], '.');
                 for (int i = 0; i < ws.length && i < w.length; i++) ws[i] = Math.max(0, Math.min(9, Integer.parseInt(w[i])));
             }
+            int lk = f.length > 8 && !f[8].isEmpty() ? Integer.parseInt(f[8]) : 0;
             List<Past> ps = new ArrayList<>();
             if (!f[6].isEmpty()) for (String s : Str.split(f[6], '|')) {
                 String[] q = Str.split(s, '.');
@@ -96,6 +101,7 @@ public final class Career {
                 ps.add(p);
             }
             year = y;
+            luck = lk;
             team = t;
             money = m;
             rep = r;
@@ -108,7 +114,7 @@ public final class Career {
     }
 
     private static void clear() {
-        year = team = money = rep = 0;
+        year = team = money = rep = luck = 0;
         for (int i = 0; i < up.length; i++) up[i] = wait[i] = 0;
         built = 0;
         past.clear();
@@ -125,6 +131,7 @@ public final class Career {
         }
         b.append(';');
         for (int i = 0; i < wait.length; i++) b.append(i > 0 ? "." : "").append(wait[i]);
+        b.append(';').append(luck);
         Storage.set(KEY, b.toString());
     }
 
@@ -135,12 +142,12 @@ public final class Career {
     private static final double[] LAP_S = {57.5, 70.3, 87.8, 94.8, 81.7, 77.6, 99.2, 75.5, 108.4, 113.5, 84.7, 79.0, 97.4, 102.7, 107.3, 101.1, 96.8, 76.5};
     /** 生涯的輪胎磨得比較快（12 分鐘的比賽 {@link #WEAR} 倍，比賽越短越快），選哪種胎、哪一圈進站才有差別。 */
     private static final double WEAR = 2.2;
-    /** 12 分鐘的比賽裡，軟胎與中性胎大約幾分鐘後明顯衰退（沒有升級時；硬胎能跑完整場）。 */
-    private static final double[] LIFE_MIN = {3.6, 8.5};
+    /** 12 分鐘的比賽裡，C4、C3、C2 大約幾分鐘後明顯衰退（沒有升級時）。 */
+    private static final double[] LIFE_MIN = {3.6, 8.5, 19.8};
 
-    /** 這條賽道上，軟胎（0）或中性胎（1）大約跑幾圈後明顯衰退。 */
+    /** 這條賽道上，軟（0）、中（1）、硬胎（2）大約跑幾圈後明顯衰退。 */
     public static int tyreLaps(int comp, int track) {
-        return Math.max(1, (int) Math.round(LIFE_MIN[comp] * minutes() / 12 / (1 - 0.06 * up[TYRE]) * 60 / LAP_S[track]));
+        return Math.max(1, (int) Math.round(LIFE_MIN[comp] * Phy.TY_WEAR[comp] / Phy.compWear(comp, Tyres.hard(track)) * minutes() / 12 / STOP_WEAR[stops(Season.raced())] / (1 - 0.06 * up[TYRE]) * 60 / LAP_S[track]));
     }
 
     /** 進站大約多花的時間（秒）。 */
@@ -160,7 +167,34 @@ public final class Career {
 
     /** 這條賽道要跑幾圈。 */
     public static int laps(int track) {
-        return Math.max(4, (int) Math.round((minutes() * 60 - PIT_S) / LAP_S[track]));
+        return Math.max(4, (int) Math.round((minutes() * 60 - PIT_S * stops(Season.raced())) / LAP_S[track]));
+    }
+
+    // ================= 規定的進站次數（4.0.0-alpha.87） =================
+    /** 規定進站 0、1、2 次的那幾站，輪胎磨耗的倍率：不用進站的磨得慢（中性胎或硬胎能跑完），兩次的磨得快。 */
+    private static final double[] STOP_WEAR = {0.8, 1, 1.6};
+
+    /** 這一季第 i 站（0 起算）規定進站幾次：0、1 或 2。賽季開始就決定；三種次數輪流排進去再打亂，每一季都會遇到。 */
+    public static int stops(int i) {
+        int n = Season.size();
+        if (i < 0 || i >= n) return 0;
+        int[] a = new int[n];
+        rnd[0] = Rng.seed(luck + year * 7919.0, 41);
+        int first = (int) Math.floor(Rng.next(rnd, 0) * 3);
+        for (int k = 0; k < n; k++) a[k] = (first + k) % 3;
+        for (int k = n - 1; k > 0; k--) {
+            int j = (int) Math.min(k, Math.floor(Rng.next(rnd, 0) * (k + 1)));
+            int x = a[k];
+            a[k] = a[j];
+            a[j] = x;
+        }
+        return a[i];
+    }
+
+    /** 進站次數的說明：「不用進站」或「進站 N 次」。 */
+    public static String stopText(int i) {
+        int s = stops(i);
+        return s == 0 ? "不用進站" : "進站 " + s + " 次";
     }
 
     // ================= 流程（賽季都用生涯那一本，呼叫前要先 Season.use(true)） =================
@@ -226,6 +260,7 @@ public final class Career {
         }
         year++;
         team = t;
+        luck = 1 + (int) (Math.random() * 999999);
         gain = null;
         built = 0;
         save();
@@ -328,7 +363,7 @@ public final class Career {
     }
 
     public static double wear() {
-        return racing ? WEAR * 12 / minutes() * (1 - 0.06 * up[TYRE]) : 1;
+        return racing ? WEAR * STOP_WEAR[stops(Season.raced())] * 12 / minutes() * (1 - 0.06 * up[TYRE]) : 1;
     }
 
     /** 電腦車的速度加多少：對手每一季進步一點，隊友的車也有你的升級。 */

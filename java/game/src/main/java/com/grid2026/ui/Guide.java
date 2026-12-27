@@ -207,8 +207,8 @@ public final class Guide {
                     .append(num(Tyres.HEAT[j])).append("</span></button>");
         }
         int ki = Tyres.index(k);
-        return "<div class=\"gdTys\">" + cards + "</div><p class=\"gdTyN\"><b>" + Tyres.NAME[ki] + "</b>：" + esc(Menus.tyreNote(k)) + "</p>\n"
-                + "  <p class=\"gdNote\">點卡片比較；真正選用請點後面亮起的「起跑輪胎」按鈕，或下一步的推薦設定。</p>";
+        return "<div class=\"gdTys\">" + cards + "</div><p class=\"gdTyN\">" + esc(Menus.tyreNote(k, 2)) + "</p>\n"
+                + "  <p class=\"gdNote\">輪胎分 C1（最硬）到 C5（最軟）五級，每條賽道用其中三級當硬、中、軟；上面是 C2 到 C4 的數字。點卡片比較；真正選用請點後面亮起的「起跑輪胎」按鈕，或下一步的推薦設定。</p>";
     }
 
     private static String tempHTML() {

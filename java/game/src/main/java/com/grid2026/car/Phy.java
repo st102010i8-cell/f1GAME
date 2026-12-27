@@ -52,6 +52,42 @@ public final class Phy {
     public static final double[] TY_GRIP = {1.08, 1, 0.94};
     public static final double[] TY_WEAR = {2.8, 1, 0.45};
     public static final double[] TY_HEAT = {1.25, 1, 0.8};
+
+    /**
+     * 4.0.0-alpha.87：五級配方 C1（最硬）到 C5（最軟）；C2、C3、C4 就是上面原本的硬、中、軟。每條賽道用連續三級，
+     * {@link #tyG} 等是這場比賽的軟、中、硬（同樣的編號 0、1、2），由 {@link #compounds} 換上。
+     */
+    private static final double[] C_GRIP = {0.90, 0.94, 1, 1.08, 1.14}, C_WEAR = {0.28, 0.45, 1, 2.8, 4.6}, C_HEAT = {0.7, 0.8, 1, 1.25, 1.4};
+    /** 路面（用 C1–C3、C2–C4、C3–C5 的賽道）：配方硬的賽道路面粗，抓地好、磨得快；配方軟的路面滑、磨得慢。 */
+    private static final double[] S_GRIP = {1.04, 1, 0.945}, S_WEAR = {2.4, 1, 0.6}, S_HEAT = {1.1, 1, 0.85};
+    static double[] tyG = TY_GRIP, tyW = TY_WEAR, tyH = TY_HEAT;
+
+    /** 硬胎是 C{@code hard}（1–3）時，第 comp 種（0 軟、1 中、2 硬）的抓地、磨耗、升溫倍率。 */
+    public static double compGrip(int comp, int hard) {
+        return hard == 2 ? TY_GRIP[comp] : C_GRIP[hard + 1 - comp] * S_GRIP[hard - 1];
+    }
+
+    public static double compWear(int comp, int hard) {
+        return hard == 2 ? TY_WEAR[comp] : C_WEAR[hard + 1 - comp] * S_WEAR[hard - 1];
+    }
+
+    public static double compHeat(int comp, int hard) {
+        return hard == 2 ? TY_HEAT[comp] : C_HEAT[hard + 1 - comp] * S_HEAT[hard - 1];
+    }
+
+    /** 比賽開始前：換上這條賽道的三級配方。 */
+    public static void compounds(int hard) {
+        double[] g = new double[3], w = new double[3], h = new double[3];
+        for (int i = 0; i < 3; i++) {
+            g[i] = compGrip(i, hard);
+            w[i] = compWear(i, hard);
+            h[i] = compHeat(i, hard);
+        }
+        tyG = g;
+        tyW = w;
+        tyH = h;
+    }
+
     public static final double TYK_H = 6.5, TYK_C = 0.022, TYK_W = 0.0019;
     public static final double TY_BEST0 = 85, TY_BEST1 = 105, TY_LIFE_LOW = 0.4;
 
@@ -72,6 +108,6 @@ public final class Phy {
         if (c.tyComp < 0) return 1;
         double a = tyWearF(c.tyW0) * tyTempF(c.tyT0) + tyWearF(c.tyW1) * tyTempF(c.tyT1)
                 + tyWearF(c.tyW2) * tyTempF(c.tyT2) + tyWearF(c.tyW3) * tyTempF(c.tyT3);
-        return TY_GRIP[c.tyComp] * a / 4;
+        return tyG[c.tyComp] * a / 4;
     }
 }

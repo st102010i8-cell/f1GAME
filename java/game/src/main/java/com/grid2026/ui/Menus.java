@@ -16,6 +16,7 @@ import com.grid2026.track.TrackData;
 import com.grid2026.track.TrackDef;
 import com.grid2026.track.TrackDefs;
 import com.grid2026.track.TrackGeo;
+import com.grid2026.tyre.Tyres;
 import com.grid2026.util.Fmt;
 import com.grid2026.util.JsMath;
 
@@ -169,6 +170,7 @@ public final class Menus {
         segBind("optTyre", v -> {
             Settings.setU("tyre", v);
             Settings.setU("pitTyre", v);
+            Settings.setU("pitTyre2", v);
             Settings.save();
             renderTyrePick();
             Garage.tyre();
@@ -498,12 +500,23 @@ public final class Menus {
         Dom.byId("ttNote").setTextContent(("pit".equals(Options.ttStart) ? "從你的維修站出發，跑一圈暖胎圈，過起跑線開始計時。維修道限速 80 km/h。" : "直接在起跑線前以比賽速度進場，過線就開始計時。")
                 + (rec != 0 ? " 這條賽道的紀錄：" + Fmt.lap(rec) + "（" + recBy + "）" : " 這條賽道還沒有紀錄。"));
         Dom.byId("go").setTextContent(tt ? "開始計時" : "上場");
+        renderTyrePick();
         segSyncAll();
         SeasonView.render();
     }
 
-    static String tyreNote(String t) {
-        return "S".equals(t) ? "抓地力最高（+8%）、升溫快，但大約 4 到 5 圈後明顯衰退。" : "M".equals(t) ? "抓地力與壽命均衡。" : "H".equals(t) ? "抓地力略低（−6%）、暖胎慢，但非常耐磨。" : "";
+    /** 一種輪胎的說明，數字跟著賽道用的配方（hard = 硬胎是 C 幾）。 */
+    static String tyreNote(String t, int hard) {
+        int k = Tyres.index(t);
+        long g = Math.round((com.grid2026.car.Phy.compGrip(k, hard) / com.grid2026.car.Phy.compGrip(1, hard) - 1) * 100);
+        double w = Math.round(com.grid2026.car.Phy.compWear(k, hard) / com.grid2026.car.Phy.compWear(1, hard) * 10) / 10.0;
+        return Tyres.NAME[k] + " " + Tyres.code(k, hard) + "：" + (k == 1 ? "抓地力與壽命均衡。" : k == 0 ? "抓地力比中性胎高 " + g + "%，但磨耗是 " + w + " 倍。" : "抓地力比中性胎低 " + -g + "%，磨耗只有 " + w + " 倍。");
+    }
+
+    /** 三個輪胎按鈕寫上這條賽道的級別（C1 最硬、C5 最軟）。 */
+    static void tyreLabels(String id, int hard) {
+        Dom.El el = Dom.byId(id);
+        for (int i = 0; i < 3; i++) Dom.child(el, i).setTextContent(Tyres.NAME[i] + " " + Tyres.code(i, hard));
     }
 
     /** 起跑輪胎（選賽道畫面；暫停選單的那一組在 Screens）。 */
@@ -514,7 +527,8 @@ public final class Menus {
             Dom.El b = Dom.child(el, i);
             b.setAttribute("aria-pressed", String.valueOf(b.getAttribute("data-v").equals(ty)));
         }
-        Dom.byId("tyreNote").setTextContent(tyreNote(ty));
+        tyreLabels("optTyre", Tyres.hard());
+        Dom.byId("tyreNote").setTextContent(tyreNote(ty, Tyres.hard()) + (Options.tt() ? "計時賽每條賽道都用 C2 到 C4。" : "級別從 C1（最硬）到 C5（最軟），每條賽道用其中三級。"));
     }
 
     // ---- 面板的兩個分頁：短暫交叉淡化，面板高度不變（原 tdTabSet） ----

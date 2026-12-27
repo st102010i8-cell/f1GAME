@@ -149,7 +149,7 @@ public final class Timing {
                 setFinished(ki);
                 if (c.me) r.playerFinished();
                 if (!leaderDone || c.me) r.ev.add(Events.CROWD, ki, 1, 0);
-            } else if (c.me && r.pitDue() && r.laps - c.laps <= 3) r.ev.add(Events.PIT_DUE, ki, r.laps - c.laps, 0);
+            } else if (c.me && r.pitDue() && r.laps - c.laps <= 2 + r.mustPit - r.stops) r.ev.add(Events.PIT_DUE, ki, r.laps - c.laps, 0);
             else if (c.me && c.laps == r.laps - 1) r.ev.add(Events.LAST_LAP, ki, 0, 0);
             c.secStart = raceT;
             c.lapValid = true;
