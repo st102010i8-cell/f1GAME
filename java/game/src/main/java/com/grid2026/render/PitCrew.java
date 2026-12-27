@@ -524,7 +524,7 @@ public final class PitCrew {
             double sd = m.w % 2 == 0 ? 1 : -1, e = m.w < 2 ? 1 : -1;
             // ---- 這個人現在該在哪裡（工作的位置）----
             double px, pz, py, z0 = W[m.w][1], x0 = Math.abs(W[m.w][0]);
-            double in = seg(t, 0, .2) - seg(t, 1.98, 2.3), go = seg(t, .2, .42), a = seg(t, .55, .8), b = seg(t, .74, 1.12), q = seg(t, .84, 1.14), f = seg(t, 1.1, 1.28);
+            double in = seg(t, 0, .2) - seg(t + (t >= SERVICE ? goneT : 0), 1.98, m.w == 0 ? 2.35 : 2.95), go = seg(t, .2, .42), a = seg(t, .55, .8), b = seg(t, .74, 1.12), q = seg(t, .84, 1.14), f = seg(t, 1.1, 1.28);
             if (m.job == JACK) {
                 double o = 1 - in, jx = g * (m.w == 0 ? 1.15 : 1.2) * o, jz = m.w == 0 ? NOSE + .35 * o : TAIL - .7 * o, y = m.w == 0 ? g * .7 : Math.PI - g * .8;
                 px = jx + Math.sin(y) * STAND_OFF;
