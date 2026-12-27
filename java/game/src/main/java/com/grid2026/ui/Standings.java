@@ -66,7 +66,7 @@ final class Standings {
         }
     }
 
-    private static final String[] KIND = {"搶跑", "維修道超速", "界線", "界線", "抄捷徑", "未讓回位置"};
+    private static final String[] KIND = {"搶跑", "維修道超速", "界線", "界線", "抄捷徑", "未讓回位置", "不追究", "計時賽", "未進站"};
 
     /** 這台車的判罰明細。 */
     private static void penalties(RaceSession S, int k, Row r) {

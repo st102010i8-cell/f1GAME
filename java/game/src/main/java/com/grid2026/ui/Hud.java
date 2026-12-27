@@ -475,7 +475,7 @@ public final class Hud {
                 k = "warn";
             }
         }
-        if (wrongWay(S) && (t == null || !S.formOn())) { // 4.0.0-alpha.74：車頭朝後（打滑轉了半圈、撞牆後掉頭開錯）
+        if (wrongWay(S) && (t == null || !S.formOn())) { // 4.0.0-alpha.76：車頭朝後（打滑轉了半圈、撞牆後掉頭開錯）
             t = "方向反了 · 請掉頭";
             String rk = keyHtml("reset").replace("<kbd>", "").replace("</kbd>", "");
             sub = com.grid2026.input.Pad.touchHints() || rk.contains("未設定") ? "暫停後可以「回到賽道」" : "掉不了頭就按 " + rk + " 回到賽道";
@@ -828,8 +828,8 @@ public final class Hud {
 
     /** 4.0.0-alpha.6：名次塔下面的賽道界線次數（例如 2/3）與自己的罰時；計時賽顯示下一面獎牌的目標時間，這一圈不算時改成提示。 */
     private static void limits(RaceSession S, CarState p, boolean tt) {
-        String t = S.formOn() || S.tut ? "" : tt ? p.laps >= 0 && !p.lapValid ? "界線 · 這一圈不計" : MedalView.goal(p.nLaps) : "界線 " + (int) Math.min(p.tlN, 99) + ("warn".equals(Settings.a("limits")) ? " · 只警告" : "/" + com.grid2026.race.Rules.TL_FREE) + (p.penalty > 0 ? " · 罰 +" + Standings.num(p.penalty) + " 秒" : "");
-        int lv = tt ? p.laps >= 0 && !p.lapValid ? 2 : 0 : p.tlN >= com.grid2026.race.Rules.TL_FREE || p.penalty > 0 ? 2 : p.tlN > 0 ? 1 : 0;
+        String t = S.formOn() || S.tut ? "" : tt ? p.laps >= 0 && !p.lapValid ? "界線 · 這一圈不計" : MedalView.goal(p.nLaps) : "界線 " + (int) Math.min(p.tlN, 99) + ("warn".equals(Settings.a("limits")) ? " · 只警告" : "/" + com.grid2026.race.Rules.TL_FREE) + (S.race.mustPit ? S.race.stops > 0 ? " · 已進站" : " · 未進站" : "") + (p.penalty > 0 ? " · 罰 +" + Standings.num(p.penalty) + " 秒" : "");
+        int lv = tt ? p.laps >= 0 && !p.lapValid ? 2 : 0 : p.tlN >= com.grid2026.race.Rules.TL_FREE || p.penalty > 0 ? 2 : p.tlN > 0 || S.race.pitDue() && p.laps >= 1 ? 1 : 0;
         if ((t + lv).equals(lastTl)) return;
         lastTl = t + lv;
         Dom.El e = $("tlCnt");

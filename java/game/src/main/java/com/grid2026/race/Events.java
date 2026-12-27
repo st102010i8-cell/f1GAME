@@ -59,6 +59,11 @@ public final class Events {
     /** 出站完成，交還控制。 */
     public static final int AP_DONE = 52;
 
+    /** 還沒進站，前面就是維修道入口：a = 哪一側（賽道橫向，左正）。 */
+    public static final int PIT_NEAR = 53;
+    /** 還沒進站，又跑完一圈：a = 還剩幾圈。 */
+    public static final int PIT_DUE = 54;
+
     // ---- 暖胎圈 ----
     /** 暖胎圈開始：a = 0 自己跑、1 電腦帶跑。 */
     public static final int FORM_START = 60;

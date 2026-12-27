@@ -26,7 +26,7 @@ final class Update {
     /** 網站上比較新的版本（沒有時 null）、玩家按掉的版本。 */
     private static String found, closed;
     private static boolean busy;
-    /** 4.0.0-alpha.74：存不進去（封鎖了網站資料、空間滿了）時也用這一條提醒；saveTold = 玩家按掉了，這次開著網頁就不再提醒。 */
+    /** 4.0.0-alpha.76：存不進去（封鎖了網站資料、空間滿了）時也用這一條提醒；saveTold = 玩家按掉了，這次開著網頁就不再提醒。 */
     private static boolean noSave, saveTold, saveOn;
     private static double saveNext;
 

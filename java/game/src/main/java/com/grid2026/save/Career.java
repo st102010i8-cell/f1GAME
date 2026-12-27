@@ -108,6 +108,41 @@ public final class Career {
         Storage.set(KEY, b.toString());
     }
 
+    // ================= 比賽長度（4.0.0-alpha.75） =================
+    /** 一場大約幾分鐘；圈數依賽道換算，所以每一站的比賽時間差不多。 */
+    public static final int[] MINUTES = {8, 12, 16};
+    /** 標準難度的電腦車在每條賽道跑一圈幾秒（{@link com.grid2026.track.TrackDefs#ALL} 的順序）。 */
+    private static final double[] LAP_S = {57.5, 70.3, 87.8, 94.8, 81.7, 77.6, 99.2, 75.5, 108.4, 113.5, 84.7, 79.0, 97.4, 102.7, 107.3, 101.1, 96.8, 76.5};
+    /** 生涯的輪胎磨得比較快（12 分鐘的比賽 {@link #WEAR} 倍，比賽越短越快），選哪種胎、哪一圈進站才有差別。 */
+    private static final double WEAR = 2.2;
+    /** 12 分鐘的比賽裡，軟胎與中性胎大約幾分鐘後明顯衰退（沒有升級時；硬胎能跑完整場）。 */
+    private static final double[] LIFE_MIN = {3.6, 8.5};
+
+    /** 這條賽道上，軟胎（0）或中性胎（1）大約跑幾圈後明顯衰退。 */
+    public static int tyreLaps(int comp, int track) {
+        return Math.max(1, (int) Math.round(LIFE_MIN[comp] * minutes() / 12 / (1 - 0.06 * up[TYRE]) * 60 / LAP_S[track]));
+    }
+
+    /** 進站大約多花的時間（秒）。 */
+    private static final double PIT_S = 30;
+    private static final String LEN_KEY = "grid26.career.len";
+
+    /** 目前選的比賽長度（分鐘），預設 12。 */
+    public static int minutes() {
+        String v = Storage.get(LEN_KEY);
+        for (int m : MINUTES) if (String.valueOf(m).equals(v)) return m;
+        return 12;
+    }
+
+    public static void minutes(int m) {
+        Storage.set(LEN_KEY, String.valueOf(m));
+    }
+
+    /** 這條賽道要跑幾圈。 */
+    public static int laps(int track) {
+        return Math.max(4, (int) Math.round((minutes() * 60 - PIT_S) / LAP_S[track]));
+    }
+
     // ================= 流程（賽季都用生涯那一本，呼叫前要先 Season.use(true)） =================
     public static boolean exists() {
         return year > 0;
@@ -217,7 +252,7 @@ public final class Career {
     }
 
     public static double wear() {
-        return racing ? 1 - 0.06 * up[TYRE] : 1;
+        return racing ? WEAR * 12 / minutes() * (1 - 0.06 * up[TYRE]) : 1;
     }
 
     /** 電腦車的速度加多少：對手每一季進步一點，隊友的車也有你的升級。 */

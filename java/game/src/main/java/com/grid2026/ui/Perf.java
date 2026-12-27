@@ -40,7 +40,7 @@ public final class Perf {
     private static double upWait = 4, upT = 1e9;
     private static String dynKey = "";
     /**
-     * 降解析度有沒有用（4.0.0-alpha.74）：0 = 還沒降；1 = 正在降（from = 開始降之前每格幾毫秒、fromSc、fromMir = 那時的比例）；
+     * 降解析度有沒有用（4.0.0-alpha.76）：0 = 還沒降；1 = 正在降（from = 開始降之前每格幾毫秒、fromSc、fromMir = 那時的比例）；
      * 2 = 降到底也沒有變快，升回原本的比例再量一次確認（low = 降到底時每格幾毫秒、lowSc、lowMir）；3 = 確認有用，不再試；
      * 4 = 確認沒有用（手機的省電模式固定 30 FPS、或慢的是處理器），holdT 秒內不再降。
      */
@@ -95,7 +95,7 @@ public final class Perf {
             avg = Double.NaN;
         }
         double cap = Settings.an("fps");
-        // 目標不看量到的螢幕更新間隔：畫面一直只有 30 FPS 時，量到的也是 33 ms，會以為螢幕就是這樣而永遠不降（4.0.0-alpha.74）
+        // 目標不看量到的螢幕更新間隔：畫面一直只有 30 FPS 時，量到的也是 33 ms，會以為螢幕就是這樣而永遠不降（4.0.0-alpha.76）
         double target = cap > 0 ? 1000 / cap : 16.67;
         dynT += dt;
         upT += dt;

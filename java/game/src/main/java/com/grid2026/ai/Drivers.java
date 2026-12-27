@@ -210,6 +210,11 @@ final class Drivers {
         return 1 - 0.008 * Math.min(1, (wear[k] - 0.6) / 0.4);
     }
 
+    /** 換了新胎。 */
+    void newTyres(int k) {
+        if (ready()) wear[k] = 0;
+    }
+
     void wearStep(int k, CarState c, double dt) {
         if (!ready() || c.me || !(w.raceT > 0)) return;
         wear[k] = Math.min(1, wear[k] + dt * Math.max(0, c.v) / 70 * 0.0016 * (0.8 + 0.4 * aggr[k]));
