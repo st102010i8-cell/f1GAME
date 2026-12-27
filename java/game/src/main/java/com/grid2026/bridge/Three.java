@@ -944,6 +944,15 @@ public final class Three {
             + "im.instanceMatrix.needsUpdate=true;")
     public static native void instFromParts(Instanced im, JSObject objs, JSObject locals);
 
+    /** 補一個每個頂點都是 v 的屬性（每點 size 個數）。 */
+    @JSBody(params = {"g", "k", "size", "v"}, script = "g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*size).fill(v),size));")
+    public static native void fillAttr(Geometry g, String k, int size, double v);
+
+    /** 物件 o 的矩陣 = 骨頭的世界矩陣 × 零件的位置、轉角與大小。 */
+    @JSBody(params = {"o", "bone", "px", "py", "pz", "rx", "sx", "sy", "sz"}, script = "o.matrixAutoUpdate=false;o.matrix.compose(new THREE.Vector3(px,py,pz),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,0,0)),"
+            + "new THREE.Vector3(sx,sy,sz)).premultiply(bone.matrixWorld);")
+    public static native void partMatrix(Obj3D o, Obj3D bone, double px, double py, double pz, double rx, double sx, double sy, double sz);
+
     /** 實例顏色改過了。 */
     @JSBody(params = {"im"}, script = "if(im.instanceColor)im.instanceColor.needsUpdate=true;")
     public static native void instColorDirty(Instanced im);

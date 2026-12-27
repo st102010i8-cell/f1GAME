@@ -186,14 +186,8 @@ final class Human {
     /** 頭的中心在頭的關節前面多少：帽子、頭盔、耳機以頭的中心為準。 */
     private static final double HEAD_Z = 0.056;
 
-    /** 直接用公尺做的網格（頭盔、帽子）。 */
-    static void at(List<Part> l, String shape, String key, String bone) {
-        p(l, shape, key, bone, 0, 0, HEAD_Z, 1, 1, 1);
-    }
-
     static {
-        at(HELM, "helmet", "dome", "head");
-        at(HELM, "crest", "acc", "head");
+        for (String n : new String[] {"helmet", "crest"}) p(HELM, n, "crest".equals(n) ? "acc" : "dome", "head", 0, 0.012, HEAD_Z - 0.002, 0.93, 0.95, 0.92);
         for (String n : new String[] {"cap", "brim"}) p(CAP, n, "cap".equals(n) ? "cap" : "acc", "head", 0, 0.03, HEAD_Z - 0.002, 0.93, 1, 0.975);
         for (int s = -1; s <= 1; s += 2) {
             p(PHONES, null, "phones", "head", s * 0.1, 0.132, HEAD_Z - 0.034, 0.044, 0.088, 0.078);
@@ -342,6 +336,32 @@ final class Human {
             q[3] = qw / l;
         }
 
+        /** 從單位向量 a 轉到 b 最短的四元數。 */
+        private static void arc(double ax, double ay, double az, double bx, double by, double bz, double[] q) {
+            double w = 1 + ax * bx + ay * by + az * bz, x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx;
+            if (w < 1e-6) w = 1e-6;
+            double l = Math.sqrt(x * x + y * y + z * z + w * w);
+            q[0] = x / l;
+            q[1] = y / l;
+            q[2] = z / l;
+            q[3] = w / l;
+        }
+
+        /** {@link #upper} 經過的方向（斜前外側，左手的）。 */
+        private static final double VL = Math.sqrt(.99), VX = .7 / VL, VY = -.5 / VL, VZ = .5 / VL;
+        private static final double[] qd = new double[4], qe = new double[4];
+
+        /**
+         * 上臂垂下來 → 方向 (x, y, z) 的轉動（4.0.0-alpha.79）：先轉到斜前外側，再轉過去。直接從垂下轉過去的話，手舉過頭時
+         * 上臂會自己轉圈（方向剛好相反時沒有唯一的轉法），袖子就跟著扭。tools/people/rig.py 的綁定姿勢用同一個算法。
+         */
+        private static void upper(double x, double y, double z, boolean right, double[] q) {
+            double vx = right ? -VX : VX;
+            arc(0, -1, 0, vx, VY, VZ, qd);
+            arc(vx, VY, VZ, x, y, z, qe);
+            mul(qe, qd, q);
+        }
+
         /** 前臂到目標點的長度：手腕（{@link #LO}），或手掌中心（+{@link #PALM}，握住東西時用）。 */
         double fore = LO;
 
@@ -375,7 +395,7 @@ final class Human {
             wy /= wl;
             wz /= wl;
             double ex = ux * ca + wx * sa, ey = uy * ca + wy * sa, ez = uz * ca + wz * sa; // 上臂方向
-            fromDown(ex, ey, ez, q1);
+            upper(ex, ey, ez, sx < 0, q1);
             sh.getQuaternion().set(q1[0], q1[1], q1[2], q1[3]);
             // 前臂方向
             double fx = ux * dd - ex * UP, fy = uy * dd - ey * UP, fz = uz * dd - ez * UP, fl = Math.sqrt(fx * fx + fy * fy + fz * fz);
@@ -384,14 +404,16 @@ final class Human {
                 fy /= fl;
                 fz /= fl;
             }
-            fromDown(fx, fy, fz, q2);
-            // 手肘 = 上臂的反轉 × 前臂
+            // 前臂從上臂的方向直接彎過去，手肘本身不扭轉；手肘 = 上臂的反轉 × 前臂
+            arc(ex, ey, ez, fx, fy, fz, qa);
+            mul(qa, q1, q2);
             double ax = -q1[0], ay = -q1[1], az = -q1[2], aw = q1[3], bx = q2[0], by = q2[1], bz = q2[2], bw = q2[3];
             q3[0] = ax * bw + aw * bx + ay * bz - az * by;
             q3[1] = ay * bw + aw * by + az * bx - ax * bz;
             q3[2] = az * bw + aw * bz + ax * by - ay * bx;
             q3[3] = aw * bw - ax * bx - ay * by - az * bz;
             el.getQuaternion().set(q3[0], q3[1], q3[2], q3[3]);
+            Three.userData(el, "tw", 0);
         }
     }
 }

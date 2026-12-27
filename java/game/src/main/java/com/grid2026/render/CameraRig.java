@@ -350,5 +350,6 @@ public final class CameraRig {
             c.model.sw.getRotation().setZ(-sa * 4.2);
             c.model.steerArms();
         }
+        PitCrew.tick(cars, fxTrack, dt);
     }
 }

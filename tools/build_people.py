@@ -6,7 +6,7 @@ ASSETS is the assets folder of the npm package ara3d-data 1.4.0 (npm pack ara3d-
 base mesh, body shapes, clothes and skins, all CC0 1.0 (see CREDITS.md). Its motion capture data is not used.
 
 Output: window.G26P = {bind, fing, suit, formal, skin}
-  bind    world matrix (3 rows of 4) of each of the 33 bones in the bind pose, in the order of people/rig.py BN
+  bind    world matrix (3 rows of 4) of each of the 35 bones in the bind pose, in the order of people/rig.py BN
   fing    offsets hand -> knuckles, knuckles -> finger middle, hand -> thumb, for the left and the right hand
   meshes  v = 22 bytes per vertex (int16 xyz 0.1 mm, int8 normal, uint8 zone, uint16 uv, 4 bones, 4 weights),
           i = one index list per level of detail (near, low quality, crowd), r = the parts in it: name -> [start, count],

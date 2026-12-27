@@ -514,14 +514,16 @@ final class PodiumPeople {
         Pose P = m.P;
         double g = cue.give[r];
         // 介紹字幕時揮手（冠軍兩手都舉）；到台上站好才開始，換下一位之前放下
-        double on = Math.max(cue.cap0[r] + 0.3, m.arr), w = cue.kind == 2 ? 0 : win(tp, on, Math.max(on + 1.1, cue.cap1[r]), 0.45) * (1 - up(tp, g - 0.8 * sl, 0.3 * sl));
+        double on = Math.max(cue.cap0[r] + 0.3, m.arr), off = Math.min(Math.max(on + 1.1, cue.cap1[r]), g - 0.5 * sl), dn = Math.min(0.95, Math.max(0.3, (off - on) * 0.45));
+        double w = cue.kind == 2 ? 0 : up(tp, on, Math.min(0.6, Math.max(0.2, (off - on) * 0.4))) * (1 - up(tp, off - dn, dn)), arc = 0.75 * w * (1 - w); // 手從旁邊畫弧線舉起、放下
         double wv = calm ? 0 : Math.sin(t * 7.2 + r);
         if (w > 0) {
-            hand(m, free(m, tr, -0.37 + 0.08 * wv, 2.0, 0.16, 0.22 * wv - 0.08, 1, 0.05, 0.1, 0, 1), w);
-            Human.set3(P.Rp, -1, -0.1, -0.3);
+            hand(m, free(m, tr, -0.37 - arc + 0.08 * wv, 2.0, 0.16, 0.22 * wv - 0.08, 1, 0.05, 0.1, 0, 1), w);
+            double q = w * w; // 手肘：舉高時朝外，放下的途中朝下，手臂伸平時才不會翻過去
+            Human.set3(P.Rp, -0.3 - 0.7 * q, -1 + 0.9 * q, -0.55 + 0.25 * q);
             if (r == 0) {
-                hand(m, free(m, tl, 0.37 - 0.05 * wv, 2.0, 0.16, 0.08 - 0.15 * wv, 1, 0.05, -0.1, 0, 1), w);
-                Human.set3(P.Lp, 1, -0.1, -0.3);
+                hand(m, free(m, tl, 0.37 + arc - 0.05 * wv, 2.0, 0.16, 0.08 - 0.15 * wv, 1, 0.05, -0.1, 0, 1), w);
+                Human.set3(P.Lp, 0.3 + 0.7 * q, -1 + 0.9 * q, -0.55 + 0.25 * q);
             }
             P.hp -= 0.06 * w;
             P.side += (r == 0 ? 0 : 0.03) * w;
@@ -581,7 +583,7 @@ final class PodiumPeople {
 
     private void staff(Man m, double t) {
         int r = m.r;
-        double g = cue.give[r], k = 1 - up(tp, g + 0.3 * sl, 0.3 * sl);
+        double g = cue.give[r], k = 1 - up(tp, g + 0.26 * sl, 0.5 * sl);
         Pose P = m.P;
         double reach = win(tp, g - 0.6 * sl, g + 0.7 * sl, 0.45 * sl);
         P.lean += (r == 0 ? 0.1 : 0.16) * reach;

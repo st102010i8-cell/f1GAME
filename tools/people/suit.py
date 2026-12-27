@@ -4,7 +4,7 @@ from .mesh import *
 def suit_mesh():
     X,W,T,U,uv=proxy('outfit_male_casualsuit01'); N=normals(X,T); Ns=normals(smooth(X,T,25,.5),T)
     for s in 'LR': # 衣袖不要跟著手腕轉、褲管蓋在鞋子外面
-        for a,b in (('hd','tw'),('th','tw'),('f1','tw'),('f2','tw')): W[:,BI[b+s]]+=W[:,BI[a+s]]; W[:,BI[a+s]]=0
+        for a,b in (('hd','tw2'),('th','tw2'),('f1','tw2'),('f2','tw2')): W[:,BI[b+s]]+=W[:,BI[a+s]]; W[:,BI[a+s]]=0
         W[:,BI['kn'+s]]+=W[:,BI['ft'+s]]*.75; W[:,BI['ft'+s]]*=.25
     W[:,BI['torso']]+=W[:,BI['head']]+W[:,BI['nkH']]*.5; W[:,BI['head']]=0; W[:,BI['nkH']]*=.5
     # 褲管收窄一點
@@ -12,7 +12,7 @@ def suit_mesh():
         t,r,L=limb(X,s,'kn','ft'); m=(X[:,0]*k>.02)&(X[:,1]<.62); X[m]-=r[m]*(.16*S(.62,.30,X[m,1]))[:,None]
     X,W,N,Ns,T,U,uv=collar(X,W,N,Ns,T,U,uv)
     imp=1+2.*(X[T].mean(1)[:,1]>1.38)
-    legs=((X[:,1]<1.03)&(W[:,[BI[a+s] for s in 'LR' for a in('sh','el','tw','elH','shH')]].sum(1)<.3)).astype('u1')
+    legs=((X[:,1]<1.03)&(W[:,[BI[a+s] for s in 'LR' for a in('sh','el','tw','tw2','elH','shH')]].sum(1)<.3)).astype('u1')
     return X,W,N,Ns,T,U,uv,legs,imp
 def near_uv(X,T,U,uv,p):
     v=np.argmin(((X-np.array(p))**2).sum(1)); return uv[U[T==v][0]]
@@ -85,7 +85,7 @@ def suit_tex(X,W,N,Ns,T,U,uv,size=1024):
     H=folds(p,mk); nm=fold_normals(H,p,mk)
     # 陰影：摺子的凹處略暗、凸處略亮，加上大片起伏受上方光的差別
     wide=blur(H,14)/np.maximum(blur(mk.astype(float),14),1e-3); sh=1+np.clip((H-wide)*70,-.16,.12)+.12*np.clip(n[...,1]-ns[...,1],-.5,.5)
-    x,y,z=p[...,0],p[...,1],p[...,2]; ax=np.abs(x); arm=w[...,[BI[a+s] for s in 'LR' for a in('sh','el','tw','elH')]].sum(-1)+.5*w[...,[BI['shHL'],BI['shHR']]].sum(-1)
+    x,y,z=p[...,0],p[...,1],p[...,2]; ax=np.abs(x); arm=w[...,[BI[a+s] for s in 'LR' for a in('sh','el','tw','tw2','elH')]].sum(-1)+.5*w[...,[BI['shHL'],BI['shHR']]].sum(-1)
     acc=np.zeros((size,size));dark=np.zeros((size,size)); px=.0022
     band=lambda v,a,b:np.clip((v-a)/px+.5,0,1)*np.clip((b-v)/px+.5,0,1)
     armq=np.zeros((size,size)); ts=np.zeros((size,size)); th=np.zeros((size,size))
@@ -95,7 +95,7 @@ def suit_tex(X,W,N,Ns,T,U,uv,size=1024):
         t=np.where(t1<1,t1,1+t2).reshape(size,size); up=np.where((t1<1)[:,None],r1,r2).reshape(size,size,3); armq=np.where(m,t,armq)
         dl=nrm(E-A0); o_=nrm(np.array([k*1.,.9,-.12])-dl*(np.array([k*1.,.9,-.12])@dl)); f_=np.cross(dl,o_); 
         av=lambda r,d:(lambda o:(lambda f:np.arctan2(r@f,r@o)*np.linalg.norm(r,axis=-1))(np.cross(d,o)))(nrm(np.array([k*1.,.9,-.12])-d*(np.array([k*1.,.9,-.12])@d)))
-        b=S(.8,1.2,t); th=np.where(m,(1-b)*av(r1.reshape(size,size,3),dl)+b*av(r2.reshape(size,size,3),nrm(H-E)),th)
+        b=S(.8,1.2,t); a1,a2=av(r1.reshape(size,size,3),dl),av(r2.reshape(size,size,3),nrm(H-E)); b=np.where(np.abs(a1-a2)>.08,b>.5,b); th=np.where(m,(1-b)*a1+b*a2,th)  # 手臂背面角度跳一圈的地方不混合
     onarm=(armq>.0)&(arm>.28)
     # 肩膀的披片：前面 V 形、後面平的
     front=z>0.0; yk=1.395+.30*np.clip(ax-.02,0,.3)*front-.0*ax
@@ -108,7 +108,7 @@ def suit_tex(X,W,N,Ns,T,U,uv,size=1024):
         q=p.reshape(-1,3); t,r,LL=limb(q,s,'hp','kn'); t2,r2,L2=limb(q,s,'kn','ft'); r=np.where((t<1)[:,None],r,r2).reshape(size,size,3); an=np.arctan2(r[...,2],r[...,0]*k)*np.linalg.norm(r,axis=-1)
         acc=np.maximum(acc,band(np.abs(an+.012),-1,.017)*(low&(x*k>0)))
     side=np.abs(np.arctan2(z-.01,ax-.02))*.15
-    acc=np.maximum(acc,band(side,-1,.017)*((y>1.09)&(y<1.33)&~onarm))
+    acc=np.maximum(acc,band(side,-1,.017)*((y>1.09)&(y<1.265)&~onarm))
     # 披片與色條的細邊
     edge=band(y-yk,-.011,-.004)*(~onarm); edge=np.maximum(edge,band(np.abs(th),.027,.031)*((armq>=.15)&onarm&(armq<1.86)))
     dark=np.maximum(dark,band(y,1.045,1.082)*(~onarm))                         # 腰帶
@@ -128,7 +128,7 @@ def suit_tex(X,W,N,Ns,T,U,uv,size=1024):
 def formal_mesh():
     X,W,T,U,uv=proxy('outfit_male_elegantsuit01'); N=normals(X,T)
     for s in 'LR':
-        for a in('hd','th','f1','f2'): W[:,BI['tw'+s]]+=W[:,BI[a+s]]; W[:,BI[a+s]]=0
+        for a in('hd','th','f1','f2'): W[:,BI['tw2'+s]]+=W[:,BI[a+s]]; W[:,BI[a+s]]=0
         W[:,BI['kn'+s]]+=W[:,BI['ft'+s]]*.75; W[:,BI['ft'+s]]*=.25
     W[:,BI['torso']]+=W[:,BI['head']]; W[:,BI['head']]=0
     return X,W,N,T,U,uv

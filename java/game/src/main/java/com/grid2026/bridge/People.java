@@ -5,8 +5,9 @@ import org.teavm.jso.JSObject;
 
 /**
  * 人物模型（4.0.0-alpha.69，MakeHuman 的 CC0 資料，由 tools/build_people.py 產生 lib/people.js，建置時接進 lib/assets.js）：
- * 連續的蒙皮網格，33 根骨頭跟著 {@code render.Human.Rig} 的 17 個關節。關節之間多一根「轉一半」的骨頭，手肘、膝蓋、肩膀彎曲時
- * 衣服才不會塌下去；手指的三根骨頭用握拳的程度算。顏色由調色盤決定：貼圖只有明暗，遮罩分出第二色、深色與白色的部分。
+ * 連續的蒙皮網格，35 根骨頭跟著 {@code render.Human.Rig} 的 17 個關節。關節之間多一根「轉一半」的骨頭，手肘、膝蓋、肩膀彎曲時
+ * 衣服才不會塌下去；手指的三根骨頭用握拳的程度算。
+ * 前臂的骨頭從手肘到手腕慢慢跟著手轉（旋前旋後），袖子不會在手肘突然扭一圈。顏色由調色盤決定：貼圖只有明暗，遮罩分出第二色、深色與白色的部分。
  */
 public final class People {
     private People() {
@@ -35,19 +36,46 @@ public final class People {
     public static native Three.Geometry geo(String set, int lod, String parts, int face);
 
     /**
-     * 材質。pal = {base, leg, acc, dark, skin, hair, hand} 調色盤（顏色物件直接共用，外面改了就跟著變）。
-     * lv ≥ 1 用 Phong 加上布料的法線貼圖。crowd = 觀眾：底色與第二色改用每個實例自己的。
+     * 衣袖跟著手臂動（4.0.0-alpha.79）：手肘彎起來時內側擠出一道道皺褶、外側繃緊變尖；手轉動時前臂出現斜的扭紋；
+     * 手臂抬平時袖子往下垂一點。全部從骨頭現在的相對角度算（綁定姿勢裡的位置、內側是前臂彎過去的那一側），不必另外給參數。
      */
-    @JSBody(params = {"set", "pal", "lv", "crowd"}, script = "var S=G26P[set],T=function(k,srgb){var c=S.tx||(S.tx={});if(c[k])return c[k];if(!S[k])return null;var im=new Image(),t=c[k]=new THREE.Texture(im);if(srgb)t.encoding=THREE.sRGBEncoding;"
+    private static final String FOLD = "function(s){var W=G26P.bind,v3=function(i){var m=W[i];return'vec3('+[m[3],m[7],m[11]].map(function(v){return v.toFixed(5)}).join()+')'};"
+            + "var K='const vec3 fA='+v3(6)+',fE='+v3(8)+',fH='+v3(11)+';varying vec3 vFp;varying vec4 vFi;varying float vFw;\\n';"
+            + "s.vertexShader=K+s.vertexShader.replace('#include <skinning_vertex>','"
+            + "vFp=vec3(0.);vFi=vec4(1.,0.,0.,0.);vFw=0.;float drop=0.;{float sd=position.x<0.?-1.:1.;vec3 fl=vec3(sd,1.,1.),P=position*fl,du=normalize(fE-fA),df=normalize(fH-fE);vFp=P;"
+            + "if(P.x>.17&&P.y>.86&&P.y<1.58){int b=sd>0.?6:21;mat3 Mu=mat3(getBoneMatrix(float(b))),Mf=mat3(getBoneMatrix(float(b+2))),Mt=mat3(getBoneMatrix(float(b+4)));"
+            + "vec3 f=(Mf*(df*fl))*Mu*fl,I=f-du*dot(f,du),z=normalize(cross(df,vec3(0.,0.,1.)));float bn=length(I),B=clamp(atan(bn,dot(f,du))-.25,0.,2.);I/=max(bn,1e-3);"
+            + "vFi=vec4(I*B,B);vFw=dot(cross(z,(Mt*(z*fl))*Mf*fl),df);"
+            + "float l1=length(fE-fA),l2=length(fH-fE),t1=dot(P-fA,du),d=t1<l1?t1-l1:max(0.,dot(P-fE,df));vec3 r=t1<l1?P-fA-du*t1:P-fE-df*dot(P-fE,df);float rl=length(r),k=smoothstep(.05,.14,t1)*(1.-smoothstep(.11,.125,rl));"
+            + "vec3 n=r/max(rl,1e-4);float c=dot(n,I);B*=k;"
+            + "transformed+=fl*(-I*B*.0085*(1.-smoothstep(-.9,.15,c))*exp(-d*d/.0018)+n*B*.0045*smoothstep(-.3,.8,c)*exp(-(abs(d)-.045)*(abs(d)-.045)/.0007));"
+            + "vec3 ax=Mu*(du*fl),wn=Mu*(n*fl);if(t1>l1){ax=Mf*(df*fl);wn=Mf*(n*fl);}"
+            + "drop=k*(1.-ax.y*ax.y)*(1.-smoothstep(-.9,.2,wn.y))*.011*(t1<l1?sin(3.14159*clamp(t1/l1,0.,1.)):sin(3.14159*clamp(d/l2,0.,1.)));}}\\n#include <skinning_vertex>\\ntransformed.y-=drop;');"
+            // 高度 x（公尺）與陰影 y：手肘內側往外散開的皺褶、前臂的扭紋；在像素上從綁定姿勢的位置算，三角形再大也是平順的
+            + "s.fragmentShader=K+'vec2 fdH(vec3 p,vec3 I){vec3 du=normalize(fE-fA),df=normalize(fH-fE),m=normalize(du+df),q=p-fE;float d=dot(q,m);vec3 r=q-m*d;float rl=length(r);r/=max(rl,1e-4);"
+            + "vec3 i=normalize(I-m*dot(I,m)+vec3(0.,0.,1e-4)),S=cross(m,i);float c=dot(r,i),an=atan(dot(r,S),c),k=1.-smoothstep(.085,.105,rl);"
+            + "float w=min(vFi.w,1.3)*exp(-d*d/.0055)*smoothstep(-.9,.45,c)*k,ph=d*225./(1.25-.4*c)+.9*sin(an*2.+.6)+.7*sin(d*31.+an),g=pow(.5+.5*cos(ph),1.4);"
+            + "float e=dot(q,df),tw=min(abs(vFw),1.)*smoothstep(.03,.08,e)*(1.-smoothstep(.2,.26,e))*k,h=pow(.5+.5*cos(an*3.+e*42.*sign(vFw)),1.4);"
+            + "return vec2(w*.0054*g+tw*.0030*h,w*.36*(1.-g)+tw*.15*(1.-h));}\\n'"
+            + "+s.fragmentShader.replace('#include <specularmap_fragment>','#include <specularmap_fragment>\\nvec2 fd=vec2(0.);float fdA=(vFi.w>.02||abs(vFw)>.05)&&vFp.x>.17&&vFp.y>.86&&vFp.y<1.58?1.-smoothstep(.006,.014,length(fwidth(vFp))):0.;"
+            + "if(fdA>0.){fd=fdH(vFp,vFi.xyz)*fdA;diffuseColor.rgb*=1.-fd.y;}')"
+            + ".replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\\nvec3 fX=dFdx(vFp),fY=dFdy(vFp),sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);if(fdA>0.){vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);"
+            + "vec2 dh=vec2(fdH(vFp+fX,vFi.xyz).x,fdH(vFp+fY,vFi.xyz).x)*fdA-fd.x;normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2));}')}";
+
+    /**
+     * 材質。pal = {base, leg, acc, dark, skin, hair, hand} 調色盤（顏色物件直接共用，外面改了就跟著變）。
+     * lv ≥ 1 用 Phong 加上布料的法線貼圖。crowd = 觀眾：底色與第二色改用每個實例自己的；這時 pal 是 null 就連肩膀與色條也是（{@link #col3}）。
+     */
+    @JSBody(params = {"set", "pal", "lv", "crowd"}, script = "var S=G26P[set],tri=crowd&&!pal&&set!=='skin',T=function(k,srgb){var c=S.tx||(S.tx={});if(c[k])return c[k];if(!S[k])return null;var im=new Image(),t=c[k]=new THREE.Texture(im);if(srgb)t.encoding=THREE.sRGBEncoding;"
             + "t.anisotropy=4;im.onload=function(){t.needsUpdate=true};im.src=S[k];return t};"
             + "var o={map:T('tex',true),skinning:!crowd},m,skin=set==='skin',raw=!S.mask;if(lv<1||crowd)m=new THREE.MeshLambertMaterial(o);else{o.specular=new THREE.Color(skin?0x1c1a18:0x060606);o.shininess=skin?22:8;"
-            + "if(S.norm){o.normalMap=T('norm',false);o.normalScale=new THREE.Vector2(1,1)}m=new THREE.MeshPhongMaterial(o)}if(raw&&!crowd)return m;var K=T('mask',false);"
+            + "if(S.norm){o.normalMap=T('norm',false);o.normalScale=new THREE.Vector2(1,1)}m=new THREE.MeshPhongMaterial(o)}var F=lv>=1&&!crowd&&!skin,K=T('mask',false),fold=" + FOLD + ";if(raw&&!crowd){if(F){m.extensions={derivatives:true};m.onBeforeCompile=fold;m.customProgramCacheKey=function(){return 'peopleF'+set}}return m}"
             + "m.onBeforeCompile=function(s){s.uniforms.uMk={value:K};for(var k in pal)s.uniforms['p_'+k]={value:pal[k]};"
-            + "s.vertexShader='attribute float aZ;varying float vZ;'+(crowd?'attribute vec3 aCol2;varying vec3 vCol2;':'')+'\\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\\nvZ=aZ;'+(crowd?'vCol2=aCol2;':''));"
-            + "var h='varying float vZ;uniform sampler2D uMk;'+(crowd?'varying vec3 vCol2;':'');for(k in pal)h+='uniform vec3 p_'+k+';';"
-            + "var c=crowd?(skin?'vec3 b=vColor,h=vCol2,e=vec3(.03);':'vec3 b=mix(vColor,vCol2,step(.5,vZ)),h=vColor,e=vec3(.03);'):skin?'vec3 b=mix(p_skin,p_hand,step(1.5,vZ)),h=p_hair,e=p_dark;':'vec3 b=mix(p_base,p_leg,step(.5,vZ)),h=p_acc,e=p_dark;';"
-            + "s.fragmentShader=h+'\\n'+s.fragmentShader.replace('#include <map_fragment>','{vec3 k=texture2D(uMk,vUv).rgb;'+c+'b=mix(mix(mix(b,h,k.r),e,k.g),vec3('+(skin?'1.':'.8')+'),k.b);diffuseColor.rgb*=b*mapTexelToLinear(texture2D(map,vUv)).rgb*2.;}').replace('#include <color_fragment>',crowd?'':'#include <color_fragment>')};"
-            + "m.customProgramCacheKey=function(){return 'people'+set+(crowd?1:0)};return m;")
+            + "s.vertexShader='attribute float aZ;varying float vZ;'+(crowd?'attribute vec3 aCol2;varying vec3 vCol2;':'')+(tri?'attribute vec3 aCol3;varying vec3 vCol3;':'')+'\\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\\nvZ=aZ;'+(crowd?'vCol2=aCol2;':'')+(tri?'vCol3=aCol3;':''));"
+            + "var h='varying float vZ;uniform sampler2D uMk;'+(crowd?'varying vec3 vCol2;':'')+(tri?'varying vec3 vCol3;':'');for(k in pal)h+='uniform vec3 p_'+k+';';"
+            + "var c=crowd?(skin?'vec3 b=vColor,h=vCol2,e=vec3(.03);':'vec3 b=mix(vColor,vCol2,step(.5,vZ)),h='+(tri?'vCol3':'vColor')+',e=vec3(.03);'):skin?'vec3 b=mix(p_skin,p_hand,step(1.5,vZ)),h=p_hair,e=p_dark;':'vec3 b=mix(p_base,p_leg,step(.5,vZ)),h=p_acc,e=p_dark;';"
+            + "s.fragmentShader=h+'\\n'+s.fragmentShader.replace('#include <map_fragment>','{vec3 k=texture2D(uMk,vUv).rgb;'+c+'b=mix(mix(mix(b,h,k.r),e,k.g),vec3('+(skin?'1.':'.8')+'),k.b);diffuseColor.rgb*=b*mapTexelToLinear(texture2D(map,vUv)).rgb*2.;}').replace('#include <color_fragment>',crowd?'':'#include <color_fragment>');if(F)fold(s)};"
+            + "m.customProgramCacheKey=function(){return 'people'+set+(tri?2:crowd?1:0)};return m;")
     public static native Three.Material material(String set, JSObject pal, int lv, boolean crowd);
 
     /**
@@ -58,13 +86,14 @@ public final class People {
             + "var B=[];for(var i=0;i<n;i++)B.push(new THREE.Bone());var S=new THREE.Skeleton(B,P.inv);S.rig=rig;S.w=[];for(i=0;i<n;i++)S.w.push(new THREE.Matrix4());S.update=function(){};S.grip=[0,0];return S;")
     public static native JSObject skeleton(JSObject rig);
 
-    /** 關節的世界矩陣 → 33 根骨頭。gl、gr = 左右手握起來的程度（0 自然張開、1 握拳，拇指也收進來；負的 = 手指伸直）。 */
+    /** 關節的世界矩陣 → 35 根骨頭。gl、gr = 左右手握起來的程度（0 自然張開、1 握拳，拇指也收進來；負的 = 手指伸直）。 */
     @JSBody(params = {"S", "gl", "gr"}, script = "var P=G26P,r=S.rig,W=S.w,k=0,q=P.q||(P.q=new THREE.Quaternion()),a=P.a||(P.a=new THREE.Matrix4()),v=P.v3||(P.v3=new THREE.Vector3()),one=P.one||(P.one=new THREE.Vector3(1,1,1));"
             + "var full=function(o){W[k++].copy(o.matrixWorld)},half=function(o){q.copy(o.quaternion);if(q.w<0)q.set(-q.x,-q.y,-q.z,-q.w);q.w+=1;q.normalize();a.compose(o.position,q,one);W[k++].multiplyMatrices(o.parent.matrixWorld,a)};"
             + "var fin=function(p,o,x,z,y){var e=P.eu||(P.eu=new THREE.Euler());e.set(x,y||0,z);q.setFromEuler(e);v.set(o[0],o[1],o[2]);a.compose(v,q,one);W[k++].multiplyMatrices(p,a)};"
             + "full(r[0]);half(r[1]);full(r[1]);half(r[2]);full(r[2]);"
-            + "for(var s=0;s<2;s++){var b=3+s*6,g=s?gr:gl,d=s?1:-1,F=P.fing;half(r[b]);full(r[b]);half(r[b+1]);full(r[b+1]);"
-            + "var h=r[b+2].quaternion,t=Math.atan2(h.y,h.w);t-=Math.PI*Math.round(t/Math.PI);q.set(0,Math.sin(t/2),0,Math.cos(t/2));a.makeRotationFromQuaternion(q);W[k++].multiplyMatrices(r[b+1].matrixWorld,a);"
+            + "for(var s=0;s<2;s++){var b=3+s*6,g=s?gr:gl,d=s?1:-1,F=P.fing;half(r[b]);full(r[b]);var E=r[b+1],e=E.userData.tw||0,qe=P.qe||(P.qe=new THREE.Quaternion());qe.copy(E.quaternion);q.set(0,Math.sin(-e/2),0,Math.cos(e/2));qe.multiply(q);if(qe.w<0)qe.set(-qe.x,-qe.y,-qe.z,-qe.w);"
+            + "q.copy(qe);q.w+=1;q.normalize();a.compose(E.position,q,one);W[k++].multiplyMatrices(r[b].matrixWorld,a);a.compose(E.position,qe,one);W[k++].multiplyMatrices(r[b].matrixWorld,a);var M=W[k-1];"
+            + "var h=r[b+2].quaternion,t=Math.atan2(h.y,h.w);t-=Math.PI*Math.round(t/Math.PI);t=e+2*t;[.4,.8].forEach(function(f){a.makeRotationY(t*f);W[k++].multiplyMatrices(M,a)});"
             + "full(r[b+2]);var H=W[k-1];fin(H,F[s*3],0,d*g*1.15);fin(W[k-1],F[s*3+1],0,d*g*1.35);var o=Math.max(0,Math.min(1,(g-.85)*5));fin(H,F[s*3+2],o*1.4-(1-o)*g*.35,d*(1-o)*g*.55,-d*o*.9);half(r[b+3]);full(r[b+3]);half(r[b+4]);full(r[b+4]);full(r[b+5])}"
             + "for(k=0;k<W.length;k++){a.multiplyMatrices(W[k],P.inv[k]);a.toArray(S.boneMatrices,k*16)}if(S.boneTexture)S.boneTexture.needsUpdate=true;")
     public static native void pose(JSObject S, double gl, double gr);
@@ -100,4 +129,11 @@ public final class People {
 
     @JSBody(params = {"g", "i", "c"}, script = "g.attributes.aCol2.setXYZ(i,c.r,c.g,c.b);")
     public static native void col2(Three.Geometry g, int i, Three.Color c);
+
+    /** 車位前站著的人：褲子（或頭髮）與肩膀色條的顏色，n 個實例。 */
+    @JSBody(params = {"g", "n"}, script = "['aCol2','aCol3'].forEach(function(k){g.setAttribute(k,new THREE.InstancedBufferAttribute(new Float32Array(n*3),3))});")
+    public static native void addCol3(Three.Geometry g, int n);
+
+    @JSBody(params = {"g", "i", "c"}, script = "g.attributes.aCol3.setXYZ(i,c.r,c.g,c.b);")
+    public static native void col3(Three.Geometry g, int i, Three.Color c);
 }
