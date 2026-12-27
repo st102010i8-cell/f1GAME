@@ -464,7 +464,7 @@ public final class TrackBuilder {
         double[] line = RacingLine.line(N, DS, PX, PZ, NX, NZ, HWA, K);
         for (int i = 0; i < N; i++) line[i] = f32(line[i]);
         T.line = line;
-        if (Widths.has(d.id)) T.rf = RacingLine.radiusFactor(N, DS, PX, PZ, NX, NZ, line, K, HW);
+        if (Widths.has(d.id)) T.rf = RacingLine.radiusFactor(N, DS, PX, PZ, NX, NZ, HWA, K, HW);
         CellMap<IntList> hash = new CellMap<>();
         for (int i = 0; i < N; i++) {
             int gx = (int) Math.floor(PX[i] / 12), gz = (int) Math.floor(PZ[i] / 12);
