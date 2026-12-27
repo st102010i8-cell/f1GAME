@@ -24,7 +24,7 @@ public final class Storage {
         if (!locked && !trySet0(k, v)) failed = true;
     }
 
-    /** 有東西寫不進去（被瀏覽器擋住，或空間滿了）；4.0.0-alpha.78。 */
+    /** 有東西寫不進去（被瀏覽器擋住，或空間滿了）；4.0.0-alpha.81。 */
     private static boolean failed;
 
     /** 這個瀏覽器現在存不存得進去：曾經寫入失敗、或試寫一筆失敗就是 false。 */

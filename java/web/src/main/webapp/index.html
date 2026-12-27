@@ -15,7 +15,7 @@
 </head>
 <!-- Java 版（TeaVM 編譯）：這個檔只載入 Three.js r128 與編譯好的遊戲，畫面、樣式與遊戲邏輯全部由 Java 產生 -->
 <body style="background:#0b1016">
-<!-- 下載程式的期間（遊戲自己的載入畫面還沒出現）：顯示進度；有檔案下載失敗時說明原因並可以重試（4.0.0-alpha.78） -->
+<!-- 下載程式的期間（遊戲自己的載入畫面還沒出現）：顯示進度；有檔案下載失敗時說明原因並可以重試（4.0.0-alpha.81） -->
 <div id="boot" role="status" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;text-align:center;background:#0b1016;color:#e8edf3;font:600 16px/1.6 system-ui,-apple-system,'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif">
 <style>#boot b{font-size:30px;line-height:1.2;letter-spacing:.04em}#boot b i{font-style:normal;color:#f2b33d}#boot p{margin:0;max-width:26em;color:#b6c0cb}#bootB{position:relative;overflow:hidden;width:min(260px,70vw);height:4px;border-radius:2px;background:#26313d}#bootB i{position:absolute;inset:0 65% 0 0;background:#f2b33d;border-radius:2px;animation:bootA 1.4s ease-in-out infinite}@keyframes bootA{from{transform:translateX(-100%)}to{transform:translateX(290%)}}#bootM span{display:block;opacity:0;animation:bootS 0s 8s forwards}@keyframes bootS{to{opacity:1}}#boot button{min-height:46px;padding:0 28px;border:0;border-radius:8px;background:#f2b33d;color:#12161c;font:700 16px system-ui,sans-serif}#boot [hidden]{display:none}</style>
 <b>GRID <i>2026</i></b><div id="bootB"><i></i></div><p id="bootM">下載遊戲中…<span>網路比較慢，還在下載（約 2 MB）</span></p><button type="button" id="bootR" onclick="location.reload()" hidden>重新載入</button>
