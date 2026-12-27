@@ -2,7 +2,7 @@
 from .source import *
 import io,base64
 from PIL import Image
-UP,LO,LEG=.28,.27,.44; HIP=.965; SHX,SHY=.200,.455; K=1.035
+UP,LO,LEG=.28,.27,.44; HIP=.965; SHX,SHY=.192,.412; K=1.035
 CAU={'macrodetails/caucasian-male-young':1,'macrodetails/universal-male-young-averagemuscle-averageweight':1}
 P0=shape(CAU)/10; J=joints(P0); H0=J['pelvis.L____tail'][1]
 B={b['name']:b for b in BM['bones']}; hd=lambda n:J[B[n]['head']]; tl=lambda n:J[B[n]['tail']]
@@ -104,6 +104,8 @@ def warp(P,W):
         else:
             Y=g(P)
             if n in('torso','nkH','spH'): Y=Y.copy(); t=np.clip((Y[:,1]-1.0)/.45,0,1); Y[:,1]+=.012*t*t*(3-2*t)
+            if n=='torso': # 手臂放下時肩膀比斜舉時低：從脖子旁邊往外慢慢降到肩關節的高度
+                u=np.clip((np.abs(Y[:,0])-.035)/.16,0,1); v=np.clip((Y[:,1]-1.22)/.2,0,1); Y[:,1]-=.033*u*u*(3-2*u)*v*v*(3-2*v)
             if n=='head': Y=Y+np.array([0,.012,0])
         out+=w[:,None]*Y
     return out
