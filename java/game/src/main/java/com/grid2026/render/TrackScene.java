@@ -522,8 +522,8 @@ public final class TrackScene {
         // 3.5：路邊白線用自己的材質：遠處依距離加寬（手機上至少約 1 個像素）、稍微往柏油的顏色混，不會細到消失或閃爍
         Three.Material edgeMat = keep(Three.basic(Params.of().hex("color", 0xf0f0f0).i("side", DSIDE).get()));
         Three.lineWiden(edgeMat, 0.0024);
-        add(latAttr(ribbon(i -> T.hwa[i] - 0.25, i -> T.hwa[i], 0.065, 10, null, 0, 1)), edgeMat);
-        add(latAttr(ribbon(i -> -T.hwa[i], i -> -T.hwa[i] + 0.25, 0.065, 10, null, 0, 1)), edgeMat);
+        add(latAttr(ribbon(i -> T.hwa[i] - 0.25, i -> T.hwa[i], 0.065, 10, i -> edgeLine(i, 1), 0, 1)), edgeMat);
+        add(latAttr(ribbon(i -> -T.hwa[i], i -> -T.hwa[i] + 0.25, 0.065, 10, i -> edgeLine(i, -1), 0, 1)), edgeMat);
         // 3.5：凸起的路緣石（內側斜面、頂面、外側斜面）；4.0.0-alpha.6：入口、彎頂、出口各自的寬度，兩端寬度與高度一起漸變到 0
         Three.Material kerbMat = keep(Look.smear(Surface.kerb(), Look.TAPS));
         double[] kfr = Surface.KERB_FR, ky = Surface.KERB_Y, kfrR = {0, 1 - kfr[2], 1 - kfr[1], 1}, kyR = {ky[3], ky[2], ky[1], ky[0]};
@@ -838,18 +838,65 @@ public final class TrackScene {
         return x * x * (3 - 2 * x);
     }
 
+    /** 維修道內側的線離賽道邊緣超過這麼多公尺，中間才畫分隔區；更近的地方是可以跨過去的虛線。 */
+    private static final double PIT_GORE = 0.35;
+
+    /** 這一點的路邊白線在維修道出入口：畫虛線（每 10 公尺一段），虛線之間是 false。 */
+    private static boolean edgeLine(int i, int sd) {
+        if (!T.hasPit || sd != T.pitSide) return true;
+        double r = T.pitRelTap(i * DS);
+        if (r > T.pitLen + T.pitTapOut || lerp(T.hwa[i], T.pitL0, r > 0 && r < T.pitLen ? pitTT(i) : 0) - T.hwa[i] > PIT_GORE) return true;
+        return (r + 100) % 10 < 7.5;
+    }
+
+    /** 出入口與賽道之間的分隔區：斜線；維修牆的兩端各一個防撞塊。 */
+    private static void gore(int sd, Three.Material lineMat) {
+        FloatList v = new FloatList();
+        IntList ix = new IntList();
+        TrackData.At p = new TrackData.At();
+        int n = 0;
+        for (int end = 0; end < 2; end++) for (double r = 2; r < T.pitT - 2; r += 4) {
+            double x = r / T.pitT, g = x * x * (3 - 2 * x);
+            double s0 = T.pitA + (end == 0 ? r : T.pitLen - r), a = T.hwAt(s0) + 0.2, b = lerp(T.hwAt(s0), T.pitL0, g) - 0.2;
+            if (b - a < 0.5) continue;
+            double fw = (end == 0 ? 1 : -1) * (b - a) * 0.8, th = 0.5;
+            double[][] q = {{s0, a}, {s0 + th, a}, {s0 + fw, b}, {s0 + fw + th, b}};
+            for (double[] c : q) {
+                T.at(c[0], sd * c[1], p);
+                v.add3(p.x, p.y + 0.062, p.z);
+            }
+            ix.add3(n, n + 1, n + 2);
+            ix.add3(n + 1, n + 3, n + 2);
+            n += 4;
+        }
+        if (n > 0) add(geo(v, null, ix, false), lineMat);
+        Three.Geometry nose = Three.box(0.95, 1.25, 1.5), band = Three.box(0.98, 0.28, 1.53);
+        geos.add(nose);
+        geos.add(band);
+        Three.Material red = keep(Three.lambert(Params.of().hex("color", 0xd8372b).get())), white = keep(Three.lambert(Params.of().hex("color", 0xf0f0f0).get()));
+        for (int end = 0; end < 2; end++) {
+            T.at(T.pitA + (end == 0 ? T.pitT + 0.4 : T.pitLen - T.pitT - 0.4), sd * T.pitPW, p);
+            for (int k = 0; k < 2; k++) {
+                Three.Mesh m = add(k == 0 ? nose : band, k == 0 ? red : white);
+                m.getPosition().set(p.x, p.y + 0.6, p.z);
+                m.getRotation().setY(p.h);
+            }
+        }
+    }
+
     /** 維修區：進出車道、維修牆與圍網、快車道、工作道與車隊車位、車庫。 */
     private static void pit(Three.Material roadMat, Three.Material lineMat) {
         int sd = (int) T.pitSide;
-        On on = i -> T.pitRel(i * DS) <= T.pitLen;
+        On on = i -> T.pitRelTap(i * DS) <= T.pitLen + T.pitTapOut, zone = i -> T.pitRel(i * DS) <= T.pitLen;
         On core = i -> {
             double r = T.pitRel(i * DS);
             return r >= T.pitT && r <= T.pitLen - T.pitT;
         };
-        Off lin = i -> lerp(T.hwa[i], T.pitL0, pitTT(i)), lout = i -> lerp(T.hwa[i] + 3.4, T.pitL1, pitTT(i));
-        add(side(sd, lin, lout, 0.045, 8, on, 8), roadMat);
+        Off lin = i -> lerp(T.hwa[i], T.pitL0, pitTT(i)), lout = i -> T.pitEdge(i * DS);
+        // 4.0.0-alpha.84：出入口的路面從賽道邊緣開始（以前是切成方形的一條，和賽道中間還隔著緩衝區）
+        add(side(sd, i -> core.at(i) ? T.pitL0 : T.hwa[i] - 0.02, lout, 0.045, 8, on, 8), roadMat);
         add(side(sd, i -> T.pitL1, i -> T.pitFront + 0.3, 0.045, 20, core, 0), keep(Three.lambert(Params.of().hex("color", 0x878c92).i("side", Three.DOUBLE_SIDE).get())));
-        add(side(sd, i -> lin.at(i) - 0.15, lin, 0.062, 10, on, 0), lineMat);
+        add(side(sd, i -> lin.at(i) - 0.15, lin, 0.062, 10, i -> zone.at(i) && lin.at(i) - T.hwa[i] > PIT_GORE, 0), lineMat);
         add(side(sd, lout, i -> lout.at(i) + 0.15, 0.062, 10, on, 0), lineMat);
         // 維修牆與圍網
         {
@@ -882,6 +929,7 @@ public final class TrackScene {
             add(geo(wp, null, wi, true), keep(Three.lambert(Params.of().hex("color", Look.on ? 0x8b8d8c : 0xc6cace).i("side", Three.DOUBLE_SIDE).get())));
             add(geo(fp, fu, fi, false), keep(Look.thin(Three.basic(Params.of().o("map", Gfx.texFence).b("transparent", true).b("depthWrite", false).i("side", Three.DOUBLE_SIDE).get()))));
         }
+        gore(sd, lineMat);
         // 限速區兩端的線
         mark(T.pitA + T.pitT, (T.pitL0 + T.pitL1) / 2, T.pitL1 - T.pitL0, 0.45, lineMat, 0.075);
         mark(T.pitA + T.pitLen - T.pitT, (T.pitL0 + T.pitL1) / 2, T.pitL1 - T.pitL0, 0.45, lineMat, 0.075);

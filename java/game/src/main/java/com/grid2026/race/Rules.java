@@ -530,7 +530,7 @@ public final class Rules {
         if (c.inPit) return 2;
         double rr = tr.pitRel(c.s);
         if (rr >= tr.pitT && rr <= tr.pitLen - tr.pitT) return c.pside == 1 ? 2 : 0;
-        return rr < tr.pitLen + 30 || rr > tr.tl - 30 ? 1 : 0;
+        return rr < tr.pitLen + Math.max(30, tr.pitTapOut) || rr > tr.tl - Math.max(30, tr.pitTapIn) ? 1 : 0;
     }
 
     private boolean[] tight = new boolean[0];

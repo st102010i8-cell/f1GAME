@@ -241,6 +241,28 @@ public final class TrackData {
         return wrapS(s - pitA);
     }
 
+    /** 維修道入口前、出口後，車道從賽道邊緣展開（收回）的長度（公尺，{@link Runoff#kerbs} 依路緣石決定）。 */
+    public double pitTapIn, pitTapOut;
+
+    /** 離維修道入口多遠：入口前的展開段是負數，其他和 {@link #pitRel} 一樣。 */
+    public double pitRelTap(double s) {
+        return wrapS(s - pitA + pitTapIn) - pitTapIn;
+    }
+
+    /**
+     * 維修道外緣離中心線多遠（4.0.0-alpha.84）：入口從賽道邊緣平滑地展開到快車道，出口平滑地收回來；不在維修道旁邊時就是賽道邊緣。
+     * 畫面和物理用同一條線。
+     */
+    public double pitEdge(double s) {
+        double e = hwAt(s);
+        if (!hasPit) return e;
+        double r = pitRelTap(s);
+        if (r >= pitLen + pitTapOut) return e;
+        double x = Math.min(1, Math.min((r + pitTapIn) / (pitTapIn + pitT), (pitLen + pitTapOut - r) / (pitTapOut + pitT)));
+        double o = lerp(e, pitL1, x * x * (3 - 2 * x));
+        return Math.max(e, Math.min(o, lerpS(pitSide > 0 ? wl : wr, s) - 0.6)); // 街道賽：不能伸進護牆
+    }
+
     /** 車在維修道內（過了牆的起點、在牆的維修道那一側）。 */
     public boolean inPit(double s, double d) {
         double r = pitRel(s);

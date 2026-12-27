@@ -210,7 +210,9 @@ public final class CarCore {
         double slope = or(c.slope, 0);
         double ad = Math.abs(c.d), hwc = tr.hwAt(c.s);
         double surfMu = 1, surfDrag = 0;
-        if (ad > hwc + 1.4) {
+        // 4.0.0-alpha.84：維修道和它的出入口是正常路面
+        boolean pitRoad = tr.hasPit && c.d * tr.pitSide > 0, pitTar = pitRoad && ad > hwc && ad < tr.pitEdge(c.s) + 0.3;
+        if (ad > hwc + 1.4 && !pitTar) {
             surfMu = 0.75;
             surfDrag = 0.07; // 4.0.0-alpha.6：0.04 → 0.07，沿著柏油緩衝區加速要比在賽道上慢
         }
@@ -225,7 +227,7 @@ public final class CarCore {
             surfDrag = Math.max(surfDrag, lerp(0, run == 1 ? 0.2 + 0.28 * fast : 0.09 + 0.07 * fast, f));
         }
         // 維修道和它的出入口在賽道線外，但不是出界：進出站時不提示
-        boolean pitRoad = tr.hasPit && c.d * tr.pitSide > 0 && tr.pitRel(c.s) < tr.pitLen;
+        pitRoad = pitRoad && (pitTar || tr.pitRel(c.s) < tr.pitLen);
         if (ad > hwc + 2.4 && v > 15 && !pitRoad) {
             c.offT += dt;
             if (c.offT > 1.2) c.ev |= EV_OFF;
