@@ -145,6 +145,7 @@ public final class Leaderboard {
     /** 同上，磨耗時代的成績也算（獎牌用：以前拿到的不會不見）。 */
     public static double bestEver(String id, String name) {
         double a = bestOf(id, name), b = best(loadWorn(id), name);
+        if (Double.isNaN(b)) return a; // NaN 要明確判斷：TeaVM 的 b < a 在 b 是 NaN 時會是 true
         return Double.isNaN(a) || b < a ? b : a;
     }
 
