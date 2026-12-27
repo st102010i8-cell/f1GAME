@@ -39,7 +39,7 @@ public final class CareerView {
         return "<div class=\"ov dim\" id=\"career\" hidden><div class=\"res card\"><div class=\"eyebrow\" id=\"crEye\">生涯模式</div><h2 id=\"crTitle\"></h2><p class=\"note\" id=\"crLede\"></p><p class=\"crGain\" id=\"crGain\" hidden></p>"
                 + "<div class=\"crSt\" id=\"crSt\"></div><p class=\"note\" id=\"crNext\"></p><div class=\"crCols\"><div><div id=\"crSign\"><h3 id=\"crSignT\"></h3><div id=\"crTeams\"></div>"
                 + "<h3>這一季跑幾站</h3><div class=\"seg\" id=\"crSize\"><button type=\"button\" data-v=\"5\">5 站</button><button type=\"button\" data-v=\"10\">10 站</button><button type=\"button\" data-v=\"18\">18 站</button></div></div>"
-                + "<div id=\"crUps\"><h3>升級賽車</h3><div id=\"crUpL\"></div><p class=\"note\">只在生涯的比賽有效。換車隊時每項會少一級。</p></div></div>"
+                + "<div id=\"crUps\"><h3>升級賽車</h3><div id=\"crUpL\"></div><p class=\"note\" id=\"crUpN\"></p></div></div>"
                 + "<div><div id=\"crSet\"><h3>比賽設定</h3><div class=\"optl\">比賽長度</div><div class=\"seg\" id=\"crLen\"></div><p class=\"note\" id=\"crRule\" style=\"margin:4px 0 0\"></p><div class=\"optl\">對手強度（越強獎金越多）</div><div class=\"seg\" id=\"crDiff\"></div>"
                 + "<div class=\"optl\">起跑位置</div><div class=\"seg\" id=\"crStart\"></div><div class=\"optl\">起跑輪胎</div><div class=\"seg\" id=\"crTyre\"></div><div class=\"optl\">進站換上（比賽中可在暫停選單改）</div><div class=\"seg\" id=\"crPit\"></div><p class=\"note\" id=\"crTyN\" style=\"margin:4px 0 0\"></p><div id=\"crWxBox\"><div class=\"optl\">天氣（只改畫面）</div><div class=\"seg\" id=\"crWx\"></div></div></div>"
                 + "<div id=\"crPast\"><h3>歷年成績</h3><ul class=\"crHist\" id=\"crHist\"></ul></div>"
@@ -121,7 +121,7 @@ public final class CareerView {
 
     /** 選車隊畫面按鈕上的字。 */
     private static void label() {
-        String t = "<b>生涯模式</b>從後段車隊開到世界冠軍", at = "";
+        String t = "<b>生涯模式</b>選一支車隊，開到世界冠軍", at = "";
         if (Career.exists()) {
             boolean was = Season.isCareer();
             Season.use(true);
@@ -245,7 +245,7 @@ public final class CareerView {
         boolean ranked = my < d.size();
         Dom.byId("crEye").setTextContent(!has ? "生涯模式" : "生涯模式 · 第 " + Career.year + " 季" + (end ? "結束" : " · 第 " + (r + 1) + " / " + n + " 站"));
         Dom.byId("crTitle").setTextContent(!has ? "選擇你的第一支車隊" : end ? ranked && my == 0 ? "世界冠軍！" : "這一季：第 " + (my + 1) + " 名" : TrackDefs.ALL[Season.next()].zh);
-        Dom.byId("crLede").setTextContent(!has ? "剛出道只有後段車隊願意簽你。跑出好成績賺獎金、升級賽車、累積聲望，季末就會有更強的車隊來找你。"
+        Dom.byId("crLede").setTextContent(!has ? "六支車隊都可以選：後段車隊資源多、升級快又穩；強隊車快，但升級要等，還可能失敗。跑出好成績賺獎金、升級賽車、累積聲望，季末就能換到更強的車隊。"
                 : end ? "選下一季的車隊。聲望越高，願意簽你的車隊越好；對手每一季也會進步一點。" : Team.ALL[Career.team].name + " 希望你這一站跑進前 " + Career.goal(Career.team) + " 名。");
         Dom.byId("crGain").setHidden(Career.gain == null);
         if (Career.gain != null) Dom.byId("crGain").setTextContent(Career.gain);
@@ -260,17 +260,19 @@ public final class CareerView {
         // 簽約
         Dom.byId("crSign").setHidden(!sign);
         if (sign) {
-            Dom.byId("crSignT").setTextContent(has ? "願意簽你的車隊" : "車隊");
+            Dom.byId("crSignT").setTextContent(has ? "選下一季的車隊" : "車隊（強的在前）");
             Dom.El box = Dom.byId("crTeams");
             box.setInnerHTML("");
-            for (int t : Career.offers()) {
+            for (int t : Career.teams()) {
+                boolean ok = Career.offered(t);
                 Team tm = Team.ALL[t];
                 Dom.El b = Dom.create("button");
                 b.setAttribute("type", "button");
                 b.setAttribute("id", "crT" + t);
                 b.setClassName("crTeam");
                 b.setAttribute("aria-pressed", String.valueOf(t == pick));
-                b.setInnerHTML("<i style=\"background:" + tm.base + "\"></i><span>" + Screens.esc(tm.name) + (has && t == Career.team ? "（續約）" : "") + "<small>車隊排名第 " + tm.rank + " · 目標前 " + Career.goal(t) + " 名 · " + Screens.esc(tm.tilt) + "</small></span>");
+                b.setInnerHTML("<i style=\"background:" + tm.base + "\"></i><span>" + Screens.esc(tm.name) + (has && t == Career.team ? "（續約）" : "") + "<small>車隊排名第 " + tm.rank + " · 目標前 " + Career.goal(t) + " 名 · " + (ok ? Screens.esc(tm.tilt) : "聲望再 +" + Career.repShort(t) + " 才願意簽你") + "<br>" + perk(t) + "</small></span>");
+                Dom.setDisabled(b, !ok);
                 Dom.on(b, "click", e -> {
                     pick = t;
                     render();
@@ -303,7 +305,14 @@ public final class CareerView {
         return "<div><span>" + k + "</span><b>" + v + "</b></div>";
     }
 
+    /** 這支車隊的資源與升級難度。 */
+    private static String perk(int t) {
+        int w = Career.waits(t), f = Career.fails(t);
+        return "獎金 ×" + Standings.num(Career.fund(t)) + "，升級" + (w == 0 ? "馬上完成" : "要跑完 " + w + " 站才完成") + (f == 0 ? "、不會失敗" : "，" + f + "% 會失敗（退一半的錢）");
+    }
+
     private static void ups() {
+        Dom.byId("crUpN").setTextContent(perk(Career.team) + "。升級只在生涯的比賽有效，換車隊時每項會少一級。");
         Dom.El l = Dom.byId("crUpL");
         l.setInnerHTML("");
         for (int k = 0; k < Career.up.length; k++) {
@@ -318,8 +327,8 @@ public final class CareerView {
             b.setAttribute("type", "button");
             b.setAttribute("id", "crU" + k);
             b.setClassName("mini-btn");
-            b.setTextContent(c < 0 ? "已滿級" : "升級 " + c + " 萬");
-            Dom.setDisabled(b, c < 0 || c > Career.money);
+            b.setTextContent(Career.wait[k] > 0 ? "還要 " + Career.wait[k] + " 站" : c < 0 ? "已滿級" : "升級 " + c + " 萬");
+            Dom.setDisabled(b, c < 0 || c > Career.money || Career.wait[k] > 0);
             Dom.on(b, "click", e -> {
                 if (Career.buy(q)) render();
             }, false);
