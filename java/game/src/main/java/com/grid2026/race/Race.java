@@ -57,6 +57,10 @@ public final class Race {
     /** 這場比賽的對手強度（3.5：電腦車手的個性與失誤率依它調整）。 */
     public double diff = 0.975;
     public int laps = 3, formMode;
+    /** 4.0.0-alpha.75：每台車至少要進站換胎一次（生涯），沒進站加罰 {@link Rules#STOP_PEN} 秒。 */
+    public boolean mustPit;
+    /** 玩家這場進站換胎幾次。 */
+    public int stops;
     public double ttRec = Double.NaN, otdet = -1, gridLine, hw = 7, pitL0, pitL1, pitMid, t1s = 400, seed;
     private final double[] rrs = new double[1];
 
@@ -222,6 +226,10 @@ public final class Race {
             c.lapsDown = 0;
         }
         rules.reset(n);
+        stops = 0;
+        world.pitFast = (pitL0 + pitL1) / 2;
+        world.pitMid = pitMid;
+        world.planPits(mustPit ? laps : 0, seed);
         world.initDrivers(diff); // 3.5：電腦車手的個性（同一個種子結果相同）
         CarState c = player();
         raceT = tt ? 0 : -1;
@@ -484,7 +492,20 @@ public final class Race {
         core.revOk = false;
         ran = true;
         ev.add(Events.PEV, k, c.ev, 0);
+        if ((c.ev & CarCore.EV_PIT_TYRE) != 0) stops++;
+        if (live && pitDue() && !form.on && c.laps >= 1 && c.ap == Rules.AP_NONE) { // 還沒進站：接近入口時提醒
+            double e = tr.tl - tr.pitRel(c.s);
+            if (e < PIT_CALL && e + Math.max(0, c.v) * h >= PIT_CALL) ev.add(Events.PIT_NEAR, k, tr.pitSide, 0);
+        }
         if (live) timing.advance(k, prevS);
+    }
+
+    /** 離維修道入口幾公尺時提醒。 */
+    private static final double PIT_CALL = 450;
+
+    /** 玩家還欠一次進站。 */
+    public boolean pitDue() {
+        return mustPit && stops == 0 && pk >= 0 && !player().finished;
     }
 
     // ================= 指令 =================
