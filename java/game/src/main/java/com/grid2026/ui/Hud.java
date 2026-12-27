@@ -545,6 +545,16 @@ public final class Hud {
         e.setClassName(e.getClassList().contains("tutHi") ? c + " tutHi" : c);
     }
 
+    static void limBtn(boolean on) {
+        Dom.El l = $("tLim");
+        boolean hide = !Settings.pitManual() || Game.session != null && Game.session.tut;
+        if (l.isHidden() != hide) {
+            l.setHidden(hide);
+            TouchLayout.schedule();
+        }
+        l.getClassList().toggle("act", on);
+    }
+
     static String keyHtml(String action) {
         if (com.grid2026.input.Pad.active()) { // 4.0.0-alpha.5：正在用手把：顯示手把上的按鍵
             String h = com.grid2026.input.Pad.hint(action);
@@ -700,8 +710,9 @@ public final class Hud {
         boolean aeroAuto = Settings.aeroAuto(), aeroX = !p.inPit && p.aero >= 0.5;
         $("tX").setTextContent(!aeroAuto || TouchEdit.on ? "X" : aeroX ? "直線" : "彎道");
         $("tX").getClassList().toggle("act", aeroX);
-        $("mX").setTextContent(p.inPit ? "PIT 80" : !aeroAuto ? "X-MODE" : p.aero >= 0.5 ? "直線模式" : "彎道模式");
-        chipCls($("mX"), "chip" + (p.inPit || p.aero >= 0.5 ? " on" : zi >= 0 && !S.formOn() ? " ready" : ""));
+        $("mX").setTextContent(S.core.pitMan && (p.inPit || S.core.limOn) ? S.core.limOn ? "限速 開" : "限速 關" : p.inPit ? "PIT 80" : !aeroAuto ? "X-MODE" : p.aero >= 0.5 ? "直線模式" : "彎道模式");
+        chipCls($("mX"), "chip" + (S.core.pitMan && (p.inPit || S.core.limOn) ? S.core.limOn ? " on" : ((int) (blink * 6)) % 2 == 0 ? " ready" : "" : p.inPit || p.aero >= 0.5 ? " on" : zi >= 0 && !S.formOn() ? " ready" : ""));
+        limBtn(S.core.limOn);
         chipCls($("mOT"), "chip ot" + (otOn ? " on" : p.otAvail ? " ready" : ""));
         {
             int m = RaceSession.ersMode();

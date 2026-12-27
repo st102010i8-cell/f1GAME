@@ -1,6 +1,7 @@
 package com.grid2026.ui;
 
 import com.grid2026.bridge.Dom;
+import com.grid2026.bridge.Js;
 import com.grid2026.car.Team;
 import com.grid2026.race.Options;
 import com.grid2026.race.RaceSession;
@@ -48,6 +49,8 @@ public final class Screens {
     public static void install() {
         LbView.install();
         TelView.install();
+        Dom.on(Dom.byId("resSeg-a"), "click", e -> resTab(false), false);
+        Dom.on(Dom.byId("resSeg-b"), "click", e -> resTab(true), false);
         Dom.on(Dom.byId("lbOpen1"), "click", e -> openLB(), false);
         Dom.on(Dom.byId("lbOpen2"), "click", e -> openLB(), false);
         // 計時賽：暫停時直接換賽道（車隊與設定保留；原 ttSel.onchange）
@@ -252,11 +255,38 @@ public final class Screens {
             bt.setAttribute("aria-expanded", String.valueOf(o));
             if (o) Dom.center(pr); // 手機的表格很矮：展開後捲到看得到
         }, false);
+        pitTable(R);
         Dom.byId("resPod").setHidden(Game.session == null || !Podium.allowed(Game.session, R));
         Dom.byId("resRep").setHidden(!Replay.allowed(Game.session));
         SeasonView.results();
         show("results");
         Dom.centerIn(Dom.query("#resBody tr.me"), Dom.byId("results")); // 名次在後面時，手機的表格很矮、看不到自己
+    }
+
+    /** 4.0.0-alpha.86：進站比較。沒有車進站時不顯示切換鈕。 */
+    private static void pitTable(Standings R) {
+        Dom.byId("resSeg").setHidden(R.pits.isEmpty());
+        resTab(false);
+        double quick = Double.POSITIVE_INFINITY;
+        for (Standings.PitRow p : R.pits) quick = Math.min(quick, p.stop);
+        StringBuilder b = new StringBuilder();
+        for (int k = 0; k < R.pits.size(); k++) {
+            Standings.PitRow p = R.pits.get(k);
+            b.append("<tr class=\"").append(p.car.me ? "me" : "").append("\"><td>").append(k + 1).append("</td><td>#").append(p.car.num).append(' ').append(esc(p.car.name)).append("</td><td>").append(p.lap)
+                    .append("</td><td class=\"r").append(p.stop == quick ? " best" : "").append("\">").append(Js.fixed(p.stop, 1)).append(" 秒</td><td class=\"r\">").append(p.lane < 1e9 ? Js.fixed(p.lane, 1) + " 秒" : "未出站").append("</td><td class=\"r\">")
+                    .append(!(p.lane < 1e9) ? "—" : k == 0 ? "最快" : "+" + Js.fixed(p.lane - R.pits.get(0).lane, 1)).append("</td></tr>");
+        }
+        Dom.byId("pitBody").setInnerHTML(b.toString());
+    }
+
+    /** 結算表：成績或進站比較。 */
+    private static void resTab(boolean pit) {
+        Dom.byId("resTbl").setHidden(pit);
+        Dom.byId("pitTbl").setHidden(!pit);
+        Dom.byId("resSeg-a").setAttribute("aria-pressed", String.valueOf(!pit));
+        Dom.byId("resSeg-b").setAttribute("aria-pressed", String.valueOf(pit));
+        Dom.El me = Dom.query(pit ? "#pitBody tr.me" : "#resBody tr.me");
+        if (pit && me != null) Dom.centerIn(me, Dom.byId("results"));
     }
 
     /** 玩家名稱（給其他畫面用）。 */

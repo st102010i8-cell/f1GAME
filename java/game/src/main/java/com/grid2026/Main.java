@@ -626,6 +626,19 @@ public final class Main {
             autoPitLap = (int) JsMath.parse(a.substring(8));
             return "";
         }
+        if (a.startsWith("pitman,")) { // 測試用（4.0.0-alpha.86）："pitman,90"：手動限速器時，自動駕駛用這個時速（km/h）開過維修道，在車位停到換好胎
+            manPitV = JsMath.parse(a.substring(7)) / 3.6;
+            return "";
+        }
+        if ("pits".equals(a)) { // 測試用（4.0.0-alpha.86）：各車的進站紀錄、限速器、維修道裡的位置
+            StringBuilder b = new StringBuilder("{\"lim\":").append(S.core.limOn).append(",\"man\":").append(S.core.pitMan).append(",\"pits\":[");
+            for (com.grid2026.race.Rules.Pit p : S.race.rules.pits)
+                b.append(b.charAt(b.length() - 1) == '[' ? "" : ",").append("[").append(p.k).append(',').append(p.lap).append(',').append(num(p.lane)).append(',').append(num(p.stop)).append(']');
+            b.append("],\"recs\":[");
+            for (com.grid2026.race.Rules.Rec e : S.race.rules.recs)
+                if (e.k == S.race.pk) b.append(b.charAt(b.length() - 1) == '[' ? "" : ",").append("[").append(e.type).append(',').append(num(e.sec)).append(',').append(num(e.val)).append(']');
+            return b.append("]}").toString();
+        }
         if (a.startsWith("autoset,")) {
             String[] f = com.grid2026.util.Str.split(a, ',');
             autoK = JsMath.parse(f[1]);
@@ -661,6 +674,7 @@ public final class Main {
 
     /** 測試用自動駕駛的一步：追蹤賽車線、依速度曲線踩油門與煞車。 */
     private static int autoPitLap = -1;
+    private static double manPitV = 79 / 3.6;
 
     private static void autoInput(RaceSession S) {
         TrackData T = S.T;
@@ -675,7 +689,10 @@ public final class Main {
                 if (autoM > 0) ld = Math.max(-mm, Math.min(mm, ld));
                 double toPit = T.tl - T.pitRel(c.s), inPit = T.pitRel(c.s);
                 boolean box = T.hasPit && c.laps == autoPitLap && c.ap == 0 && (toPit < 200 || inPit < T.pitT + 40);
+                boolean man = S.core.pitMan && c.ap == 0 && c.inPit;
                 if (box) ld = T.pitSide * (toPit < 200 ? T.hwa[j] - 1.6 : (T.pitL0 + T.pitL1) / 2);
+                double rb = T.pitRel(c.boxS) - inPit;
+                if (man) ld = T.pitSide * (rb > -4 && rb < 26 && !c.pitDone ? T.pitMid : (T.pitL0 + T.pitL1) / 2);
                 double tx = T.px[j] + T.nx[j] * ld, tz = T.pz[j] + T.nz[j] * ld;
                 double ang = Math.atan2(tx - c.x, tz - c.z) - c.h;
                 while (ang > Math.PI) ang -= 2 * Math.PI;
@@ -686,6 +703,10 @@ public final class Main {
                     vt = Math.min(vt, Math.sqrt(pp * pp + 2 * 18 * q * T.ds));
                 }
                 if (box) vt = Math.min(vt, Math.sqrt(21 * 21 + 2 * 9 * Math.max(0, toPit < 200 ? toPit + T.pitT - 15 : T.pitT - 15 - inPit)));
+                if (man) {
+                    vt = manPitV;
+                    if (!c.pitDone && rb > -4) vt = rb < 1.5 ? 0 : Math.min(vt, Math.sqrt(2 * 4.5 * rb));
+                }
                 RaceSession.Input in = S.input;
                 in.thrK = c.v < vt - 0.5 ? 1 : 0;
                 in.brkK = c.v > vt + 1.5 ? 1 : 0;

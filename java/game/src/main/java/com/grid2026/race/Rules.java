@@ -29,6 +29,8 @@ import static com.grid2026.util.JsMath.wrapPi;
  *       摩納哥 Fairmont 髮夾彎中心線半徑 11.8 公尺、內側 7 公尺，車身不可能完全留在白線內；目前只有這一個彎）。</li>
  *   <li>維修道超速：開進維修道（過了維修牆起點）那一刻的車速超過 {@link #PIT_TOL} m/s（90 km/h），正賽罰 3 秒，計時賽警告；
  *       自動進站由車隊控制速度，不會被罰。維修道內的 80 km/h 限速器本身在車輛物理（CarCore）。</li>
+ *   <li>手動限速器（4.0.0-alpha.86，設定裡打開才有，只管玩家）：維修道裡不會自動限速，整段都量車速，超過 85 km/h 罰 {@link #PIT_PEN_MAN} 秒，
+ *       {@link #PIT_AGAIN} 秒後還在超速再罰一次。</li>
  *   <li>自動進站（原 js/physics.js autoPitCheck／autoPitDrive，逐行移植）：只有整台車都進了維修道才接手；油門 85% 以上或轉向 60% 以上
  *       持續 0.25 秒可取消；換胎在車輛物理裡（停在自己的維修位 2.2 秒）。</li>
  * </ul>
@@ -51,6 +53,8 @@ public final class Rules {
     /** 不判賽道界線的髮夾彎：中心線半徑（公尺）與前後範圍（公尺）。 */
     public static final double TL_TIGHT_R = 15, TL_TIGHT_W = 30;
     public static final double PIT_LIMIT = 22.2, PIT_TOL = 25, PIT_PEN = 3;
+    /** 手動限速器（4.0.0-alpha.86）：在維修道裡超過這個車速（m/s，85 km/h）就罰、罰秒、一直超速每隔幾秒再罰一次。 */
+    public static final double PIT_TOL_MAN = 85 / 3.6, PIT_PEN_MAN = 5, PIT_AGAIN = 2;
     /** 自動進站狀態（CarState.ap）。 */
     public static final int AP_NONE = 0, AP_IN = 1, AP_OUT = 2;
 
@@ -82,6 +86,56 @@ public final class Rules {
         public double sec, total, val;
     }
 
+    /** 一次進站（4.0.0-alpha.86）：哪一台車、第幾圈（1 起算）、在維修道裡一共幾秒、停著幾秒。只記有換胎的。 */
+    public static final class Pit {
+        public int k, lap;
+        public double lane, stop;
+        boolean tyres;
+    }
+
+    /** 全部車的進站（依出站順序）。 */
+    public final java.util.ArrayList<Pit> pits = new java.util.ArrayList<>();
+    private Pit[] inLane = new Pit[0];
+    private double limT;
+
+    /** 換好胎、還沒開出維修道的（在維修道裡完賽，或成績出來時還在裡面）。 */
+    public java.util.List<Pit> openPits() {
+        java.util.List<Pit> l = new java.util.ArrayList<>();
+        for (Pit p : inLane) if (p != null && p.tyres) l.add(p);
+        return l;
+    }
+
+    /** 每一步：量在維修道裡的時間與停車的時間。 */
+    private void pitClock(int k, CarState c, double dt) {
+        Pit p = inLane[k];
+        if (!c.inPit) {
+            if (p != null && p.tyres) pits.add(p);
+            inLane[k] = null;
+            return;
+        }
+        if (p == null) {
+            if (c.pitWas || c.finished || r.tt || r.tut || r.form.on || r.raceT <= 0) return;
+            p = inLane[k] = new Pit();
+            p.k = k;
+            p.lap = (int) Math.max(1, c.laps + 1);
+        }
+        p.lane += dt;
+        if (pos(c.pitT) && Math.abs(c.v) < 0.6) p.stop += dt;
+        if (c.pitDone) p.tyres = true;
+    }
+
+    /** 手動限速器：在維修道裡超速。 */
+    private void pitSpeed(int k, CarState c, double dt) {
+        limT = Math.max(0, limT - dt);
+        if (!c.inPit) limT = 0;
+        if (!c.inPit || limT > 0 || c.v <= PIT_TOL_MAN || c.ap != AP_NONE || r.raceT <= 0 || r.form.on || r.tut || c.finished) return;
+        limT = PIT_AGAIN;
+        if (!r.tt) c.penPit++;
+        Rec e = rec(k, R_PIT, c.s, r.tt ? 0 : PIT_PEN_MAN);
+        e.val = c.v * 3.6;
+        post(e);
+    }
+
     /** 這場比賽的全部紀錄（依發生順序）。 */
     public final java.util.ArrayList<Rec> recs = new java.util.ArrayList<>();
 
@@ -107,6 +161,9 @@ public final class Rules {
     /** 新的比賽：全部清空。 */
     void reset(int n) {
         recs.clear();
+        pits.clear();
+        inLane = new Pit[n];
+        limT = 0;
         off = new Off[n];
         for (int k = 0; k < n; k++) off[k] = new Off();
         jSet = false;
@@ -237,8 +294,10 @@ public final class Rules {
     void afterMove(int k, double dt) {
         CarState c = r.car(k);
         // 維修道超速：進入維修道的那一刻
-        boolean pin = c.inPit;
-        if (pin && !c.pitWas && r.raceT > 0 && !r.form.on && !r.tut && c.ap == AP_NONE && c.v > PIT_TOL && !c.finished) {
+        boolean pin = c.inPit, man = c.me && r.core.pitMan;
+        pitClock(k, c, dt);
+        if (man) pitSpeed(k, c, dt);
+        if (!man && pin && !c.pitWas && r.raceT > 0 && !r.form.on && !r.tut && c.ap == AP_NONE && c.v > PIT_TOL && !c.finished) {
             if (!r.tt) c.penPit++;
             Rec e = rec(k, R_PIT, c.s, r.tt ? 0 : PIT_PEN);
             e.val = c.v * 3.6;

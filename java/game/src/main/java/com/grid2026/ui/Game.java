@@ -124,6 +124,18 @@ public final class Game {
         Hud.toast(m);
     }
 
+    /** 維修道限速器（設定選手動時）：開、關。 */
+    public static void toggleLimiter() {
+        if (session == null || !inRace() || paused() || Tutorial.frozen()) return;
+        if (!session.core.pitMan) {
+            toast(Js.isFalse(Settings.assist(), "autoPit") ? "維修道會自動限速 · 到設定改成手動限速器" : "自動進站會幫你限速 · 到設定改成手動限速器");
+            return;
+        }
+        session.core.limOn = !session.core.limOn;
+        toast(session.core.limOn ? "限速器開（80 km/h）" : "限速器關");
+        buzz(12);
+    }
+
     /** 停留 sec 秒的提示（比較長的句子）。 */
     public static void toast(String m, double sec) {
         Hud.toast(m, sec);

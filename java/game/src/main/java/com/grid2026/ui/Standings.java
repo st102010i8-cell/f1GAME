@@ -29,7 +29,16 @@ final class Standings {
         final List<String> notes = new ArrayList<>();
     }
 
+    /** 一次進站。 */
+    static final class PitRow {
+        Row car;
+        int lap;
+        double lane, stop;
+    }
+
     final List<Row> rows = new ArrayList<>();
+    /** 4.0.0-alpha.86：各車的進站，維修道裡花的時間短的在前。 */
+    final List<PitRow> pits = new ArrayList<>();
     final TrackDef track;
     final int laps;
     /** 玩家的名次（0 起算；-1 = 沒有）。 */
@@ -64,6 +73,24 @@ final class Standings {
             penalties(S, S.cars.indexOf(c), r);
             rows.add(r);
         }
+        pits(S, order);
+    }
+
+    /** 收進站紀錄；同一台車進站兩次就是兩列。 */
+    private void pits(RaceSession S, List<RaceSession.Car> order) {
+        List<com.grid2026.race.Rules.Pit> all = new ArrayList<>(S.race.rules.pits), open = S.race.rules.openPits();
+        all.addAll(open);
+        for (com.grid2026.race.Rules.Pit p : all) {
+            PitRow w = new PitRow();
+            int i = order.indexOf(S.cars.get(p.k));
+            if (i < 0) continue;
+            w.car = rows.get(i);
+            w.lap = p.lap;
+            w.lane = open.contains(p) ? Double.POSITIVE_INFINITY : p.lane; // 還沒出站：全程不知道，排最後
+            w.stop = p.stop;
+            pits.add(w);
+        }
+        pits.sort((a, b) -> Double.compare(a.lane, b.lane));
     }
 
     private static final String[] KIND = {"搶跑", "維修道超速", "界線", "界線", "抄捷徑", "未讓回位置", "不追究", "計時賽", "未進站"};

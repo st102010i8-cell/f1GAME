@@ -546,6 +546,8 @@ public final class RaceSession {
         core.brkRampOn = !Js.isFalse(Settings.assist(), "brkRamp");
         race.tut = tut;
         race.autoPit = !Js.isFalse(Settings.assist(), "autoPit");
+        core.pitMan = !tut && Settings.pitManual();
+        if (!core.pitMan) core.limOn = false;
         race.tlWarn = "warn".equals(Settings.a("limits"));
         race.ttRec = ttRec;
         race.cin = input.clutchK != 0 || input.clutchT != 0;
@@ -817,6 +819,12 @@ public final class RaceSession {
                     break;
                 case Events.PIT_NEAR:
                     ui.toast("維修道入口在前面" + (a > 0 ? "左" : "右") + "側，要進站就往" + (a > 0 ? "左" : "右") + "靠");
+                    break;
+                case Events.PIT_LIM:
+                    if (a == 0) {
+                        ui.toast("維修道到了：煞到 80 km/h，打開限速器");
+                        ui.buzz(30);
+                    } else ui.toast("出維修道了，關掉限速器");
                     break;
                 case Events.OT_ON:
                     radio("偵測點差距 " + Js.fixed(a, 2) + " 秒 — 接下來一圈 OT 解鎖 350 kW", "ot", 3);

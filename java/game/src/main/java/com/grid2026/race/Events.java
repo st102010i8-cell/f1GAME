@@ -61,6 +61,8 @@ public final class Events {
 
     /** 還沒進站，前面就是維修道入口：a = 哪一側（賽道橫向，左正）。 */
     public static final int PIT_NEAR = 53;
+    /** 手動限速器：a = 0 正要進維修道、還沒開限速器；1 出了維修道、限速器還開著。 */
+    public static final int PIT_LIM = 55;
     /** 還沒進站，又跑完一圈：a = 還剩幾圈。 */
     public static final int PIT_DUE = 54;
 

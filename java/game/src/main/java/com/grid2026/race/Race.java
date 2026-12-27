@@ -226,6 +226,8 @@ public final class Race {
             c.lapsDown = 0;
         }
         rules.reset(n);
+        limIn = false;
+        core.limOn = tt && !ttFly; // 計時賽從維修站出發：限速器先開著
         stops = 0;
         world.pitFast = (pitL0 + pitL1) / 2;
         world.pitMid = pitMid;
@@ -497,8 +499,20 @@ public final class Race {
             double e = tr.tl - tr.pitRel(c.s);
             if (e < PIT_CALL && e + Math.max(0, c.v) * h >= PIT_CALL) ev.add(Events.PIT_NEAR, k, tr.pitSide, 0);
         }
+        if (live && core.pitMan && tr.hasPit && !form.on && c.ap == Rules.AP_NONE) pitLim(k, c);
         if (live) timing.advance(k, prevS);
     }
+
+    /** 手動限速器的提醒：開進入口車道時還沒開、出了維修道還沒關，各說一次。 */
+    private void pitLim(int k, CarState c) {
+        double rr = tr.pitRel(c.s);
+        boolean in = !c.inPit && c.d * tr.pitSide > tr.hwAt(c.s) && (rr > tr.tl - tr.pitTapIn || rr < tr.pitT);
+        if (in && !limIn && !core.limOn && c.v > Rules.PIT_LIMIT) ev.add(Events.PIT_LIM, k, 0, 0);
+        limIn = in;
+        if (c.pitWas && !c.inPit && core.limOn && rr > tr.pitLen / 2) ev.add(Events.PIT_LIM, k, 1, 0);
+    }
+
+    private boolean limIn;
 
     /** 離維修道入口幾公尺時提醒。 */
     private static final double PIT_CALL = 450;
