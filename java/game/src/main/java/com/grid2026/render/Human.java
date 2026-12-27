@@ -186,14 +186,8 @@ final class Human {
     /** 頭的中心在頭的關節前面多少：帽子、頭盔、耳機以頭的中心為準。 */
     private static final double HEAD_Z = 0.056;
 
-    /** 直接用公尺做的網格（頭盔、帽子）。 */
-    static void at(List<Part> l, String shape, String key, String bone) {
-        p(l, shape, key, bone, 0, 0, HEAD_Z, 1, 1, 1);
-    }
-
     static {
-        at(HELM, "helmet", "dome", "head");
-        at(HELM, "crest", "acc", "head");
+        for (String n : new String[] {"helmet", "crest"}) p(HELM, n, "crest".equals(n) ? "acc" : "dome", "head", 0, 0.012, HEAD_Z - 0.002, 0.93, 0.95, 0.92);
         for (String n : new String[] {"cap", "brim"}) p(CAP, n, "cap".equals(n) ? "cap" : "acc", "head", 0, 0.03, HEAD_Z - 0.002, 0.93, 1, 0.975);
         for (int s = -1; s <= 1; s += 2) {
             p(PHONES, null, "phones", "head", s * 0.1, 0.132, HEAD_Z - 0.034, 0.044, 0.088, 0.078);

@@ -30,6 +30,9 @@ import org.teavm.jso.JSObject;
 final class Crew {
     private static final double VMAX = 1.25, ACC = 2.0, DEC = 1.6, STRIDE = 0.72; // 走路：最高速度、加速／減速（m/s²）、每步幾公尺
     private static final double KNEEL = 0.4, RISE = 0.3, ASIDE = 2.5; // 工作姿勢進出（秒）；輪胎手退到 |x| = 2.5 m
+    /** 備胎躺著時的高度；維修人員手套的顏色。 */
+    private static final double SPARE_H = 0.38;
+    static final String GLOVE = "#6c7379";
     private static final String[] SKIN = {"#e6bf9f", "#c08b68", "#8b5b3d", "#f0d0b5", "#a8714f", "#6c4430", "#d8a885", "#b6805f"};
 
     /** 圓角的單位方塊（超橢圓體，±0.5）：耳機的零件用它，近看不會是硬邊的方塊。 */
@@ -86,7 +89,7 @@ final class Crew {
     private static final class Def {
         String k, pose, hat = "helm";
         double x, z, yaw;
-        double[] face, from, R, L, spare, cart;
+        double[] face, from, wheel, spare, cart;
         boolean low, wipe, phones, fixed, bench;
         int skin;
     }
@@ -110,24 +113,20 @@ final class Crew {
     static {
         List<Def> l = new ArrayList<>();
         // 輪胎手蹲在每個輪胎的外側角落（前輪在前面、後輪在後面），車身側面看得到；手放在輪胎毯和翼端，或旁邊一顆包著毯子的備胎上
-        Def d = def("fr", "kneel", 1.56, 2.32, -Math.PI / 2, "helm", true, 3.8, 3.4, 0);
-        d.R = new double[] {1.02, 0.55, 1.95};
-        d.L = new double[] {1.03, 0.42, 2.46};
+        Def d = def("fr", "kneel", 1.46, 2.2, -2.13, "helm", true, 3.8, 3.4, 0);
+        d.wheel = new double[] {0.8, 0.36, 1.75};
         l.add(d);
-        d = def("fl", "kneel", -1.56, 2.32, Math.PI / 2, "helm", false, -3.8, 3.4, 3);
-        d.L = new double[] {-1.02, 0.55, 1.95};
-        d.R = new double[] {-1.03, 0.42, 2.46};
+        d = def("fl", "kneel", -1.52, 2.42, Math.PI / 2, "helm", false, -3.8, 3.4, 3);
+        d.wheel = new double[] {-0.8, 0.36, 1.75};
         d.wipe = true;
         l.add(d);
-        d = def("rr", "kneel", 1.56, -2.2, -Math.PI / 2, "helm", false, 3.9, -1.2, 5);
-        d.L = new double[] {1.02, 0.55, -1.85};
-        d.R = new double[] {1.62, 0.47, -2.72};
-        d.spare = new double[] {1.68, -2.97};
+        d = def("rr", "kneel", 1.5, -2.16, -Math.PI / 2, "helm", false, 3.9, -1.2, 5);
+        d.wheel = new double[] {0.76, 0.36, -1.65};
+        d.spare = new double[] {1.66, -2.86};
         l.add(d);
-        d = def("rl", "kneel", -1.56, -2.2, Math.PI / 2, "helm", true, -3.9, -1.2, 1);
-        d.R = new double[] {-1.02, 0.55, -1.85};
-        d.L = new double[] {-1.62, 0.47, -2.72};
-        d.spare = new double[] {-1.68, -2.97};
+        d = def("rl", "kneel", -1.5, -2.16, Math.PI / 2, "helm", true, -3.9, -1.2, 1);
+        d.wheel = new double[] {-0.76, 0.36, -1.65};
+        d.spare = new double[] {-1.66, -2.86};
         l.add(d);
         // 前千斤頂手：在車鼻旁邊（從前面看得到）；千斤頂的托架橫在車鼻前
         d = def("jack", "jack", -1.05, 3.55, 0, "helm", true, -3.0, 5.8, 4);
@@ -179,25 +178,80 @@ final class Crew {
         Human.set3(p.Rp, -1, -0.8, -0.2);
     }
 
-    /** 工作姿勢與「準備」姿勢（車在動時輪胎手把手收回來）。 */
-    private static Pose[] poses(Def d) {
+    /** 手貼在胎面（輪胎毯）上，角度 th 從這個人的左邊（0）經過上面到右邊（π），手指朝車子裡面。 */
+    private static void onTyre(Def d, Grasp g, double th) {
+        double[] c = d.wheel;
+        double sd = Math.signum(c[0]), lz = sd, r = BLANKET + 0.004, cs = Math.cos(th), sn = Math.sin(th);
+        g.palm(c[0] + sd * 0.05, c[1] + sn * r, c[2] + lz * cs * r, -sd, 0, 0, 0, -sn, -lz * cs, 0.2);
+    }
+
+    /** 自己座標裡的點與方向 → 握法（世界座標）。 */
+    private static void at(Def d, Grasp g, double x, double y, double z, double fx, double fy, double fz, double nx, double ny, double nz, double curl) {
+        double c = Math.cos(d.yaw), s = Math.sin(d.yaw);
+        double[] p = world(d, x, y, z);
+        g.palm(p[0], p[1], p[2], fx * c + fz * s, fy, fz * c - fx * s, nx * c + nz * s, ny, nz * c - nx * s, curl);
+    }
+
+    /** 擦前翼端板的那隻手：a 是繞圈的角度。 */
+    private static void wipe(Grasp g, double a) {
+        g.palm(-0.99 - 0.012 * Math.sin(a), 0.33 + 0.05 * Math.sin(a), 2.5 + 0.1 * Math.cos(a), 0.55, 0.65, -0.5, 1, -0.25, 0, 0.05);
+    }
+
+    /** 輪胎毯的半徑（{@link GarageSet#carDress}）。 */
+    private static final double BLANKET = 0.382;
+
+    /** 工作姿勢與「準備」姿勢（車在動時輪胎手把手收回來）；工作時兩手的握法放進 gL、gR。 */
+    private static Pose[] poses(Def d, Grasp gL, Grasp gR) {
+        Pose P = work(d, gL, gR), Q = P;
+        localInto(d, gL.wrist[0], gL.wrist[1], gL.wrist[2], P.L);
+        localInto(d, gR.wrist[0], gR.wrist[1], gR.wrist[2], P.R);
+        if ("kneel".equals(d.pose)) {
+            // 彎腰到兩隻手都搆得到
+            for (int i = 0; i < 40 && reach(P) > 0 && P.lean < 1.05; i++) P.lean += 0.02;
+            P.hp = 0.34 - 0.3 * P.lean;
+            Q = new Pose();
+            legKneel(Q);
+            Q.lean = 0.12;
+            Q.hy = 0;
+            Q.hp = 0.12;
+            Human.set3(Q.L, 0.17, 0.6, 0.42);
+            Human.set3(Q.R, -0.13, 0.62, 0.36);
+        }
+        return new Pose[] {P, Q};
+    }
+
+    /** 肩膀到手腕最遠超過手臂多少。 */
+    private static double reach(Pose p) {
+        double cs = Math.cos(p.side), sn = Math.sin(p.side), r = -1;
+        for (int s = 1; s >= -1; s -= 2) {
+            double[] h = s > 0 ? p.L : p.R;
+            double x = s * Human.SHX * cs - Human.SHY * sn, u = s * Human.SHX * sn + Human.SHY * cs;
+            double dx = h[0] - x, dy = h[1] - p.h - 0.05 - u * Math.cos(p.lean), dz = h[2] - u * Math.sin(p.lean);
+            r = Math.max(r, Math.sqrt(dx * dx + dy * dy + dz * dz) - (Human.UP + Human.LO - 0.012));
+        }
+        return r;
+    }
+
+    private static Pose work(Def d, Grasp gL, Grasp gR) {
         Pose P = new Pose();
         switch (d.pose) {
-            case "kneel": {
+            case "kneel":
                 legKneel(P);
+                P.lean = 0.1;
                 P.hy = 0;
-                P.hp = 0.3;
-                localInto(d, d.L[0], d.L[1], d.L[2], P.L);
-                localInto(d, d.R[0], d.R[1], d.R[2], P.R);
-                Pose Q = new Pose();
-                legKneel(Q);
-                Q.lean = 0.12;
-                Q.hy = 0;
-                Q.hp = 0.12;
-                Human.set3(Q.L, 0.17, 0.6, 0.42);
-                Human.set3(Q.R, 0.01, 0.58, 0.38);
-                return new Pose[] {P, Q};
-            }
+                if (d.wipe) {
+                    wipe(gR, 0);
+                    at(d, gL, 0.17, 0.605, 0.3, 0.1, -0.1, 1, 0, -1, 0, 0.3); // 左手放在膝蓋上
+                } else if (d.spare != null) { // 一手扶著車上的輪胎，另一手按著旁邊的備胎
+                    boolean l = d.x > 0;
+                    P.side = l ? 0.34 : -0.34; // 往備胎那邊側身
+                    onTyre(d, l ? gL : gR, l ? 1.15 : Math.PI - 1.15);
+                    (l ? gR : gL).palm(d.spare[0] - Math.signum(d.x) * 0.04, SPARE_H + 0.004, d.spare[1] + 0.29, -Math.signum(d.x) * 0.25, 0, -1, 0, -1, 0, 0.12);
+                } else { // 兩手扶著輪胎毯
+                    onTyre(d, gR, 1.75);
+                    onTyre(d, gL, 0.25);
+                }
+                break;
             case "jack":
                 P.h = 0.87;
                 P.lean = 0.46;
@@ -208,8 +262,11 @@ final class Crew {
                 P.rh = 0.12;
                 P.rk = 0.52;
                 P.ra = -0.36;
-                Human.set3(P.L, 0.13, 0.72, 0.56);
-                Human.set3(P.R, -0.13, 0.72, 0.56);
+                for (int s = -1; s <= 1; s += 2) {
+                    double c = Math.cos(d.yaw), sn = Math.sin(d.yaw);
+                    double[] p = world(d, s * 0.15, 0.72, 0.56);
+                    (s > 0 ? gL : gR).bar(p[0], p[1], p[2], new double[] {-s * c, 0, s * sn}, 0.02, sn * 0.5, -1, c * 0.5, 0.95);
+                }
                 Human.set3(P.Lp, 1, -0.6, -0.3);
                 Human.set3(P.Rp, -1, -0.6, -0.3);
                 break;
@@ -218,8 +275,9 @@ final class Crew {
                 P.lean = d.bench ? 0.24 : 0.14;
                 P.hy = 0.05;
                 P.hp = 0.5;
-                localInto(d, d.cart[0] + 0.04, y, d.cart[1] - 0.07, P.R);
-                localInto(d, d.cart[0] + 0.24, y + 0.05, d.cart[1] + 0.22, P.L);
+                double[] q = localInto(d, d.cart[0] + 0.06, 0, d.cart[1] - 0.05, new double[3]);
+                at(d, gR, q[0] - 0.05, y - 0.03, q[2], 0.15, -0.12, 1, 0, -1, 0, 0.3); // 右手打字
+                at(d, gL, q[0] + 0.3, y - 0.055, q[2] - 0.06, -0.3, -0.05, 1, 0, -1, 0, 0.15); // 左手按著桌面
                 Human.set3(P.Lp, 1, -0.4, -0.6);
                 Human.set3(P.Rp, -1, -0.4, -0.6);
                 break;
@@ -237,8 +295,8 @@ final class Crew {
                 P.ra = 0.02;
                 P.lz = 0.07;
                 P.rz = 0.07;
-                localInto(d, -10.13, 0.84, -6.92, P.L);
-                localInto(d, -10.14, 0.83, -7.31, P.R);
+                gL.palm(-10.17, 0.805, -6.93, -1, -0.08, -0.15, 0, -1, 0, 0.3);
+                gR.palm(-10.18, 0.8, -7.31, -1, -0.05, 0, 0, -1, 0, 0.35);
                 Human.set3(P.Lp, 1, -0.5, -0.4);
                 Human.set3(P.Rp, -1, -0.5, -0.4);
                 break;
@@ -246,12 +304,12 @@ final class Crew {
                 P.lean = 0.03;
                 P.hy = 0;
                 P.hp = 0.42;
-                Human.set3(P.L, 0.13, 1.1, 0.3);
-                Human.set3(P.R, -0.13, 1.1, 0.3);
+                at(d, gL, 0.14, 1.09, 0.32, -0.25, 0.55, 0.8, -1, 0, 0.1, 0.45); // 兩手拿著平板的左右兩側
+                at(d, gR, -0.14, 1.09, 0.32, 0.25, 0.55, 0.8, 1, 0, 0.1, 0.45);
                 Human.set3(P.Lp, 1, -0.8, -0.3);
                 Human.set3(P.Rp, -1, -0.8, -0.3);
         }
-        return new Pose[] {P, P};
+        return P;
     }
 
     private static final class Turn {
@@ -269,6 +327,8 @@ final class Crew {
         double sway, phase, x, z, yaw, yv, v, vPk, ph, stK = 1, swT = 9, swA, tx, tz, tyaw;
         boolean tSt = true, back, go = true;
         final Pose P = new Pose(), B = new Pose(), Wk = new Pose();
+        final Grasp gL = new Grasp(true), gR = new Grasp(false);
+        double cL, cR;
         Pose Wp;
     }
 
@@ -318,7 +378,9 @@ final class Crew {
             m.d = d;
             m.i = i;
             m.rig = new Rig();
-            Pose[] ps = poses(d);
+            Pose[] ps = poses(d, m.gL, m.gR);
+            m.cL = m.gL.curl;
+            m.cR = m.gR.curl;
             m.work = ps[0];
             m.ready = ps[1];
             m.turn.next = 2 + i * 1.37 % 5;
@@ -332,11 +394,11 @@ final class Crew {
             // 戴頭盔的人只有脖子、手和鞋子看得到；戴帽子的人有整張臉
             boolean helm = "helm".equals(d.hat);
             m.body = new Figure(m.rig, group, lv >= 2).dress("suit", People.LOW, lv, helm ? "neck,hands,shoes" : "neck,face,eyes,hands,shoes", d.skin, Params.of()
-                    .o("base", C.cShirt).o("leg", C.cPants).o("acc", C.cAcc).o("dark", C.cGlove).o("skin", GarageRoom.col(SKIN[d.skin])).o("hair", C.cHair).o("hand", helm ? C.cGlove : GarageRoom.col(SKIN[d.skin])).get());
-            m.body.gripL = m.body.gripR = "jack".equals(d.pose) ? 1 : "tablet".equals(d.pose) ? 0.6 : 0.25;
+                    .o("base", C.cShirt).o("leg", C.cPants).o("acc", C.cAcc).o("dark", C.cGlove).o("skin", helm ? C.cGlove : GarageRoom.col(SKIN[d.skin])).o("hair", C.cHair).o("hand", helm ? GarageRoom.col(GLOVE) : GarageRoom.col(SKIN[d.skin])).get());
             for (JSObject o : m.body.owned()) G.own(o);
             List<Part> parts = new ArrayList<>(helm ? Human.HELM : Human.CAP);
             if (d.phones) parts.addAll(Human.PHONES);
+            if ("kneel".equals(d.pose)) for (String kn : new String[] {"knL", "knR"}) parts.add(new Part(null, "phones", kn, 0, -0.015, 0.045, 0.115, 0.17, 0.075, 0)); // 護膝
             for (Part pt : parts) {
                 String g = pt.shape == null ? "" : pt.shape;
                 Slots s = slots.computeIfAbsent(g, k -> new Slots());
@@ -359,9 +421,9 @@ final class Crew {
                 tb.add(b);
             }
             if (d.wipe) {
-                Three.Mesh c = Three.mesh(box, cloth);
-                c.getScale().set(0.13, 0.02, 0.11);
-                c.getPosition().set(0, -0.1, 0.02);
+                Three.Mesh c = Three.mesh(soft, cloth); // 擦車布夾在手掌底下
+                c.getScale().set(0.03, 0.17, 0.15);
+                c.getPosition().set(Grasp.DEEP + 0.012, -Grasp.REACH - 0.02, 0.01);
                 m.rig.hdR.add(c);
             }
         }
@@ -396,13 +458,15 @@ final class Crew {
         G.room.add(P);
         Three.Material tm = G.team, am = G.accent;
         Three.Geometry cyl = G.own(Three.cylinder(1, 1, 1, 18)), cylLo = G.own(Three.cylinder(1, 1, 1, 10));
+        // 包著毯子的備胎：邊緣是圓的，中間是輪圈的洞
+        Three.Geometry spare = G.own(Three.lathe(new double[] {0.33, 0.01, 0.36, 0.022, 0.374, 0.05, 0.377, 0.19, 0.374, SPARE_H - 0.04, 0.36, SPARE_H - 0.012, 0.33, SPARE_H, 0.25, SPARE_H, 0.225, SPARE_H - 0.006, 0.21, 0.31}, 44)), band = G.own(Three.cylinderOpen(0.3785, 1, 44));
         for (Man m : C.list) {
             Def d = m.d;
             if (d.spare != null) {
                 double x = d.spare[0], z = d.spare[1];
-                put(P, cyl, tm, x, 0.19, z, 0.37, 0.36, 0.37, 0, 0, 0);
-                put(P, cyl, am, x, 0.19, z, 0.374, 0.05, 0.374, 0, 0, 0);
-                put(P, cylLo, rub, x, 0.372, z, 0.17, 0.006, 0.17, 0, 0, 0);
+                put(P, spare, tm, x, 0, z, 1, 1, 1, 0, 0, 0);
+                put(P, band, am, x, 0.19, z, 1, 0.05, 1, 0, 0, 0);
+                put(P, cyl, rub, x, 0.17, z, 0.215, 0.3, 0.215, 0, 0, 0); // 輪圈的洞
             }
             if ("jack".equals(d.pose)) {
                 double[] h = world(d, 0, 0.72, 0.56), c = {d.face[0], 0.1, d.face[1]};
@@ -598,10 +662,10 @@ final class Crew {
         double secs = G.clock;
         Pose work = m.work;
         // 擦前翼的人的手繞著前翼端板轉（只在車停在他前面時）
-        if (d.wipe && idle && G.parked && m.stK >= 1) {
-            double w = secs * Math.PI * 2 / 1.25 + m.phase;
+        if (d.wipe && G.parked && m.stK >= 1) {
+            wipe(m.gR, idle ? secs * Math.PI * 2 / 1.6 + m.phase : 0);
             m.Wp.copy(work);
-            localInto(d, -0.78 - 0.1 * Math.sin(w), 0.38, 2.43 + 0.1 * Math.cos(w), m.Wp.R);
+            localInto(d, m.gR.wrist[0], m.gR.wrist[1], m.gR.wrist[2], m.Wp.R);
             work = m.Wp;
         }
         Pose st = "kneel".equals(d.pose) && ready > 0 ? m.B.mix(work, m.ready, ready) : work;
@@ -642,8 +706,14 @@ final class Crew {
             P.side = 0.03 * w;
             P.pel = 0.05 * Math.sin(secs * 0.31 + m.phase) * m.sway;
         } else m.sway = 0;
-        ik.fore = Human.LO + Human.PALM;
         ik.apply(m.rig, m.x, 0, m.z, m.yaw, P, br);
+        // 手照著握法轉；走路與把手收回來時自然垂著
+        double hold = k * ("kneel".equals(d.pose) ? 1 - ready : 1);
+        m.gL.turn(m.rig.elL, m.rig.hdL, hold);
+        m.gR.turn(m.rig.elR, m.rig.hdR, hold);
+        if (hold > 0) m.rig.root.updateMatrixWorld(true);
+        m.body.gripL = 0.25 + (m.cL - 0.25) * hold;
+        m.body.gripR = 0.25 + (m.cR - 0.25) * hold;
         if (stand && idle) ik.legs(m.rig, P.h + 0.004 * br, FEET[0], FEET[1]);
         m.body.update();
     }

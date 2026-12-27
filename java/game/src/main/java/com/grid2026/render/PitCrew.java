@@ -233,7 +233,7 @@ public final class PitCrew {
             int lv = Gfx.lv, lod = lv < 1 ? People.FAR : People.LOW;
             root.add(frame);
             Map<String, Slots> by = new LinkedHashMap<>();
-            JSObject pal = Params.of().o("base", base).o("leg", leg).o("acc", acc).o("dark", dark).o("skin", dark).o("hair", dark).o("hand", dark).get();
+            JSObject pal = Params.of().o("base", base).o("leg", leg).o("acc", acc).o("dark", dark).o("skin", dark).o("hair", dark).o("hand", GarageRoom.col(Crew.GLOVE)).get();
             Three.Material suit = keep(People.material("suit", pal, lv, false)), skin = keep(People.material("skin", pal, lv, false));
             man(by, JACK, 0, lod, suit, skin);
             man(by, JACK, 1, lod, suit, skin);
@@ -614,7 +614,7 @@ public final class PitCrew {
                 kL = kR = 1;
                 if (ok > 0) { // 換好了：空著的手舉高
                     Grasp r = h > 0 ? tl : tr;
-                    r.palm(m.x + h * c * .3 + s * .1, lerp(1.98, 1.62, kneel), m.z - h * s * .3 + c * .1, 0, 1, 0, s, 0, c, -.1);
+                    r.palm(m.x + h * c * .3 + s * .1, lerp(1.92, 1.5, kneel), m.z - h * s * .3 + c * .1, 0, 1, 0, s, 0, c, -.1);
                     help.mix(r, ok);
                 }
                 P.hp = lerp(.1, .22, kneel);
