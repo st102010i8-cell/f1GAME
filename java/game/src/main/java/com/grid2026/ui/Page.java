@@ -150,6 +150,7 @@ public final class Page {
             + "body.compact .driverRow.glass:not(#z){background:rgba(9,12,17,.66)}\n" // 這張卡疊在車子上，沒有底色時「車號」和說明會被輪胎蓋糊
             // 寬而不高的螢幕（例如 1707×876）：生涯的結算多了積分與獎金，表格縮一點才不會被捲軸切掉
             + "@media (min-width:1500px) and (min-height:800px) and (max-height:1000px){body.podRes:not(#z) #results .res{width:min(46vw,860px);padding:16px 22px}body.podRes:not(#z) #results .res table{font-size:14px}body.podRes:not(#z) #results .res :is(td,th){padding:4px 7px}}\n"
+            + "body.podRes:not(.compact):not(#z) #results .resAct #again{flex:1.9 1 0}body.podRes:not(.compact):not(#z) #results .resAct .btn{white-space:normal;line-height:1.25;font-size:16px;padding-left:10px;padding-right:10px;text-wrap:balance}\n" // 「下一站 · 賽道名」很長時換成兩行，不要貼到邊框
             // 選賽道畫面後面發光的賽道會穿過字：面板與賽道卡片加上底色
             + "#trackScreen:not(#z) .tdPanel,#trackScreen:not(#z) .trk{background-color:rgba(9,12,16,.74)}\n"
             + "body.compact:not(#z) #trackScreen #optTod button{flex:1 1 auto;padding-left:0;padding-right:0;letter-spacing:0}body.ovOpen #garSkip{visibility:hidden}\n"
