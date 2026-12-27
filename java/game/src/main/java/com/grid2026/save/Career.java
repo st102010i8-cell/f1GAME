@@ -3,16 +3,17 @@ package com.grid2026.save;
 import com.grid2026.bridge.Storage;
 import com.grid2026.car.Team;
 import com.grid2026.race.Options;
+import com.grid2026.util.Rng;
 import com.grid2026.util.Str;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 生涯模式（4.0.0-alpha.40）：從後段車隊開始，一季一季跑；獎金拿來升級賽車，聲望夠了，季末會有更好的車隊來找你。
+ * 生涯模式（4.0.0-alpha.40）：選一支車隊，一季一季跑；獎金拿來升級賽車，聲望夠了，季末會有更好的車隊來找你。
  * 這裡只有資料與計算，畫面在 ui/CareerView。賽季的名次與積分用 {@link Season} 的另一本存檔（{@link Season#CAREER_KEY}），不影響錦標賽。
  *
- * <p>存在 {@code grid26.career}（一行文字）：{@code 版本;第幾季;車隊;資金;聲望;升級.升級…;以前的賽季}，以前的賽季是 {@code 車隊.名次.積分.勝場|…}。
+ * <p>存在 {@code grid26.career}（一行文字）：{@code 版本;第幾季;車隊;資金;聲望;升級.升級…;以前的賽季;進行中的升級還要幾站}（最後一段 alpha.78 起，沒有也能讀），以前的賽季是 {@code 車隊.名次.積分.勝場|…}。
  */
 public final class Career {
     private Career() {
@@ -30,9 +31,15 @@ public final class Career {
     /** 第 1～12 名的獎金（萬），乘上對手強度的倍率。 */
     private static final int[] PRIZE = {100, 85, 75, 66, 58, 50, 43, 37, 31, 26, 22, 18};
     private static final double[] DIFF_K = {0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3};
-    private static final int START_MONEY = 60, GOAL_MONEY = 30;
+    private static final int GOAL_MONEY = 30;
     /** 依車隊名次（1～6）：車隊要求的名次、願意簽你的聲望。 */
     private static final int[] GOAL = {2, 3, 5, 6, 8, 9}, NEED = {90, 65, 45, 28, 10, 0};
+    /**
+     * 依車隊名次（1～6，4.0.0-alpha.78）：弱隊資源多、強隊升級難。起始資金（萬）、獎金倍率、升級要跑完幾站才完成（0 = 馬上）、失敗機率（%）；
+     * 失敗退回一半的錢。
+     */
+    private static final int[] START_MONEY = {40, 50, 60, 70, 85, 100}, WAIT = {2, 2, 1, 1, 0, 0}, FAIL = {25, 20, 15, 10, 0, 0};
+    private static final double[] FUND = {0.8, 0.9, 1, 1.15, 1.3, 1.5};
     /** 電腦車每一季進步多少、最多多少；隊友也用得到你的升級。 */
     private static final double RIVAL = 0.003, RIVAL_MAX = 0.012, MATE = 0.0015;
 
@@ -45,6 +52,10 @@ public final class Career {
     public static int year;
     public static int team, money, rep;
     public static final int[] up = new int[4];
+    /** 進行中的升級還要跑幾站（0 = 沒有）。 */
+    public static final int[] wait = new int[4];
+    /** 剛跑完那一站有沒有升級完成：1 成功、-1 失敗、0 沒有。 */
+    public static int built;
     public static final List<Past> past = new ArrayList<>();
     /** 正在跑生涯的比賽：玩家的車用升級過的性能。 */
     public static boolean racing;
@@ -67,6 +78,11 @@ public final class Career {
                 u[i] = Integer.parseInt(us[i]);
                 if (u[i] < 0 || u[i] > MAX) return;
             }
+            int[] ws = new int[up.length];
+            if (f.length > 7 && !f[7].isEmpty()) {
+                String[] w = Str.split(f[7], '.');
+                for (int i = 0; i < ws.length && i < w.length; i++) ws[i] = Math.max(0, Math.min(9, Integer.parseInt(w[i])));
+            }
             List<Past> ps = new ArrayList<>();
             if (!f[6].isEmpty()) for (String s : Str.split(f[6], '|')) {
                 String[] q = Str.split(s, '.');
@@ -84,6 +100,7 @@ public final class Career {
             money = m;
             rep = r;
             System.arraycopy(u, 0, up, 0, u.length);
+            System.arraycopy(ws, 0, wait, 0, ws.length);
             past.addAll(ps);
         } catch (NumberFormatException e) {
             clear(); // 存檔壞掉：當作沒有生涯
@@ -92,7 +109,8 @@ public final class Career {
 
     private static void clear() {
         year = team = money = rep = 0;
-        for (int i = 0; i < up.length; i++) up[i] = 0;
+        for (int i = 0; i < up.length; i++) up[i] = wait[i] = 0;
+        built = 0;
         past.clear();
         gain = null;
     }
@@ -105,6 +123,8 @@ public final class Career {
             Past p = past.get(i);
             b.append(i > 0 ? "|" : "").append(p.team).append('.').append(p.pos).append('.').append(p.pts).append('.').append(p.wins);
         }
+        b.append(';');
+        for (int i = 0; i < wait.length; i++) b.append(i > 0 ? "." : "").append(wait[i]);
         Storage.set(KEY, b.toString());
     }
 
@@ -156,13 +176,17 @@ public final class Career {
         Season.load();
     }
 
-    /** 願意簽你的車隊（編號，好的在前）：第一季是最後兩隊；之後看聲望，原本的車隊一定願意。 */
-    public static List<Integer> offers() {
+    /** 全部車隊（編號，好的在前）。 */
+    public static List<Integer> teams() {
         List<Integer> out = new ArrayList<>();
         for (int r = 1; r <= Team.ALL.length; r++)
-            for (int t = 0; t < Team.ALL.length; t++)
-                if (Team.ALL[t].rank == r && (exists() ? t == team || rep >= NEED[r - 1] : r >= 5)) out.add(t);
+            for (int t = 0; t < Team.ALL.length; t++) if (Team.ALL[t].rank == r) out.add(t);
         return out;
+    }
+
+    /** 這支車隊願不願意簽你：開始生涯時每一隊都可以選；之後看聲望，原本的車隊一定願意。 */
+    public static boolean offered(int t) {
+        return !exists() || t == team || repShort(t) == 0;
     }
 
     /** 下一支還不願意簽你、但比目前能選的都好的車隊（{@link Team#ALL} 的位置）；每一支都願意了是 -1。 */
@@ -180,7 +204,7 @@ public final class Career {
 
     /** 簽約，開始新的一季；換車隊時每項升級少一級（新車隊要重新適應）。 */
     public static void sign(int t, int races) {
-        if (!exists()) money = START_MONEY;
+        if (!exists()) money = START_MONEY[Team.ALL[t].rank - 1];
         else {
             Past p = new Past();
             p.team = team;
@@ -192,11 +216,18 @@ public final class Career {
                     p.wins = d.get(i).wins();
                 }
             past.add(p);
-            if (t != team) for (int i = 0; i < up.length; i++) up[i] = Math.max(0, up[i] - 1);
+            if (t != team) for (int i = 0; i < up.length; i++) {
+                if (wait[i] > 0) { // 還沒完成的升級取消，全額退回
+                    money += COST[up[i]];
+                    wait[i] = 0;
+                }
+                up[i] = Math.max(0, up[i] - 1);
+            }
         }
         year++;
         team = t;
         gain = null;
+        built = 0;
         save();
         Season.createCareer(races, year);
     }
@@ -206,7 +237,7 @@ public final class Career {
         double k = 1;
         for (int i = 0; i < Options.DIFFS.length; i++) if (Options.DIFFS[i] == Options.diff) k = DIFF_K[i];
         boolean ok = pos <= goal(team);
-        int prize = (int) Math.round(PRIZE[Math.max(1, Math.min(PRIZE.length, pos)) - 1] * k), bonus = ok ? GOAL_MONEY : 0;
+        int prize = (int) Math.round(PRIZE[Math.max(1, Math.min(PRIZE.length, pos)) - 1] * k * fund(team)), bonus = ok ? (int) Math.round(GOAL_MONEY * fund(team)) : 0;
         // 聲望：比車隊要求好多少；上頒獎台再加。站數少的賽季每站加得多，一季下來差不多
         int d = Math.max(-2, Math.min(6, goal(team) - pos + (ok ? 1 : 0))) + (pos <= 3 ? 3 : 0);
         d = (int) Math.round(d * 10.0 / Math.max(5, Season.size()));
@@ -214,7 +245,7 @@ public final class Career {
         rep = Math.max(0, rep + d);
         money += prize + bonus;
         d = rep - was;
-        gain = "第 " + pos + " 名：獎金 +" + prize + " 萬" + (ok ? "，達成車隊目標 +" + bonus + " 萬" : "，沒有達成車隊目標（第 " + goal(team) + " 名）") + (d == 0 ? "" : "，聲望 " + (d > 0 ? "+" : "") + d);
+        gain = "第 " + pos + " 名：獎金 +" + prize + " 萬" + (ok ? "，達成車隊目標 +" + bonus + " 萬" : "，沒有達成車隊目標（第 " + goal(team) + " 名）") + (d == 0 ? "" : "，聲望 " + (d > 0 ? "+" : "") + d) + build();
         save();
     }
 
@@ -232,11 +263,51 @@ public final class Career {
     public static boolean buy(int k) {
         int c = cost(k);
         if (c < 0 || c > money) return false;
+        if (wait[k] > 0) return false;
         money -= c;
-        up[k]++;
+        wait[k] = waits(team);
+        if (wait[k] == 0) up[k]++; // 弱隊：馬上完成，不會失敗
         save();
         return true;
     }
+
+    /** 這支車隊的獎金倍率。 */
+    public static double fund(int t) {
+        return FUND[Team.ALL[t].rank - 1];
+    }
+
+    /** 這支車隊升級要跑完幾站才完成（0 = 馬上）。 */
+    public static int waits(int t) {
+        return WAIT[Team.ALL[t].rank - 1];
+    }
+
+    /** 這支車隊升級失敗的機率（%）。 */
+    public static int fails(int t) {
+        return FAIL[Team.ALL[t].rank - 1];
+    }
+
+    /** 跑完一站：進行中的升級往前一站，完成的決定成功或失敗（失敗退回一半）。傳回接在收入後面的文字。 */
+    private static String build() {
+        StringBuilder b = new StringBuilder();
+        built = 0;
+        for (int i = 0; i < wait.length; i++) {
+            if (wait[i] <= 0 || --wait[i] > 0) continue;
+            rnd[0] = Rng.seed(year * 1000 + money, 7000 + i * 10 + up[i]);
+            if (Rng.next(rnd, 0) * 100 < fails(team)) {
+                int back = COST[up[i]] / 2;
+                money += back;
+                b.append("。").append(UP_NAME[i]).append("升級失敗，退回 ").append(back).append(" 萬");
+                if (built == 0) built = -1;
+            } else {
+                up[i]++;
+                b.append("。").append(UP_NAME[i]).append("升級完成，現在 ").append(up[i]).append(" 級");
+                built = 1;
+            }
+        }
+        return b.toString();
+    }
+
+    private static final double[] rnd = new double[1];
 
     // ---- 給比賽用的倍率（不在生涯的比賽中都是 1、0） ----
     public static double power() {

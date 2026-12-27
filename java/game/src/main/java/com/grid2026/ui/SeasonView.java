@@ -177,7 +177,7 @@ public final class SeasonView {
         Dom.byId("resUp").setHidden(!Career.racing || Season.done());
         if (Career.racing) {
             Dom.byId("resSeason").setHidden(true); // 積分榜在生涯總部裡
-            Dom.byId("resUp").setTextContent("升級 · " + Career.money + " 萬");
+            Dom.byId("resUp").setTextContent(Career.built > 0 ? "升級完成" : Career.built < 0 ? "升級失敗" : "升級 · " + Career.money + " 萬");
             if (Season.done()) Dom.byId("again").setTextContent("賽季結束 · 選下一季的車隊");
         }
         Dom.byId("results").getClassList().toggle("ssOn", scored);
