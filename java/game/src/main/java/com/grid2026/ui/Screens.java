@@ -178,7 +178,7 @@ public final class Screens {
             cur = c >= 0 && c < 3 ? Tyres.COMP[c] : "M";
         } else cur = Settings.u("pitTyre");
         segSet("pauseTyre", cur == null ? "" : cur);
-        Dom.byId("tyreSwL").setTextContent(tt ? "輪胎（計時賽：立刻換上一組新胎）" : "下次進站要換上的輪胎");
+        Dom.byId("tyreSwL").setTextContent(tt ? "輪胎（計時賽：立刻換上，不會磨耗）" : "下次進站要換上的輪胎");
         {
             boolean tut = Tutorial.active();
             Dom.El sw = Dom.byId("tyreSw");
