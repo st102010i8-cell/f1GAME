@@ -531,6 +531,7 @@ public final class Main {
         }
         if ("pitT".equals(a)) return num(S.player.st.pitT);
         if ("crew".equals(a)) return com.grid2026.render.PitCrew.check();
+        if ("crewat".equals(a)) return com.grid2026.render.PitCrew.trace();
         if (a.startsWith("pitin,")) { // 測試用（4.0.0-alpha.22）："pitin,m"：玩家的車放到自己車位前 m 公尺的維修道，交給自動進站
             TrackData T = S.T;
             S.world.loadAll();
