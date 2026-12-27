@@ -91,6 +91,7 @@ final class Grasp {
             double[] r = new double[4];
             mul(w, v, r);
             el.getQuaternion().set(r[0], r[1], r[2], r[3]);
+            Three.userData(el, "tw", e);
             v[1] = -s;
             mul(v, t, r);
             System.arraycopy(r, 0, t, 0, 4);

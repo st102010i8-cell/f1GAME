@@ -3,6 +3,7 @@ package com.grid2026.render;
 import com.grid2026.ai.RacingLine;
 import com.grid2026.bridge.Canvas2D;
 import com.grid2026.bridge.Params;
+import com.grid2026.bridge.People;
 import com.grid2026.bridge.Three;
 import com.grid2026.car.Team;
 import com.grid2026.track.TrackData;
@@ -67,7 +68,31 @@ final class Scenery {
     /** 雲的貼圖：只有雲用、換賽道不釋放（原 CLOUD_TEX）。 */
     private static Three.Texture[] cloudTex;
 
+    /** 各車位前站著的人：兩種姿勢，每種 衣服、頸手鞋、頭盔、色帶。 */
+    private static final Three.Instanced[] PITMEN = new Three.Instanced[8];
+    private static int pitHide;
+
+    /** 正在換胎的車位（位元）不站人：那一隊由 {@link PitCrew} 出場。 */
+    static void pitMen(int hide) {
+        if (hide == pitHide || PITMEN[0] == null) return;
+        pitHide = hide;
+        Three.Obj3D o = Three.obj3d();
+        TrackData.At q = new TrackData.At();
+        for (int t = 0; t < T.pitBoxes.length; t++)
+            for (int e = 0; e < 4; e++) {
+                T.at(T.pitBoxes[t] - 3.4 + e * 2.27, T.pitSide * (T.pitFront - .75), q);
+                o.getPosition().set(q.x, q.y + .045, q.z);
+                o.getRotation().set(0, q.h - Math.PI / 2 * T.pitSide + (e - 1.5) * -.16 * T.pitSide, 0, "XYZ");
+                double k = (hide >> t & 1) != 0 ? 0 : .97 + (e + t) % 3 * .03;
+                o.getScale().set(k, k, k);
+                o.updateMatrix();
+                for (int j = 0; j < 4; j++) PITMEN[(e + t) % 2 * 4 + j].setMatrixAt(t * 2 + e / 2, o.getMatrix());
+            }
+        for (Three.Instanced m : PITMEN) Three.instUpdate(m);
+    }
+
     static void dispose() {
+        java.util.Arrays.fill(PITMEN, null);
         for (Three.Instanced m : INST) m.dispose();
         INST.clear();
         INST_FULL.clear();
@@ -306,35 +331,27 @@ final class Scenery {
         Barrier.boards(def);
         // 每個車位前的維修員
         {
-            List<TrackData.At> L = new ArrayList<>();
-            List<Integer> LT = new ArrayList<>();
-            for (int t = 0; t < T.pitBoxes.length; t++)
-                for (double e : new double[]{-3.4, -1.2, 1.2, 3.4}) {
-                    L.add(T.at(T.pitBoxes[t] + e, T.pitSide * (T.pitFront - 0.9), new TrackData.At()));
-                    LT.add(t);
+            int n = T.hasPit && People.has() ? T.pitBoxes.length * 2 : 0;
+            Three.Geometry[][] g = n > 0 ? PitCrew.standing() : new Three.Geometry[0][];
+            Three.Color dark = GarageRoom.col("#17191c");
+            for (int k = 0; k < g.length; k++)
+                for (int j = 0; j < 4; j++) {
+                    if (j < 2) People.addCol3(g[k][j], n);
+                    Three.Material m = j == 0 ? People.material("suit", null, 0, true) : j == 1 ? People.material("skin", null, 0, true) : Three.lambert(Params.of().hex("color", 0xffffff).b("vertexColors", true).get());
+                    Three.Instanced ib = PITMEN[k * 4 + j] = inst(g[k][j], m, n);
+                    for (int i = 0; i < n; i++) {
+                        Team t = Team.ALL[i / 2];
+                        ib.setColorAt(i, j == 1 ? dark : GarageRoom.col(j == 3 ? t.acc : t.base));
+                        if (j > 1) continue;
+                        People.col2(g[k][j], i, j == 1 ? dark : GarageRoom.col(t.base).multiplyScalar(.22).add(GarageRoom.col("#15181c").multiplyScalar(.8)));
+                        People.col3(g[k][j], i, GarageRoom.col(t.acc));
+                    }
+                    ib.setFrustumCulled(false);
+                    Three.userData(ib, "q", 2);
+                    TrackScene.group.add(ib);
                 }
-            if (!L.isEmpty()) {
-                Three.Geometry body = Three.box(0.46, 1.25, 0.3);
-                body.translate(0, 0.78, 0);
-                Three.Geometry head = Three.sphere(0.17, 8, 6);
-                head.translate(0, 1.58, 0);
-                Three.Instanced ib = inst(body, Three.lambert(Params.of().hex("color", 0xffffff).get()), L.size());
-                Three.Instanced ih = inst(head, Three.lambert(Params.of().hex("color", 0x22262b).get()), L.size());
-                for (int k = 0; k < L.size(); k++) {
-                    TrackData.At q = L.get(k);
-                    o.getPosition().set(q.x, q.y, q.z);
-                    o.getRotation().set(0, q.h + Math.PI / 2 * T.pitSide, 0, "XYZ");
-                    o.updateMatrix();
-                    ib.setMatrixAt(k, o.getMatrix());
-                    ih.setMatrixAt(k, o.getMatrix());
-                    col.set(Team.ALL[LT.get(k)].base);
-                    ib.setColorAt(k, col);
-                }
-                Three.userData(ib, "q", 2);
-                Three.userData(ih, "q", 2);
-                TrackScene.group.add(ib);
-                TrackScene.group.add(ih);
-            }
+            pitHide = -1;
+            pitMen(0);
         }
         // 雲與第二層較朦朧的遠山
         {

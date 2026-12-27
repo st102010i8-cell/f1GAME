@@ -1,4 +1,4 @@
-"""人體套到遊戲的骨架（render/Human.java 的 Rig）：33 根骨頭、綁定姿勢、權重、比例。"""
+"""人體套到遊戲的骨架（render/Human.java 的 Rig）：35 根骨頭、綁定姿勢、權重、比例。"""
 from .source import *
 import io,base64
 from PIL import Image
@@ -8,7 +8,7 @@ P0=shape(CAU)/10; J=joints(P0); H0=J['pelvis.L____tail'][1]
 B={b['name']:b for b in BM['bones']}; hd=lambda n:J[B[n]['head']]; tl=lambda n:J[B[n]['tail']]
 g=lambda p:np.array(p)*K+np.array([0,HIP-H0*K,0])   # 公尺、臀部放在骨架的高度
 # ---------- 骨頭 ----------
-BN=['hips','spH','torso','nkH','head']+[a+s for s in 'LR' for a in ('shH','sh','elH','el','tw','hd','f1','f2','th','hpH','hp','knH','kn','ft')]
+BN=['hips','spH','torso','nkH','head']+[a+s for s in 'LR' for a in ('shH','sh','elH','el','tw','tw2','hd','f1','f2','th','hpH','hp','knH','kn','ft')]
 BI={n:i for i,n in enumerate(BN)}; NB=len(BN)
 def nrm(v): return v/np.linalg.norm(v)
 def qmul(a,b): x,y,z,w=a; X,Y,Z,W=b; return np.array([w*X+x*W+y*Z-z*Y,w*Y+y*W+z*X-x*Z,w*Z+z*W+x*Y-y*X,w*W-x*X-y*Y-z*Z])
@@ -21,6 +21,9 @@ def matq(m):
 def half(q): q=q if q[3]>=0 else -q; h=q+np.array([0,0,0,1.]); return h/np.linalg.norm(h)
 def twist(q,k=.5): a=np.arctan2(q[1],q[3]); a=(a+np.pi/2)%np.pi-np.pi/2; return np.array([0,np.sin(a*k),0,np.cos(a*k)])
 def down(d): q=np.array([-d[2],0,d[0],1-d[1]]); return q/np.linalg.norm(q)
+def arc(a,b): q=np.append(np.cross(a,b),1+a@b); return q/np.linalg.norm(q)
+def armq(d,k):   # 上臂方向 d → 轉動：經過斜前外側的方向，和 render/Human.java 的 Ik.upper 一樣
+    r=nrm(np.array([k*.7,-.5,.5])); return qmul(arc(r,d),arc(np.array([0,-1.,0]),r))
 def rx(a): return np.array([np.sin(a/2),0,0,np.cos(a/2)])
 def rz(a): return np.array([0,0,np.sin(a/2),np.cos(a/2)])
 def skeleton(pose):
@@ -33,7 +36,7 @@ def skeleton(pose):
     for s,k in (('L',1),('R',-1)):
         add('shH'+s,'torso',(k*SHX,SHY,0),half(q('sh'+s))); add('sh'+s,'torso',(k*SHX,SHY,0),q('sh'+s))
         add('elH'+s,'sh'+s,(0,-UP,0),half(q('el'+s))); add('el'+s,'sh'+s,(0,-UP,0),q('el'+s))
-        add('tw'+s,'el'+s,(0,0,0),twist(q('hd'+s))); add('hd'+s,'el'+s,(0,-LO,0),q('hd'+s))
+        add('tw'+s,'el'+s,(0,0,0),twist(q('hd'+s),.4)); add('tw2'+s,'el'+s,(0,0,0),twist(q('hd'+s),.8)); add('hd'+s,'el'+s,(0,-LO,0),q('hd'+s))
         add('f1'+s,'hd'+s,F1[s],q('f1'+s)); add('f2'+s,'f1'+s,F2[s],q('f2'+s)); add('th'+s,'hd'+s,TH[s],q('th'+s))
         add('hpH'+s,'hips',(k*.1,0,0),half(q('hp'+s))); add('hp'+s,'hips',(k*.1,0,0),q('hp'+s))
         add('knH'+s,'hp'+s,(0,-LEG,0),half(q('kn'+s))); add('kn'+s,'hp'+s,(0,-LEG,0),q('kn'+s)); add('ft'+s,'kn'+s,(0,-LEG,0),q('ft'+s))
@@ -43,7 +46,7 @@ F1,F2,TH={},{},{}; bind={}
 SRC={}
 for s,k in (('L',1),('R',-1)):
     sh,el,wr=hd('upperarm01.'+s),hd('lowerarm01.'+s),hd('wrist.'+s); hp,kn,an=hd('upperleg01.'+s),hd('lowerleg01.'+s),hd('foot.'+s)
-    qs=down(nrm(el-sh)); qe=down(nrm(wr-el)); bind['sh'+s]=qs; bind['el'+s]=qmul(qinv(qs),qe)
+    qs=armq(nrm(el-sh),k); qe=qmul(arc(nrm(el-sh),nrm(wr-el)),qs); bind['sh'+s]=qs; bind['el'+s]=qmul(qinv(qs),qe)
     kj={i:hd(f'finger{i}-1.'+s) for i in (2,3,4,5)}; y=-nrm((kj[3]+kj[4])/2-wr); z=kj[2]-kj[5]; z=nrm(z-y*(z@y)); x=np.cross(y,z); R=np.stack([x,y,z],1)
     bind['hd'+s]=qmul(qinv(qe),matq(R)); 
     loc=lambda p:R.T@(p-wr)*K
@@ -90,13 +93,17 @@ def halves(W):
             a=a+s if a!='hips' and a!='torso' else a; A,Bb,Hh=BI[a],BI[b+s],BI[h+s]; m=np.minimum(W[:,A],W[:,Bb])*k; W[:,A]-=m; W[:,Bb]-=m; W[:,Hh]+=2*m
     return W
 WT=halves(WT)
+# 前臂：從手肘到手腕慢慢跟著手轉（el 不轉、tw 轉 0.4、tw2 轉 0.8）
+for s in 'LR':
+    e,w=hd('lowerarm01.'+s),hd('wrist.'+s); u=np.clip((P0-e)@(w-e)/((w-e)@(w-e))*2,0,2); i=[BI[a+s] for a in('el','tw','tw2')]; m=WT[:,i[0]]+WT[:,i[1]]
+    WT[:,i[0]]=m*np.clip(1-u,0,1); WT[:,i[1]]=m*(1-abs(u-1)); WT[:,i[2]]=m*np.clip(u-1,0,1)
 # ---------- 套到遊戲的骨架（每根骨頭平移、沿軸伸縮，沒有轉動） ----------
 def warp(P,W):
     out=np.zeros_like(P); 
     for n in BN:
         i=BI[n]; w=W[:,i]
         if not w.any(): continue
-        base={'shH':'sh','elH':'el','tw':'el','hpH':'hp','knH':'kn','f1':'hd','f2':'hd','th':'hd'}.get(n[:-1],n[:-1])+n[-1] if n[-1] in 'LR' and n not in('hips',) else n
+        base={'shH':'sh','elH':'el','tw':'el','tw2':'el','hpH':'hp','knH':'kn','f1':'hd','f2':'hd','th':'hd'}.get(n[:-1],n[:-1])+n[-1] if n[-1] in 'LR' and n not in('hips',) else n
         if base in SRC:
             a,b,L=SRC[base]; X=(P-a)*K
             if b is not None: d=nrm(b-a); X=X+np.outer(X@d,d)*(L/(np.linalg.norm(b-a)*K)-1)

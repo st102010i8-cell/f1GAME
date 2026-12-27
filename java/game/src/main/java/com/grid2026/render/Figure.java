@@ -49,6 +49,16 @@ final class Figure {
         return this;
     }
 
+    /** 同上，材質由外面給（一隊的人共用，外面釋放）。 */
+    Figure dress(String set, int lod, String parts, int face, Three.Material suit, Three.Material skin) {
+        cloth = People.geo(set, lod, "suit", 0);
+        add(cloth, suit, shadow);
+        add(People.geo("skin", lod, parts, face), skin, shadow);
+        own.remove(suit);
+        own.remove(skin);
+        return this;
+    }
+
     private void add(Three.Geometry g, Three.Material m, boolean cast) {
         Three.Mesh o = People.mesh(g, m, bones);
         o.setCastShadow(cast);

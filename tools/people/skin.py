@@ -83,6 +83,6 @@ def skin_tex(Mb):
     # 手指縫、脖子、下巴底下、耳朵裡暗一點
     N=normals(X,T); im,_=raster(T,U,uvm,AT,N); ao=1-.28*np.clip(-im[...,1],0,1)*mk*(ly<.05); C*=ao[...,None]
     box=paste(C,lin(img('eyes_darkbrown.png'))*.42,D_E); M[box[1]:box[3],box[0]:box[2]]=(0,0,1)
-    box=paste(C,np.clip(lin(img('outfit_shoes04.jpg'))*.9+.006,0,1),D_S); M[box[1]:box[3],box[0]:box[2]]=(0,0,1)
+    sh=lin(img('outfit_shoes04.jpg')); sh=sh*(1-.93*S(.22,.4,sh.mean(-1,keepdims=True))); box=paste(C,np.clip(sh*.9+.006,0,1),D_S); M[box[1]:box[3],box[0]:box[2]]=(0,0,1)
     h=img('hair_short02.png',None,'RGBA'); L=lin(h[...,:3]).mean(-1); a=h[...,3]; mu=(L*a).sum()/a.sum(); L=np.where(a>.02,L/np.maximum(a,.02)*np.minimum(a,1),mu)/mu; L=np.clip(L*a+(1-a)*.7,0.15,1.9)*.5; box=paste(C,np.repeat(L[...,None],3,2),D_R); M[box[1]:box[3],box[0]:box[2]]=(1,0,0)
     return srgb(np.clip(C,0,1)),np.clip(M,0,1)
