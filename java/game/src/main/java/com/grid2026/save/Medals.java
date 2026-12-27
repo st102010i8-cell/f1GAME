@@ -31,7 +31,7 @@ public final class Medals {
 
     /** 玩家在這條賽道的獎牌。 */
     public static int mine(String id, String name, TrackData cur) {
-        double t = Leaderboard.bestOf(id, name);
+        double t = Leaderboard.bestEver(id, name);
         return Double.isNaN(t) ? NONE : of(targets(id, cur), t);
     }
 }

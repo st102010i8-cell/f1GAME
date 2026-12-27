@@ -7,7 +7,6 @@ import com.grid2026.race.Options;
 import com.grid2026.race.Race;
 import com.grid2026.save.Leaderboard;
 import com.grid2026.util.Fmt;
-import com.grid2026.util.JsMath;
 import com.grid2026.save.Career;
 import com.grid2026.save.Season;
 import com.grid2026.car.Team;
@@ -123,7 +122,7 @@ public final class SeasonView {
         for (int i = 0; i < s.getChildElementCount(); i++) press(Dom.child(s, i), Season.on ? Season.size() : 0);
         Dom.El g = Dom.byId("optStart");
         for (int i = 0; i < g.getChildElementCount(); i++) press(Dom.child(g, i), Options.start);
-        double tt = JsMath.parse(Storage.get(Leaderboard.ttKey()));
+        double tt = Leaderboard.record(TrackDefs.ALL[Options.track].id);
         Dom.byId("gpNote").setTextContent(Options.start != Race.START_TT ? "" : !Double.isNaN(tt) && tt > 0 ? "用這條賽道的計時賽紀錄 " + Fmt.lap(tt) + " 和電腦車的預估圈速比，決定第幾位起跑。" : "這條賽道還沒有計時賽紀錄，會從最後一位起跑。先跑計時賽就能往前排。");
         int n = Season.size(), r = Season.raced();
         boolean next = Season.counts(Options.track);
@@ -159,7 +158,7 @@ public final class SeasonView {
             o[i] = Season.id(w.me, t, w.k);
         }
         Season.record(o);
-        if (Season.isCareer()) Career.raced(r.me + 1);
+        if (Season.isCareer()) Career.raced(r.me + 1); // 成績裡沒有玩家時是 0：沒有名次
         scored = true;
     }
 
@@ -185,10 +184,11 @@ public final class SeasonView {
         // 這一站與累計的積分放在最上面（最快圈與差距在下面的表格裡看得到）
         List<Season.Row> d = Season.drivers(Screens.playerName());
         int my = 0;
-        while (my < d.size() - 1 && !d.get(my).me) my++;
+        while (my < d.size() && !d.get(my).me) my++;
+        boolean in = my < d.size(); // 找不到玩家（一站都沒有成績）：不顯示名次，以前會拿最後一名的
         Dom.El sum = Dom.byId("resSum");
-        Dom.child(sum, 1).setInnerHTML("<span>這一站積分</span><b>+" + Season.points(d.get(my).pos[Season.raced() - 1]) + "</b>");
-        Dom.child(sum, 2).setInnerHTML("<span>累計 · 第 " + (my + 1) + " 名</span><b>" + d.get(my).pts + " 分</b>");
+        Dom.child(sum, 1).setInnerHTML("<span>這一站積分</span><b>+" + (in ? Season.points(d.get(my).pos[Season.raced() - 1]) : 0) + "</b>");
+        Dom.child(sum, 2).setInnerHTML("<span>累計 · " + (in ? "第 " + (my + 1) + " 名" : "沒有名次") + "</span><b>" + (in ? d.get(my).pts : 0) + " 分</b>");
         Dom.El e = Dom.byId("resTrack");
         e.setTextContent((Career.racing ? "生涯第 " + Career.year + " 季 · 第 " : "錦標賽第 ") + Season.raced() + " / " + Season.size() + " 站 · " + e.getTextContent());
     }

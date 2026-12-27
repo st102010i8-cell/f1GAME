@@ -3,6 +3,7 @@ package com.grid2026.save;
 import com.grid2026.bridge.Js;
 import com.grid2026.bridge.Json;
 import com.grid2026.bridge.Storage;
+import com.grid2026.util.JsMath;
 import com.grid2026.car.Team;
 import com.grid2026.race.CarNumber;
 import com.grid2026.race.Options;
@@ -10,7 +11,6 @@ import com.grid2026.track.TrackDefs;
 import com.grid2026.ai.RacingLine;
 import com.grid2026.track.TrackData;
 import com.grid2026.track.Widths;
-import com.grid2026.util.JsMath;
 import org.teavm.jso.JSObject;
 
 import java.util.ArrayList;
@@ -23,6 +23,8 @@ import java.util.List;
  *   <li>grid26.tt.&lt;賽道 id&gt;：賽道紀錄（秒，小數 3 位的字串），grid26.tt.&lt;id&gt;.name：紀錄保持人。</li>
  *   <li>4.0.0-alpha.6 改過路寬的 14 條賽道：新成績、紀錄、基準成績存在同樣的 key 後面加「.w1」；原本的 key 不動，
  *       排行榜標示「舊版賽道」另外列出。經典版的賽道沒有改，仍然讀寫原本的 key，所以它的成績也列在舊版賽道。</li>
+ *   <li>4.0.0-alpha.84 起計時賽的輪胎不磨耗：成績與紀錄的 key 最後再加「.w0」，和磨耗時代的分開排名（4.0.0-alpha.85）；
+ *       alpha.84 已經混進舊榜的成績在 {@link #split} 搬過來。基準成績和磨耗無關，key 不變。</li>
  *   <li>grid26.bench.&lt;賽道 id&gt;：四個基準成績（依賽道速度曲線算出），{v:1, g:賽道形狀簽章, rows:[…]}。</li>
  * </ul>
  * 兩個版本共用同一份排行榜，每筆記下是哪個版本跑的（core：java = 新版，沒有或 js = 經典版）。
@@ -43,7 +45,61 @@ public final class Leaderboard {
     }
 
     public static String ttKey(String id) {
-        return "grid26.tt." + id + rev(id);
+        split(id);
+        return "grid26.tt." + id + rev(id) + W0;
+    }
+
+    /** 這條賽道的紀錄（秒）：輪胎不磨耗的優先，沒有時用磨耗時代的；都沒有是 NaN。正賽依計時賽成績排位用。 */
+    public static double record(String id) {
+        double t = Js.parseFloat(Storage.get(ttKey(id)));
+        return !Double.isNaN(t) && t > 0 ? t : Js.parseFloat(Storage.get("grid26.tt." + id + rev(id)));
+    }
+
+    /** 計時賽的輪胎不磨耗（4.0.0-alpha.84 起）的成績。 */
+    private static final String W0 = ".w0";
+    /** 第一個不磨耗的版本，當時還寫在舊的 key。 */
+    private static final String MIXED = "4.0.0-alpha.84";
+    private static final java.util.Set<String> done = new java.util.HashSet<>();
+
+    /** 把 alpha.84 寫進舊榜的成績（和紀錄）搬到新榜，每條賽道開啟後做一次；搬完舊榜裡就沒有那一版的成績了。 */
+    private static void split(String id) {
+        if (!done.add(id)) return;
+        String ok = "grid26.lb." + id + rev(id), nk = ok + W0;
+        JSObject a = Json.parse(orArr(Storage.get(ok)));
+        if (a == null || !Js.isArray(a)) return;
+        JSObject keep = Js.arr(), moved = Json.parse(orArr(Storage.get(nk)));
+        if (moved == null || !Js.isArray(moved)) moved = Js.arr();
+        JSObject best = null, left = null;
+        for (int i = 0, n = Js.len(a); i < n; i++) {
+            JSObject e = Js.at(a, i);
+            boolean fin = !Js.isNull(e) && Js.finite(e, "t");
+            if (fin && "java".equals(Js.strv(e, "core")) && MIXED.equals(Js.strv(e, "ver"))) {
+                Js.push(moved, e);
+                if (best == null || Js.numv(e, "t") < Js.numv(best, "t")) best = e;
+            } else {
+                Js.push(keep, e);
+                if (fin && (left == null || Js.numv(e, "t") < Js.numv(left, "t"))) left = e;
+            }
+        }
+        if (best == null) return;
+        Js.sortByTKeep(moved, best, KEEP);
+        if (!Storage.trySet(nk, Json.stringify(moved))) return; // 存不進去：舊榜不動，成績不會不見
+        Storage.set(ok, Json.stringify(keep));
+        String ot = "grid26.tt." + id + rev(id), nt = ot + W0;
+        double t = Js.numv(best, "t"), was = Js.parseFloat(Storage.get(ot)), now = Js.parseFloat(Storage.get(nt));
+        if (Double.isNaN(now) || t < now) record(nt, best);
+        if (!Double.isNaN(was) && Math.abs(was - t) < 0.0015) { // 舊紀錄就是 alpha.84 跑的：還原成舊榜剩下最快的一筆
+            if (left != null) record(ot, left);
+            else {
+                Storage.remove(ot);
+                Storage.remove(ot + ".name");
+            }
+        }
+    }
+
+    private static void record(String key, JSObject e) {
+        Storage.set(key, Js.fixed(Js.numv(e, "t"), 3));
+        Storage.set(key + ".name", Settings.normalizePlayerName(Js.strv(e, "name")));
     }
 
     /** 改過路寬的賽道：存檔 key 與形狀簽章的後綴。 */
@@ -56,7 +112,8 @@ public final class Leaderboard {
      */
     public static int add(double lt, double[] sec, String tyre, boolean abs) {
         String id = TrackDefs.ALL[Options.track].id;
-        JSObject a = Json.parse(orArr(Storage.get("grid26.lb." + id + rev(id))));
+        split(id);
+        JSObject a = Json.parse(orArr(Storage.get("grid26.lb." + id + rev(id) + W0)));
         if (a == null || !Js.isArray(a)) a = Js.arr();
         Team t = Team.ALL[Options.team];
         JSObject e = Js.obj();
@@ -75,15 +132,25 @@ public final class Leaderboard {
         Js.set(e, "d", lastD);
         Js.push(a, e);
         int k = Js.sortByTKeep(a, e, KEEP);
-        Storage.set("grid26.lb." + id + rev(id), Json.stringify(a));
+        Storage.set("grid26.lb." + id + rev(id) + W0, Json.stringify(a));
         if (k >= 0) lbNew = lastD;
         return k;
     }
 
     /** 這位車手在這條賽道排行榜上的最快圈（沒有是 NaN）。 */
     public static double bestOf(String id, String name) {
+        return best(load(id), name);
+    }
+
+    /** 同上，磨耗時代的成績也算（獎牌用：以前拿到的不會不見）。 */
+    public static double bestEver(String id, String name) {
+        double a = bestOf(id, name), b = best(loadWorn(id), name);
+        return Double.isNaN(a) || b < a ? b : a;
+    }
+
+    private static double best(List<Row> l, String name) {
         double b = Double.NaN;
-        for (Row r : load(id)) if (name.equals(r.name) && (Double.isNaN(b) || r.t < b)) b = r.t; // NaN 要明確判斷（TeaVM 的 !(NaN <= x) 是 false）
+        for (Row r : l) if (name.equals(r.name) && (Double.isNaN(b) || r.t < b)) b = r.t; // NaN 要明確判斷（TeaVM 的 !(NaN <= x) 是 false）
         return b;
     }
 
@@ -104,6 +171,8 @@ public final class Leaderboard {
         public boolean ai, abs;
         /** 在舊版賽道（路寬改變前，或經典版）跑出的成績。 */
         public boolean old;
+        /** 計時賽輪胎還會磨耗時（4.0.0-alpha.83 以前）的成績。 */
+        public boolean worn;
     }
 
     /**
@@ -163,7 +232,16 @@ public final class Leaderboard {
 
     /** 一條賽道的成績（原 lbLoad）：壞掉的存檔當成沒有，名字照目前的規則整理。 */
     public static List<Row> load(String id) {
-        return read(id, "grid26.lb." + id + rev(id), false);
+        split(id);
+        return read(id, "grid26.lb." + id + rev(id) + W0, false);
+    }
+
+    /** 同一條賽道、計時賽輪胎還會磨耗時的成績（不和新成績一起排名）；路寬沒有改過的賽道也包含經典版的成績。 */
+    public static List<Row> loadWorn(String id) {
+        split(id);
+        List<Row> l = read(id, "grid26.lb." + id + rev(id), true);
+        for (Row r : l) r.worn = true;
+        return l;
     }
 
     /** 改過路寬的賽道在舊版賽道上的成績（不和新成績一起排名）；其他賽道沒有。 */

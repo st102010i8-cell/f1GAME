@@ -232,8 +232,13 @@ public final class Career {
         Season.createCareer(races, year);
     }
 
-    /** 跑完一站：獎金、車隊目標、聲望。 */
+    /** 跑完一站：獎金、車隊目標、聲望。pos 小於 1 = 成績裡沒有玩家：沒有獎金、聲望不變，升級照樣往前一站。 */
     public static void raced(int pos) {
+        if (pos < 1) {
+            gain = "這一站沒有你的成績，沒有獎金" + build();
+            save();
+            return;
+        }
         double k = 1;
         for (int i = 0; i < Options.DIFFS.length; i++) if (Options.DIFFS[i] == Options.diff) k = DIFF_K[i];
         boolean ok = pos <= goal(team);

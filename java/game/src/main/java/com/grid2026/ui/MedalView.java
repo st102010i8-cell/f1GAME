@@ -50,7 +50,7 @@ final class MedalView {
         double[] t = Medals.targets(def.id, Game.track);
         box.setHidden(t == null);
         if (t == null) return;
-        double best = Leaderboard.bestOf(def.id, me);
+        double best = Leaderboard.bestEver(def.id, me);
         int got = Medals.of(t, best);
         StringBuilder b = new StringBuilder();
         for (int m = Medals.GOLD; m >= Medals.BRONZE; m--) {
@@ -70,7 +70,7 @@ final class MedalView {
         if (k.equals(goalKey)) return goalText;
         goalKey = k;
         double[] t = Medals.targets(def.id, Game.track);
-        int got = Medals.of(t, Leaderboard.bestOf(def.id, me));
+        int got = Medals.of(t, Leaderboard.bestEver(def.id, me));
         goalText = t == null ? "" : got == Medals.GOLD ? "金牌已拿到" : Medals.NAME[got + 1] + "目標 " + Fmt.lap(t[got + 1]);
         return goalText;
     }
