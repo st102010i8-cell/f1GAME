@@ -475,7 +475,7 @@ public final class Hud {
                 k = "warn";
             }
         }
-        if (wrongWay(S) && (t == null || !S.formOn())) { // 4.0.0-alpha.76：車頭朝後（打滑轉了半圈、撞牆後掉頭開錯）
+        if (wrongWay(S) && (t == null || !S.formOn())) { // 4.0.0-alpha.78：車頭朝後（打滑轉了半圈、撞牆後掉頭開錯）
             t = "方向反了 · 請掉頭";
             String rk = keyHtml("reset").replace("<kbd>", "").replace("</kbd>", "");
             sub = com.grid2026.input.Pad.touchHints() || rk.contains("未設定") ? "暫停後可以「回到賽道」" : "掉不了頭就按 " + rk + " 回到賽道";

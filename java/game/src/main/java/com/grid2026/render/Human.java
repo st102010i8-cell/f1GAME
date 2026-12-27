@@ -12,7 +12,7 @@ final class Human {
     private Human() {
     }
 
-    static final double UP = 0.28, LO = 0.27, SHX = 0.2, SHY = 0.455, PALM = 0.05; // 上臂、前臂（到手腕）、肩膀的位置、手腕到手掌中心
+    static final double UP = 0.28, LO = 0.27, SHX = 0.192, SHY = 0.412, PALM = 0.05; // 上臂、前臂（到手腕）、肩膀的位置、手腕到手掌中心
 
     private static double clamp(double v, double a, double b) {
         return v < a ? a : v > b ? b : v;
@@ -352,8 +352,8 @@ final class Human {
             // 手舉高時肩膀跟著抬起來、往內收（肩胛骨轉動），伸得到的地方也比較高
             double ax0 = tT[0] - sx, ay0 = tT[1] - sy, az0 = tT[2], lift = clamp((ay0 / Math.max(0.05, Math.sqrt(ax0 * ax0 + ay0 * ay0 + az0 * az0)) + 0.1) / 1.1, 0, 1);
             lift *= lift * (3 - 2 * lift);
-            sy += 0.055 * lift;
-            sx *= 1 - 0.1 * lift;
+            sy += 0.098 * lift;
+            sx *= 1 - 0.06 * lift;
             sh.getPosition().set(sx, sy, 0);
             double ux = tT[0] - sx, uy = tT[1] - sy, uz = tT[2], dd = Math.sqrt(ux * ux + uy * uy + uz * uz);
             if (dd > 0) {
