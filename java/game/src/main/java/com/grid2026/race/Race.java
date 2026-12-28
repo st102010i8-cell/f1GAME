@@ -57,8 +57,8 @@ public final class Race {
     /** 這場比賽的對手強度（3.5：電腦車手的個性與失誤率依它調整）。 */
     public double diff = 0.975;
     public int laps = 3, formMode;
-    /** 4.0.0-alpha.75：每台車至少要進站換胎一次（生涯），沒進站加罰 {@link Rules#STOP_PEN} 秒。 */
-    public boolean mustPit;
+    /** 4.0.0-alpha.75：每台車規定要進站換胎幾次（生涯，alpha.87 起每一站不同；0 = 沒有規定），每少一次加罰 {@link Rules#STOP_PEN} 秒。 */
+    public int mustPit;
     /** 玩家這場進站換胎幾次。 */
     public int stops;
     public double ttRec = Double.NaN, otdet = -1, gridLine, hw = 7, pitL0, pitL1, pitMid, t1s = 400, seed;
@@ -231,7 +231,7 @@ public final class Race {
         stops = 0;
         world.pitFast = (pitL0 + pitL1) / 2;
         world.pitMid = pitMid;
-        world.planPits(mustPit ? laps : 0, seed);
+        world.planPits(laps, mustPit, seed);
         world.initDrivers(diff); // 3.5：電腦車手的個性（同一個種子結果相同）
         CarState c = player();
         raceT = tt ? 0 : -1;
@@ -517,9 +517,9 @@ public final class Race {
     /** 離維修道入口幾公尺時提醒。 */
     private static final double PIT_CALL = 450;
 
-    /** 玩家還欠一次進站。 */
+    /** 玩家規定的進站次數還沒跑完。 */
     public boolean pitDue() {
-        return mustPit && stops == 0 && pk >= 0 && !player().finished;
+        return stops < mustPit && pk >= 0 && !player().finished;
     }
 
     // ================= 指令 =================

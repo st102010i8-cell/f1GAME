@@ -256,7 +256,7 @@ public final class SeasonView {
             TrackDef k = TrackDefs.ALL[Season.track(i)];
             int p = i < r && my < d.size() ? d.get(my).pos[i] : 0;
             b.append("<li class=\"").append(i == r ? "nx" : i > r ? "wt" : "").append("\"><span>").append(i + 1).append(". ").append(Screens.esc(k.zh)).append("</span><b>")
-                    .append(p > 0 ? "P" + p + " +" + Season.points(p) : i == r ? "下一站" : "").append("</b></li>");
+                    .append(p > 0 ? "P" + p + " +" + Season.points(p) : (i == r ? "下一站" : "") + (Season.isCareer() ? (i == r ? " · " : "") + Career.stopText(i) + " · C" + com.grid2026.tyre.Tyres.hard(Season.track(i)) + "–C" + (com.grid2026.tyre.Tyres.hard(Season.track(i)) + 2) : "")).append("</b></li>");
         }
         Dom.byId("ssCal").setInnerHTML(b.toString());
         Dom.byId("season").setHidden(false);
