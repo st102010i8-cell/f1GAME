@@ -30,11 +30,11 @@ Java 版 3.5.0 的路面與造景貼圖全部在執行時用程式產生（`java
 
 ## 人物模型（4.0.0-alpha.69）
 
-由 `tools/build_people.py` 把人體、衣服與貼圖縮小、改成遊戲的骨架與車隊配色，輸出成 `java/web/src/main/webapp/lib/people.js`（約 1 MB），沒有收錄原始檔。
+由 `tools/build_people.py` 把人體、衣服與貼圖縮小、改成遊戲的骨架與車隊配色，輸出成 `java/web/src/main/webapp/lib/people.js`（約 1.4 MB），沒有收錄原始檔。
 
 | 素材 | 用途 | 授權 | 來源 |
 |---|---|---|---|
-| MakeHuman 的人體、體型與臉部變化、皮膚、頭髮、眼睛、連身服、西裝、鞋子（Data Collection AB、Joel Palmius、Jonas Hauquier） | 車庫人員、頒獎台的車手與頒獎人員、台下觀眾 | CC0 1.0 | http://www.makehumancommunity.org/ ，取自 npm 套件 ara3d-data 1.4.0（沒有使用其中的動作擷取資料） |
+| MakeHuman 的人體、體型與臉部變化、皮膚、頭髮、眼睛、連身服、西裝、鞋子（Data Collection AB、Joel Palmius、Jonas Hauquier） | 駕駛艙視角的雙手、車庫人員、頒獎台的車手與頒獎人員、台下觀眾 | CC0 1.0 | http://www.makehumancommunity.org/ ，取自 npm 套件 ara3d-data 1.4.0（沒有使用其中的動作擷取資料） |
 
 ## 第三方程式庫與資料
 

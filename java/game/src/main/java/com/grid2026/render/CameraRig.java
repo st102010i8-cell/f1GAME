@@ -349,7 +349,7 @@ public final class CameraRig {
             double sa = c.me ? s.steer * 0.34 / (1 + Math.abs(s.v) / 24) : clamp(s.yaw * Phy.WB / Math.max(s.v, 5) - slide * 2.2, -0.34, 0.34);
             for (Three.Obj3D st : c.model.steer) st.getRotation().setY(sa);
             c.model.sw.getRotation().setZ(-sa * 4.2);
-            c.model.steerArms();
+            c.model.steerHands(s, dt);
         }
         PitCrew.tick(cars, fxTrack, dt);
     }

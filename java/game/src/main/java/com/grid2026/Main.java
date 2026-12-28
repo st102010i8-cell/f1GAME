@@ -147,8 +147,10 @@ public final class Main {
         Hud.update(S, 0);
         Crowd.tick(0, S, Game.state);
         com.grid2026.render.PitCrew.warm(true);
+        p.model.warmHands(true);
         draw();
         com.grid2026.render.PitCrew.warm(false);
+        p.model.warmHands(false);
     }
 
     /** 賽車線（每格；原 updateLine）。 */

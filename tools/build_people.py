@@ -5,9 +5,11 @@ Usage:  python3 tools/build_people.py ASSETS       (needs: pip install pillow nu
 ASSETS is the assets folder of the npm package ara3d-data 1.4.0 (npm pack ara3d-data@1.4.0, then unpack): the MakeHuman
 base mesh, body shapes, clothes and skins, all CC0 1.0 (see CREDITS.md). Its motion capture data is not used.
 
-Output: window.G26P = {bind, fing, suit, formal, skin}
+Output: window.G26P = {bind, fing, suit, formal, skin, grip}
   bind    world matrix (3 rows of 4) of each of the 35 bones in the bind pose, in the order of people/rig.py BN
   fing    offsets hand -> knuckles, knuckles -> finger middle, hand -> thumb, for the left and the right hand
+  grip    the driver's left glove and sleeve holding the wheel (cockpit view, wheel coordinates, 4 bones: hand, forearm,
+          index finger, thumb); joint = wrist, elbow, and the pivots and axes of the two fingers
   meshes  v = 22 bytes per vertex (int16 xyz 0.1 mm, int8 normal, uint8 zone, uint16 uv, 4 bones, 4 weights),
           i = one index list per level of detail (near, low quality, crowd), r = the parts in it: name -> [start, count],
           f = eight faces as int8 offsets (0.2 mm); tex/mask/norm = data URLs
@@ -17,7 +19,7 @@ if len(sys.argv) != 2:
     sys.exit(__doc__)
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from people.suit import *
-from people import skin
+from people import skin, grip
 
 out = pathlib.Path(__file__).resolve().parent.parent / 'java/web/src/main/webapp/lib/people.js'
 url = lambda kind, b: f'data:image/{kind};base64,{b64(b)}'
@@ -43,8 +45,11 @@ m, base = skin.skin_mesh()
 C, K = skin.skin_tex(base)
 R['skin'] = {**m.out(True), 'tex': url('jpeg', jpg(C, 82)), 'mask': url('png', png(K))}
 
+m, C, K, nm, joint = grip.build()
+R['grip'] = {**m.out(), 'tex': url('jpeg', jpg(C, 80)), 'mask': url('png', png(K)), 'norm': url('jpeg', jpg(nm, 78)), 'joint': joint}
+
 js = ('/* 人物模型：由 tools/build_people.py 從 MakeHuman 的資料產生（CC0 1.0，來源見 CREDITS.md） */\nwindow.G26P=' + json.dumps(R, separators=(',', ':')) + ';\n')
 out.write_text(js, encoding='utf-8')
-for k in ('suit', 'formal', 'skin'):
+for k in ('suit', 'formal', 'skin', 'grip'):
     print(k, R[k]['n'], 'vertices', R[k]['r'], {q: len(v) for q, v in R[k].items() if isinstance(v, str)})
 print(out, len(js), 'bytes')
