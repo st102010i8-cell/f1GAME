@@ -126,12 +126,12 @@ public final class Atmos {
                 p.cloudA = .6;
                 break;
             default:
-                p.el = 47;
+                p.el = 40;
                 p.az = -58;
                 p.sun = c(1, .93, .82);
-                p.sunI = 2.75;
-                p.up = c(.60, .67, .78);
-                p.down = c(.24, .23, .20);
+                p.sunI = 3.45;
+                p.up = c(.47, .54, .66);
+                p.down = c(.20, .19, .16);
                 p.zen = c(.075, .27, .86);
                 p.horA = c(.66, .96, 1.34);
                 p.horS = c(1.02, 1.16, 1.30);

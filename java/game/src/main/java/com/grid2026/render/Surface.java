@@ -228,7 +228,7 @@ final class Surface {
         Three.Material m;
         // 低／中畫質：Lambert（逐頂點打光，手機上最省）＋碎石顆粒底圖＋大片色差；高畫質：Standard（逐像素、粗糙度、法線）
         if (Gfx.lv < 2) m = Three.lambert(Params.of().o("map", map).i("color", tint(def)).b("vertexColors", vtx).i("side", Three.DOUBLE_SIDE).get());
-        else m = Three.standard(Params.of().o("map", map).o("normalMap", nor).o("normalScale", Look.on ? Three.vec2(0.36, 0.36) : Three.vec2(0.55, 0.55)).n("roughness", 0.92)
+        else m = Three.standard(Params.of().o("map", map).o("normalMap", nor).o("normalScale", Look.on ? Three.vec2(0.62, 0.62) : Three.vec2(0.55, 0.55)).n("roughness", 0.92)
                 .n("metalness", 0).i("color", tint(def)).b("vertexColors", vtx).i("side", Three.DOUBLE_SIDE).get());
         return m;
     }
