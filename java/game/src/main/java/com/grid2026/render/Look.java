@@ -514,12 +514,91 @@ public final class Look {
         return m;
     }
 
-    /** 車的倒影：改成映出目前時段的天空（車庫、頒獎典禮照原本的）。 */
+    /**
+     * 烤漆映出來的四周（4.0.0-alpha.94）：天空、雲、地平線上高低不一的樹和看台、路面。r = 反射的方向，w = 這一點的世界座標：
+     * 車往前開，地平線的影子就跟著滑過車身。太陽在透明漆上的亮點另外算（gCoat），比底下的漆面銳利很多。
+     */
+    private static final String PAINT = """
+            #ifdef USE_FOG
+            float gPh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+            float gPn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gPh(i),gPh(i+vec2(1.0,0.0)),f.x),mix(gPh(i+vec2(0.0,1.0)),gPh(i+vec2(1.0,1.0)),f.x),f.y);}
+            vec3 gPaint(vec3 r,highp vec3 w,float k){
+              vec3 c=gSky(vec3(r.x,max(r.y,0.0),r.z));
+              #ifndef G_LITE
+              if(r.y>0.02&&gA[19].w>0.0){
+                vec2 u=r.xz/(r.y+0.24);float n=gPn(u*1.6+3.0)*0.62+gPn(u*3.9)*0.38;
+                c=mix(c,gA[18].rgb,smoothstep(1.0-gA[18].w,1.25-gA[18].w*0.6,n)*smoothstep(0.02,0.24,r.y)*gA[19].w*0.85);
+              }
+              #endif
+              if(gA[11].w>0.0)c+=vec3(1.0,0.93,0.80)*gA[11].w*smoothstep(0.08,0.0,abs(r.y-0.42))*(0.5+0.5*sin(atan(r.x,r.z)*14.0+dot(w.xz,vec2(0.21,0.17))));
+              vec2 q=normalize(r.xz+vec2(1e-4))*7.0+w.xz*0.045;
+              float h=0.035+0.15*gPn(q)*gPn(q*0.37+9.0);
+              #ifndef G_LITE
+              h+=0.022*gPn(q*4.3);
+              #endif
+              h=mix(0.08,h,k);
+              c=mix(gA[10].rgb*vec3(0.085,0.10,0.075)+gA[9].rgb*0.018,c,smoothstep(h-mix(0.16,0.012,k),h+mix(0.22,0.02,k),r.y));
+              return mix(c,gA[5].rgb*(0.55+0.50*smoothstep(-0.8,-0.05,r.y)),smoothstep(mix(0.10,0.012,k),mix(-0.16,-0.02,k),r.y));
+            }
+            vec3 gCoat(vec3 r){
+              float s=max(dot(r,gA[0].xyz),0.0);
+              #ifdef G_LITE
+              s*=s;s*=s;s*=s;s*=s;s*=s;s*=s;float a=s*s;a*=a;return gA[9].rgb*(a*a*8.0+s*0.8);
+              #else
+              return gA[9].rgb*(pow(s,1600.0)*30.0+pow(s,110.0)*1.5);
+              #endif
+            }
+            #endif
+            """;
+
+    // gPaint 的 k：貼近鏡頭的零件（第一人稱的後照鏡）把天際線的倒影暈開，不然小圓角上會像油漆往下滴
+    /** 車的倒影：改成映出目前時段的四周與太陽（車庫、頒獎典禮照原本的）；高畫質的烤漆近看有細細的金屬亮粉。 */
     static Three.Material car(Three.Material m) {
         pix(m);
-        if (on) LookGl.swap(m, "reflectedLight.indirectSpecular+=cE*cE*cF*cG*gK;",
-                "vec3 cS=cE*cE;\n#ifdef USE_FOG\nif(gA[7].x>0.5)cS=gEnv(cR)*gA[8].z;\n#endif\nreflectedLight.indirectSpecular+=cS*cF*cG*gK;", "car5");
+        if (!on) return m;
+        LookGl.after(m, "#none", "#include <fog_pars_fragment>", PAINT, "paint");
+        LookGl.swap(m, "reflectedLight.indirectSpecular+=cE*cE*cF*cG*gK;", """
+                vec3 cS=cE*cE;
+                #ifdef USE_FOG
+                if(gA[7].x>0.5){
+                  highp vec3 cW=gA[20].xyz+gA[21].xyz*-vViewPosition.x+gA[22].xyz*-vViewPosition.y+gA[23].xyz*-vViewPosition.z;
+                  cS=mix(gEnv(cR),gPaint(cR,cW,smoothstep(1.5,4.0,length(vViewPosition))),smoothstep(0.35,0.8,cG))*gA[8].z;
+                  float cP=smoothstep(0.6,0.9,cG)*(1.0-cM);cF+=cP*0.10;
+                  reflectedLight.directSpecular+=gCoat(cR)*gShv*cP*(0.05+0.9*(cF-0.12));
+                  #if !defined( G_LITE ) && defined( USE_MAP )
+                  highp vec2 fu=vUv*1300.0;float fk=1.0-smoothstep(0.35,0.9,max(fwidth(fu.x),fwidth(fu.y)));
+                  if(fk*cP>0.0){vec2 fj=vec2(gPh(floor(fu)),gPh(floor(fu)+7.0))-0.5;vec3 fr=normalize(cR+vec3(fj.x,abs(fj.x*fj.y),fj.y)*1.1);
+                    reflectedLight.directSpecular+=gA[9].rgb*diffuseColor.rgb*pow(max(dot(fr,gA[0].xyz),0.0),24.0)*gShv*fk*cP*0.9;}
+                  #endif
+                }
+                #endif
+                reflectedLight.indirectSpecular+=cS*cF*cG*gK;""", "car6");
         return m;
+    }
+
+    /**
+     * 路面的凹凸（4.0.0-alpha.94，中畫質以上）：朝著太陽的那一面亮、背著的暗。大片的起伏兩級都有；石子的顆粒在高畫質由法線貼圖做，
+     * 中畫質逐頂點打光、沒有法線，改成往太陽的方向多取一次底圖，用明暗的差當成凹凸。在 {@link #sheen} 之後呼叫。
+     */
+    static void bump(Three.Material m) {
+        if (!on || m == null || Gfx.lv < 1) return;
+        LookGl.patch(m, null, """
+                if(gA[7].x>0.5){
+                  float bd=length(vGW),bk=gShv*(1.0-gA[21].w)*clamp(dot(gA[9].rgb,vec3(0.33))*0.5,0.0,1.0);vec2 bL=gA[8].xy;
+                  highp vec2 bp=gA[20].xz+vGW.xz;float br=0.0;
+                  if(bd<55.0)br+=((gN2(bp*1.7)-gN2(bp*1.7+bL*0.36))*0.20+(gN2(bp*5.3)-gN2(bp*5.3+bL*0.42))*0.17)*(1.0-smoothstep(14.0,55.0,bd));
+                  #ifdef G_LITE
+                  if(bd<34.0){
+                    highp vec3 X=dFdx(vGW),Y=dFdy(vGW);highp vec2 U=dFdx(vUv),V=dFdy(vUv);highp float q=X.x*Y.z-X.z*Y.x;
+                    if(abs(q)>1e-10){
+                      vec2 d=((bL.x*Y.z-bL.y*Y.x)*U+(X.x*bL.y-X.z*bL.x)*V)/q*0.007;
+                      br+=clamp((texture2D(map,vUv).g-texture2D(map,vUv+d).g)*3.2,-0.4,0.4)*(1.0-smoothstep(12.0,34.0,bd));
+                    }
+                  }
+                  #endif
+                  gl_FragColor.rgb*=1.0+br*bk;
+                }
+                """, null, null, "bump");
     }
 
     /** 天空：漸層、日輪與光暈、兩層薄雲；最後加一點雜訊避免色帶。跟著鏡頭移動，永遠在最遠處。 */

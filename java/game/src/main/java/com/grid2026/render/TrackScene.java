@@ -514,6 +514,8 @@ public final class TrackScene {
         Three.Material roadMat = keep(Surface.road(def, true)), pitRoad = keep(Surface.road(def, false));
         Look.sheen(roadMat, .50, .60, .10);
         Look.sheen(pitRoad, .50, .60, .10);
+        Look.bump(roadMat);
+        Look.bump(pitRoad);
         Look.smear(roadMat, Look.STREAK);
         lay(add(Surface.macroColors(ribbon(i -> -T.hwa[i], i -> T.hwa[i], 0.03, 8, null, 8, 2), def, T.tl), roadMat), "road");
         add(ribbon(i -> T.line[i] - 1.7, i -> T.line[i] + 1.7, 0.055, 16, null, 0, 3),
