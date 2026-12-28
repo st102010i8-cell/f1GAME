@@ -69,7 +69,7 @@ public final class People {
     @JSBody(params = {"set", "pal", "lv", "crowd"}, script = "var S=G26P[set],tri=crowd&&!pal&&set!=='skin',T=function(k,srgb){var c=S.tx||(S.tx={});if(c[k])return c[k];if(!S[k])return null;var im=new Image(),t=c[k]=new THREE.Texture(im);if(srgb)t.encoding=THREE.sRGBEncoding;"
             + "t.anisotropy=4;im.onload=function(){t.needsUpdate=true};im.src=S[k];return t};"
             + "var o={map:T('tex',true),skinning:!crowd},m,skin=set==='skin',raw=!S.mask;if(lv<1||crowd)m=new THREE.MeshLambertMaterial(o);else{o.specular=new THREE.Color(skin?0x1c1a18:0x060606);o.shininess=skin?22:8;"
-            + "if(S.norm){o.normalMap=T('norm',false);o.normalScale=new THREE.Vector2(1,1)}m=new THREE.MeshPhongMaterial(o)}var F=lv>=1&&!crowd&&!skin,K=T('mask',false),fold=" + FOLD + ";if(raw&&!crowd){if(F){m.extensions={derivatives:true};m.onBeforeCompile=fold;m.customProgramCacheKey=function(){return 'peopleF'+set}}return m}"
+            + "if(S.norm){o.normalMap=T('norm',false);o.normalScale=new THREE.Vector2(1,1)}m=new THREE.MeshPhongMaterial(o)}var F=lv>=1&&!crowd&&!skin&&set!=='grip',K=T('mask',false),fold=" + FOLD + ";if(raw&&!crowd){if(F){m.extensions={derivatives:true};m.onBeforeCompile=fold;m.customProgramCacheKey=function(){return 'peopleF'+set}}return m}"
             + "m.onBeforeCompile=function(s){s.uniforms.uMk={value:K};for(var k in pal)s.uniforms['p_'+k]={value:pal[k]};"
             + "s.vertexShader='attribute float aZ;varying float vZ;'+(crowd?'attribute vec3 aCol2;varying vec3 vCol2;':'')+(tri?'attribute vec3 aCol3;varying vec3 vCol3;':'')+'\\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\\nvZ=aZ;'+(crowd?'vCol2=aCol2;':'')+(tri?'vCol3=aCol3;':''));"
             + "var h='varying float vZ;uniform sampler2D uMk;'+(crowd?'varying vec3 vCol2;':'')+(tri?'varying vec3 vCol3;':'');for(k in pal)h+='uniform vec3 p_'+k+';';"
@@ -136,4 +136,39 @@ public final class People {
 
     @JSBody(params = {"g", "i", "c"}, script = "g.attributes.aCol3.setXYZ(i,c.r,c.g,c.b);")
     public static native void col3(Three.Geometry g, int i, Three.Color c);
+
+    // ================= 駕駛艙視角的雙手（4.0.0-alpha.93） =================
+    /** 左右相反的同一個網格（右手）；只多一份位置、法線與索引。 */
+    @JSBody(params = {"g"}, script = "if(g.mir)return g.mir;var G=g.mir=new THREE.BufferGeometry(),x=new Uint16Array(g.index.array);for(var i=0;i<x.length;i+=3){var a=x[i];x[i]=x[i+1];x[i+1]=a}G.setIndex(new THREE.BufferAttribute(x,1));"
+            + "for(var k in g.attributes)G.setAttribute(k,g.attributes[k]);['position','normal'].forEach(function(k){var p=new Float32Array(g.attributes[k].array);for(var i=0;i<p.length;i+=3)p[i]=-p[i];G.setAttribute(k,new THREE.BufferAttribute(p,3))});G.boundingSphere=g.boundingSphere;return G;")
+    private static native Three.Geometry flip(Three.Geometry g);
+
+    /**
+     * 駕駛的左右手：手套握著握把、袖子接到手肘（姿勢由 tools/people/grip.py 照這個方向盤的握把算好，右手左右相反）。
+     * sw = 方向盤，在 mount 底下轉動；骨頭都在 mount 的座標裡算，跟車子一起移動不會慢一格。回傳的物件給 {@link #steer} 與 {@link #show}。
+     */
+    public static JSObject hands(int lod, Three.Material mat, Three.Obj3D sw, Three.Obj3D mount) {
+        Three.Geometry g = geo("grip", lod, "hand,sleeve", 0);
+        return hands(g, flip(g), mat, sw, mount);
+    }
+
+    @JSBody(params = {"gl", "gr", "mat", "sw", "mount"}, script = "var M=THREE.Matrix4,J=G26P.grip.joint,h={sw:sw,m:[],S:[],t:[],v:[]},i,j;for(var k in J)h[k]=new THREE.Vector3().fromArray(J[k]);for(i=0;i<5;i++){h.t.push(new M());h.v.push(new THREE.Vector3())}"
+            + "h.aim=function(o,w,e,r,s){var v=h.v,z=v[0].copy(w).sub(e),l=z.length(),y=v[1].set(-Math.sin(r),Math.cos(r),0),x;z.divideScalar(l);y.addScaledVector(z,-y.dot(z)).normalize();x=v[2].crossVectors(y,z);s=s?l/s:1;"
+            + "o.set(x.x,y.x,z.x*s,w.x,x.y,y.y,z.y*s,w.y,x.z,y.z,z.z*s,w.z,0,0,0,1);return l};h.len=h.aim(h.t[0],h.wrist,h.elbow,0,0);h.inv=new M().copy(h.t[0]).invert();"
+            + "for(i=0;i<2;i++){var B=[],I=[];for(j=0;j<4;j++){B.push(new THREE.Bone());I.push(new M())}var S=new THREE.Skeleton(B,I),o=new THREE.SkinnedMesh(i?gr:gl,mat);S.update=function(){};"
+            + "o.bindMode='detached';o.bind(S,new M());o.frustumCulled=false;o.castShadow=o.receiveShadow=true;mount.add(o);h.m.push(o);h.S.push(S)}return h;")
+    private static native JSObject hands(Three.Geometry gl, Three.Geometry gr, Three.Material mat, Three.Obj3D sw, Three.Obj3D mount);
+
+    /** 方向盤轉完之後更新：手跟著方向盤，前臂指向手肘（轉得多時手肘跟著抬、袖子扭一點）。左右手的食指、拇指按下去的程度 0～1。 */
+    @JSBody(params = {"h", "fl", "tl", "fr", "tr"}, script = "h.sw.updateMatrix();var a=h.sw.rotation.z,t=h.t,v=h.v;for(var i=0;i<2;i++){var S=h.S[i],s=i?-1:1,r=a*s,H=t[0].makeRotationZ(r),w=v[3].copy(h.wrist).applyMatrix4(H),e=v[4].copy(w).sub(h.wrist).multiplyScalar(.22).add(h.elbow);"
+            + "h.aim(t[1],w,e,r*.45,h.len);t[1].multiply(h.inv);var f=function(o,p,x,g){o.makeRotationAxis(x,g);v[0].copy(p).applyMatrix4(o);o.setPosition(p.x-v[0].x,p.y-v[0].y,p.z-v[0].z).premultiply(H)};"
+            + "f(t[2],h.fi,h.fx,.2*(i?fr:fl));f(t[3],h.ti,h.tx,.16*(i?tr:tl));"
+            + "for(var k=0;k<4;k++){var m=t[k].elements,o=S.boneMatrices;for(var j=0;j<16;j++)o[k*16+j]=m[j];if(i){[1,2,4,8,12].forEach(function(q){o[k*16+q]*=-1})}}if(S.boneTexture)S.boneTexture.needsUpdate=true}")
+    public static native void steer(JSObject h, double fl, double tl, double fr, double tr);
+
+    @JSBody(params = {"h", "on"}, script = "h.m[0].visible=h.m[1].visible=on;")
+    public static native void show(JSObject h, boolean on);
+
+    @JSBody(params = {"h"}, script = "h.S.forEach(function(s){s.dispose()});")
+    public static native void freeHands(JSObject h);
 }

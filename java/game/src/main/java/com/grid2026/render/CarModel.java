@@ -1,7 +1,9 @@
 package com.grid2026.render;
 
 import com.grid2026.bridge.Params;
+import com.grid2026.bridge.People;
 import com.grid2026.bridge.Three;
+import com.grid2026.car.CarState;
 import com.grid2026.car.Team;
 import com.grid2026.tyre.Tyres;
 
@@ -59,9 +61,13 @@ public final class CarModel {
     final List<Three.Geometry> ownGeo = new ArrayList<>();
 
     private Three.Mesh shade, parts, num, light, amber, helmet, swMesh, fMesh, rMesh;
-    /** 駕駛艙視角的手套（跟著方向盤轉）與左右前臂；第一次進駕駛艙時才做（{@link Wheel}）。 */
-    private Three.Mesh gloves;
-    private final Three.Mesh[] arms = new Three.Mesh[2];
+    /** 駕駛艙視角的雙手與袖子（{@link People#hands}）：玩家的車比賽開始前做好，第一次切到駕駛艙視角才不會頓一下。 */
+    private JSObject hands;
+    private Team team;
+    /** 撥片與按鍵：左右手的食指（換檔）、拇指（直線模式、超車模式）按下去之後過了幾秒；上一格的檔位與模式。 */
+    private final double[] press = {9, 9, 9, 9};
+    private int gear0;
+    private boolean x0, ot0;
     private final Three.Mesh[] tyre = new Three.Mesh[4], bands = new Three.Mesh[4];
     /** 4.0.0-alpha.8：煞車碟發熱的光圈、輪輻轉快時的模糊圓盤（材質每台車自己的，透明度各自變化）。 */
     private final Three.Mesh[] glow = new Three.Mesh[4], blur = new Three.Mesh[4];
@@ -220,6 +226,7 @@ public final class CarModel {
         mats();
         CarModel m = new CarModel(Three.group(), Three.group(), Three.group(), Three.group(), Three.group(), Three.group());
         m.skin = skin(t, near);
+        m.team = t;
         Three.Material paint = m.skin.mat;
         m.numSize = near && Gfx.lv > 0 ? 512 : 256;
         Three.Texture dt = CarPaint.decals(t, num, m.numSize);
@@ -439,7 +446,7 @@ public final class CarModel {
             rMesh.setGeometry(g.rFlap);
             helmet.setGeometry(g.head);
             col.setGeometry(g.col);
-            swMesh.setGeometry(cpOn ? Wheel.get(0) : g.sw);
+            swMesh.setGeometry(cpOn ? Wheel.get() : g.sw);
         }
     }
 
@@ -447,32 +454,44 @@ public final class CarModel {
     void setCockpit(boolean on) {
         cpOn = on;
         head.setVisible(!on);
-        if (on && gloves == null) {
-            gloves = mesh(Wheel.get(1), body.getMaterial(), sw);
-            for (int i = 0; i < 2; i++) arms[i] = mesh(Wheel.get(2), body.getMaterial(), swT);
-            steerArms();
-        }
-        if (gloves != null) {
-            gloves.setVisible(on);
-            for (Three.Mesh a : arms) a.setVisible(on);
-        }
+        if (on) makeHands();
+        if (hands != null) People.show(hands, on);
         scr.getScale().set(on ? Wheel.SCR_W : 0.085, on ? Wheel.SCR_H : 0.05, 0.004);
         scr.getPosition().set(0, on ? Wheel.SCR_Y : 0.012, on ? -Wheel.SCR_T : -0.017);
         apply();
     }
 
-    /** 駕駛艙視角：前臂從手肘伸到跟著方向盤轉的手腕（每格轉完方向盤之後呼叫）。 */
-    void steerArms() {
-        if (!cpOn || gloves == null) return;
-        double a = sw.getRotation().getZ(), c = Math.cos(a), s = Math.sin(a);
-        for (int i = 0; i < 2; i++) {
-            int k = i == 0 ? 1 : -1;
-            double wx = k * Wheel.WRIST[0], wy = Wheel.WRIST[1], x = wx * c - wy * s, y = wx * s + wy * c, z = Wheel.WRIST[2];
-            double dx = k * Wheel.ELBOW[0] - x, dy = Wheel.ELBOW[1] - y, dz = Wheel.ELBOW[2] - z, l = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            arms[i].getPosition().set(x, y, z);
-            arms[i].getRotation().set(Math.asin(dy / l), Math.atan2(-dx, -dz), 0, "YXZ");
-            arms[i].getScale().set(1, 1, l);
+    private void makeHands() {
+        if (hands != null || !People.has()) return;
+        JSObject pal = Params.of().o("base", GarageRoom.col(team.base)).o("leg", GarageRoom.col(team.base)).o("acc", GarageRoom.col(team.acc)).o("dark", GarageRoom.col("#24272c")).get();
+        Three.Material mat = People.material("grip", pal, Gfx.lv, false);
+        ownMat.add(mat);
+        hands = People.hands(Gfx.lv < 1 ? People.LOW : People.NEAR, mat, sw, swT);
+        People.steer(hands, 0, 0, 0, 0);
+    }
+
+    /** 比賽開始前（黑幕還蓋著）先畫一次雙手，材質編譯好。 */
+    public void warmHands(boolean on) {
+        if (on) makeHands();
+        if (hands != null) People.show(hands, on || cpOn);
+    }
+
+    /** 駕駛艙視角（每格轉完方向盤之後呼叫）：雙手跟著方向盤，換檔時食指拉撥片（右升左降），切換模式時拇指按一下。 */
+    void steerHands(CarState s, double dt) {
+        if (!cpOn || hands == null) return;
+        if (s.gear > gear0 && gear0 > 0) press[2] = 0;
+        else if (s.gear < gear0 && s.gear > 0) press[0] = 0;
+        if (s.xmode != x0) press[1] = 0;
+        if (s.otActive && !ot0) press[3] = 0;
+        gear0 = s.gear;
+        x0 = s.xmode;
+        ot0 = s.otActive;
+        double[] k = new double[4];
+        for (int i = 0; i < 4; i++) {
+            press[i] = Math.min(9, press[i] + dt);
+            k[i] = Math.sin(Math.PI * Math.min(1, press[i] / .2));
         }
+        People.steer(hands, k[0], k[1], k[2], k[3]);
     }
 
     /** 輪胎配方（0 軟、1 中、2 硬）：胎壁色環的顏色。 */
@@ -531,6 +550,8 @@ public final class CarModel {
     public void dispose() {
         Three.Obj3D p = group.getParent();
         if (p != null) p.remove(group);
+        if (hands != null) People.freeHands(hands);
+        hands = null;
         for (Three.Material x : ownMat) x.dispose();
         for (Three.Texture x : ownTex) x.dispose();
         for (Three.Geometry x : ownGeo) x.dispose();

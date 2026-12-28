@@ -3,8 +3,8 @@ package com.grid2026.render;
 import com.grid2026.bridge.Three;
 
 /**
- * 駕駛艙視角的方向盤與雙手（4.0，全部用程式做）：碳纖維盤面、兩側橡膠握把、螢幕外框、按鍵、三個旋鈕、後面的換檔與離合器撥片，
- * 加上握著握把的五指手套和前臂。只有玩家自己的車在駕駛艙視角時用；其他視角用 {@link CarBuild} 裡簡單的那一個。
+ * 駕駛艙視角的方向盤（4.0，全部用程式做）：碳纖維盤面、兩側橡膠握把、螢幕外框、按鍵、三個旋鈕、後面的換檔與離合器撥片。
+ * 握著它的手是 {@link com.grid2026.bridge.People#hands}（握把的位置改了要跟著改 tools/people/grip.py 的 BAR 再重做）。只有玩家自己的車在駕駛艙視角時用；其他視角用 {@link CarBuild} 裡簡單的那一個。
  *
  * <p>座標同方向盤：x 往左、y 往上、t 朝駕駛（{@link CarMesh} 的 X = FRONT + t）；單位公尺。
  */
@@ -12,12 +12,8 @@ final class Wheel {
     private static final double F = CarMesh.FRONT;
     /** 螢幕：寬、高、中心高度、離盤面多遠。 */
     static final double SCR_W = 0.108, SCR_H = 0.0633, SCR_Y = 0.016, SCR_T = 0.0195;
-    /** 左手腕（右手左右相反）在方向盤座標的位置（z = −t）。 */
-    static final double[] WRIST = {0.170, -0.058, -0.066};
-    /** 左手肘在方向盤架（不轉動、已經後仰）座標的位置。 */
-    static final double[] ELBOW = {0.205, -0.150, -0.300};
 
-    private static final Three.Geometry[] GEO = new Three.Geometry[3];
+    private static Three.Geometry geo;
 
     private final int q;
 
@@ -29,15 +25,12 @@ final class Wheel {
         return q > 0 ? a : Math.max(5, a * 6 / 10);
     }
 
-    /** 0 = 方向盤（碳纖維材質）、1 = 手套（塗裝材質）、2 = 前臂（塗裝材質，手腕在原點、往 −z 伸向手肘）。第一次用到時才做。 */
-    static Three.Geometry get(int k) {
-        if (GEO[k] != null) return GEO[k];
+    /** 方向盤（碳纖維材質）。第一次用到時才做。 */
+    static Three.Geometry get() {
+        if (geo != null) return geo;
         CarMesh m = new CarMesh();
-        Wheel w = new Wheel(Gfx.lv);
-        if (k == 0) w.rim(m);
-        else if (k == 1) w.hands(m);
-        else w.arm(m);
-        return GEO[k] = m.build();
+        new Wheel(Gfx.lv).rim(m);
+        return geo = m.build();
     }
 
     private static double pw(double v, double e) {
@@ -112,50 +105,5 @@ final class Wheel {
         dial(m, 0, -.047, .0135, .0142, 0x3a3f46, 1.57);
         dial(m, -.046, -.045, .0135, .0128, 0xc8323a, .9);
         for (int s = -1; s <= 1; s += 2) button(m, s * .078, -.050, .0145, .0050, 0x9aa1a8);
-    }
-
-    /** 手套的底色：白（各隊相同，和黑色的方向盤分得開）。 */
-    private static CarMesh glove(CarMesh m) {
-        return sw(m, 4, .06);
-    }
-
-    private static CarMesh sw(CarMesh m, int k, double gloss) {
-        double[] u = CarPaint.swatch(k);
-        return m.swatch(u[0], u[1], gloss);
-    }
-
-    /** 手套：手掌包在握把外側，四指繞到前面，拇指搭在盤面上；手背與拇指各一圈主色。 */
-    private void hands(CarMesh m) {
-        int b = m.count(), i0 = m.indices(), k = n(12);
-        // 手掌到手腕（到指節為止，手指從這裡分開）
-        glove(m).tube(new double[][] {{.1705, -.060, F + .070, .0245, .0225}, {.1690, -.046, F + .056, .0235, .0215}, {.1660, -.026, F + .042, .0240, .0280}, {.1645, -.004, F + .030, .0195, .0350}, {.1650, .008, F + .019, .0135, .0365},
-                {.1660, .012, F + .012, .0100, .0340}}, n(14), n(20), true);
-        // 四指：從手背的指節彎過握把外側，繞到前方；指節最粗
-        for (int i = 0; i < 4; i++) {
-            double y = .042 - i * .0212, r = i == 3 ? .0088 : i == 0 ? .0098 : .0102, dy = .003 - i * .0012, x = i == 3 ? -.003 : 0;
-            glove(m).tube(new double[][] {{.1640 + x, y - .004, F + .030, r * .82, r * .86}, {.1755 + x, y - .001, F + .0195, r * 1.08, r * 1.02}, {.1800 + x, y, F + .004, r * .92, r * .92}, {.1765 + x, y + dy, F - .012, r * 1.02, r},
-                    {.1625, y + dy, F - .0255, r * .90, r * .90}, {.1420, y + dy, F - .0260, r * .80, r * .80}}, n(16), k, true);
-        }
-        // 拇指：從手掌根部往上，搭在按鍵旁邊
-        glove(m).tube(new double[][] {{.1640, -.034, F + .046, .0150, .0140}, {.1530, -.014, F + .045, .0140, .0135}, {.1410, .006, F + .036, .0112, .0112}, {.1295, .021, F + .0290, .0118, .0112}, {.1225, .031, F + .0260, .0104, .0100}, {.1188, .0365, F + .0245, .0078, .0076}, {.1170, .0392, F + .0238, .0034, .0034}}, n(14), k, true);
-        // 手背的主色條、指節的防護片、拇指的主色環、手腕的束帶
-        sw(m, 0, .25).tube(new double[][] {{.1661, -.0290, F + .0438, .0250, .0288}, {.1656, -.0190, F + .0382, .0240, .0316}}, 2, n(20), false);
-        for (int i = 0; i < 4; i++) sw(m, 0, .25).ball((i == 3 ? .1795 : .1825), .0415 - i * .0212, F + .0215, .0060, .0066, .0070, n(9), n(6), null);
-        sw(m, 0, .25).tube(new double[][] {{.1372, .0110, F + .0337, .0126, .0126}, {.1318, .0180, F + .0304, .0129, .0125}}, 2, k, false);
-        sw(m, 1, .25).tube(new double[][] {{.1702, -.0560, F + .0665, .0262, .0242}, {.1693, -.0480, F + .0585, .0256, .0236}}, 2, n(18), false);
-        m.mirror(b, i0);
-    }
-
-    /** 前臂（賽車服的袖子）：沿 −z 伸出去 1 單位，用的地方依手腕到手肘的距離放大。 */
-    private void arm(CarMesh m) {
-        int nu = n(20);
-        sw(m, 0, .08).grid(nu, n(20), true, (u, v, o) -> {
-            double b = v * 2 * Math.PI, fold = 1 + .035 * Math.sin(u * 46 + 1.6 * Math.sin(b)) * (1 - u), r = (.0290 + .0230 * CarShape.smooth(.05, .75, u)) * fold * (u < .02 ? .90 : 1);
-            o[0] = Math.cos(b) * r;
-            o[1] = Math.sin(b) * r;
-            o[2] = F + u - .02;
-            o[5] = .82 + .18 * Math.sin(u * 46 + 1.6 * Math.sin(b) + .9);
-        });
-        sw(m, 1, .2).tube(new double[][] {{0, 0, F - .015, .0312, .0312}, {0, 0, F + .035, .0318, .0318}}, 2, n(20), false);
     }
 }
