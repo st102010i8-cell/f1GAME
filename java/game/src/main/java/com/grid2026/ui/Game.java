@@ -132,7 +132,7 @@ public final class Game {
             return;
         }
         session.core.limOn = !session.core.limOn;
-        toast(session.core.limOn ? "限速器開（80 km/h）" : "限速器關");
+        toast(!session.core.limOn ? "限速器關" : session.player.st.v > com.grid2026.race.Rules.PIT_TOL_MAN ? "限速器開 · 超速中，還要踩煞車" : "限速器開（80 km/h）");
         buzz(12);
     }
 

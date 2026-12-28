@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.90";
+    public static final String VERSION = "4.0.0-alpha.91";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "*{touch-action:manipulation}\n#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -147,7 +147,7 @@ public final class Page {
             + "#settings:not(#z) .set{margin:0 0 auto}\n" // 靠上固定：換分頁時分頁列不會跟著內容長短上下跳
             + "#lb:not(#z) #lbClose,#season:not(#z) #ssClose{position:sticky;bottom:0;z-index:2;box-shadow:0 0 0 8px #0f151d,0 calc(10px + var(--sab)) 0 8px #0f151d}\n" // 手機上名單很長，關閉鈕不用捲到最底才看得到
             + "#career .crBar::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:20px;background:linear-gradient(rgba(15,21,29,0),#0f151d);pointer-events:none}\n" // 手機上「這一季跑幾站」在下面，淡出讓人知道可以往下捲
-            + "body.compact .driverRow.glass:not(#z){background:rgba(9,12,17,.66)}\n" // 這張卡疊在車子上，沒有底色時「車號」和說明會被輪胎蓋糊
+            + "#menu:not(#z) :is(.glass,.card,.team){background:rgba(9,12,16,.6)}\n" // 卡片疊在車庫和車子上，底色要夠深，灰字才看得清楚
             // 寬而不高的螢幕（例如 1707×876）：生涯的結算多了積分與獎金，表格縮一點才不會被捲軸切掉
             + "@media (min-width:1500px) and (min-height:800px) and (max-height:1000px){body.podRes:not(#z) #results .res{width:min(46vw,860px);padding:16px 22px}body.podRes:not(#z) #results .res table{font-size:14px}body.podRes:not(#z) #results .res :is(td,th){padding:4px 7px}}\n"
             + "body.podRes:not(.compact):not(#z) #results .resAct #again{flex:1.9 1 0}body.podRes:not(.compact):not(#z) #results .resAct .btn{white-space:normal;line-height:1.25;font-size:16px;padding-left:10px;padding-right:10px;text-wrap:balance}\n" // 「下一站 · 賽道名」很長時換成兩行，不要貼到邊框

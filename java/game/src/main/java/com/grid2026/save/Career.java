@@ -218,9 +218,16 @@ public final class Career {
         return out;
     }
 
-    /** 這支車隊願不願意簽你：開始生涯時每一隊都可以選；之後看聲望，原本的車隊一定願意。 */
+    /** 剛跑完的這一季拿到車手總冠軍：季末每一支車隊都願意簽（4.0.0-alpha.91）。 */
+    public static boolean champion() {
+        if (!exists() || !Season.done()) return false;
+        List<Season.Row> d = Season.drivers("");
+        return !d.isEmpty() && d.get(0).me;
+    }
+
+    /** 這支車隊願不願意簽你：開始生涯時每一隊都可以選；之後看聲望，原本的車隊一定願意，世界冠軍每一隊都願意。 */
     public static boolean offered(int t) {
-        return !exists() || t == team || repShort(t) == 0;
+        return !exists() || t == team || repShort(t) == 0 || champion();
     }
 
     /** 下一支還不願意簽你、但比目前能選的都好的車隊（{@link Team#ALL} 的位置）；每一支都願意了是 -1。 */
