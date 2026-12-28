@@ -373,15 +373,15 @@ public final class CarCore {
                     boolean fr = w < 2;
                     double ld = 1 + (w % 2 != 0 ? 1 : -1) * 0.4 * sg * latN;
                     double heat = 0.09 * Math.min(1.5, vabs / 30) + 1.5 * latN * ld * wall + (fr ? 0.9 * bu : 0.5 * sp + 0.25 * thr * clamp(1 - vabs / 40, 0, 1));
-                    T[w] += dt * (Phy.TY_HEAT[cp] * heat - 0.003 * (T[w] - 40));
+                    T[w] += dt * (Phy.tyH[cp] * heat - 0.003 * (T[w] - 40));
                 }
             } else {
                 for (int w = 0; w < 4; w++) {
                     boolean fr = w < 2;
                     double ld = 1 + (w % 2 != 0 ? 1 : -1) * 0.4 * sg * latN;
                     double E = (fr ? 0.55 : 0.5) * latN * ld * (1 + (fr ? 1 : 0.5) * sx) * wall + (fr ? 0.5 * bu : 0.45 * sp);
-                    T[w] += dt * (Phy.TYK_H * Phy.TY_HEAT[cp] * E - Phy.TYK_C * (T[w] - 40) * (1 + vabs / 90));
-                    Wr[w] = Math.min(1, Wr[w] + dt * E * wearK * Phy.TYK_W * Phy.TY_WEAR[cp] * (T[w] > Phy.TY_BEST1 ? 1 + (T[w] - Phy.TY_BEST1) / 20 : 1));
+                    T[w] += dt * (Phy.TYK_H * Phy.tyH[cp] * E - Phy.TYK_C * (T[w] - 40) * (1 + vabs / 90));
+                    Wr[w] = Math.min(1, Wr[w] + dt * E * wearK * Phy.TYK_W * Phy.tyW[cp] * (T[w] > Phy.TY_BEST1 ? 1 + (T[w] - Phy.TY_BEST1) / 20 : 1));
                     aw += Wr[w];
                     worst = Math.max(worst, Wr[w]);
                 }

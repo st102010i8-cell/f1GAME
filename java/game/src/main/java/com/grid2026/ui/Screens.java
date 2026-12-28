@@ -119,7 +119,7 @@ public final class Screens {
         }, true);
         // 暫停選單：輪胎（正賽 = 下次進站要換的；計時賽 = 立刻換新胎）、賽車線模式與樣式（下一格就生效）
         pauseSeg("pauseTyre", v -> {
-            Settings.setU("pitTyre", v);
+            Settings.setU(Game.session != null && !"tt".equals(Options.mode) ? Game.session.pitKey() : "pitTyre", v);
             if ("tt".equals(Options.mode) && Game.session != null && Game.session.player != null) {
                 Settings.setU("tyre", v);
                 Game.session.newTyres(Tyres.index(v));
@@ -192,7 +192,8 @@ public final class Screens {
         if (tt && Game.session != null && Game.session.player != null) {
             int c = Game.session.player.st.tyComp;
             cur = c >= 0 && c < 3 ? Tyres.COMP[c] : "M";
-        } else cur = Settings.u("pitTyre");
+        } else cur = Settings.u(Game.session != null ? Game.session.pitKey() : "pitTyre");
+        Menus.tyreLabels("pauseTyre", Tutorial.active() ? 2 : Tyres.hard());
         segSet("pauseTyre", cur == null ? "" : cur);
         Dom.byId("tyreSwL").setTextContent(tt ? "輪胎（計時賽：立刻換上，不會磨耗）" : "下次進站要換上的輪胎");
         {

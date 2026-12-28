@@ -77,6 +77,8 @@ public final class World {
     // ---- 電腦車進站（4.0.0-alpha.75，生涯：每台車至少進站一次） ----
     /** 每台電腦車在第幾圈（從 0 起算）的圈末進站；-1 = 不進站或已經進過。 */
     public int[] pitLap = new int[0];
+    /** 每台電腦車之後還要在第幾圈進站（依序）。 */
+    private int[][] pitMore = new int[0][];
     /** 每台車停在維修位多久才走（秒）。 */
     private double[] pitDwell = new double[0];
     /** 進站路線：快車道與維修位的橫向位置（往維修道那一側為正；由 Race 寫入）。 */
@@ -85,11 +87,12 @@ public final class World {
     private static final double PIT_APP = 260, PIT_V = 21.8;
 
     /** 排進站的圈：第 2 圈到倒數第 2 圈之間平均分散，同隊兩台錯開；早晚由亂數種子決定。 */
-    public void planPits(int laps, double seed) {
+    public void planPits(int laps, int stops, double seed) {
         pitLap = new int[n];
+        pitMore = new int[n][];
         pitDwell = new double[n];
         java.util.Arrays.fill(pitLap, -1);
-        if (!tr.hasPit || laps < 3) return;
+        if (!tr.hasPit || laps < 3 || stops <= 0) return;
         int span = laps - 2; // 第一圈與最後一圈不進站
         int[] seen = new int[tr.pitBoxes.length];
         for (int k = 0; k < n; k++) {
@@ -99,8 +102,14 @@ public final class World {
             pitDwell[k] = 2.3 + 1.4 * Rng.next(prnd, 0);
             int mate = seen[c.ti]++;
             if (c.me) continue;
-            // 同隊一台在前半、一台在後半
-            pitLap[k] = 1 + (int) Math.min(span - 1, Math.floor((mate + u) / 2 * span));
+            // 整場平均分成幾段，每段進站一次；同隊一台在這一段的前半、一台在後半
+            int m = Math.min(stops, span);
+            pitMore[k] = new int[m];
+            for (int i = 0; i < m; i++) {
+                int a = span * i / m, w = span * (i + 1) / m - a;
+                pitMore[k][i] = 1 + a + (int) Math.min(w - 1, Math.floor((mate + u) / 2 * w));
+            }
+            pitLap[k] = pitMore[k][0];
         }
     }
 
@@ -179,7 +188,9 @@ public final class World {
                     if (!pitBusy(c) || c.pitT > pitDwell[k] + 4) {
                         c.ap = 2;
                         c.pitT = 0;
+                        int now = pitLap[k];
                         pitLap[k] = -1;
+                        for (int i = pitMore[k].length - 1; i >= 0; i--) if (pitMore[k][i] > now) pitLap[k] = pitMore[k][i];
                     }
                 }
             } else vt = Math.max(vt, Math.min(0.8, pitFollow(c)));

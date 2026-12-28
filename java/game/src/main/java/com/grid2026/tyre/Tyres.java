@@ -1,5 +1,7 @@
 package com.grid2026.tyre;
 
+import com.grid2026.race.Options;
+
 /**
  * 輪胎配方與溫度、壽命的顯示門檻（原 js/physics.js 的 TYRES、TY_*、newTyres）。抓地與磨耗的計算在
  * {@link com.grid2026.car.CarCore}（數值表 {@link com.grid2026.car.Phy#TY_GRIP} 等），這裡是畫面與選單用的資料。
@@ -30,6 +32,27 @@ public final class Tyres {
     public static int index(String k) {
         for (int i = 0; i < 3; i++) if (COMP[i].equals(k)) return i;
         return 1;
+    }
+
+    /**
+     * 4.0.0-alpha.87：每條賽道用 C1（最硬）到 C5（最軟）裡連續的三級，這裡是硬胎那一級（中、軟依序加一）。
+     * 順序同 TrackDefs.ALL；照 2026 年 F1 各站的配方，沒有 C6 的加拿大與沒辦的吉達用 C3–C5，原創賽道用 C2–C4。
+     */
+    private static final int[] HARD = {2, 3, 3, 2, 2, 3, 1, 3, 2, 2, 3, 2, 1, 2, 3, 3, 3, 3};
+
+    /** 這條賽道的硬胎是 C 幾。 */
+    public static int hard(int track) {
+        return track >= 0 && track < HARD.length ? HARD[track] : 2;
+    }
+
+    /** 目前選的賽道與模式；計時賽每條賽道都用 C2–C4，新舊成績才能比。 */
+    public static int hard() {
+        return Options.tt() ? 2 : hard(Options.track);
+    }
+
+    /** 第 comp 種（0 軟、1 中、2 硬）的級別，例如 C4。 */
+    public static String code(int comp, int hard) {
+        return "C" + (hard + 2 - comp);
     }
 
     /** 溫度對應的面板顏色（原 tyHudCol）。 */

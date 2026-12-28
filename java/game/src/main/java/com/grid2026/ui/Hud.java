@@ -740,7 +740,7 @@ public final class Hud {
                 e.setTextContent(String.valueOf(Math.round((1 - W[w]) * 100)));
                 e.getStyle().setProperty("background", Tyres.hudCol(T[w]));
             }
-            $("tyC").setTextContent(Tyres.COMP[cp]);
+            $("tyC").setTextContent(Tyres.code(cp, S.tut ? 2 : Tyres.hard()));
             $("tyC").getStyle().setProperty("border-color", Tyres.COL[cp]);
             $("tyT").setTextContent(Math.round(at / 4) + "°C");
         }
@@ -843,7 +843,7 @@ public final class Hud {
 
     /** 4.0.0-alpha.6：名次塔下面的賽道界線次數（例如 2/3）與自己的罰時；計時賽顯示下一面獎牌的目標時間，這一圈不算時改成提示。 */
     private static void limits(RaceSession S, CarState p, boolean tt) {
-        String t = S.formOn() || S.tut ? "" : tt ? p.laps >= 0 && !p.lapValid ? "界線 · 這一圈不計" : MedalView.goal(p.nLaps) : "界線 " + (int) Math.min(p.tlN, 99) + ("warn".equals(Settings.a("limits")) ? " · 只警告" : "/" + com.grid2026.race.Rules.TL_FREE) + (S.race.mustPit ? S.race.stops > 0 ? " · 已進站" : " · 未進站" : "") + (p.penalty > 0 ? " · 罰 +" + Standings.num(p.penalty) + " 秒" : "");
+        String t = S.formOn() || S.tut ? "" : tt ? p.laps >= 0 && !p.lapValid ? "界線 · 這一圈不計" : MedalView.goal(p.nLaps) : "界線 " + (int) Math.min(p.tlN, 99) + ("warn".equals(Settings.a("limits")) ? " · 只警告" : "/" + com.grid2026.race.Rules.TL_FREE) + (S.race.mustPit > 0 ? " · 進站 " + S.race.stops + "/" + S.race.mustPit : "") + (p.penalty > 0 ? " · 罰 +" + Standings.num(p.penalty) + " 秒" : "");
         int lv = tt ? p.laps >= 0 && !p.lapValid ? 2 : 0 : p.tlN >= com.grid2026.race.Rules.TL_FREE || p.penalty > 0 ? 2 : p.tlN > 0 || S.race.pitDue() && p.laps >= 1 ? 1 : 0;
         if ((t + lv).equals(lastTl)) return;
         lastTl = t + lv;
