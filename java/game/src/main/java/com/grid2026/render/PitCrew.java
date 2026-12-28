@@ -40,6 +40,8 @@ public final class PitCrew {
     private static final double CARRY = .42, CARRY_Y = .8, REACH = Human.UP + Human.LO - .012;
     /** 身體跟上目標的時間（秒）；工作位置提早這麼多算，身體才會比手先動、不會落後。 */
     private static final double LEAD = .07;
+    /** 自動進站的車停在車位中心前多少公尺：玩家的車、電腦車（量的）。 */
+    private static final double STOP = .04, STOP_AI = .45;
     private static final int GUN = 0, OFF = 1, ON = 2, JACK = 3, HOSE = 7;
 
     private PitCrew() {
@@ -272,6 +274,8 @@ public final class PitCrew {
         private final double[] fp = new double[3], fv = new double[3];
         /** 動作的時鐘（見 tick）。 */
         double clock;
+        /** 這台車上一格的速度、減速度（平滑過）。 */
+        private double lastV, slow;
 
         Unit(TrackData T) {
             g = T.pitSide;
@@ -449,6 +453,8 @@ public final class PitCrew {
             stopT = goneT = 0;
             service = false;
             fs = Double.NaN;
+            slow = 0;
+            lastV = c.st.v;
             propO = propN = -1;
             snap |= fresh;
         }
@@ -501,8 +507,10 @@ public final class PitCrew {
                 stopT = goneT = 0;
             } else if (stopT > 0 || db > 8) goneT += dt;
             double t = service ? stopT : 0, out = goneT > 0 && service ? seg(goneT, 0, .7) : 0;
-            // ---- 原點：等車時在車會停的地方，車慢下來後跟著實際停的位置 ----
-            double ts = rb, td = T.pitSide * T.pitMid, th = 0;
+            if (dt > 0) slow += ((lastV - s.v) / dt - slow) * Math.min(1, dt * 8);
+            lastV = s.v;
+            // ---- 原點：等車時站定在車會停的地方；車停好後對準車子（通常差不到半公尺） ----
+            double st = car.me ? STOP : STOP_AI, ts = rb - st, td = T.pitSide * T.pitMid, th = 0;
             if (pt > 0) {
                 T.at(s.s, s.d, at);
                 ts = rr;
@@ -512,12 +520,21 @@ public final class PitCrew {
                 ts = fs;
                 td = fd;
                 th = fh;
-            } else if (Math.abs(db) < 14 && s.v < 13) ts = Math.max(rb - 6, Math.min(rb + 6, rr + s.v * s.v / 9));
+            } else if (s.ap != 1 && s.v < 5 && slow > 2 && Math.abs(db) < 8) { // 自己開進來、明顯會停偏：照煞車的力道算停在哪裡，提早跨步過去；差一點點就不動
+                double e = Math.max(-6, Math.min(6, db + s.v * s.v / (2 * slow))) + st;
+                if (Math.abs(e) > 1) ts += e;
+            }
             boolean cut = Double.isNaN(fs) || Math.abs(ts - fs) > 13 || dt <= 0 && snap;
-            double lag = pt > 0 ? .12 : .3;
+            double lag = pt > 0 ? .12 : .3, os = fs, od = fd;
             fs = follow(fp, fv, 0, ts, lag, dt, cut);
             fd = follow(fp, fv, 1, td, lag, dt, cut);
             fh = follow(fp, fv, 2, th, lag, dt, cut);
+            if (!cut) for (Man m : men) for (Foot f : m.ft) { // 原點動了，踩著的腳留在原地，離太遠才跨步
+                f.x -= fd - od;
+                f.fx -= fd - od;
+                f.z -= fs - os;
+                f.fz -= fs - os;
+            }
             // ---- 車：頂起、拆下的輪子 ----
             double up = ease(t, UP0, UP1) - ease(t, DOWN0, DOWN1), lift = LIFT * up;
             if (lift > 0) car.model.group.getPosition().setY(car.ry + lift);
