@@ -33,11 +33,14 @@ public final class Mirror {
     /** 駕駛艙鏡片：鏡框（寬 0.15、高 0.07、深 0.05，中心 (±0.47, 0.79, 0.80)）朝駕駛那一面。 */
     private static final double GL_X = 0.47, GL_Y = 0.79, GL_Z = 0.772, GL_W = 0.13, GL_H = 0.054;
 
+    /** 車頭視角看得到的車外後照鏡（{@link CarBuild} 的 mirrors）：鏡面的中心與大小，比灰色底板往駕駛那邊一點點。 */
+    private static final double GO_X = 0.6, GO_Y = 0.737, GO_Z = 0.6745, GO_W = 0.132, GO_H = 0.048;
+
     private static JSObject M;
-    private static Three.Mesh glL, glR;
+    private static Three.Mesh glL, glR, goL, goR;
     private static CarModel glFor;
     /** 這一格要不要畫上方後視畫面、駕駛艙鏡片。 */
-    private static boolean top, side, want;
+    private static boolean top, side, roof, want;
     /** 上一格有沒有在用（效能面板與動態解析度用）。 */
     private static boolean wasOn;
     private static int frameNo, calls;
@@ -96,12 +99,17 @@ public final class Mirror {
         if (glFor != m) {
             MirrorGl.freeGlass(glL);
             MirrorGl.freeGlass(glR);
-            glL = glR = null;
+            MirrorGl.freeGlass(goL);
+            MirrorGl.freeGlass(goR);
+            glL = glR = goL = goR = null;
             glFor = m;
             if (m != null) {
                 // 左鏡（車的 +x，駕駛看是左邊）：畫面左緣取原圖 u = 1（車的左後方最外側），右緣取 0.55；右鏡對稱
                 glL = MirrorGl.glass(M, m.group, GL_X, GL_Y, GL_Z, GL_W, GL_H, 1.0, 0.55, 0.22, 0.78);
                 glR = MirrorGl.glass(M, m.group, -GL_X, GL_Y, GL_Z, GL_W, GL_H, 0.45, 0.0, 0.22, 0.78);
+                Three.Obj3D body = m.sprung != null ? m.sprung : m.group; // 車外的鏡子跟著車身傾斜
+                goL = MirrorGl.glass(M, body, GO_X, GO_Y, GO_Z, GO_W, GO_H, 1.0, 0.55, 0.22, 0.78);
+                goR = MirrorGl.glass(M, body, -GO_X, GO_Y, GO_Z, GO_W, GO_H, 0.45, 0.0, 0.22, 0.78);
             }
         }
     }
@@ -132,7 +140,8 @@ public final class Mirror {
         // 直拿時駕駛艙左右的鏡子在畫面外：改用上方的後視畫面
         side = on && "auto".equals(m) && camMode == 1 && !preview && Dom.width() > Dom.height() * 1.05;
         top = on && !side && (!blocked || preview);
-        want = side || top;
+        roof = on && camMode == 2 && !preview; // 車頭視角：左右鏡用同一張後照鏡畫面
+        want = side || top || roof;
         if (want) {
             ensure(me);
             MirrorGl.pose(M, me.group, CAM_Y, CAM_Z, LOOK_Y, LOOK_Z);
@@ -188,6 +197,10 @@ public final class Mirror {
                 glL.setVisible(side);
                 glR.setVisible(side);
             }
+        }
+        if (goL != null && goL.isVisible() != roof) {
+            goL.setVisible(roof);
+            goR.setVisible(roof);
         }
         calls = 0;
         if (!want) {
@@ -266,7 +279,7 @@ public final class Mirror {
     /** 主畫面畫完之後：上方後視畫面。 */
     public static void afterDraw() {
         if (top && want && rw > 1) MirrorGl.overlay(M, Gfx.renderer, rx, ry, rw, rh, rrad, com.grid2026.input.MirrorBox.alpha());
-        want = top = side = false; // 下一格重新決定（不在比賽進行中的格子就不畫）
+        want = top = side = roof = false; // 下一格重新決定（不在比賽進行中的格子就不畫）
     }
 
     /** 這一格後照鏡的繪製次數（效能面板加在主畫面上）。 */
@@ -304,16 +317,18 @@ public final class Mirror {
 
     /** 不在比賽中的格子（選單、車庫、選賽道；這些畫面不經過 {@link #beforeDraw}）：後照鏡框收起來。 */
     public static void idle() {
-        want = top = side = false;
+        want = top = side = roof = false;
         wasOn = false;
         fresh = true;
-        if (shownTop || glL != null && glL.isVisible()) {
+        if (shownTop || glL != null && (glL.isVisible() || goL.isVisible())) {
             shownTop = false;
             Dom.El fr = $("rMirror");
             if (fr != null && !com.grid2026.input.TouchEdit.on) fr.setHidden(true);
             if (glL != null) {
                 glL.setVisible(false);
                 glR.setVisible(false);
+                goL.setVisible(false);
+                goR.setVisible(false);
             }
         }
     }
@@ -322,9 +337,11 @@ public final class Mirror {
     public static void forget() {
         MirrorGl.freeGlass(glL);
         MirrorGl.freeGlass(glR);
-        glL = glR = null;
+        MirrorGl.freeGlass(goL);
+        MirrorGl.freeGlass(goR);
+        glL = glR = goL = goR = null;
         glFor = null;
-        want = top = side = false;
+        want = top = side = roof = false;
         Dom.El fr = $("rMirror");
         if (fr != null && !com.grid2026.input.TouchEdit.on) fr.setHidden(true);
     }

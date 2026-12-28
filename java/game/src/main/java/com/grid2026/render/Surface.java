@@ -565,7 +565,7 @@ final class Surface {
                 double hw = T.hwAt(s), wd = 1.5 + 1.9 * Rng.next(st, 0), d = (Rng.next(st, 0) * 2 - 1) * (hw - .5 - wd / 2), len = 7 + 22 * Rng.next(st, 0);
                 TrackScene.strip(pos, uv, idx, s, s + len, x -> d - wd / 2, x -> d + wd / 2, .05, 0, 1);
             }
-            Three.Material rm = TrackScene.keep(Look.dark(Three.basic(Params.of().o("map", repairTex()).b("transparent", true).b("depthWrite", false).i("side", Three.DOUBLE_SIDE).get())));
+            Three.Material rm = TrackScene.keep(Look.dark(Three.basic(Params.of().o("map", repairTex()).b("transparent", true).n("opacity", 0.4).b("depthWrite", false).i("side", Three.DOUBLE_SIDE).get())));
             TrackScene.add(TrackScene.geo(pos, uv, idx, false), rm).setRenderOrder(1);
         }
         // ---- 香腸路緣石：高速彎內側（路緣石後面）；不影響車速，壓到會震動（TrackData.onKerb） ----

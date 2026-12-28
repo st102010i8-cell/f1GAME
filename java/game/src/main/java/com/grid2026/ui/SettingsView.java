@@ -711,7 +711,7 @@ public final class SettingsView {
                     + "<div class=\"srow\"><div class=\"lbl\">自動進站</div>" + seg("sAutoPit", off("autoPit") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
                     + "<p>駛入維修道後由車隊限速、換胎、出站，再交還控制。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">維修道限速器</div>" + seg("sPitLim", Settings.pitManual() ? "manual" : "auto", new String[][] {{"auto", "自動限速"}, {"manual", "手動（自己按）"}})
-                    + "<p>手動：進維修道前自己煞到 80 km/h、按" + (com.grid2026.input.Pad.touchHints() ? "畫面上的「限速」鈕" : " " + Hud.keyHtml("pitLim") + " ") + "打開限速器，出站再按一次關掉；選手動會關掉自動進站。正賽在維修道裡超過 85 km/h 罰 5 秒，2 秒後還在超速再罰一次。</p></div>"
+                    + "<p>手動：進維修道前自己煞到 80 km/h、按" + (com.grid2026.input.Pad.touchHints() ? "畫面上的「限速」鈕" : " " + Hud.keyHtml("pitLim") + " ") + "打開限速器，出站再按一次關掉；選手動會關掉自動進站。正賽在維修道裡超過 85 km/h 罰 5 秒，2 秒後還在超速再罰一次；罰過後才打開限速器，會先給你 7 秒煞下來。限速器只收油門，超速時還要踩煞車。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">賽道界線</div>" + seg("sLimits", or(Settings.a("limits"), "pen"), new String[][] {{"pen", "第 6 次起罰 3 秒"}, {"warn", "只警告"}})
                     + "<p>四輪都超出白線 1 公尺以上算一次，一圈最多記兩次。只警告適合還在練習的人；抄捷徑、搶跑、維修道超速照樣會罰，計時賽出界的那一圈一樣不計。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">變速箱</div>" + seg("sGear", Settings.a("gearbox"), new String[][] {{"auto", "自動換檔"}, {"manual", "手動換檔"}})

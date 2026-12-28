@@ -257,14 +257,15 @@ public final class CareerView {
         boolean ranked = my < d.size();
         Dom.byId("crEye").setTextContent(!has ? "生涯模式" : "生涯模式 · 第 " + Career.year + " 季" + (end ? "結束" : " · 第 " + (r + 1) + " / " + n + " 站"));
         Dom.byId("crTitle").setTextContent(!has ? "選擇你的第一支車隊" : end ? !ranked ? "這一季沒有名次" : my == 0 ? "世界冠軍！" : "這一季：第 " + (my + 1) + " 名" : TrackDefs.ALL[Season.next()].zh);
-        Dom.byId("crLede").setTextContent(!has ? "六支車隊都可以選：後段車隊資源多、升級快又穩；強隊車快，但升級要等，還可能失敗。跑出好成績賺獎金、升級賽車、累積聲望，季末就能換到更強的車隊。"
+        Dom.byId("crLede").setTextContent(!has ? "六支車隊都可以選：後段車隊資源多、升級快又穩；強隊車快，但升級要等，還可能失敗。跑出好成績賺獎金、升級賽車、累積聲望，季末就能換到更強的車隊；拿到世界冠軍，每一隊都願意簽你。"
+                : end && Career.champion() ? "你是世界冠軍，每一支車隊都願意簽你。對手每一季也會進步一點。"
                 : end ? "選下一季的車隊。聲望越高，願意簽你的車隊越好；對手每一季也會進步一點。" : Team.ALL[Career.team].name + " 希望你這一站跑進前 " + Career.goal(Career.team) + " 名。");
         Dom.byId("crGain").setHidden(Career.gain == null);
         if (Career.gain != null) Dom.byId("crGain").setTextContent(Career.gain);
         Dom.byId("crSt").setHidden(!has);
         Dom.byId("crSt").setInnerHTML(stat("資金", Career.money + " 萬") + stat("聲望", String.valueOf(Career.rep)) + stat("車手排名", ranked ? "P" + (my + 1) : "—") + stat("積分", String.valueOf(ranked ? d.get(my).pts : 0)));
         Dom.El nx = Dom.byId("crNext");
-        nx.setHidden(!has);
+        nx.setHidden(!has || end && Career.champion());
         if (has) {
             int t = Career.nextOffer();
             nx.setTextContent(t >= 0 ? "聲望再 +" + Career.repShort(t) + "，" + Team.ALL[t].name + "（車隊排名第 " + Team.ALL[t].rank + "）就願意在季末簽你。" : Team.ALL[Career.team].rank == 1 ? "你已經在最強的車隊。" : "更強的車隊都願意簽你了，季末可以換過去。");

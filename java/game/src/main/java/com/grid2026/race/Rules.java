@@ -30,7 +30,7 @@ import static com.grid2026.util.JsMath.wrapPi;
  *   <li>維修道超速：開進維修道（過了維修牆起點）那一刻的車速超過 {@link #PIT_TOL} m/s（90 km/h），正賽罰 3 秒，計時賽警告；
  *       自動進站由車隊控制速度，不會被罰。維修道內的 80 km/h 限速器本身在車輛物理（CarCore）。</li>
  *   <li>手動限速器（4.0.0-alpha.86，設定裡打開才有，只管玩家）：維修道裡不會自動限速，整段都量車速，超過 85 km/h 罰 {@link #PIT_PEN_MAN} 秒，
- *       {@link #PIT_AGAIN} 秒後還在超速再罰一次。</li>
+ *       {@link #PIT_AGAIN} 秒後還在超速再罰一次；罰過後才打開限速器時，{@link #PIT_GRACE} 秒內不重複罰（每次進站一次）。</li>
  *   <li>自動進站（原 js/physics.js autoPitCheck／autoPitDrive，逐行移植）：只有整台車都進了維修道才接手；油門 85% 以上或轉向 60% 以上
  *       持續 0.25 秒可取消；換胎在車輛物理裡（停在自己的維修位 2.2 秒）。</li>
  * </ul>
@@ -54,7 +54,7 @@ public final class Rules {
     public static final double TL_TIGHT_R = 15, TL_TIGHT_W = 30;
     public static final double PIT_LIMIT = 22.2, PIT_TOL = 25, PIT_PEN = 3;
     /** 手動限速器（4.0.0-alpha.86）：在維修道裡超過這個車速（m/s，85 km/h）就罰、罰秒、一直超速每隔幾秒再罰一次。 */
-    public static final double PIT_TOL_MAN = 85 / 3.6, PIT_PEN_MAN = 5, PIT_AGAIN = 2;
+    public static final double PIT_TOL_MAN = 85 / 3.6, PIT_PEN_MAN = 5, PIT_AGAIN = 2, PIT_GRACE = 7;
     /** 自動進站狀態（CarState.ap）。 */
     public static final int AP_NONE = 0, AP_IN = 1, AP_OUT = 2;
 
@@ -97,6 +97,8 @@ public final class Rules {
     public final java.util.ArrayList<Pit> pits = new java.util.ArrayList<>();
     private Pit[] inLane = new Pit[0];
     private double limT;
+    /** 手動限速器：這次進站罰過了、寬限用過了、上一步限速器開著。 */
+    private boolean limHit, limGrace, limWas;
 
     /** 換好胎、還沒開出維修道的（在維修道裡完賽，或成績出來時還在裡面）。 */
     public java.util.List<Pit> openPits() {
@@ -127,9 +129,19 @@ public final class Rules {
     /** 手動限速器：在維修道裡超速。 */
     private void pitSpeed(int k, CarState c, double dt) {
         limT = Math.max(0, limT - dt);
-        if (!c.inPit) limT = 0;
+        if (!c.inPit) {
+            limT = 0;
+            limHit = limGrace = false;
+        }
+        boolean on = r.core.limOn;
+        if (on && !limWas && limHit && !limGrace) { // 剛打開：限速器只收油門，給時間煞下來；只給一次，不能靠一直開關躲罰
+            limGrace = true;
+            limT = Math.max(limT, PIT_GRACE);
+        }
+        limWas = on;
         if (!c.inPit || limT > 0 || c.v <= PIT_TOL_MAN || c.ap != AP_NONE || r.raceT <= 0 || r.form.on || r.tut || c.finished) return;
         limT = PIT_AGAIN;
+        limHit = true;
         if (!r.tt) c.penPit++;
         Rec e = rec(k, R_PIT, c.s, r.tt ? 0 : PIT_PEN_MAN);
         e.val = c.v * 3.6;
