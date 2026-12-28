@@ -23,7 +23,7 @@ public final class PadNav {
 
     /** 由上到下的畫面：元素、第一次進來先選哪一個（依序找看得到的）、返回按哪一個。 */
     private static final String[][] LAYERS = {{"veil", "", ""}, {"fsHelp", "fsHelpClose", "fsHelpClose"}, {"tutAsk", "tutYes", "tutNo"}, {"guide", "gdNext", "gdPrev,gdSkip"}, {"touchBar", "tbDone", "tbDone"},
-            {"settings", "", "closeSet"}, {"tel", "telClose", "telClose"}, {"lb", "mNext,lbClose", "mPrev,lbClose"}, {"season", "ssClose", "ssClose"}, {"career", "crGo", "crClose"}, {"results", "again", ""}, {"pause", "resume", "resume"}, {"trackScreen", "mNext,go", "mPrev,backTeams"},
+            {"settings", "", "closeSet"}, {"tel", "telClose", "telClose"}, {"lb", "mNext,lbClose", "mPrev,lbClose"}, {"season", "ssClose", "ssClose"}, {"career", "crGo,crT0,crT1,crT2,crT3,crT4,crT5", "crClose"}, {"results", "again", ""}, {"pause", "resume", "resume"}, {"trackScreen", "mNext,go", "mPrev,backTeams"},
             {"menu", "mNext,toTracks", "mPrev"}};
 
     private static Dom.El cur;
@@ -150,7 +150,7 @@ public final class PadNav {
     private static Dom.El find(String id) {
         if (id == null || id.isEmpty()) return null;
         Dom.El e = Dom.byId(id);
-        return e != null && Dom.shown(e) && Dom.alive(e) ? e : null;
+        return e != null && Dom.shown(e) && Dom.alive(e) && e.getAttribute("disabled") == null ? e : null; // 還不能按的不選（生涯還沒選車隊時的出賽鈕）
     }
 
     private static Dom.El firstOf(String ids) {
@@ -207,7 +207,9 @@ public final class PadNav {
         Dom.El sc = Dom.scroller(e);
         double[] v = {0, 0, Dom.width(), Dom.height()};
         if (sc != null) Dom.rect(sc, v);
-        double bottom = v[3] - (vis("mNav") ? 64 : 14); // 手機的按鈕列固定在下面，不要被它蓋住
+        boolean bar = "career".equals(layer) || "lb".equals(layer) || "season".equals(layer); // 這些視窗的關閉／出賽鈕固定在下面
+        double bottom = v[3] - (vis("mNav") ? 64 : bar ? 90 : 14); // 手機的按鈕列固定在下面，不要被它蓋住
+        if (bar && Dom.closest(e, ".crBar,#lbClose,#ssClose") != null) bottom = 1e9;
         if (sc != null && (q[1] < v[1] + 54 || q[3] > bottom) || q[0] < 0 || q[2] > Dom.width()) Dom.center(e);
         Dom.rect(e, at);
     }

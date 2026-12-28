@@ -159,6 +159,7 @@ public final class CameraRig {
                 chaseY = upT;
             } else {
                 chaseYaw += angDiff(p.rh, chaseYaw) * (1 - Math.exp(-dt * 10));
+                chaseY += -sp * p.st.v * dt; // 上下坡時跟著路面一起升降，不會在上坡沉到車尾後面
                 chaseY += (upT - chaseY) * (1 - Math.exp(-dt * 12));
             }
             double fx = Math.sin(chaseYaw), fz = Math.cos(chaseYaw), fov = 62, sx = 0, sy = 0;

@@ -105,8 +105,18 @@ public final class Screens {
             e.preventDefault();
             e.stopPropagation();
             openPause();
+            pauseTapAt = e.getTimeStamp();
         }, false);
         Dom.on(pb, "click", e -> openPause(), false);
+        // 手指按下時選單就開了，放開時瀏覽器會把 click 送給手指下面的新按鈕：直拿時剛好是「繼續比賽」，一暫停就又繼續。這一下不算
+        Dom.onCapture(Dom.window(), "pointerdown", e -> pauseTapAt = -1, true);
+        Dom.onCapture(Dom.window(), "click", e -> {
+            boolean same = pauseTapAt >= 0 && e.getTimeStamp() - pauseTapAt < 2000 && Dom.closest(e.getTarget(), "#pause") != null;
+            pauseTapAt = -1;
+            if (!same) return;
+            e.preventDefault();
+            e.stopPropagation();
+        }, true);
         // 暫停選單：輪胎（正賽 = 下次進站要換的；計時賽 = 立刻換新胎）、賽車線模式與樣式（下一格就生效）
         pauseSeg("pauseTyre", v -> {
             Settings.setU(Game.session != null && !"tt".equals(Options.mode) ? Game.session.pitKey() : "pitTyre", v);
@@ -138,6 +148,9 @@ public final class Screens {
             if (MobileFlow.mstep == 3) MobileFlow.mstep = 2;
         });
     }
+
+    /** 按下暫停鈕的時間；-1 = 後面的點擊和它無關。 */
+    private static double pauseTapAt = -1;
 
     /** 比賽中打開暫停（原 openPause）。 */
     public static void openPause() {

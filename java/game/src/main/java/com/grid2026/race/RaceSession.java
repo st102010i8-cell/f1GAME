@@ -964,7 +964,12 @@ public final class RaceSession {
         if ((e & CarCore.EV_OT_CHANGE) != 0) ui.toast(Ers.otText(player != null && player.st.otAvail));
         if ((e & CarCore.EV_SHIFT_PROT) != 0) ui.toast("降檔保護：轉速過高");
         if ((e & CarCore.EV_SOC_LOW) != 0) radio("電量偏低 — 鬆油或重煞來回收能量", "soc", 30);
-        if ((e & CarCore.EV_TYRE_WARN) != 0) radio("Box, box：輪胎壽命剩不到 " + Math.round(Tyres.LIFE_LOW * 100) + "%，進站換新胎", "box", 99);
+        if ((e & CarCore.EV_TYRE_WARN) != 0) {
+            // 最後一圈才磨到：進站只會白白掉名次，叫玩家撐完；生涯規定的進站還沒跑完時照樣叫進站（少一次罰 30 秒）
+            boolean last = player != null && race.laps > 1 && player.st.laps >= race.laps - 1 && !race.pitDue();
+            radio(last ? "輪胎剩不到 " + Math.round(Tyres.LIFE_LOW * 100) + "%，最後一圈了，撐到終點"
+                    : "Box, box：輪胎壽命剩不到 " + Math.round(Tyres.LIFE_LOW * 100) + "%，進站換新胎", "box", 99);
+        }
         if ((e & CarCore.EV_PIT_TYRE) != 0 && player != null) {
             int comp = (int) player.st.tyComp;
             int ty = comp >= 0 && comp < 3 ? comp : 1;

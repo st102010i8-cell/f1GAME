@@ -85,9 +85,15 @@ public final class SettingsView {
         }
     }
 
+    /** 說明文字裡的按鍵：玩家實際設定的按鍵；用觸控時是畫面上的按鈕。 */
+    private static String act(String action, String touch) {
+        return com.grid2026.input.Pad.touchHints() ? touch : " " + Hud.keyHtml(action) + " ";
+    }
+
     private static void tab(String t) {
         PadTab.cancel();
         capA = null;
+        if (!t.equals(curTab)) Dom.scrollTop(Dom.byId("settings"), 0); // 換分頁從最上面看起
         curTab = t;
         for (String x : TABS) {
             Dom.byId("tab-" + x).setAttribute("aria-selected", String.valueOf(x.equals(t)));
@@ -410,7 +416,7 @@ public final class SettingsView {
         return "<div class=\"srow mir\"><div class=\"lbl\">後照鏡位置（" + mirProf() + "）</div>"
                 + seg("sMirPos", com.grid2026.input.MirrorBox.pos(), new String[][] {{"top", "上方置中"}, {"tl", "左上"}, {"tr", "右上"}, {"custom", "自訂"}})
                 + "<p>上方置中在無線電訊息下方；左上在名次表右邊；右上在計時面板左邊。<b>自訂</b>：到「調整觸控配置」拖曳後照鏡（拖過就自動變成自訂）。</p>"
-                + "<button class=\"btn sec\" id=\"mirReset\" type=\"button\" style=\"margin-top:8px\">重設後照鏡位置</button></div>";
+                + "<button class=\"btn ghost\" id=\"mirReset\" type=\"button\" style=\"margin-top:8px\">重設後照鏡位置</button></div>";
     }
 
     private static String rowMirrorAlpha() {
@@ -509,7 +515,7 @@ public final class SettingsView {
 
     private static String rowLine() {
         return "<div class=\"srow\"><div class=\"lbl\">賽車線顯示</div>" + seg("sLine", or(Settings.a("line"), "full"), new String[][] {{"full", "完整顯示"}, {"corner", "僅限彎道"}, {"off", "關閉"}})
-                + "<p><b>綠</b> 全油門 · <b>黃</b> 準備煞車 · <b>紅</b> 立刻重煞；按 L 切換。</p></div>";
+                + "<p><b>綠</b> 全油門 · <b>黃</b> 準備煞車 · <b>紅</b> 立刻重煞；" + (com.grid2026.input.Pad.touchHints() ? "暫停選單裡也可以切換" : "按" + act("line", "") + "切換") + "。</p></div>";
     }
 
     private static String rowLineStyle() {
@@ -519,7 +525,7 @@ public final class SettingsView {
 
     private static String rowVol() {
         return "<div class=\"srow\"><div class=\"lbl\">引擎聲 <b id=\"volV\">" + vol() + "%</b></div>" + seg("sMute", Engine.muted ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
-                + "<input type=\"range\" id=\"sVol\" min=\"0\" max=\"100\" step=\"5\" value=\"" + vol() + "\" style=\"margin-top:10px\"><p>各車隊引擎聲不同；選車時可試聽，比賽中按 M 開關。</p></div>";
+                + "<input type=\"range\" id=\"sVol\" min=\"0\" max=\"100\" step=\"5\" value=\"" + vol() + "\" style=\"margin-top:10px\"><p>各車隊引擎聲不同；選車時可試聽" + (com.grid2026.input.Pad.touchHints() ? "" : "，比賽中按" + act("mute", "") + "開關") + "。</p></div>";
     }
 
     /** 快速、操作分頁共用的控制項事件（原 bindAssistCtl）。 */
@@ -709,9 +715,9 @@ public final class SettingsView {
                     + "<div class=\"srow\"><div class=\"lbl\">賽道界線</div>" + seg("sLimits", or(Settings.a("limits"), "pen"), new String[][] {{"pen", "第 6 次起罰 3 秒"}, {"warn", "只警告"}})
                     + "<p>四輪都超出白線 1 公尺以上算一次，一圈最多記兩次。只警告適合還在練習的人；抄捷徑、搶跑、維修道超速照樣會罰，計時賽出界的那一圈一樣不計。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">變速箱</div>" + seg("sGear", Settings.a("gearbox"), new String[][] {{"auto", "自動換檔"}, {"manual", "手動換檔"}})
-                    + "<p>手動用 E／Q 換檔；換檔燈閃紫色時升檔。</p></div>"
+                    + "<p>手動用" + act("shiftUp", "「升」") + "升檔、" + act("shiftDown", "「降」") + "降檔；換檔燈閃紫色時升檔。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">直線／彎道模式（主動空力）</div>" + seg("sAero", Settings.a("aero"), new String[][] {{"auto", "自動切換"}, {"manual", "手動"}})
-                    + "<p>自動：直道模式區內自動展開直線模式，煞車或進彎前自動切回彎道模式。手動：自己按 X 展開，煞車與進彎前一樣會自動收回。</p></div>"
+                    + "<p>自動：直道模式區內自動展開直線模式，煞車或進彎前自動切回彎道模式。手動：自己按" + act("aero", "「彎道／直線」") + "展開，煞車與進彎前一樣會自動收回。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">煞車優先（防誤觸）</div>" + seg("sGuard", off("guard") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
                     + "<p>觸控煞車超過 15% 時切斷油門，避免兩指誤觸。</p></div>" + rowAbs() + rowMirror() + rowMirrorSize() + rowMirrorPos() + rowMirrorAlpha() + rowLookBack() + rowGhost());
             bindSeg("sLine", v -> Js.set(A, "line", v));
@@ -759,7 +765,7 @@ public final class SettingsView {
                 + "<div class=\"srow\"><div class=\"lbl\">煞車平衡 <b id=\"biasV\">" + n(bias) + "% 前</b></div><input type=\"range\" id=\"sBias\" min=\"50\" max=\"62\" step=\"1\" value=\"" + n(bias)
                 + "\"><p>往後：轉向靈活 · 往前：穩定但轉向遲鈍。</p></div>"
                 + "<div class=\"srow\"><div class=\"lbl\">起跑時的電能模式</div>" + seg("sMode", n(Settings.un("mode")), new String[][] {{"0", "無 0"}, {"1", "中 140"}, {"2", "快 220"}, {"3", "超 280 kW"}})
-                + "<p>F／V 切換，輸出越低回收越多。OT（Shift）315 kW，前車 1 秒內 350 kW，開啟時不回充。</p></div>"
+                + "<p>" + (com.grid2026.input.Pad.touchHints() ? "比賽中按畫面上的「超、快、中、無」" : act("ersUp", "") + "／" + act("ersDown", "")) + "切換，輸出越低回收越多。OT（" + act("overtake", "「OT」鈕") + "）315 kW，前車 1 秒內 350 kW，開啟時不回充。</p></div>"
                 + "<div class=\"srow\"><div class=\"lbl\">能量回收倍率（遊戲輔助）</div>" + seg("sCharge", n(Settings.un("charge")), new String[][] {{"1", "×1 擬真"}, {"1.5", "×1.5"}, {"2", "×2 預設"}, {"3", "×3 輕鬆"}})
                 + "<p>重煞、鬆油與直道末端都會充電；×2 時多數賽道可整場不斷電。</p></div>");
         onIn("sDf", e -> {

@@ -121,6 +121,13 @@ public final class Controls {
             }
             return;
         }
+        if (com.grid2026.ui.LbView.isOpen()) { // 排行榜：暫停選單也能打開，Esc 只關排行榜，不要在它後面繼續比賽
+            if ("Escape".equals(e.getCode()) && !e.isRepeat()) {
+                e.preventDefault();
+                com.grid2026.ui.LbView.close();
+            }
+            return;
+        }
         String act = Settings.KEYMAP.get(e.getCode());
         if ("fullscreen".equals(act)) { // 選單裡也能用
             e.preventDefault();
@@ -129,8 +136,7 @@ public final class Controls {
         }
         if ("tracks".equals(Game.state) && "Escape".equals(e.getCode()) && !e.isRepeat() && !com.grid2026.ui.Guide.open()) { // 選賽道畫面按 Esc = 上一步（上面有視窗時先關視窗）
             e.preventDefault();
-            if (com.grid2026.ui.LbView.isOpen()) com.grid2026.ui.LbView.close();
-            else if (!com.grid2026.ui.Flow.nav) Game.toTeams(true);
+            if (!com.grid2026.ui.Flow.nav) Game.toTeams(true);
             return;
         }
         if (!Game.inRace()) return;

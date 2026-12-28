@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.89";
+    public static final String VERSION = "4.0.0-alpha.90";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "*{touch-action:manipulation}\n#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -98,7 +98,7 @@ public final class Page {
             + "@media (max-height:760px){#trackScreen .trk .c{display:none}}\n"
             // 手機選賽道：比賽設定比畫面高時可以往下捲（下緣淡出＝下面還有）；賽道卡片縮小時不顯示輪廓圖與灰色的星，長度不超出卡片
             + "@media (orientation:landscape){body.compact:not(#z) #trackScreen .tdPane{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}"
-            + "body.compact:not(#z) #trackScreen #tdPaneSet{padding-bottom:18px;-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}}\n"
+            + "#trackScreen:not(#z) #tdPaneSet{padding-bottom:18px;-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}}\n"
             // 直拿是整頁一起捲：面板自己不能是捲動區，否則手指放在面板上會捲不動
             + "@media (orientation:portrait){body.compact:not(#z) #trackScreen .tdPane{overflow:visible;overscroll-behavior:auto}}\n"
             + "@media (orientation:landscape) and (max-width:900px){body.compact:not(#z) #trackScreen .trks{grid-template-columns:repeat(3,minmax(0,1fr))}body.compact:not(#z) #trackScreen .trk{grid-template-columns:minmax(0,1fr)}body.compact:not(#z) #trackScreen .trk canvas,body.compact:not(#z) #trackScreen .trk .stars i{display:none}}\n"
@@ -144,6 +144,15 @@ public final class Page {
             + ".pb s{position:absolute;left:0;right:0;height:2px;background:#fff}\n.pb s[hidden]{display:none}\n"
             + ".absTag{margin-left:6px;padding:1px 5px;border-radius:4px;border:1px solid rgba(242,179,61,.5);color:var(--signal);font:700 10px var(--f-mono)}\n"
             + ".oldTag{margin-left:6px;padding:1px 5px;border-radius:4px;border:1px solid rgba(255,255,255,.25);color:var(--dim);font:600 10px var(--f-body);white-space:nowrap}\n#lb tr.lbSep td{padding-top:16px;color:var(--dim);font:600 12px var(--f-body);text-align:left;white-space:normal}\n#lb tr.old{opacity:.72}\n"
+            + "#settings:not(#z) .set{margin:0 0 auto}\n" // 靠上固定：換分頁時分頁列不會跟著內容長短上下跳
+            + "#lb:not(#z) #lbClose,#season:not(#z) #ssClose{position:sticky;bottom:0;z-index:2;box-shadow:0 0 0 8px #0f151d,0 calc(10px + var(--sab)) 0 8px #0f151d}\n" // 手機上名單很長，關閉鈕不用捲到最底才看得到
+            + "#career .crBar::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:20px;background:linear-gradient(rgba(15,21,29,0),#0f151d);pointer-events:none}\n" // 手機上「這一季跑幾站」在下面，淡出讓人知道可以往下捲
+            + "body.compact .driverRow.glass:not(#z){background:rgba(9,12,17,.66)}\n" // 這張卡疊在車子上，沒有底色時「車號」和說明會被輪胎蓋糊
+            // 寬而不高的螢幕（例如 1707×876）：生涯的結算多了積分與獎金，表格縮一點才不會被捲軸切掉
+            + "@media (min-width:1500px) and (min-height:800px) and (max-height:1000px){body.podRes:not(#z) #results .res{width:min(46vw,860px);padding:16px 22px}body.podRes:not(#z) #results .res table{font-size:14px}body.podRes:not(#z) #results .res :is(td,th){padding:4px 7px}}\n"
+            + "body.podRes:not(.compact):not(#z) #results .resAct #again{flex:1.9 1 0}body.podRes:not(.compact):not(#z) #results .resAct .btn{white-space:normal;line-height:1.25;font-size:16px;padding-left:10px;padding-right:10px;text-wrap:balance}\n" // 「下一站 · 賽道名」很長時換成兩行，不要貼到邊框
+            // 選賽道畫面後面發光的賽道會穿過字：面板與賽道卡片加上底色
+            + "#trackScreen:not(#z) .tdPanel,#trackScreen:not(#z) .trk{background-color:rgba(9,12,16,.74)}\n"
             + "body.compact:not(#z) #trackScreen #optTod button{flex:1 1 auto;padding-left:0;padding-right:0;letter-spacing:0}body.ovOpen #garSkip{visibility:hidden}\n"
             + "#optTod button,#optWx button{padding-left:3px;padding-right:3px}\n" // 4.0：五個時段，手機上字不貼邊
             // 3.4：全螢幕的選單面板（設定、暫停、排行榜…）高度＝實際看得到的畫面（visualViewport，iOS 的網址列、工具列不算），
