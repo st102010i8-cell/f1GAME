@@ -196,7 +196,7 @@ public final class Guide {
 
     // ---- 輪胎卡片（軟／中／硬）與輪胎面板說明，全部來自 Tyres ----
     private static String tyreHTML() {
-        String k = tyre, cur = Settings.u("tyre");
+        String k = tyre, cur = Tyres.pick("tyre");
         StringBuilder cards = new StringBuilder();
         for (int j = 0; j < 3; j++) {
             String c = Tyres.COMP[j];
@@ -208,7 +208,7 @@ public final class Guide {
         }
         int ki = Tyres.index(k);
         return "<div class=\"gdTys\">" + cards + "</div><p class=\"gdTyN\">" + esc(Menus.tyreNote(k, 2)) + "</p>\n"
-                + "  <p class=\"gdNote\">輪胎分 C1（最硬）到 C5（最軟）五級，每條賽道用其中三級當硬、中、軟；上面是 C2 到 C4 的數字。點卡片比較；真正選用請點後面亮起的「起跑輪胎」按鈕，或下一步的推薦設定。</p>";
+                + "  <p class=\"gdNote\">輪胎分 C1（最硬）到 C5（最軟）五級，每條賽道用其中三級當硬、中、軟；雨天另外有半雨胎（綠，雨後濕地）和全雨胎（藍，下雨）；上面是 C2 到 C4 的數字。點卡片比較；真正選用請點後面亮起的「起跑輪胎」按鈕，或下一步的推薦設定。</p>";
     }
 
     private static String tempHTML() {
@@ -314,7 +314,7 @@ public final class Guide {
                         + "   <li><b>OT 超車模式</b>：" + num(Ers.OT_KW) + " kW；在偵測點與前車差 1 秒內，下一圈解鎖 350 kW，開著只放電不回充</li></ul>";
             }),
             new Step("新手推薦設定", false, false, false, () -> els("tdPaneSet"), tab("set"),
-                    () -> "按下才會套用（之後都能再改）：<ul class=\"gdList\"><li>" + Tyres.NAME[Tyres.index(REC_TYRE)] + "、" + REC_LAPS + " 圈、對手新手</li><li>自動換檔、賽車線完整顯示</li><li>暖胎圈電腦帶跑</li></ul>\n"
+                    () -> "按下才會套用（之後都能再改）：<ul class=\"gdList\"><li>" + Tyres.NAME[Options.wxLevel() > 0 ? com.grid2026.car.Phy.bestComp(Options.wxLevel()) : Tyres.index(REC_TYRE)] + "、" + REC_LAPS + " 圈、對手新手</li><li>自動換檔、賽車線完整顯示</li><li>暖胎圈電腦帶跑</li></ul>\n"
                             + "   <button type=\"button\" class=\"btn" + (applied ? " ghost" : "") + "\" data-gd=\"apply\">" + (applied ? "✓ 已套用新手推薦設定" : "套用新手推薦設定") + "</button>"),
             new Step("準備好了", false, false, true, () -> mflow() ? els("mNext") : els("go"), null,
                     () -> "想先在空的練習賽道摸熟操作，就跑新手教學；已經會開，就直接上場。之後可以按右上角「？引導」再看一次。\n"
@@ -328,7 +328,7 @@ public final class Guide {
         tried = true;
         i = 0;
         applied = false;
-        String ty = Settings.u("tyre");
+        String ty = Tyres.pick("tyre");
         tyre = ty == null || ty.isEmpty() ? "M" : ty;
         ctl = null;
         Dom.setChecked($("gdNever"), false);
@@ -473,9 +473,10 @@ public final class Guide {
         Settings.setA("gearbox", REC_GEARBOX);
         Settings.setA("line", REC_LINE);
         Settings.save();
+        Options.mode = "race";
+        if (Options.wxLevel() > 0) Menus.fitTyres(); // 濕路面用雨胎
         Menus.renderTyrePick();
         Garage.tyre();
-        Options.mode = "race";
         Options.laps = REC_LAPS;
         Options.diff = REC_DIFF;
         Options.form = REC_FORM;

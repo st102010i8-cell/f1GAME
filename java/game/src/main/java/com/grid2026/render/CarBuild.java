@@ -86,9 +86,9 @@ final class CarBuild {
         }
         s.light = one(this::lights);
         s.amber = one(this::amber);
-        s.wheelF = new Three.Geometry[3];
-        s.wheelR = new Three.Geometry[3];
-        for (int c = 0; c < 3; c++) { // 只有中距離（色環併進輪胎）三種配方不同
+        s.wheelF = new Three.Geometry[com.grid2026.tyre.Tyres.COL.length];
+        s.wheelR = new Three.Geometry[s.wheelF.length];
+        for (int c = 0; c < s.wheelF.length; c++) { // 只有中距離（色環併進輪胎）各種配方不同
             final int k = c;
             s.wheelF[c] = c > 0 && d != 2 ? s.wheelF[0] : one(m -> wheel(m, true, k));
             s.wheelR[c] = c > 0 && d != 2 ? s.wheelR[0] : one(m -> wheel(m, false, k));

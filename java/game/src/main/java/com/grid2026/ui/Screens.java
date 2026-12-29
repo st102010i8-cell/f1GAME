@@ -191,7 +191,7 @@ public final class Screens {
         String cur;
         if (tt && Game.session != null && Game.session.player != null) {
             int c = Game.session.player.st.tyComp;
-            cur = c >= 0 && c < 3 ? Tyres.COMP[c] : "M";
+            cur = c >= 0 && c < Tyres.COMP.length ? Tyres.COMP[c] : "M";
         } else cur = Settings.u(Game.session != null ? Game.session.pitKey() : "pitTyre");
         Menus.tyreLabels("pauseTyre", Tutorial.active() ? 2 : Tyres.hard());
         segSet("pauseTyre", cur == null ? "" : cur);

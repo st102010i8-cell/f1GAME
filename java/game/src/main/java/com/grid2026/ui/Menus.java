@@ -164,6 +164,7 @@ public final class Menus {
         segBind("optWx", v -> {
             Options.wx = v;
             Storage.set("grid26.wx", v);
+            fitTyres();
             renderTod();
             if (Game.track != null) Night.apply();
         });
@@ -465,8 +466,28 @@ public final class Menus {
         Storage.set("grid26.form", f);
     }
 
+    /** 天氣改變：輪胎換成適合的（濕路面 = 雨胎；放晴時雨胎換回中性胎），之後還可以自己改（4.0.0-alpha.96）。 */
+    static void fitTyres() {
+        int wet = Options.wxLevel();
+        String t = Tyres.COMP[com.grid2026.car.Phy.bestComp(wet)];
+        for (String k : new String[] {"tyre", "pitTyre", "pitTyre2"}) if (wet > 0 || Tyres.index(Settings.u(k)) >= Tyres.RAIN) Settings.setU(k, t);
+        Settings.save();
+        Storage.set("grid26.wxTyre", "1");
+        renderTyrePick();
+        Screens.renderPause();
+        Garage.tyre();
+    }
+
+    /** 以前就選了下雨或濕地（那時只改畫面）的人：第一次替他換成雨胎，不會一上場就打滑。 */
+    static void fitOnce() {
+        if (Storage.get("grid26.wxTyre") != null || !com.grid2026.render.Look.on) return;
+        Storage.set("grid26.wxTyre", "1");
+        if (Options.wxLevel() > 0) fitTyres();
+    }
+
     /** 時段：依賽道（每條賽道有自己的預設）、或自己選清晨／白天／黃昏／夜間（4.0.0-alpha.3；只影響畫面）。 */
     static void renderTod() {
+        fitOnce();
         TrackDef def = TrackDefs.ALL[Options.track];
         Dom.El el = Dom.byId("optTod");
         for (int i = 0; i < el.getChildElementCount(); i++) {
@@ -507,28 +528,40 @@ public final class Menus {
 
     /** 一種輪胎的說明，數字跟著賽道用的配方（hard = 硬胎是 C 幾）。 */
     static String tyreNote(String t, int hard) {
-        int k = Tyres.index(t);
+        int k = Tyres.index(t), wet = Options.wet(), best = com.grid2026.car.Phy.bestComp(wet);
+        if (wet > 0 || k >= Tyres.RAIN) {
+            long low = Math.round((1 - com.grid2026.car.Phy.grip(k, hard, wet) / com.grid2026.car.Phy.grip(best, hard, wet)) * 100);
+            double wr = Math.round(com.grid2026.car.Phy.wear(k, hard, wet) / com.grid2026.car.Phy.wear(best, hard, wet) * 10) / 10.0;
+            return Tyres.label(k, hard) + "：" + (wet == 0 ? "雨天用的。路面是乾的，抓地力比中性胎低 " + low + "%，磨耗是 " + wr + " 倍。"
+                    : k == best ? (wet == 1 ? "雨後濕地" : "下雨") + "最適合的輪胎。" : k < Tyres.RAIN ? "路面是濕的會打滑，抓地力比" + Tyres.NAME[best] + "低 " + low + "%。"
+                    : "抓地力比" + Tyres.NAME[best] + "低 " + low + "%，磨耗是 " + wr + " 倍。");
+        }
         long g = Math.round((com.grid2026.car.Phy.compGrip(k, hard) / com.grid2026.car.Phy.compGrip(1, hard) - 1) * 100);
         double w = Math.round(com.grid2026.car.Phy.compWear(k, hard) / com.grid2026.car.Phy.compWear(1, hard) * 10) / 10.0;
         return Tyres.NAME[k] + " " + Tyres.code(k, hard) + "：" + (k == 1 ? "抓地力與壽命均衡。" : k == 0 ? "抓地力比中性胎高 " + g + "%，但磨耗是 " + w + " 倍。" : "抓地力比中性胎低 " + -g + "%，磨耗只有 " + w + " 倍。");
     }
 
-    /** 三個輪胎按鈕寫上這條賽道的級別（C1 最硬、C5 最軟）。 */
+    /** 輪胎按鈕寫上這條賽道的級別（C1 最硬、C5 最軟）；雨胎計時賽用不到，藏起來（生涯總部 cr 開頭的一律顯示）。 */
     static void tyreLabels(String id, int hard) {
         Dom.El el = Dom.byId(id);
-        for (int i = 0; i < 3; i++) Dom.child(el, i).setTextContent(Tyres.NAME[i] + " " + Tyres.code(i, hard));
+        for (int i = 0; i < Tyres.COMP.length; i++) {
+            Dom.El b = Dom.child(el, i);
+            b.setTextContent(Tyres.label(i, hard));
+            b.setHidden(i >= Tyres.RAIN && Options.tt() && !id.startsWith("cr"));
+        }
     }
 
     /** 起跑輪胎（選賽道畫面；暫停選單的那一組在 Screens）。 */
     static void renderTyrePick() {
-        String ty = Settings.u("tyre");
+        String ty = Tyres.pick("tyre");
+        Dom.byId("wxNote").setTextContent(Options.tt() ? "計時賽只改畫面，抓地力不變" : "濕路面會滑，要用雨胎");
         Dom.El el = Dom.byId("optTyre");
         for (int i = 0; i < el.getChildElementCount(); i++) {
             Dom.El b = Dom.child(el, i);
             b.setAttribute("aria-pressed", String.valueOf(b.getAttribute("data-v").equals(ty)));
         }
         tyreLabels("optTyre", Tyres.hard());
-        Dom.byId("tyreNote").setTextContent(tyreNote(ty, Tyres.hard()) + (Options.tt() ? "計時賽每條賽道都用 C2 到 C4。" : "級別從 C1（最硬）到 C5（最軟），每條賽道用其中三級。"));
+        Dom.byId("tyreNote").setTextContent(tyreNote(ty, Tyres.hard()) + (Options.tt() ? "計時賽每條賽道都用 C2 到 C4。" : Options.wet() > 0 || Tyres.index(ty) >= Tyres.RAIN ? "" : "級別從 C1（最硬）到 C5（最軟），每條賽道用其中三級。"));
     }
 
     // ---- 面板的兩個分頁：短暫交叉淡化，面板高度不變（原 tdTabSet） ----

@@ -418,7 +418,7 @@ public final class Garage {
     /** 選賽道畫面選的輪胎配方也顯示在車庫的車上。 */
     static void tyre() {
         if (G == null) return;
-        String t = Settings.u("tyre");
+        String t = Tyres.pick("tyre");
         G.band.getColor().set(Tyres.COL[Tyres.index(t)]);
         G.bandTyre.getColor().copy(G.band.getColor()).convertSRGBToLinear();
         G.tyre = t;
@@ -455,7 +455,7 @@ public final class Garage {
             return;
         }
         boolean motion = Flow.motion(), held = away() || modal();
-        if (!Settings.u("tyre").equals(G.tyre)) tyre();
+        if (!Tyres.pick("tyre").equals(G.tyre)) tyre();
         if (!motion) { // 靜態車庫：沒有開場、不環繞、車不動
             if (intro != null) {
                 introEnd();

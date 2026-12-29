@@ -594,6 +594,7 @@ public final class Main {
                         .append(",\"s\":").append(num(c.s)).append(",\"d\":").append(num(c.d)).append(",\"x\":").append(num(c.x)).append(",\"y\":").append(num(c.y)).append(",\"z\":").append(num(c.z))
                         .append(",\"h\":").append(num(c.h)).append(",\"v\":").append(num(c.v)).append(",\"pen\":").append(num(c.penalty)).append(",\"inPit\":").append(c.inPit)
                         .append(",\"best\":").append(num(c.best)).append(",\"pitDone\":").append(c.pitDone)
+                        .append(",\"ty\":[").append((int) c.tyComp).append(',').append(num(c.wear)).append(',').append(num((c.tyT0 + c.tyT1) / 2)).append(',').append(num((c.tyT2 + c.tyT3) / 2)).append(']')
                         .append(",\"rem\":").append(num(S.formOn() ? S.world.formRem(c) : Double.NaN)).append(",\"parked\":").append(c.fParked).append('}');
             }
             return b.append("]}").toString();

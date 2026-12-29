@@ -11,7 +11,7 @@ import com.grid2026.track.TrackData;
 import org.teavm.jso.JSObject;
 
 /**
- * 天氣的畫面（4.0.0-alpha.12）：晴天、雨後（路面濕、雨停了）、下雨。只改畫面，抓地力與圈速不受影響，所以成績仍然可以互相比較。
+ * 天氣的畫面（4.0.0-alpha.12）：晴天、雨後（路面濕、雨停了）、下雨。這裡只有畫面；正賽的抓地力在 {@link com.grid2026.car.Phy#grip}（4.0.0-alpha.96），計時賽不受影響。
  * <ul>
  *   <li>路面：變暗、積水映出天空（{@link Look#sheen} 裡的濕路面段落），高畫質以上再加車子與護牆的倒影（{@link #reflect}）。</li>
  *   <li>天空與光線：由 {@link Atmos} 混成陰天。</li>
@@ -33,7 +33,7 @@ public final class Weather {
 
     /** 玩家的選擇；原本的畫法（舊裝置）沒有濕路面。 */
     static int want() {
-        return !Look.on ? DRY : "rain".equals(Options.wx) ? RAIN : "damp".equals(Options.wx) ? DAMP : DRY;
+        return Options.wxLevel();
     }
 
     /** 套用到目前的賽道（{@link Atmos#apply} 呼叫）。 */

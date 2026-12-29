@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.95";
+    public static final String VERSION = "4.0.0-alpha.96";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "*{touch-action:manipulation}\n#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -154,6 +154,7 @@ public final class Page {
             // 選賽道畫面後面發光的賽道會穿過字：面板與賽道卡片加上底色
             + "#trackScreen:not(#z) .tdPanel,#trackScreen:not(#z) .trk{background-color:rgba(9,12,16,.74)}\n"
             + "body.compact:not(#z) #trackScreen #optTod button{flex:1 1 auto;padding-left:0;padding-right:0;letter-spacing:0}body.ovOpen #garSkip{visibility:hidden}\n"
+            + "body.compact #trackScreen #optTyre button{flex:1 0 30%;white-space:nowrap}\n" // 五種輪胎在手機上排兩列：乾胎一列、雨胎一列
             + "#optTod button,#optWx button{padding-left:3px;padding-right:3px}\n" // 4.0：五個時段，手機上字不貼邊
             // 3.4：全螢幕的選單面板（設定、暫停、排行榜…）高度＝實際看得到的畫面（visualViewport，iOS 的網址列、工具列不算），
             // 不用 inset:0（iOS 上可能比看得到的範圍高，最下面的內容藏在工具列後面、捲到底又彈回去）；高度含上下內距（border-box，
