@@ -566,7 +566,7 @@ public final class Look {
                   float cP=smoothstep(0.6,0.9,cG)*(1.0-cM);cF+=cP*0.10;
                   reflectedLight.directSpecular+=gCoat(cR)*gShv*cP*(0.05+0.9*(cF-0.12));
                   #if !defined( G_LITE ) && defined( USE_MAP )
-                  highp vec2 fu=vUv*1300.0;float fk=1.0-smoothstep(0.35,0.9,max(fwidth(fu.x),fwidth(fu.y)));
+                  highp vec2 fu=vUv*1300.0;float fw=max(fwidth(fu.x),fwidth(fu.y)),fk=smoothstep(1.5,4.0,length(vViewPosition))*(1.0-smoothstep(0.35,0.9,fw));
                   if(fk*cP>0.0){vec2 fj=vec2(gPh(floor(fu)),gPh(floor(fu)+7.0))-0.5;vec3 fr=normalize(cR+vec3(fj.x,abs(fj.x*fj.y),fj.y)*1.1);
                     reflectedLight.directSpecular+=gA[9].rgb*diffuseColor.rgb*pow(max(dot(fr,gA[0].xyz),0.0),24.0)*gShv*fk*cP*0.9;}
                   #endif
