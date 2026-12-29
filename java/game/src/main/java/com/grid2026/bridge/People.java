@@ -51,11 +51,11 @@ public final class People {
             + "transformed+=fl*(-I*B*.0085*(1.-smoothstep(-.9,.15,c))*exp(-d*d/.0018)+n*B*.0045*smoothstep(-.3,.8,c)*exp(-(abs(d)-.045)*(abs(d)-.045)/.0007));"
             + "vec3 ax=Mu*(du*fl),wn=Mu*(n*fl);if(t1>l1){ax=Mf*(df*fl);wn=Mf*(n*fl);}"
             + "drop=k*(1.-ax.y*ax.y)*(1.-smoothstep(-.9,.2,wn.y))*.011*(t1<l1?sin(3.14159*clamp(t1/l1,0.,1.)):sin(3.14159*clamp(d/l2,0.,1.)));}}\\n#include <skinning_vertex>\\ntransformed.y-=drop;');"
-            // 高度 x（公尺）與陰影 y：手肘內側往外散開的皺褶、前臂的扭紋；在像素上從綁定姿勢的位置算，三角形再大也是平順的
+            // 高度 x（公尺）與陰影 y：手肘內側往外散開的皺褶、前臂的扭紋；在像素上從綁定姿勢的位置算，三角形再大也是平順的；max(0.,…)：有些顯示卡的 cos 會略小於 −1，負數的 pow 是 NaN，畫面上是一點一點的黑點（4.0.0-alpha.97）
             + "s.fragmentShader=K+'vec2 fdH(vec3 p,vec3 I){vec3 du=normalize(fE-fA),df=normalize(fH-fE),m=normalize(du+df),q=p-fE;float d=dot(q,m);vec3 r=q-m*d;float rl=length(r);r/=max(rl,1e-4);"
             + "vec3 i=normalize(I-m*dot(I,m)+vec3(0.,0.,1e-4)),S=cross(m,i);float c=dot(r,i),an=atan(dot(r,S),c),k=1.-smoothstep(.085,.105,rl);"
-            + "float w=min(vFi.w,1.3)*exp(-d*d/.0055)*smoothstep(-.9,.45,c)*k,ph=d*225./(1.25-.4*c)+.9*sin(an*2.+.6)+.7*sin(d*31.+an),g=pow(.5+.5*cos(ph),1.4);"
-            + "float e=dot(q,df),tw=min(abs(vFw),1.)*smoothstep(.03,.08,e)*(1.-smoothstep(.2,.26,e))*k,h=pow(.5+.5*cos(an*3.+e*42.*sign(vFw)),1.4);"
+            + "float w=min(vFi.w,1.3)*exp(-d*d/.0055)*smoothstep(-.9,.45,c)*k,ph=d*225./(1.25-.4*c)+.9*sin(an*2.+.6)+.7*sin(d*31.+an),g=pow(max(0.,.5+.5*cos(ph)),1.4);"
+            + "float e=dot(q,df),tw=min(abs(vFw),1.)*smoothstep(.03,.08,e)*(1.-smoothstep(.2,.26,e))*k,h=pow(max(0.,.5+.5*cos(an*3.+e*42.*sign(vFw))),1.4);"
             + "return vec2(w*.0054*g+tw*.0030*h,w*.36*(1.-g)+tw*.15*(1.-h));}\\n'"
             + "+s.fragmentShader.replace('#include <specularmap_fragment>','#include <specularmap_fragment>\\nvec2 fd=vec2(0.);float fdA=(vFi.w>.02||abs(vFw)>.05)&&vFp.x>.17&&vFp.y>.86&&vFp.y<1.58?1.-smoothstep(.006,.014,length(fwidth(vFp))):0.;"
             + "if(fdA>0.){fd=fdH(vFp,vFi.xyz)*fdA;diffuseColor.rgb*=1.-fd.y;}')"
