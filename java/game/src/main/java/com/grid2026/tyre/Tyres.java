@@ -1,6 +1,7 @@
 package com.grid2026.tyre;
 
 import com.grid2026.race.Options;
+import com.grid2026.save.Settings;
 
 /**
  * 輪胎配方與溫度、壽命的顯示門檻（原 js/physics.js 的 TYRES、TY_*、newTyres）。抓地與磨耗的計算在
@@ -10,14 +11,18 @@ public final class Tyres {
     private Tyres() {
     }
 
-    /** 配方代號，順序即 Java 核心的 tyComp 編號（0 軟、1 中、2 硬；原 TY_COMP）。 */
-    public static final String[] COMP = {"S", "M", "H"};
+    /** 配方代號，順序即 Java 核心的 tyComp 編號（0 軟、1 中、2 硬、3 半雨胎、4 全雨胎）。 */
+    public static final String[] COMP = {"S", "M", "H", "I", "W"};
     /** 中文名稱。 */
-    public static final String[] NAME = {"軟胎", "中性胎", "硬胎"};
-    /** 抓地、磨耗、升溫倍率（與 Phy 相同的值，給選單顯示）。 */
+    public static final String[] NAME = {"軟胎", "中性胎", "硬胎", "半雨胎", "全雨胎"};
+    /** 雨胎從這個編號開始（4.0.0-alpha.96）。 */
+    public static final int RAIN = 3;
+    /** 電腦車裝的輪胎（它們沒有輪胎模型，只有畫面）：乾路面中性胎，濕路面換雨胎；開賽時決定。 */
+    public static int rivals = 1;
+    /** 乾胎的抓地、磨耗、升溫倍率（與 Phy 相同的值，給選單顯示）。 */
     public static final double[] GRIP = {1.08, 1, 0.94}, WEAR = {2.8, 1, 0.45}, HEAT = {1.25, 1, 0.8};
     /** 顏色（輪胎面板、車輪色環）。 */
-    public static final String[] COL = {"#e8353b", "#f2c230", "#e8edf3"};
+    public static final String[] COL = {"#e8353b", "#f2c230", "#e8edf3", "#35c46a", "#2f7df0"};
     /** 最佳工作溫度範圍（°C）。 */
     public static final double[] BEST = {85, 105};
     /** 輪胎面板的顏色門檻：低於 [0] 藍、到 [1] 綠、到 [2] 橘、以上紅。 */
@@ -30,8 +35,14 @@ public final class Tyres {
 
     /** 配方代號 → 編號（找不到時當成中性胎，與 newTyres 相同）。 */
     public static int index(String k) {
-        for (int i = 0; i < 3; i++) if (COMP[i].equals(k)) return i;
+        for (int i = 0; i < COMP.length; i++) if (COMP[i].equals(k)) return i;
         return 1;
+    }
+
+    /** 設定裡選的輪胎（tyre、pitTyre、pitTyre2）；計時賽的路面都是乾的，選了雨胎也用中性胎。 */
+    public static String pick(String key) {
+        String v = Settings.u(key);
+        return Options.tt() && index(v) >= RAIN ? "M" : v;
     }
 
     /**
@@ -50,9 +61,14 @@ public final class Tyres {
         return Options.tt() ? 2 : hard(Options.track);
     }
 
-    /** 第 comp 種（0 軟、1 中、2 硬）的級別，例如 C4。 */
+    /** 第 comp 種的級別，例如 C4；半雨胎是 I、全雨胎是 W。 */
     public static String code(int comp, int hard) {
-        return "C" + (hard + 2 - comp);
+        return comp >= RAIN ? COMP[comp] : "C" + (hard + 2 - comp);
+    }
+
+    /** 名稱加級別，例如「軟胎 C4」；雨胎沒有級別。 */
+    public static String label(int comp, int hard) {
+        return comp >= RAIN ? NAME[comp] : NAME[comp] + " " + code(comp, hard);
     }
 
     /** 溫度對應的面板顏色（原 tyHudCol）。 */

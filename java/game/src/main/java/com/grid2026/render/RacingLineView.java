@@ -237,7 +237,7 @@ public final class RacingLineView {
         if (chev != null && chev.isVisible() != d3) chev.setVisible(d3);
         if (!vis) return;
         for (int c = 0; c < rlN; c++) rlSet((rlI0 + c) % N, 0, 0, 0, 0);
-        RacingLine.severity(prof, N, T.ds, p.v, p.idx, pc.team.grip, rlSev);
+        RacingLine.severity(prof, N, T.ds, p.v, p.idx, pc.team.grip * S.wetK, rlSev);
         int i0 = (p.idx + 2) % N;
         boolean flash = p.aero > 0.5 && (((long) (Js.now() / 110)) & 1) != 0;
         if (d3) {

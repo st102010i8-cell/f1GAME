@@ -144,9 +144,14 @@ public final class Career {
     private static final double WEAR = 2.2;
     /** 12 分鐘的比賽裡，C4、C3、C2 大約幾分鐘後明顯衰退（沒有升級時）。 */
     private static final double[] LIFE_MIN = {3.6, 8.5, 19.8};
+    /** 雨胎在濕路面上：路面 1、2 時一圈比乾路面多花幾倍時間；磨耗 1 倍時大約幾分鐘後明顯衰退（4.0.0-alpha.96）。 */
+    private static final double[] WET_LAP = {1, 1.04, 1.07};
+    private static final double WET_LIFE = 10;
 
     /** 這條賽道上，軟（0）、中（1）、硬胎（2）大約跑幾圈後明顯衰退。 */
     public static int tyreLaps(int comp, int track) {
+        int hd = Tyres.hard(track), wet = Options.wxLevel();
+        if (wet > 0) return Math.max(1, (int) Math.round(WET_LIFE / Phy.wear(comp, hd, wet) * minutes() / 12 / STOP_WEAR[stops(Season.raced())] / (1 - 0.06 * up[TYRE]) * 60 / (LAP_S[track] * WET_LAP[wet])));
         return Math.max(1, (int) Math.round(LIFE_MIN[comp] * Phy.TY_WEAR[comp] / Phy.compWear(comp, Tyres.hard(track)) * minutes() / 12 / STOP_WEAR[stops(Season.raced())] / (1 - 0.06 * up[TYRE]) * 60 / LAP_S[track]));
     }
 
@@ -167,7 +172,7 @@ public final class Career {
 
     /** 這條賽道要跑幾圈。 */
     public static int laps(int track) {
-        return Math.max(4, (int) Math.round((minutes() * 60 - PIT_S * stops(Season.raced())) / LAP_S[track]));
+        return Math.max(4, (int) Math.round((minutes() * 60 - PIT_S * stops(Season.raced())) / (LAP_S[track] * WET_LAP[Options.wxLevel()])));
     }
 
     // ================= 規定的進站次數（4.0.0-alpha.87） =================

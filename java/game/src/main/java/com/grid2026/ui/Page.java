@@ -155,6 +155,7 @@ public final class Page {
             // 選賽道畫面後面發光的賽道會穿過字：面板與賽道卡片加上底色
             + "#trackScreen:not(#z) .tdPanel,#trackScreen:not(#z) .trk{background-color:rgba(9,12,16,.74)}\n"
             + "body.compact:not(#z) #trackScreen #optTod button{flex:1 1 auto;padding-left:0;padding-right:0;letter-spacing:0}body.ovOpen #garSkip{visibility:hidden}\n"
+            + "body.compact #trackScreen #optTyre button{flex:1 0 30%;white-space:nowrap}\n" // 五種輪胎在手機上排兩列：乾胎一列、雨胎一列
             + "#optTod button,#optWx button{padding-left:3px;padding-right:3px}\n" // 4.0：五個時段，手機上字不貼邊
             // 3.4：全螢幕的選單面板（設定、暫停、排行榜…）高度＝實際看得到的畫面（visualViewport，iOS 的網址列、工具列不算），
             // 不用 inset:0（iOS 上可能比看得到的範圍高，最下面的內容藏在工具列後面、捲到底又彈回去）；高度含上下內距（border-box，

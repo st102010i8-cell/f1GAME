@@ -62,6 +62,13 @@ public final class Phy {
     private static final double[] S_GRIP = {1.04, 1, 0.945}, S_WEAR = {2.4, 1, 0.6}, S_HEAT = {1.1, 1, 0.85};
     static double[] tyG = TY_GRIP, tyW = TY_WEAR, tyH = TY_HEAT;
 
+    /**
+     * 4.0.0-alpha.96：雨胎（編號 3 = 半雨胎、4 = 全雨胎）與濕路面。第一層是路面：0 乾、1 雨後濕地、2 下雨；
+     * 雨胎的數字以這條賽道「乾路面的中性胎」為 1，乾胎的是和乾路面相比的倍率。
+     */
+    private static final double[][] R_GRIP = {{0.92, 0.86}, {0.90, 0.85}, {0.79, 0.84}}, R_WEAR = {{5, 8}, {1.3, 2.4}, {0.9, 1.2}}, R_HEAT = {{1.5, 1.7}, {1.25, 1.45}, {1.2, 1.25}};
+    private static final double[] SLICK_GRIP = {1, 0.76, 0.62}, SLICK_WEAR = {1, 0.7, 0.6}, SLICK_HEAT = {1, 0.8, 0.65};
+
     /** 硬胎是 C{@code hard}（1–3）時，第 comp 種（0 軟、1 中、2 硬）的抓地、磨耗、升溫倍率。 */
     public static double compGrip(int comp, int hard) {
         return hard == 2 ? TY_GRIP[comp] : C_GRIP[hard + 1 - comp] * S_GRIP[hard - 1];
@@ -75,13 +82,35 @@ public final class Phy {
         return hard == 2 ? TY_HEAT[comp] : C_HEAT[hard + 1 - comp] * S_HEAT[hard - 1];
     }
 
-    /** 比賽開始前：換上這條賽道的三級配方。 */
-    public static void compounds(int hard) {
-        double[] g = new double[3], w = new double[3], h = new double[3];
-        for (int i = 0; i < 3; i++) {
-            g[i] = compGrip(i, hard);
-            w[i] = compWear(i, hard);
-            h[i] = compHeat(i, hard);
+    /** 路面 wet（0 乾、1 雨後濕地、2 下雨）時，第 comp 種（0–2 乾胎、3 半雨胎、4 全雨胎）的抓地、磨耗、升溫倍率。 */
+    public static double grip(int comp, int hard, int wet) {
+        return comp < 3 ? compGrip(comp, hard) * SLICK_GRIP[wet] : compGrip(1, hard) * R_GRIP[wet][comp - 3];
+    }
+
+    public static double wear(int comp, int hard, int wet) {
+        return comp < 3 ? compWear(comp, hard) * SLICK_WEAR[wet] : compWear(1, hard) * R_WEAR[wet][comp - 3];
+    }
+
+    public static double heat(int comp, int hard, int wet) {
+        return comp < 3 ? compHeat(comp, hard) * SLICK_HEAT[wet] : compHeat(1, hard) * R_HEAT[wet][comp - 3];
+    }
+
+    /** 路面 wet 時最適合的輪胎（乾路面以中性胎為準），和它的抓地相對乾路面中性胎的倍率：電腦車用這種胎、照這個倍率變慢。 */
+    public static int bestComp(int wet) {
+        return wet == 0 ? 1 : wet + 2;
+    }
+
+    public static double wetGrip(int wet) {
+        return wet == 0 ? 1 : R_GRIP[wet][wet - 1];
+    }
+
+    /** 比賽開始前：換上這條賽道、這種路面的配方。 */
+    public static void compounds(int hard, int wet) {
+        double[] g = new double[5], w = new double[5], h = new double[5];
+        for (int i = 0; i < 5; i++) {
+            g[i] = grip(i, hard, wet);
+            w[i] = wear(i, hard, wet);
+            h[i] = heat(i, hard, wet);
         }
         tyG = g;
         tyW = w;

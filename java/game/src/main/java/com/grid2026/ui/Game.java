@@ -578,6 +578,7 @@ public final class Game {
         if (Flow.nav) return;
         Engine.silence();
         Controls.releasePads();
+        Menus.fitOnce();
         boolean m = Flow.motion();
         double delay = 0, dur = m ? 0.22 : 0.2;
         if ("tracks".equals(state) && TrackPreview.on) {
