@@ -25,7 +25,7 @@ public final class Options {
     public static String form = "auto";
     /** 時段："auto" 依賽道（每條賽道有自己的預設）、"dawn" 清晨、"day" 白天、"dusk" 黃昏、"night" 夜間（grid26.tod）；只影響畫面。 */
     public static String tod = "auto";
-    /** 天氣（4.0.0-alpha.12，只改畫面）：dry 晴天、damp 雨後、rain 下雨。 */
+    /** 天氣：dry 晴天、damp 雨後、rain 下雨。4.0.0-alpha.96 起正賽的濕路面會滑（{@link #wet}）；計時賽只改畫面。 */
     public static String wx = "dry";
     /** 視角：0 追尾、1 駕駛艙、2 車頂。 */
     public static int camMode = 0;
@@ -69,6 +69,16 @@ public final class Options {
         if (sp == 0 || sp == Race.START_TT || sp == 1 || sp == 4 || sp == 8) start = (int) sp;
         double cm = JsMath.parse(Storage.get("grid26.cam"));
         camMode = cm >= 0 && cm <= 2 && cm == Math.floor(cm) ? (int) cm : 0;
+    }
+
+    /** 選的天氣讓路面多濕：0 乾、1 雨後濕地、2 下雨。原本的畫法（舊裝置）沒有濕路面，一律是乾的。 */
+    public static int wxLevel() {
+        return !com.grid2026.render.Look.on ? 0 : "rain".equals(wx) ? 2 : "damp".equals(wx) ? 1 : 0;
+    }
+
+    /** 影響抓地力的濕度：計時賽一律是乾的，成績才能比較。 */
+    public static int wet() {
+        return tt() ? 0 : wxLevel();
     }
 
     public static boolean tt() {

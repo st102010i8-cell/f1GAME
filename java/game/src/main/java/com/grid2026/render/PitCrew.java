@@ -412,7 +412,7 @@ public final class PitCrew {
         private Three.Obj3D wheel(int i, Three.Mesh[] keepM) {
             Three.Obj3D o = Three.group();
             Three.Geometry[] w = CarModel.wheelGeo(i);
-            Three.Mesh t = Three.mesh(w[1], CarModel.rubber), b = Three.mesh(w[3], CarModel.compMat(1));
+            Three.Mesh t = Three.mesh(w[1], CarModel.rubber), b = Three.mesh(w[5], CarModel.compMat(1));
             t.setCastShadow(true);
             keepM[i] = t;
             keepM[i + 4] = b;
@@ -420,6 +420,11 @@ public final class PitCrew {
             o.add(b);
             frame.add(o);
             return o;
+        }
+
+        /** 車上的配方；電腦車沒有輪胎模型，用這一場電腦車的輪胎。 */
+        private int on(int c) {
+            return c >= 0 ? c : com.grid2026.tyre.Tyres.rivals;
         }
 
         private void comp(Three.Mesh[] ws, int c) {
@@ -484,7 +489,7 @@ public final class PitCrew {
             if (pt > 0) {
                 if (stopT <= 0 || pt < stopT - .5) { // 剛停下：計時賽從車位出發時已經算換好，不演
                     service = !s.pitDone;
-                    oldC = s.tyComp;
+                    oldC = on(s.tyComp);
                 }
                 // 物理每秒 120 步、畫面不一定：自己走時間，再慢慢對回物理的秒數，每一格前進的量才會一樣
                 double er = pt - stopT;
@@ -554,9 +559,9 @@ public final class PitCrew {
             frame.getRotation().set(-Math.atan(T.gr[at.i]), at.h + fh, 0, "YXZ");
             frame.updateMatrixWorld(true);
             Three.worldQuat(frame, q0);
-            int nw = s.pitTyre >= 0 ? s.pitTyre : s.tyComp;
+            int nw = s.pitTyre >= 0 ? s.pitTyre : on(s.tyComp);
             if (stopT < SERVICE && propN != nw && nw >= 0) comp(newM, propN = nw);
-            if (stopT <= 0) oldC = s.tyComp;
+            if (stopT <= 0) oldC = on(s.tyComp);
             if (propO != oldC && oldC >= 0) comp(oldM, propO = oldC);
             lampMat.getColor().setHex(t > 2.06 && (s.pitDone || car.me) || out > 0 ? 0x2cff5e : 0xff2a1c);
             double now = Js.now() / 1000;

@@ -118,9 +118,9 @@ public final class CarModel {
         envK = Three.uniformF(1);
         carbon = Look.car(Three.carMaterial(Params.of().o("map", CarPaint.weave()).get(), envTop, envHor, envK));
         floorMat = rubber = darkMat = visorMat = exhMat = carbon;
-        bandMats = new Three.Material[3];
+        bandMats = new Three.Material[Tyres.COL.length];
         bandTex = CarPaint.band();
-        for (int i = 0; i < 3; i++) bandMats[i] = bandMat(Three.color(Tyres.COL[i]));
+        for (int i = 0; i < bandMats.length; i++) bandMats[i] = bandMat(Three.color(Tyres.COL[i]));
         bandMat = bandMats[1];
         lightMat = Look.glow(Three.basic(Params.of().hex("color", 0xff2418).get()));
         amberMat = Look.glow(Three.basic(Params.of().hex("color", 0xffa316).get()));
@@ -494,9 +494,9 @@ public final class CarModel {
         People.steer(hands, k[0], k[1], k[2], k[3]);
     }
 
-    /** 輪胎配方（0 軟、1 中、2 硬）：胎壁色環的顏色。 */
+    /** 輪胎配方（0 軟、1 中、2 硬、3 半雨胎、4 全雨胎）：胎壁色環的顏色。 */
     public void setTyre(int c) {
-        if (c < 0 || c > 2 || c == comp) return;
+        if (c < 0 || c >= bandMats.length || c == comp) return;
         comp = c;
         CarShape.Set g = CarShape.get(DETAIL[Gfx.lv][level]);
         for (int i = 0; i < 4; i++) {
@@ -514,11 +514,11 @@ public final class CarModel {
 
     private boolean wheelsOff;
 
-    /** 第 i 個輪子的幾何（三種配方、色環），維修人員拿的輪子用。 */
+    /** 第 i 個輪子的幾何（各種配方，最後一個是色環），維修人員拿的輪子用。 */
     static Three.Geometry[] wheelGeo(int i) {
         CarShape.Set g = CarShape.get(1);
         Three.Geometry[] w = i < 2 ? g.wheelF : g.wheelR;
-        return new Three.Geometry[] {w[0], w[1], w[2], i < 2 ? g.bandF : g.bandR};
+        return new Three.Geometry[] {w[0], w[1], w[2], w[3], w[4], i < 2 ? g.bandF : g.bandR};
     }
 
     /** 配方 c 的色環材質（共用，不釋放）。 */

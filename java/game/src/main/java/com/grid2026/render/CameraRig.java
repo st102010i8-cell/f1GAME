@@ -341,7 +341,7 @@ public final class CameraRig {
                     c.model.setLevel(far);
                 }
             }
-            c.model.setTyre((int) s.tyComp);
+            c.model.setTyre(s.tyComp >= 0 ? (int) s.tyComp : com.grid2026.tyre.Tyres.rivals);
             c.model.setAero(s.aero);
             c.wheelRot += s.v * dt / 0.36;
             for (Three.Obj3D w : c.model.wheels) w.getRotation().setX(c.wheelRot);

@@ -177,12 +177,24 @@ public final class RaceSession {
         world.ks = T.ks;
         world.gr = T.gr;
         world.prof = new double[Team.ALL.length][];
+        profiles(1);
+    }
+
+    /** 每個車隊的速度曲線；grip = 路面的抓地倍率（濕路面小於 1）。 */
+    private void profiles(double grip) {
         for (int t = 0; t < Team.ALL.length; t++) {
-            double[] p = RacingLine.profile(T, T.ks, T.gr, Team.ALL[t].grip, Team.ALL[t].power);
+            double[] p = RacingLine.profile(T, T.ks, T.gr, Team.ALL[t].grip * grip, Team.ALL[t].power);
             for (int i = 0; i < p.length; i++) p[i] = JsMath.f32(p[i]);
             world.prof[t] = p;
         }
     }
+
+    /** 這一場的路面多濕：0 乾、1 雨後濕地、2 下雨（4.0.0-alpha.96）；開賽時決定。 */
+    public int wet;
+    /** 路面的抓地倍率（用最適合的輪胎時）。 */
+    public double wetK = 1;
+    /** 已經提醒過輪胎不適合這種路面。 */
+    private boolean wetTold;
 
     /** 發車線的位置（原 gridLine：賽道真正的起跑線在計時線之後幾公尺）。 */
     public double gridLine() {
@@ -268,6 +280,12 @@ public final class RaceSession {
         race.ttBest = Leaderboard.record(T.def.id);
         double[] in = io.clone();
         int n = race.grid(in, io);
+        // 排位用乾路面的速度（要和計時賽的最佳圈比），排好才換成這一場的路面
+        wet = tut ? 0 : Options.wet();
+        double wk = Phy.wetGrip(wet);
+        if (wk != wetK) profiles(wetK = wk);
+        wetTold = false;
+        Tyres.rivals = Phy.bestComp(wet);
         com.grid2026.render.CameraRig.fxWorld = world; // 3.5：電腦車的車身動態（畫面）讀這場比賽的提示
         com.grid2026.render.CameraRig.fxTrack = T;
         buf = new double[Math.max(1, n) * CarState.SLOT];
@@ -312,7 +330,7 @@ public final class RaceSession {
         r.aiPhys = "1".equals(Js.query("aiphys"));
         String rec = Options.tt() ? Storage.get(Leaderboard.ttKey()) : null;
         ttRec = rec == null ? Double.NaN : JsMath.parse(rec);
-        Phy.compounds(tut ? 2 : Tyres.hard());
+        Phy.compounds(tut ? 2 : Tyres.hard(), wet);
         pit2 = false;
         core.wearK = Options.tt() ? 0 : Career.wear(); // 4.0.0-alpha.84：計時賽的輪胎不磨耗（溫度照舊）
         core.absReset();
@@ -440,7 +458,7 @@ public final class RaceSession {
         put(o, "wear", 0);
         if (c.me) {
             // 玩家：新胎（教學固定中性胎）
-            put(o, "tyComp", Tyres.index(tut ? "M" : Settings.u("tyre")));
+            put(o, "tyComp", Tyres.index(tut ? "M" : Tyres.pick("tyre")));
             for (int w = 0; w < 4; w++) {
                 put(o, "tyW" + w, 0);
                 put(o, "tyT" + w, Tyres.T0);
@@ -449,7 +467,7 @@ public final class RaceSession {
             put(o, "tyComp", -1);
         }
         put(o, "tyWarned", 0);
-        put(o, "teamGrip", c.me ? c.team.grip * Career.grip() : c.team.grip); // 生涯：玩家的車有升級
+        put(o, "teamGrip", c.me ? c.team.grip * Career.grip() : c.team.grip * wetK); // 電腦車沒有輪胎模型，濕路面直接算進抓地。生涯：玩家的車有升級
         put(o, "teamPower", c.me ? c.team.power * Career.power() : c.team.power);
         packSet(o, c);
         put(o, "ev", 0);
@@ -525,7 +543,7 @@ public final class RaceSession {
         put(o, "charge", or(Settings.un("charge"), 2) * Career.charge());
         put(o, "modeKW", Ers.KW[ersMode()]);
         if (race.stops >= 1 && c.st.ap == 0) pit2 = true; // 第一次進站已經開出維修道
-        String pt = Settings.u(pitKey());
+        String pt = Tyres.pick(pitKey());
         put(o, "pitTyre", pt != null && !pt.isEmpty() ? indexOfComp(pt) : -1);
         put(o, "boxS", T.hasPit ? T.pitBoxes[Options.team] : 0);
     }
@@ -539,7 +557,7 @@ public final class RaceSession {
     }
 
     private static int indexOfComp(String k) {
-        for (int i = 0; i < 3; i++) if (Tyres.COMP[i].equals(k)) return i;
+        for (int i = 0; i < Tyres.COMP.length; i++) if (Tyres.COMP[i].equals(k)) return i;
         return -1;
     }
 
@@ -570,6 +588,11 @@ public final class RaceSession {
     /** 一個固定時間步（原 simStep）：記下上一步的姿態、寫入輸入、跑一步、處理事件。 */
     public void step(double h) {
         if (player == null) return;
+        if (!wetTold && race.modeRace && race.raceT > 4 && race.phase == Race.PH_RACE) { // 起步的無線電講完再提醒
+            wetTold = true;
+            if (wet > 0 && player.st.tyComp < Tyres.RAIN) radio("路面是濕的，乾胎會打滑，進站換" + Tyres.NAME[Phy.bestComp(wet)], "wet", 99);
+            else if (wet == 0 && player.st.tyComp >= Tyres.RAIN) radio("路面是乾的，雨胎磨得很快，進站換乾胎", "wet", 99);
+        }
         for (int q = 0; q < cars.size(); q++) {
             Car c = cars.get(q);
             CarState s = c.st;
@@ -972,8 +995,8 @@ public final class RaceSession {
         }
         if ((e & CarCore.EV_PIT_TYRE) != 0 && player != null) {
             int comp = (int) player.st.tyComp;
-            int ty = comp >= 0 && comp < 3 ? comp : 1;
-            ui.toast("換上新的" + Tyres.NAME[ty] + " " + Tyres.code(ty, Tyres.hard()));
+            int ty = comp >= 0 && comp < Tyres.COMP.length ? comp : 1;
+            ui.toast("換上新的" + Tyres.label(ty, Tyres.hard()));
             radio("新胎裝好了，出發！", "pit", 1);
         }
     }
