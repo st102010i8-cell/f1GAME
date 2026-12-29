@@ -14,10 +14,11 @@ JE={i:tl(f'finger{i}-3.L')*K for i in range(1,6)}
 WR=JN['wrist'].copy(); kn=(JN['finger3-1']+JN['finger4-1'])/2
 def frame(d,up): z,y=aim(d,up); return np.stack([np.cross(y,z),y,z])
 A0=frame(kn-WR,JN['finger2-1']-JN['finger5-1'])
-loc=lambda p:(np.asarray(p)-WR)@A0.T
+HK=.92                                                 # 手的大小（手腕到中指尖 19.5 公分，原本的人體偏大）
+loc=lambda p:(np.asarray(p)-WR)@A0.T*HK
 J0={k:loc(v) for k,v in JN.items()}; E0={k:loc(v) for k,v in JE.items()}
 # ---------- 握住 ----------
-FR={2:.0092,3:.0095,4:.0090,5:.0080,1:.0108}          # 手指的半徑
+FR={2:.0087,3:.0090,4:.0085,5:.0076,1:.0100}          # 手指的半徑
 def place(dirz,upy): z,y=aim(np.array(dirz,float),np.array(upy,float)); return np.stack([np.cross(y,z),y,z],1)
 def fit_(f,x,n):
     """Nelder–Mead：不需要導數的最小化 → (x, f(x))"""
@@ -68,7 +69,7 @@ def thumb(R,o,tip,face):
     g=np.random.default_rng(1); b=min((fit_(cost,g.normal(size=5)*.25,2500) for _ in range(8)),key=lambda r:r[1]); return fk(b[0])[0],b[0],b[1],[v@R.T+o for v in fk(b[0])[1]]
 
 # ---------- 握姿（用上面的函式最佳化出來的）：掌心離握把、沿手往前、方向、仰角、傾斜、高度 ----------
-GRIP=(31.64,-24.06,-5.18,19.3,-2.66,-12.35); PR={2:(35,45,25),3:(50,75,40),4:(55,75,40),5:(55,70,40)}; TIP=np.array([.112,.046,-.031])
+GRIP=(31.31,-26.17,-23.32,16.96,-11.14,-14.42); PR={2:(35,45,25),3:(50,75,40),4:(55,75,40),5:(55,70,40)}; TIP=np.array([.112,.046,-.031])
 def hold(p=GRIP):
     dep,back,phi,pit,roll,dy=p; ph,pt,r=np.radians([phi,pit,roll]); R=place([np.sin(ph)*np.cos(pt),np.sin(pt),np.cos(ph)*np.cos(pt)],[-np.sin(r),np.cos(r),0])
     g0=(J0['finger3-1']+J0['finger4-1'])/2+np.array([-dep/1000,0,back/1000]); return R,np.array([.1435,dy/1000,0])-R@g0
@@ -99,7 +100,11 @@ def grip_mesh():
     W/=W.sum(1,keepdims=True)
     up,F=quads(F); uu,Fu=quads(Fu); X=up(X); W=up(W); uv=uu(uv); T,Tu=tris(F),tris(Fu)
     # 手套：指甲、關節的細節抹平，再往外長一層布
-    X=smooth(X,T,3,.5); tip=np.clip((near(X)[1]-2.2)/.5,0,1); X=smooth(X,T,14,.5*tip); N=normals(X,T); X=X+N*(.0021+.0007*tip)[:,None]; rest=X.copy(); r=np.hypot(X[:,0],X[:,1]); k=S(-.002,-.016,X[:,2]); f=np.minimum(1,(.0262-.002*k)/np.maximum(r,1e-6)); X[:,:2]*=(1+(f-1)*k)[:,None]
+    X=smooth(X,T,2,.45); fi,s,_,dv=near(X); tip=np.clip((s-2.2)/.5,0,1); X=smooth(X,T,6,.5*tip); N=normals(X,T)
+    # 關節鼓、指節中段收、指背比指腹平：戴了手套還看得出一節一節
+    k_=(dv[:,0]>0)*np.clip(dv[:,0]/.007,0,1); jt=np.exp(-((s-1)/.17)**2)+.75*np.exp(-((s-2)/.17)**2); md=np.exp(-((s-.5)/.22)**2)*(fi>1)+np.exp(-((s-1.5)/.2)**2); on=(s>.05)
+    jt=np.where(fi==1,np.exp(-((s-1)/.22)**2)*1.2+np.exp(-((s-2)/.2)**2),jt); X=X+N*(.0017+.0008*tip+on*(.0013*jt*(.45+.55*np.where(fi==1,1,k_))-.0007*md))[:,None]; X=smooth(X,T,1,.4) 
+    rest=X.copy(); r=np.hypot(X[:,0],X[:,1]); k=S(-.002,-.016,X[:,2]); f=np.minimum(1,(.0262-.002*k)/np.maximum(r,1e-6)); X[:,:2]*=(1+(f-1)*k)[:,None]
     Y=W[:,:1]*X
     for i in pose:
         for k,(C,q) in enumerate(pose[i]):
@@ -117,9 +122,9 @@ def grip_mesh():
 def capsules(R,o,pose):
     c=[(a,b,BR) for a,b in zip(BAR[:-1],BAR[1:])]
     for i in pose:
-        for k,(C,q) in enumerate(pose[i]): a=R@q+o; c.append((a,a+R@C@(ENDS[i,k][1]-ENDS[i,k][0]),FR[i]*.95))
+        for k,(C,q) in enumerate(pose[i]): a=R@q+o; c.append((a,a+R@C@(ENDS[i,k][1]-ENDS[i,k][0])*(.72 if k==2 else 1),FR[i]*.82))
     c+=[(R@(J0['finger%d-1'%i]*.35)+o,R@(J0['finger%d-1'%i]*.88)+o,.011) for i in(2,3,4,5)]
-    c+=[(np.array([-.09,y,0]),np.array([.10,y,0]),.022) for y in(-.055,-.02,.015,.045)]; return c
+    c+=[(np.array([-.09,y,0]),np.array([.096,y,0]),.0115) for y in np.arange(-.062,.056,.019)]; return c
 def shade(X,N,caps,rays=96,far=.045):
     """環境光遮蔽：往外的方向有多少碰到手指、手掌或方向盤（都當成膠囊）"""
     g=np.random.default_rng(4).normal(size=(rays,3)); g/=np.linalg.norm(g,axis=1,keepdims=True); s=0; t=0; st=np.linspace(.004,far,9)
@@ -151,14 +156,23 @@ def slope(H,P,mk):
     """高度（公尺）→ 切線空間的法線；P = 每個像素的位置，用來換算一個像素多長"""
     g=lambda a,ax:(np.roll(a,-1,ax)-np.roll(a,1,ax))/2; k=mk&np.roll(mk,1,0)&np.roll(mk,-1,0)&np.roll(mk,1,1)&np.roll(mk,-1,1); l=lambda ax:np.clip(np.linalg.norm(g(P,ax),axis=-1),1e-4,2e-3)
     x=-g(H,1)/l(1)*k; y=g(H,0)/l(0)*k; n=np.stack([np.clip(x,-1.2,1.2),np.clip(y,-1.2,1.2),np.ones_like(x)],-1); return n/np.linalg.norm(n,axis=-1,keepdims=True)
+def palm_(p,n,T):
+    """每個頂點離掌面（麂皮）的邊界多遠：> 0 是掌面；在網格上抹平，虎口那裡才不會碎成一塊一塊"""
+    fi,s,dist,_=near(p); th=fi==1; e=nrm(J0['finger1-3']-J0['finger1-2']); fl=nrm(np.cross(e,np.array([-.55,-.83,0.]))); pad=nrm(np.cross(fl,nrm(E0[1]-J0['finger1-3'])))
+    back=np.where(th,n[:,0]+(-n@pad-n[:,0])*S(.6,1.3,s),n[:,0]); wf=S(.0,.55,s)*S(.020,.014,dist); v=wf*(np.where(th,.02,-.10)-back)+(1-wf)*np.minimum(-.42-back,(p[:,2]-.030)*40); return smooth(np.clip(v,-1,1)[:,None],T,16,.5)[:,0]
 def grip_tex(T,Tu,q,rest,ao,N0,X,sT,sU,suv,sq,sX,L):
-    im,mk=raster(T,Tu,q,PX,np.c_[rest,N0,ao,X]); p,n,oc,near_=im[...,:3],im[...,3:6],im[...,6],im[...,7:]; n=n/np.maximum(np.linalg.norm(n,axis=-1,keepdims=True),1e-6)
-    H=np.zeros((PX,PX)); acc,dark,white=[np.zeros((PX,PX)) for _ in range(3)]; sh=np.ones((PX,PX)); w=np.where(mk); p,n=p[w],n[w]; px=.00035; st=lambda v:np.clip(v/px+.5,0,1); band=lambda v,a,b:st(v-a)*st(b-v)
+    im,mk=raster(T,Tu,q,PX,np.c_[rest,N0,ao,X,palm_(rest,N0,T)]); p,n,oc,near_,pal=im[...,:3],im[...,3:6],im[...,6],im[...,7:10],im[...,10]; n=n/np.maximum(np.linalg.norm(n,axis=-1,keepdims=True),1e-6)
+    H=np.zeros((PX,PX)); acc,dark,white=[np.zeros((PX,PX)) for _ in range(3)]; sh=np.ones((PX,PX)); w=np.where(mk); p,n,pal=p[w],n[w],pal[w]; px=.00035; st=lambda v:np.clip(v/px+.5,0,1); band=lambda v,a,b:st(v-a)*st(b-v)
     fi,s,dist,d=near(p); x,y,z=p.T; ln=np.array([0]+[np.linalg.norm(E0[i]-J0[f'finger{i}-1'])/3 for i in range(1,6)])[fi]; th=fi==1
     e=nrm(J0['finger1-3']-J0['finger1-2']); fl=nrm(np.cross(e,np.array([-.55,-.83,0.]))); pad=nrm(np.cross(fl,nrm(E0[1]-J0['finger1-3']))); back=np.where(th&(s>.9),-n@pad,n[:,0]); fing=(s>.0)&(dist<.016)
     h=np.zeros(len(p)); A_,D_,W_=[np.zeros(len(p)) for _ in range(3)]
     # 掌面：深色止滑布，邊緣是車縫線
-    touch=bar(near_[w])-BR; D_=np.clip((.0085-touch)/.0008+.5,0,1)*(back<.35); lim=-.30; sew=np.maximum(np.exp(-((touch-.0085)/.0007)**2)*(back<.35),np.exp(-((back-lim)/.05)**2)*~fing*(z>.022)); h-=.00045*sew; along=np.where(fing,s*ln,z); D_=np.maximum(D_,0); W_=1-D_
+    touch=bar(near_[w])-BR; D_=np.clip((.0085-touch)/.0008+.5,0,1)*(back<.35)
+    # 掌面的麂皮：手指與拇指的腹側、掌根；和手背之間一道滾邊
+    gr=st(pal*.010); pipe=np.exp(-((pal*.010)/.00075)**2)*(1-D_); h+=.0007*pipe-.0003*gr+.00012*gr*(noise(p*1500)-.5)
+    # 指尖的車縫：繞過指尖的一圈
+    tp=np.exp(-(((s-2.30)*ln)/.0006)**2)*fing*(back>-.12); h-=.0005*tp
+    lim=-.30; sew=np.maximum(np.exp(-((touch-.0085)/.0007)**2)*(back<.35),np.exp(-((back-lim)/.05)**2)*~fing*(z>.022)); h-=.00045*sew; along=np.where(fing,s*ln,z); D_=np.maximum(D_,0); W_=1-D_
     dash=np.exp(-((touch-.0105)/.0005)**2)*(back<.4)*(np.sin(along*2*np.pi/.0042)>-.2); h+=.0002*dash; seam_=dash
     h+=.00022*D_*np.sin((x+z)*2*np.pi/.0034)*np.sin((y-z)*2*np.pi/.0034)
     # 手背：主色的一片（V 形），指背的防護片
@@ -175,7 +189,7 @@ def grip_tex(T,Tu,q,rest,ao,N0,X,sT,sU,suv,sq,sX,L):
     A_*=1-.0*tab; D_=np.where(tab*band(y,-.0085,.0125)*band(zz,.0025,.0140)>.5,1,D_*(1-bd)); A_=A_*(1-D_); W_*=1-np.clip(bd,0,1)
     pip=np.exp(-((zz-.0185)/.0009)**2); D_=np.maximum(D_,pip*(zz>.016)); W_*=1-D_
     H[w]=h; acc[w]=A_; dark[w]=D_; white[w]=np.clip(W_,0,1); P=im[...,:3].copy()
-    knit=np.zeros((PX,PX)); knit[w]=(noise(p*np.array([900,900,500.]))-.5)*.05+(noise(p*60+5)-.5)*.10; sh=1+knit; sh[w]-=.16*seam_*(1-D_); sh[mk]*=(.30+.70*np.clip(oc[mk],0,1)**.8)
+    knit=np.zeros((PX,PX)); knit[w]=(noise(p*np.array([900,900,500.]))-.5)*.05+(noise(p*60+5)-.5)*.10; sh=1+knit; sh[w]-=.16*seam_*(1-D_); sh[w]*=(1-.74*gr*(1-D_))*(1-.30*tp); sh[w]*=.94; sh[mk]*=(.34+.70*np.clip(oc[mk],0,1)**.8)
     # 袖子
     S_,sm=raster(sT*0+sU,sU,suv,PX,np.c_[sq,sX,crease(sq[:,0],sq[:,1])]); u,v=S_[...,0],S_[...,1]; full=crease(u,v); a=v*2*np.pi; du=u*L*SL
     hs=(full-S_[...,5])*1.0+.00035*(noise(np.stack([np.cos(a)*9,np.sin(a)*9,du*260],-1))-.5); cf=st(.021-du); hs+=cf*.0008*np.cos(a*46)-.0009*np.exp(-((du-.0215)/.0010)**2)+.0007*band(du,.0235,.030)
