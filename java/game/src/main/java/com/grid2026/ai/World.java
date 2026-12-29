@@ -511,14 +511,23 @@ public final class World {
         paceRef = line;
         int N = tr.n;
         double[] v = new double[N];
+        double f = trackK(tr.def != null ? tr.def.id : "");
         for (int i = 0; i < N; i++) {
             int a = (i - 1 + N) % N, b = (i + 1) % N;
             tr.at(a * tr.ds, line[a], tmp2);
             double ax = tmp2.x, az = tmp2.z;
             tr.at(b * tr.ds, line[b], tmp2);
-            v[i] = 1 + PACE_B * (clamp(JsMath.hypot(tmp2.x - ax, tmp2.z - az) / (2 * tr.ds), 0.5, 1.8) - 1);
+            v[i] = f * (1 + PACE_B * (clamp(JsMath.hypot(tmp2.x - ax, tmp2.z - az) / (2 * tr.ds), 0.5, 1.8) - 1));
         }
         return paceV = v;
+    }
+
+    /**
+     * 4.0.0-alpha.97：速度曲線假設的過彎半徑在這幾條賽道偏小（路寬、連續彎或直角彎多），電腦車比同樣的車慢約 4%；
+     * 其他賽道都在 3% 以內。只調電腦車，玩家的賽車線顏色與煞車提示不變。
+     */
+    private static double trackK(String id) {
+        return "gb-1948".equals(id) || "az-2016".equals(id) || "us-2012".equals(id) ? 1.06 : 1;
     }
 
     /**

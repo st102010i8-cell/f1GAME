@@ -361,7 +361,7 @@ public final class CareerView {
             StringBuilder b = new StringBuilder("大約跑幾圈後明顯變慢：");
             for (int i = 0; i < 3; i++) {
                 int tl = Career.tyreLaps(i, tk);
-                b.append(i > 0 ? "、" : "").append(Tyres.NAME[i]).append(" ").append(Tyres.code(i, hd)).append(tl >= laps ? " 可跑完全程" : " " + tl + " 圈");
+                b.append(i > 0 ? "、" : "").append(Tyres.NAME[i]).append("（").append(Tyres.code(i, hd)).append("）").append(tl >= laps ? "可跑完全程" : tl + " 圈");
             }
             Dom.byId("crTyN").setTextContent(b.append("。C1 最硬、C5 最軟，每條賽道用其中三級。").toString());
             Dom.byId("crRule").setTextContent("這一站 " + laps + " 圈，" + (stops == 0 ? "不規定進站，可以一套輪胎跑完全程；想換胎也可以進站。" : "每台車都要進站換胎 " + stops + " 次，每少一次加罰 30 秒。"));

@@ -169,8 +169,10 @@ public final class Menus {
         });
         segBind("optTyre", v -> {
             Settings.setU("tyre", v);
-            Settings.setU("pitTyre", v);
-            Settings.setU("pitTyre2", v);
+            if (!CareerView.isOpen()) { // 生涯總部另外選進站的輪胎，不要跟著改（4.0.0-alpha.97）
+                Settings.setU("pitTyre", v);
+                Settings.setU("pitTyre2", v);
+            }
             Settings.save();
             renderTyrePick();
             Garage.tyre();
