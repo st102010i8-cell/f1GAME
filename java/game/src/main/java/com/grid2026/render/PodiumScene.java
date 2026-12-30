@@ -178,8 +178,10 @@ public final class PodiumScene {
         // 4.0.0-alpha.4：清晨與黃昏用比較暖的主光與天空（跟賽道的時段一致）
         int t = night || !Look.on ? Atmos.DAY : Atmos.now;
         boolean dusk = t == Atmos.DUSK, dawn = t == Atmos.DAWN;
+        // 4.0.0-alpha.98：下雨或雨後濕地的比賽，頒獎也是陰天（wet = 變灰的比例）
+        double wet = wet() == 2 ? 1 : wet() == 1 ? .6 : 0;
         scene.add(Three.hemi(night ? 0x8fa6d8 : dusk ? 0xcdb4cc : dawn ? 0xd6dde8 : 0xe6eef6, night ? 0x1b1d26 : dusk ? 0x6a4c3a : 0x6b665e, night ? 0.5 : dusk ? 0.62 : 0.75));
-        key = Three.directional(night ? 0xfff0d8 : dusk ? 0xffb877 : dawn ? 0xffd9ae : 0xfff4e2, night ? 0.95 : dusk ? 1.05 : 0.85);
+        key = Three.directional(night ? 0xfff0d8 : dusk ? 0xffb877 : dawn ? 0xffd9ae : 0xfff4e2, (night ? 0.95 : dusk ? 1.05 : 0.85) * (night ? 1 : 1 - .45 * wet));
         key.getPosition().set(5.5, 11, 12);
         scene.add(key);
         scene.add(key.getTarget());
@@ -191,14 +193,23 @@ public final class PodiumScene {
         Three.Light rim = Three.directional(night ? 0x7fa4ff : 0xcfe0ff, night ? 0.45 : 0.25);
         rim.getPosition().set(-7, 7, -6);
         scene.add(rim);
-        scene.setFog(Three.fog(night ? 0x0b1020 : dusk ? 0xd9a583 : dawn ? 0xd8cdc0 : 0xc3cfd8, 45, 190));
+        scene.setFog(Three.fog(night ? 0x0b1020 : wet > 0 ? (wet < 1 ? 0xb3bbc3 : 0x98a1aa) : dusk ? 0xd9a583 : dawn ? 0xd8cdc0 : 0xc3cfd8, wet == 1 ? 30 : 45, wet == 1 ? 150 : 190));
         JSObject u = Js.obj();
-        Js.set(u, "top", Three.uniform(night ? Three.colorRGB(.012, .018, .05) : dusk ? Three.colorRGB(.30, .34, .60) : dawn ? Three.colorRGB(.46, .58, .76) : Three.colorRGB(.33, .53, .78)));
-        Js.set(u, "hor", Three.uniform(night ? Three.colorRGB(.07, .085, .16) : dusk ? Three.colorRGB(.95, .66, .46) : dawn ? Three.colorRGB(.93, .85, .76) : Three.colorRGB(.8, .86, .9)));
+        Js.set(u, "top", Three.uniform(night ? Three.colorRGB(.012, .018, .05) : dusk ? grey(.30, .34, .60, .40, wet) : dawn ? grey(.46, .58, .76, .48, wet) : grey(.33, .53, .78, .46, wet)));
+        Js.set(u, "hor", Three.uniform(night ? Three.colorRGB(.07, .085, .16) : dusk ? grey(.95, .66, .46, .60, wet) : dawn ? grey(.93, .85, .76, .66, wet) : grey(.8, .86, .9, .64, wet)));
         Three.Mesh sky = Three.mesh(own(Three.sphere(250, 20, 12)), own(Three.shader(Params.of().i("side", Three.BACK_SIDE).b("depthWrite", false).b("fog", false).o("uniforms", u)
                 .s("vertexShader", "varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}")
                 .s("fragmentShader", "uniform vec3 top;uniform vec3 hor;varying vec3 p;void main(){float h=normalize(p).y;gl_FragColor=vec4(mix(hor,top,smoothstep(0.,.45,h)),1.);}").get())));
         root.add(sky);
+    }
+
+    private static int wet() {
+        return com.grid2026.race.Options.wxLevel();
+    }
+
+    /** 天空的顏色往陰天的灰（亮度 g，略帶藍）靠過去。 */
+    private static Three.Color grey(double r, double gr, double b, double g, double k) {
+        return Three.colorRGB(r + (g * .96 - r) * k, gr + (g - gr) * k, b + (g * 1.05 - b) * k);
     }
 
     // ================= 舞台、台階、背板 =================
@@ -313,8 +324,8 @@ public final class PodiumScene {
         // 門後面的通道
         Three.Material hall = own(Three.lambert(Params.of().o("color", col("#1a2233")).i("side", Three.BACK_SIDE).get()));
         Three.Mesh t = Three.mesh(unit(), hall);
-        t.getPosition().set(0, ST + DH / 2, z - 1.1);
-        t.getScale().set(DW * 2, DH, 2.19);
+        t.getPosition().set(0, ST + DH / 2 + 0.005, z - 1.1); // 底面比紅毯高 1 公分，兩個面重疊會閃爍（4.0.0-alpha.98）
+        t.getScale().set(DW * 2, DH - 0.01, 2.19);
         root.add(t);
         box(led, 0, ST + DH - 0.05, z - 1.6, DW * 1.5, 0.03, 0.12);
         // 門框、邊框、燈架
@@ -363,7 +374,9 @@ public final class PodiumScene {
         g.rotateX(-Math.PI / 2);
         Three.Attr uv = g.getAttribute("uv");
         for (int i = 0; i < uv.getCount(); i++) uv.setXY(i, uv.getX(i) * 40, uv.getY(i) * 40);
-        Three.Mesh gr = Three.mesh(g, own(Three.lambert(Params.of().o("map", Gfx.texAsphalt).o("color", col(night ? "#6d7280" : "#c4c8cc")).get())));
+        Three.Mesh gr = Three.mesh(g, own(wet() == 0 ? Three.lambert(Params.of().o("map", Gfx.texAsphalt).o("color", col(night ? "#6d7280" : "#c4c8cc")).get())
+                // 濕的地面：比較深，會反光
+                : Three.phong(Params.of().o("map", Gfx.texAsphalt).o("color", col(night ? "#3c404a" : wet() == 1 ? "#8b9096" : "#6b7076")).o("specular", col("#5c646e")).n("shininess", 42).get())));
         if (lv >= 2) gr.setReceiveShadow(true);
         root.add(gr);
         // 後面的維修大樓（窗戶夜間亮燈）
