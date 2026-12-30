@@ -471,11 +471,16 @@ public final class Menus {
         Storage.set("grid26.form", f);
     }
 
-    /** 天氣改變：輪胎換成適合的（濕路面 = 雨胎；放晴時雨胎換回中性胎），之後還可以自己改（4.0.0-alpha.96）。 */
+    /** 天氣改變：輪胎換成適合的（濕路面 = 雨胎；放晴時雨胎換回原本的乾胎），之後還可以自己改（4.0.0-alpha.96）。 */
     static void fitTyres() {
         int wet = Options.wxLevel();
-        String t = Tyres.COMP[com.grid2026.car.Phy.bestComp(wet)];
-        for (String k : new String[] {"tyre", "pitTyre", "pitTyre2"}) if (wet > 0 || Tyres.index(Settings.u(k)) >= Tyres.RAIN) Settings.setU(k, t);
+        for (String k : new String[] {"tyre", "pitTyre", "pitTyre2"}) {
+            String u = Settings.u(k);
+            boolean rain = Tyres.index(u) >= Tyres.RAIN;
+            if (wet > 0 && !rain) Storage.set("grid26.dry." + k, u); // 記得原本的乾胎
+            if (wet > 0) Settings.setU(k, Tyres.COMP[com.grid2026.car.Phy.bestComp(wet)]);
+            else if (rain) Settings.setU(k, Tyres.dry(k));
+        }
         Settings.save();
         Storage.set("grid26.wxTyre", "1");
         renderTyrePick();
@@ -621,6 +626,7 @@ public final class Menus {
         int[] was = k >= 0 ? TPS[k] : null;
         if (k >= 0) TPS[k] = now;
         if (TrackDefs.ALL[Options.track] == T.def && (was == null || was[0] != now[0] || was[1] != now[1])) tdStatsTo(T.def, false);
+        MedalView.render(); // 4.0.0-alpha.99：賽道載入後就算得出目標時間，沒跑過的賽道也看得到
     }
 
     private static Dom.El[] twEl;

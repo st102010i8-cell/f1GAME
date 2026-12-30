@@ -154,7 +154,7 @@ public final class Hud {
     }
 
     public static void toast(String msg) {
-        toast(msg, 1.1);
+        toast(msg, msg.startsWith("超出賽道界線") ? 2.5 : 1.1); // 不計的圈：手機沒有「上一圈」，提示停久一點
     }
 
     static void toast(String msg, double sec) {
@@ -823,7 +823,10 @@ public final class Hud {
         limits(S, p, tt);
         double raceT = S.race.raceT;
         $("lapNow").setTextContent(S.formOn() ? "暖胎圈" : raceT > 0 ? Fmt.lap(raceT - p.lapStart) : "0:00.000");
+        boolean bad = tt && !S.tut && p.nLaps > 0 && !S.telValid; // 4.0.0-alpha.99：計時賽超出界線的一圈標出來
         $("lastLap").setTextContent(p.nLaps > 0 ? Fmt.lap(p.lastLap) : "—");
+        $("lastLap").getClassList().toggle("bad", bad);
+        $("lastLapK").setTextContent(bad ? "不計 " : "上一圈 ");
         $("bestLap").setTextContent(Fmt.lap(p.best));
         int fk = S.race.timing.fastestK;
         $("fastLap").setTextContent(fk >= 0 && fk < n ? Fmt.lap(S.race.timing.fastestT) + " " + S.cars.get(fk).code : "—");
