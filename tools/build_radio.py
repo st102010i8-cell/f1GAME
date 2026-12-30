@@ -58,6 +58,11 @@ LINES = {
     '只警告不罰秒': '只警告，不罰秒。', '第 5 次，黑白旗：再犯罰 3 秒': '第五次，黑白旗。再犯，罰三秒。', '在界線外過線，這一圈不計': None, '這一圈不計': None,
     '推出賽道，不追究': None, '被推出賽道，不追究': None, '被': None, '閃避事故車，不追究': None, '失控出界，已經損失時間，不追究': None, '累計': None,
     '界線外超車，請把位置還給': None, '8 秒內讓回就不罰': '八秒內讓回，就不罰。', '位置已經讓回去，不罰': '位置已經讓回去，不罰。', '對方已經離開，不用讓了': None, '前車': None,
+    # 排位賽（alpha.101）與比賽中變天（alpha.102）
+    '排位賽，過線開始計時，全力跑一圈': None, '天氣預報': None, '約': None,
+    '下小雨': None, '下雨': None, '下大雨': None, '雨停': None, '雷達看到雨雲，大約': None, '秒後開始下雨': None,
+    '開始飄小雨了，路面會慢慢變濕': None, '開始下大雨了，路面會越來越滑': None, '雨停了，路面慢慢變乾': None, '路面變了，但是只剩最後一圈，小心開完': None,
+    '以現在的路面': None, '以現在的路面，乾胎': None, '以現在的路面，半雨胎': None, '以現在的路面，全雨胎': None, '乾胎': None, '比你的': None, '快了，看你要不要進站': None,
     # 單位（其他組合用）
     '秒': None, '次': None, '圈': None, '第': None, '彎': None, '罰': None, '等': None, '台': None, '分': None, '點': None,
 }
@@ -69,6 +74,7 @@ for n in range(1, 13):
     LINES[f'前車進站，現在 P{n}'] = f'前車進站，現在第{zh(n)}。'
 for n in range(1, 28): LINES[f'第 {n} 彎'] = f'第{zh(n)}彎'
 for n in range(1, 21): LINES[f'第 {n} 次'] = f'第{zh(n)}次'
+for n in range(1, 21): LINES[f'第 {n} 圈'] = f'第{zh(n)}圈'
 for n in range(1, 5): LINES[f'第 {n} 次警告'] = f'第{zh(n)}次警告'
 for n in range(1, 21): LINES[f'還剩 {n} 圈'] = f'還剩{cnt(n)}圈'
 for n in range(0, 4):
