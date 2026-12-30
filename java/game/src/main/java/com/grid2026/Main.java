@@ -445,7 +445,7 @@ public final class Main {
         }
         if ("track".equals(a)) {
             TrackData T = S.T;
-            double[] prof = S.world.prof[S.player.ti];
+            double[] prof = S.world.profOf(S.race.pk);
             StringBuilder x = new StringBuilder(), z = new StringBuilder(), p = new StringBuilder();
             for (int i = 0; i < T.n; i++) {
                 String sep = i > 0 ? "," : "";
@@ -634,6 +634,15 @@ public final class Main {
             manPitV = JsMath.parse(a.substring(7)) / 3.6;
             return "";
         }
+        if ("sky".equals(a)) { // 測試用（4.0.0-alpha.102）：變天的比賽現在的天氣與各車的抓地倍率
+            com.grid2026.race.Sky k = S.sky;
+            if (k == null) return "null";
+            double t = S.race.raceT;
+            StringBuilder b = new StringBuilder("{\"t\":").append(num(t)).append(",\"on\":").append(num(k.on)).append(",\"off\":").append(num(k.off)).append(",\"kind\":").append(k.plan.kind)
+                    .append(",\"rain\":").append(num(k.rain(t))).append(",\"cloud\":").append(num(k.cloud(t))).append(",\"wet\":").append(num(k.wet(t))).append(",\"pick\":").append(S.pitComp()).append(",\"k\":[");
+            for (int i = 0; i < S.cars.size(); i++) b.append(i > 0 ? "," : "").append(num(S.world.skyK(i)));
+            return b.append("]}").toString();
+        }
         if ("pits".equals(a)) { // 測試用（4.0.0-alpha.86）：各車的進站紀錄、限速器、維修道裡的位置
             StringBuilder b = new StringBuilder("{\"lim\":").append(S.core.limOn).append(",\"man\":").append(S.core.pitMan).append(",\"pits\":[");
             for (com.grid2026.race.Rules.Pit p : S.race.rules.pits)
@@ -685,7 +694,7 @@ public final class Main {
         {
             {
                 com.grid2026.car.CarState c = S.player.st;
-                double[] prof = S.world.prof[S.player.ti];
+                double[] prof = S.world.profOf(S.race.pk);
                 int i = c.idx;
                 double L = 8 + Math.max(0, c.v) * 0.5;
                 int j = (int) ((i + Math.round(L / T.ds)) % T.n);

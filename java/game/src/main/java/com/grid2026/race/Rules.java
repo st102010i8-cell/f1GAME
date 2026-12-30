@@ -415,7 +415,7 @@ public final class Rules {
         else f.line += lineLen(p) - lineLen(f.p0);
         f.p0 = p;
         f.dist += v * dt;
-        double[] P = r.world.prof.length > c.ti && c.ti >= 0 ? r.world.prof[c.ti] : null;
+        double[] P = r.world.prof.length > c.ti && c.ti >= 0 ? r.world.profOf(k) : null;
         if (P != null) f.ref += dp / Math.max(8, P[Math.max(0, Math.min(P.length - 1, c.idx))] * 0.97);
         if (c.slide > 0.15 || !Double.isNaN(c.wallT) && c.simT - c.wallT < 0.2 || Math.abs(r.world.fx(k, 1)) > 0.2
                 || Math.abs(wrapPi(c.h - r.tr.at(c.s, c.d, q1).h)) > 0.6) f.slid = true;

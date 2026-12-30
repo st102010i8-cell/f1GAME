@@ -232,6 +232,7 @@ public final class Race {
         world.pitFast = (pitL0 + pitL1) / 2;
         world.pitMid = pitMid;
         world.planPits(laps, mustPit, seed);
+        world.skyStart(laps, seed);
         world.initDrivers(diff); // 3.5：電腦車手的個性（同一個種子結果相同）
         CarState c = player();
         raceT = tt ? 0 : -1;

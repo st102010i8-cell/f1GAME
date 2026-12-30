@@ -136,6 +136,18 @@ public final class Game {
         buzz(12);
     }
 
+    /** 變天的比賽：換下次進站要裝的輪胎（按鍵、手把、名次塔下面的按鈕）。 */
+    public static void cyclePitTyre() {
+        if (session == null || !inRace() || paused() || Tutorial.frozen()) return;
+        if (session.sky == null) {
+            toast("下次進站的輪胎到暫停選單選");
+            return;
+        }
+        session.cyclePit();
+        toast("下次進站：" + Hud.pitText(session));
+        buzz(12);
+    }
+
     /** 停留 sec 秒的提示（比較長的句子）。 */
     public static void toast(String m, double sec) {
         Hud.toast(m, sec);
@@ -685,6 +697,10 @@ public final class Game {
         session.input.clear();
         Controls.releasePads();
         standings = new Standings(session);
+        if (session.sky != null) { // 比完一場：換一個新的天氣預報，起跑輪胎跟著換成適合的
+            com.grid2026.race.Sky.roll();
+            Menus.fitTyres();
+        }
         SeasonView.finish(standings);
         state = "results"; // 黑幕淡入的這段時間：賽道畫面與車子照常
         hudShow(false);

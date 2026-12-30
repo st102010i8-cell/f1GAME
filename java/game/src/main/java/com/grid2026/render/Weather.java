@@ -7,6 +7,7 @@ import com.grid2026.bridge.WetGl;
 import com.grid2026.car.CarState;
 import com.grid2026.race.Options;
 import com.grid2026.race.RaceSession;
+import com.grid2026.race.Sky;
 import com.grid2026.track.TrackData;
 import org.teavm.jso.JSObject;
 
@@ -26,6 +27,52 @@ public final class Weather {
     public static final int DRY = 0, DAMP = 1, RAIN = 2;
     /** 目前畫面上的天氣。 */
     static int now = DRY;
+    /** 目前的雨量 0–1、雲 0–2（0 晴、1 雨後、2 下雨的天空）、路面濕度 0–2；整場一樣的天氣是整數。 */
+    static double drops, cloud, road;
+
+    /** 比賽中變天（4.0.0-alpha.102）：這一場的天氣與現在的比賽時間；重播時是重播的時間。 */
+    private static Sky sky;
+    private static double skyT;
+    /** 雲量變多少以後才重算光線；倒影的貼圖先畫過一次，雨開始時才不會停頓。 */
+    private static double lit;
+    private static boolean warmed;
+
+    /** 每一步（和重播的每一格）告訴畫面現在的天氣；s = null 是整場一樣的天氣。 */
+    public static void at(Sky s, double t) {
+        boolean ch = s != sky;
+        sky = s;
+        skyT = t;
+        if (!ch) return;
+        warmed = false;
+        if (TrackScene.T != null && TrackScene.group != null) {
+            Atmos.apply(TrackScene.T, Atmos.now);
+            Night.stars();
+        }
+    }
+
+    /** 頒獎典禮等只分三級的地方用。 */
+    static int level() {
+        return sky == null ? want() : now;
+    }
+
+    /** 讀出這一刻的天氣。 */
+    private static void read() {
+        if (sky == null) {
+            now = want();
+            drops = now == RAIN ? 1 : 0;
+            cloud = road = now;
+            return;
+        }
+        drops = sky.rain(skyT);
+        cloud = sky.cloud(skyT);
+        road = sky.wet(skyT);
+        now = drops > .03 ? RAIN : road > .12 ? DAMP : DRY;
+    }
+
+    /** 路面的著色器參數。 */
+    private static void surface() {
+        Look.A[87] = (float) (road <= 1 ? .85 * road : .85 + .15 * (road - 1));
+    }
 
     private static double time;
     private static Three.Obj3D rain, spray;
@@ -38,19 +85,21 @@ public final class Weather {
 
     /** 套用到目前的賽道（{@link Atmos#apply} 呼叫）。 */
     static void apply() {
-        now = want();
-        Look.A[87] = now == DRY ? 0 : now == DAMP ? .85f : 1; // 路面有多濕
+        read();
+        lit = cloud;
+        surface();
         Look.A[95] = 0;
-        if (now != DRY) ensure();
-        if (rain != null) rain.setVisible(now == RAIN);
-        if (spray != null) spray.setVisible(now != DRY);
+        boolean live = sky != null; // 會變天：雨絲與水花一開始就放進場景（數量是 0），雨開始時不用再編譯
+        if (now != DRY || live) ensure();
+        if (rain != null) rain.setVisible(now == RAIN || live);
+        if (spray != null) spray.setVisible(now != DRY || live);
         quality();
         clear();
-        if (now == DRY && M != null) WetGl.free(M);
+        if (now == DRY && !live && M != null) WetGl.free(M);
     }
 
     static void quality() {
-        if (rainG != null) WetGl.range(rainG, 2 * (Gfx.lv == 0 ? 900 : Gfx.lv == 1 ? 1800 : DROPS));
+        if (rainG != null) WetGl.range(rainG, 2 * (int) Math.max(1, Math.round(drops * (Gfx.lv == 0 ? 900 : Gfx.lv == 1 ? 1800 : DROPS))));
     }
 
     /** 主畫面用對數深度：自己寫的著色器要跟著算，才不會被所有東西擋住。 */
@@ -190,7 +239,7 @@ public final class Weather {
         Three.Vec3 q = Gfx.camera.getPosition();
         double dx = q.getX() - c.rx, dz = q.getZ() - c.rz, d2 = dx * dx + dz * dz;
         if (d2 > 170 * 170) return;
-        double k = Math.min(1, (s.v - 9) / 55), wet = now == RAIN ? 1 : .55, far = d2 > 70 * 70 ? .45 : 1;
+        double k = Math.min(1, (s.v - 9) / 55), wet = road <= 1 ? .55 * road : .55 + .45 * (road - 1), far = d2 > 70 * 70 ? .45 : 1;
         c.visSpray += dt * (14 + 62 * k) * wet * far * (Gfx.lv == 0 ? .35 : Gfx.lv == 1 ? .6 : 1);
         double fx = Math.sin(c.rh), fz = Math.cos(c.rh), big = far < 1 ? 1.35 : 1;
         while (c.visSpray >= 1) {
@@ -199,13 +248,23 @@ public final class Weather {
             double back = 1.9 + mid * .5 + Math.random() * s.v * dt, out = sd * (1.1 + Math.random()) + (Math.random() - .5) * 2.4, fwd = s.v * (.46 + Math.random() * .2);
             drop(c.rx - fx * back + fz * sd, c.ry + .16 + mid * .25, c.rz - fz * back - fx * sd,
                     fx * fwd + fz * out, 1.2 + k * (3.0 + mid * 3.2) * (.5 + Math.random()), fz * fwd - fx * out,
-                    .55 + .75 * k + Math.random() * .4, (.7 + .7 * k) * big, (.26 + .24 * k) * (c.me ? .8 : 1) * (now == RAIN ? 1 : .8));
+                    .55 + .75 * k + Math.random() * .4, (.7 + .7 * k) * big, (.26 + .24 * k) * (c.me ? .8 : 1) * (road <= 1 ? .8 * Math.min(1, road * 2) : .8 + .2 * (road - 1)));
         }
     }
 
     /** 每格（車都更新之後、畫之前）：時間、鏡頭的速度、這一格新的水花。 */
     static void tick(double dt) {
-        if (now == DRY) return;
+        if (sky != null) {
+            read();
+            surface();
+            quality();
+            if (Math.abs(cloud - lit) > .006 && TrackScene.T != null) {
+                lit = cloud;
+                Atmos.light(TrackScene.T, Atmos.now);
+                Night.stars();
+            }
+        }
+        if (now == DRY && sky == null) return;
         time += dt;
         if (time > 3000) { // 數字太大著色器會不準
             time = 0;
@@ -244,7 +303,7 @@ public final class Weather {
     static void reflect() {
         Look.A[95] = 0;
         TrackData T = TrackScene.T;
-        if (now == DRY || Gfx.lv < 2 || T == null || TrackScene.group == null) return;
+        if (now == DRY && road < .02 && (sky == null || warmed) || Gfx.lv < 2 || T == null || TrackScene.group == null) return;
         Three.Vec3 c = Gfx.camera.getPosition();
         double[] D = Gfx.viewDir();
         double l = Math.max(1e-4, Math.hypot(D[0], D[2])), x = c.getX() + D[0] / l * 12, z = c.getZ() + D[2] / l * 12;
@@ -266,5 +325,6 @@ public final class Weather {
         Look.raw();
         TrackScene.ground(true);
         Look.A[95] = 1;
+        warmed = true;
     }
 }

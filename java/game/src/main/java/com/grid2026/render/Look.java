@@ -390,7 +390,7 @@ public final class Look {
               #ifndef G_LITE
               wn=wn*0.62+gN2(wp*vec2(0.61,0.57))*0.26+gN2(wp*1.9)*0.12;
               #endif
-              float pd=smoothstep(0.50,0.68,wn+(gA[22].w>=0.0?0.07:-0.02));
+              float pd=smoothstep(0.50,0.68,wn+mix(-0.02,0.07,smoothstep(0.85,1.0,gA[21].w)));
               vec3 v=-normalize(vGW);
               vec2 rp=vec2(0.0);
               #ifndef G_LITE

@@ -292,6 +292,7 @@ public final class Replay {
         }
         t += sim;
         for (int k = 0; k < st.length; k++) tape.read(t, k, st[k], S.T, fx);
+        if (S.sky != null) com.grid2026.render.Weather.at(S.sky, tape.clock(t));
         RaceSession.Car c = S.cars.get(who);
         double z = Math.tan(Math.toRadians(Gfx.camera.getFov() / 2)) / .6;
         CameraRig.lodZoom = z * z; // 拉近拍遠處的車時，用近處的細節
