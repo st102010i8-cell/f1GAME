@@ -66,6 +66,7 @@ final class Standings {
             r.laps = (int) c.st.lapsDown;
             r.fastest = fk >= 0 && fk < S.cars.size() && S.cars.get(fk) == c;
             r.gap = (k == 0 ? Fmt.lap(r.time) : r.laps != 0 ? "+" + r.laps + " 圈" : "+" + Js.fixed(r.time - order.get(0).st.estT, 3) + "s") + (r.finished ? "" : "*");
+            if (S.world.sc.out(S.cars.indexOf(c))) r.gap = "退賽";
             if (r.me) {
                 me = k;
                 grid = c.st.gp + 1;
@@ -93,7 +94,7 @@ final class Standings {
         pits.sort((a, b) -> Double.compare(a.lane, b.lane));
     }
 
-    private static final String[] KIND = {"搶跑", "維修道超速", "界線", "界線", "抄捷徑", "未讓回位置", "不追究", "計時賽", "未進站"};
+    private static final String[] KIND = {"搶跑", "維修道超速", "界線", "界線", "抄捷徑", "未讓回位置", "不追究", "計時賽", "未進站", "安全車期間超車"};
 
     /** 這台車的判罰明細。 */
     private static void penalties(RaceSession S, int k, Row r) {
