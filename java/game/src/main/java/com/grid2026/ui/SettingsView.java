@@ -1,6 +1,7 @@
 package com.grid2026.ui;
 
 import com.grid2026.audio.Engine;
+import com.grid2026.audio.Voice;
 import com.grid2026.bridge.Dom;
 import com.grid2026.bridge.Js;
 import com.grid2026.bridge.Json;
@@ -525,7 +526,9 @@ public final class SettingsView {
 
     private static String rowVol() {
         return "<div class=\"srow\"><div class=\"lbl\">引擎聲 <b id=\"volV\">" + vol() + "%</b></div>" + seg("sMute", Engine.muted ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
-                + "<input type=\"range\" id=\"sVol\" min=\"0\" max=\"100\" step=\"5\" value=\"" + vol() + "\" style=\"margin-top:10px\"><p>各車隊引擎聲不同；選車時可試聽" + (com.grid2026.input.Pad.touchHints() ? "" : "，比賽中按" + act("mute", "") + "開關") + "。</p></div>";
+                + "<input type=\"range\" id=\"sVol\" min=\"0\" max=\"100\" step=\"5\" value=\"" + vol() + "\" style=\"margin-top:10px\"><p>各車隊引擎聲不同；選車時可試聽" + (com.grid2026.input.Pad.touchHints() ? "" : "，比賽中按" + act("mute", "") + "開關") + "。</p></div>"
+                + "<div class=\"srow\"><div class=\"lbl\">無線電語音 <b id=\"rvolV\">" + n(Voice.vol()) + "%</b></div>" + seg("sRadioV", Voice.enabled() ? "on" : "off", new String[][] {{"on", "開"}, {"off", "關"}})
+                + "<input type=\"range\" id=\"sRvol\" min=\"0\" max=\"100\" step=\"5\" value=\"" + n(Voice.vol()) + "\" style=\"margin-top:10px\"><p>車隊把比賽中的無線電文字唸出來，拉動音量可以試聽；引擎聲關閉時也不會唸。</p></div>";
     }
 
     /** 快速、操作分頁共用的控制項事件（原 bindAssistCtl）。 */
@@ -545,6 +548,18 @@ public final class SettingsView {
             Js.set(A, "vol", v);
             Dom.byId("volV").setTextContent(n(v) + "%");
             Settings.save();
+        });
+        bindSeg("sRadioV", v -> {
+            Js.set(A, "radioV", "on".equals(v));
+            if (Voice.enabled()) Voice.sample();
+            else Voice.stop();
+        });
+        onIn("sRvol", e -> {
+            double v = Js.parseFloat(Dom.byId("sRvol").getValue());
+            Js.set(A, "radioVol", v);
+            Dom.byId("rvolV").setTextContent(n(v) + "%");
+            Settings.save();
+            Voice.sample();
         });
         bindSeg("sGfx", v -> {
             Js.set(A, "gfx", v);

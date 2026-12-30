@@ -428,6 +428,7 @@ public final class Main {
             simDrive = true; // 從現在起畫面迴圈不跑物理（比賽開始前呼叫，起點才會一樣）
             return "";
         }
+        if (a.startsWith("say,")) return com.grid2026.audio.Voice.test(a.substring(4)); // 測試用：無線電語音拆成哪些片段
         if ("crowd".equals(a)) return Crowd.stats(); // 測試用：看台與觀眾統計
         if ("pad".equals(a)) return com.grid2026.input.Pad.sim(); // 測試用（4.0.0-alpha.5）：手把狀態
         if (a.startsWith("gridcheck")) return gridCheck(a); // 測試用（3.4）：每條賽道 12 台車的發車格與維修區車位
