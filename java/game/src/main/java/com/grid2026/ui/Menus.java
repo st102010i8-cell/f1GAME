@@ -171,8 +171,11 @@ public final class Menus {
         segBind("optTyre", v -> {
             Settings.setU("tyre", v);
             if (!CareerView.isOpen()) { // 生涯總部另外選進站的輪胎，不要跟著改（4.0.0-alpha.97）
-                Settings.setU("pitTyre", v);
-                Settings.setU("pitTyre2", v);
+                // 起跑輪胎不適合路面（濕地選乾胎、乾地選雨胎）時，進站換上適合的，照無線電說的進站才有用（4.0.0-alpha.98）
+                int wet = Options.wxLevel();
+                String pit = Tyres.index(v) >= Tyres.RAIN == wet > 0 ? v : Tyres.COMP[com.grid2026.car.Phy.bestComp(wet)];
+                Settings.setU("pitTyre", pit);
+                Settings.setU("pitTyre2", pit);
             }
             Settings.save();
             renderTyrePick();
