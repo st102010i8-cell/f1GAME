@@ -65,6 +65,8 @@ public final class CarCore {
 
     /** 玩家正在用手把（4.0.0-alpha.5）：轉向不再套觸控的死區與曲線，煞車優先（防誤觸）也不作用。 */
     public boolean padIn;
+    /** 玩家正在用傾斜轉向：手機很難完全拿平，轉向不算「玩家正在操作」（取消自動進站、暖胎圈停太久）。 */
+    public boolean tiltIn;
 
     // ---- 操作 ----
     public void controls(CarState c) {
@@ -94,7 +96,7 @@ public final class CarCore {
         c.cThr = thr;
         c.cBrk = brk;
         c.apUserThr = thr;
-        c.apUserSteer = c.steerTOn ? c.steerT : c.steerD;
+        c.apUserSteer = tiltIn && c.me ? 0 : c.steerTOn ? c.steerT : c.steerD; // 傾斜轉向：手機稍微歪著不算玩家要接手
     }
 
     // ---- 換檔 ----

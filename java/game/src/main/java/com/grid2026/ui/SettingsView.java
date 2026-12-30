@@ -8,6 +8,7 @@ import com.grid2026.bridge.Storage;
 import com.grid2026.car.Phy;
 import com.grid2026.energy.Ers;
 import com.grid2026.input.Controls;
+import com.grid2026.input.Tilt;
 import com.grid2026.input.TouchEdit;
 import com.grid2026.render.Gfx;
 import com.grid2026.save.Settings;
@@ -365,8 +366,46 @@ public final class SettingsView {
     }
 
     private static String rowSteerMode() {
-        return "<div class=\"srow\"><div class=\"lbl\">觸控轉向模式</div>" + seg("sSteerMode", or(Settings.a("steerMode"), "drag"), new String[][] {{"drag", "左右滑動"}, {"rotate", "旋轉方向盤"}, {"buttons", "左右按鍵"}})
-                + "<p><b>滑動</b> 按住左右拖 · <b>旋轉</b> 繞中心轉 · <b>按鍵</b> 按住 ◀ 或 ▶（兩鍵可在「調整觸控配置」分開擺放、各自調大小）。</p></div>";
+        return "<div class=\"srow\"><div class=\"lbl\">觸控轉向模式</div>" + seg("sSteerMode", or(Settings.a("steerMode"), "drag"), new String[][] {{"drag", "左右滑動"}, {"rotate", "旋轉方向盤"}, {"buttons", "左右按鍵"}, {"tilt", "傾斜手機"}})
+                + "<p><b>滑動</b> 按住左右拖 · <b>旋轉</b> 繞中心轉 · <b>按鍵</b> 按住 ◀ 或 ▶（兩鍵可在「調整觸控配置」分開擺放、各自調大小） · <b>傾斜</b> 把手機當方向盤轉。</p>" + tiltHtml() + "</div>";
+    }
+
+    /** 選了傾斜轉向才出現的選項（和「觸控轉向模式」同一列，不影響分組的列號）。 */
+    private static String tiltHtml() {
+        if (!Tilt.selected()) return "";
+        return "<p id=\"tiltNow\" style=\"color:var(--signal)\">" + Tilt.status() + "</p><div class=\"lbl\">傾斜多少轉到底</div>" + seg("sTilt", n(Tilt.range()), new String[][] {{"25", "25° 靈敏"}, {"35", "35° 預設"}, {"45", "45° 細膩"}})
+                + "<div class=\"row2\" style=\"margin-top:8px\"><button class=\"btn ghost\" id=\"tiltC\" type=\"button\">設為正中</button>"
+                + (Tilt.zero() != 0 ? "<button class=\"btn ghost\" id=\"tiltR\" type=\"button\">改回水平</button>" : "") + "</div><p>手機水平就是直走。習慣歪著拿的人，用平常的姿勢拿好再按「設為正中」。</p>";
+    }
+
+    private static void bindTilt() {
+        if (!Tilt.selected()) return;
+        bindSeg("sTilt", v -> Settings.setA("tiltMax", Js.parseFloat(v)));
+        Dom.on(Dom.byId("tiltC"), "click", e -> {
+            if (Tilt.center()) {
+                Settings.save();
+                render();
+            } else Dom.byId("tiltNow").setTextContent(Tilt.live() ? "手機歪太多了，拿好再按一次。" : Tilt.status());
+        }, false);
+        Dom.El r = Dom.byId("tiltR");
+        if (r != null) Dom.on(r, "click", e -> {
+            Settings.setA("tiltZero", 0);
+            Settings.save();
+            render();
+        }, false);
+        tiltLoop(++tiltRun);
+    }
+
+    private static int tiltRun;
+
+    /** 設定開著時即時顯示角度；重畫或關掉就停。 */
+    private static void tiltLoop(int run) {
+        Js.timeout(() -> {
+            Dom.El el = Dom.byId("tiltNow");
+            if (run != tiltRun || el == null || !isOpen()) return;
+            if (Tilt.live()) el.setTextContent(Tilt.status());
+            tiltLoop(run);
+        }, 150);
     }
 
     private static String rowWeight() {
@@ -568,6 +607,7 @@ public final class SettingsView {
             Js.set(A, "steerMode", v);
             Controls.applySteerMode();
         });
+        bindTilt();
         bindSeg("sCpG", v -> Js.set(A, "cpDash", v));
         bindSeg("sCamFx", v -> Js.set(A, "camFx", "on".equals(v)));
         bindSeg("sPod", v -> Js.set(A, "podium", v));

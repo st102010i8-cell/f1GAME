@@ -30,7 +30,7 @@ public final class Settings {
             + "\"shiftUp\":[\"KeyE\",\"PageUp\"],\"shiftDown\":[\"KeyQ\",\"PageDown\"],\"aero\":[\"Space\",null],\"overtake\":[\"ShiftLeft\",\"ShiftRight\"],\"ersUp\":[\"KeyF\",\"Equal\"],"
             + "\"ersDown\":[\"KeyV\",\"Minus\"],\"camera\":[\"KeyC\",null],\"lookBack\":[\"KeyB\",null],\"pitLim\":[\"KeyN\",null],\"line\":[\"KeyL\",null],\"reset\":[\"KeyR\",null],\"mute\":[\"KeyM\",null],\"fullscreen\":[\"KeyG\",null],"
             + "\"pause\":[\"Escape\",\"KeyP\"]},"
-            + "\"assist\":{\"gearbox\":\"auto\",\"aero\":\"auto\",\"aeroV\":1,\"steer\":1,\"weight\":1,\"dead\":10,\"steerMode\":\"drag\",\"vol\":70,\"line\":\"full\",\"lineStyle\":\"3d\",\"fps\":0,"
+            + "\"assist\":{\"gearbox\":\"auto\",\"aero\":\"auto\",\"aeroV\":1,\"steer\":1,\"weight\":1,\"dead\":10,\"steerMode\":\"drag\",\"tiltMax\":35,\"tiltZero\":0,\"vol\":70,\"line\":\"full\",\"lineStyle\":\"3d\",\"fps\":0,"
             + "\"gfx\":\"mid\",\"launch\":\"manual\",\"guard\":true,\"perf\":false,\"perfMenu\":false,\"touch\":\"auto\",\"ramp\":false,\"abs\":\"auto\",\"brkRamp\":true,\"wheelLock\":120,\"autoPit\":true,\"pitLim\":\"auto\",\"cpGauge\":\"small\",\"showcase\":true,"
             + "\"stands\":true,\"crowdSnd\":true,\"mirror\":\"auto\",\"lookBack\":\"hold\",\"ghost\":true,\"ghostOp\":45,\"podium\":\"full\",\"camFx\":true},\"touchLayout\":{},\"touchLayoutM\":{},"
             + "\"setup\":{\"df\":0,\"gearing\":\"std\",\"bias\":56,\"ers\":\"balance\",\"tyre\":\"M\",\"pitTyre\":\"M\",\"pitTyre2\":\"M\",\"mode\":2,\"prevMode\":2,\"trim\":[0,0,0,0],\"charge\":2}}";
