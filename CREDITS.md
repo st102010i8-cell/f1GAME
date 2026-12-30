@@ -38,7 +38,7 @@ Java 版 3.5.0 的路面與造景貼圖全部在執行時用程式產生（`java
 
 ## 車隊無線電的語音（4.0.0-alpha.103）
 
-由 `tools/build_radio.py` 用語音模型合成、加上無線電音色，輸出成 `java/web/src/main/webapp/lib/radio.js`（約 1.5 MB）。沒有收錄模型，也不是真人的錄音。
+由 `tools/build_radio.py` 用語音模型合成、加上無線電音色，輸出成 `java/web/src/main/webapp/lib/radio.js`（約 1.8 MB）。沒有收錄模型，也不是真人的錄音。
 
 | 素材 | 用途 | 授權 | 來源 |
 |---|---|---|---|

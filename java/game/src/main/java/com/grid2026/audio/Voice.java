@@ -28,7 +28,7 @@ public final class Voice {
         return Double.isNaN(v) ? 80 : Math.max(0, Math.min(100, v));
     }
 
-    /** 先把語音包下載好（約 1 MB，背景進行）。 */
+    /** 先把語音包下載好（約 1.4 MB，背景進行）。 */
     static void warm() {
         if (enabled()) RadioClips.load("lib/radio.js?v=" + com.grid2026.ui.Page.VERSION);
     }
