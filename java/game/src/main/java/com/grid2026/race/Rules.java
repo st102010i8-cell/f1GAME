@@ -18,7 +18,7 @@ import static com.grid2026.util.JsMath.wrapPi;
  * <ul>
  *   <li>搶跑：紅燈亮著時離開停車位置超過 {@link #JUMP_D} 公尺，罰 {@link #JUMP_PEN} 秒。</li>
  *   <li>賽道界線：用位置、車頭方向、軸距與輪胎外緣算出四個輪子，四輪都完全在白線外（路緣石不算賽道內）連續 {@link #TL_MIN} 秒（計時賽 {@link #TL_MIN_TT} 秒）才算；
- *       只要有一個輪子壓到白線就不算，正賽再放寬 {@link #TL_SLACK} 公尺。回到線內 1 秒後才算下一次。正賽第 1 到 4 次警告，第 5 次黑白旗，第 6 次起每次罰 3 秒（4.0.0-alpha.33 放寬，原本第 4 次起罰 5 秒），一圈最多記 {@link #TL_LAP} 次；
+ *       只要有一個輪子壓到白線就不算，正賽與排位賽再放寬 {@link #TL_SLACK} 公尺。回到線內 1 秒後才算下一次。正賽第 1 到 4 次警告，第 5 次黑白旗，第 6 次起每次罰 3 秒（4.0.0-alpha.33 放寬，原本第 4 次起罰 5 秒），一圈最多記 {@link #TL_LAP} 次；
  *       出界超過 {@link #TL_LONG} 秒而且還在加速，再記一次。計時賽這一圈不算成績。</li>
  *   <li>免罰（只有正賽）：{@link #PUSH_T} 秒內被別台車撞出去（看是誰往誰靠近，自己去撞別人的不免）、失控或撞牆而且明顯損失時間、
  *       閃避前方停住或打滑的車。</li>
@@ -266,7 +266,7 @@ public final class Rules {
         for (int w = 0; w < 4; w++) {
             double l = (w & 1) == 0 ? WHEEL_L : -WHEEL_L, q = w < 2 ? WHEEL_W : -WHEEL_W;
             tr.trackPos(c.x + fx * l + fz * q, c.z + fz * l - fx * q, c.idx, wp);
-            if (wp.d * sd <= tr.hwAt(wp.s) + (r.tt ? 0 : TL_SLACK)) return false;
+            if (wp.d * sd <= tr.hwAt(wp.s) + (r.tt && !r.quali ? 0 : TL_SLACK)) return false;
         }
         return true;
     }
@@ -353,7 +353,7 @@ public final class Rules {
             f.back = false;
         } else f.on += dt;
         if (!f.ep) {
-            if (f.t < (r.tt ? TL_MIN_TT : TL_MIN) || Math.abs(c.v) < TL_MINV) return;
+            if (f.t < (r.tt && !r.quali ? TL_MIN_TT : TL_MIN) || Math.abs(c.v) < TL_MINV) return;
             f.ep = true;
             c.tlOff = true;
             f.since = 0;

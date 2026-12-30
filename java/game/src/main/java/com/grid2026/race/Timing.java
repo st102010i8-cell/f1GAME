@@ -43,6 +43,14 @@ public final class Timing {
         }
     }
 
+    /** 排位賽：先放進電腦車的最快分段與最快圈，自己的分段顏色與「全場最快」才是和它們比。 */
+    void rivalBest(double t, double s0, double s1, double s2) {
+        fastestT = t;
+        bestSec[0] = s0;
+        bestSec[1] = s1;
+        bestSec[2] = s2;
+    }
+
     /** 一台車的計時欄位歸零（spawnCars 與 formEnd 的設定）。 */
     static void resetCar(CarState c) {
         c.lapStart = 0;

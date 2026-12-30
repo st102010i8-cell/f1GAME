@@ -21,6 +21,7 @@ import com.grid2026.track.TrackData;
 import com.grid2026.tyre.Tyres;
 import com.grid2026.util.Fmt;
 import com.grid2026.util.JsMath;
+import com.grid2026.util.Rng;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -212,7 +213,7 @@ public final class RaceSession {
 
     /** 起步控制要自己踩離合器（原 clutchOn）。 */
     public boolean clutchOn() {
-        return !"auto".equals(Settings.a("launch")) && !Options.tt() && !tut;
+        return !"auto".equals(Settings.a("launch")) && !Options.solo() && !tut;
     }
 
     /** 自動起步：紅燈亮著時車會停住，先踩著油門也不會搶跑；燈滅後過一般人的反應時間才放開。 */
@@ -260,14 +261,14 @@ public final class RaceSession {
         }
         String q = Options.seed != null ? Options.seed : Js.query("seed");
         double qn = q == null || q.isEmpty() ? Double.NaN : JsMath.parse(q);
-        seed = !Double.isNaN(qn) && !Double.isInfinite(qn) ? toUint32(qn) : Math.floor(Math.random() * 4294967296.0);
+        seed = Quali.on && !Double.isNaN(Quali.seed) ? Quali.seed : !Double.isNaN(qn) && !Double.isInfinite(qn) ? toUint32(qn) : Math.floor(Math.random() * 4294967296.0);
         Js.info("[race] seed " + (long) seed);
         ensureIo(Math.max(7 + 3 * list.size(), 8 * list.size()));
         io[0] = seed;
         io[1] = list.size();
         io[2] = me;
         io[3] = Options.diff;
-        io[4] = Options.tt() ? 0 : 1;
+        io[4] = Options.solo() ? 0 : 1;
         io[5] = gridLine();
         io[6] = T.hw;
         for (int i = 0; i < list.size(); i++) {
@@ -277,6 +278,7 @@ public final class RaceSession {
             io[9 + i * 3] = (Team.ALL[list.get(i)[0]].pace + Career.pace(list.get(i)[0])) * Math.sqrt(Phy.compGrip(1, tut ? 2 : Tyres.hard()));
         }
         race.startPos = Options.start;
+        race.gridOrder = Quali.grid;
         race.ttBest = Leaderboard.record(T.def.id);
         double[] in = io.clone();
         int n = race.grid(in, io);
@@ -284,6 +286,7 @@ public final class RaceSession {
         wet = tut ? 0 : Options.wet();
         double wk = Phy.wetGrip(wet);
         if (wk != wetK) profiles(wetK = wk);
+        if (Quali.on) qualiRivals(list, me);
         wetTold = false;
         Tyres.rivals = Phy.bestComp(wet);
         com.grid2026.render.CameraRig.fxWorld = world; // 3.5：電腦車的車身動態（畫面）讀這場比賽的提示
@@ -314,11 +317,12 @@ public final class RaceSession {
         offWarned = -99;
         // 比賽設定（原 raceStart 寫進 GridJ.rh 的部分）
         Race r = race;
-        r.modeRace = !Options.tt();
+        r.modeRace = !Options.solo();
         r.tt = !r.modeRace;
+        r.quali = Quali.on;
         r.laps = Options.laps;
         r.mustPit = Career.racing && r.modeRace && T.hasPit ? Career.stops(Season.raced()) : 0;
-        r.ttFly = "fly".equals(Options.ttStart);
+        r.ttFly = r.quali || "fly".equals(Options.ttStart);
         r.formMode = "self".equals(Options.form) ? 1 : "auto".equals(Options.form) ? 2 : 0;
         if (r.modeRace && Js.query("podium") != null) r.formMode = 0; // 測試用（3.7）：?podium=N 不跑暖胎圈
         r.otdet = T.otdet;
@@ -332,12 +336,21 @@ public final class RaceSession {
         ttRec = rec == null ? Double.NaN : JsMath.parse(rec);
         Phy.compounds(tut ? 2 : Tyres.hard(), wet);
         pit2 = false;
-        core.wearK = Options.tt() ? 0 : Career.wear(); // 4.0.0-alpha.84：計時賽的輪胎不磨耗（溫度照舊）
+        core.wearK = Options.solo() ? 0 : Career.wear(); // 4.0.0-alpha.84：計時賽的輪胎不磨耗（溫度照舊）
         core.absReset();
         lapAbs = false;
         liveIn();
         r.cin = false;
         r.start(buf, n);
+        if (r.quali) {
+            double s0 = Double.POSITIVE_INFINITY, s1 = s0, s2 = s0;
+            for (Quali.Row w : Quali.rivals) {
+                s0 = Math.min(s0, w.c1);
+                s1 = Math.min(s1, w.c2 - w.c1);
+                s2 = Math.min(s2, w.t - w.c2);
+            }
+            r.timing.rivalBest(Quali.pole(), s0, s1, s2);
+        }
         ghRec.stop();
         lapDone = telLap = telRef = null;
         ghost = ghostMode() ? GhostStore.load(T) : null;
@@ -345,10 +358,34 @@ public final class RaceSession {
         events();
     }
 
+    /** 排位賽：電腦車的成績（路面的速度曲線算好之後）。重跑時種子相同，成績也相同。 */
+    private void qualiRivals(List<int[]> list, int me) {
+        Quali.seed = seed;
+        Quali.rivals.clear();
+        double[] rs = new double[1];
+        for (int e = 0; e < list.size(); e++) {
+            int ti = list.get(e)[0], k = list.get(e)[1];
+            if (e == me) {
+                Quali.me(e, ti, k);
+                continue;
+            }
+            rs[0] = Rng.seed(seed, 4000 + e);
+            double q = (wet > 0 ? 1 : Quali.SOFT) * (1 + (Rng.next(rs, 0) * 2 - 1) * Quali.SPREAD);
+            Quali.Row w = new Quali.Row();
+            w.e = e;
+            w.ti = ti;
+            w.k = k;
+            w.c1 = world.lapEst(ti, race.skills[e], T.tl / 3) * q;
+            w.c2 = world.lapEst(ti, race.skills[e], T.tl * 2 / 3) * q;
+            w.t = world.lapEst(ti, race.skills[e]) * q;
+            Quali.rivals.add(w);
+        }
+    }
+
     // ================= 幽靈車（3.6） =================
     /** 這一場有幽靈車（計時賽，不是教學）。 */
     public boolean ghostMode() {
-        return race.tt && !tut;
+        return race.tt && !race.quali && !tut;
     }
 
     /** 畫面這一刻的圈內時間（幽靈車跟玩家的圈同時開始）；還沒開始計時是 -1。 */
@@ -458,7 +495,7 @@ public final class RaceSession {
         put(o, "wear", 0);
         if (c.me) {
             // 玩家：新胎（教學固定中性胎）
-            put(o, "tyComp", Tyres.index(tut ? "M" : Tyres.pick("tyre")));
+            put(o, "tyComp", tut ? 1 : Quali.on ? qualiTyre() : Tyres.index(Tyres.pick("tyre")));
             for (int w = 0; w < 4; w++) {
                 put(o, "tyW" + w, 0);
                 put(o, "tyT" + w, Tyres.T0);
@@ -502,6 +539,11 @@ public final class RaceSession {
         put(o, "fa", 0);
         put(o, "faThr", nan);
         put(o, "rs", toUint32(rs));
+    }
+
+    /** 排位賽的輪胎：沒有另外選時用最快的（乾路面軟胎，濕路面依天氣的雨胎）。 */
+    public int qualiTyre() {
+        return Quali.tyre >= 0 ? Quali.tyre : wet > 0 ? Phy.bestComp(wet) : 0;
     }
 
     private void put(int o, String name, double v) {
@@ -632,7 +674,7 @@ public final class RaceSession {
         race.step(h);
         // 跑完一圈，或計時賽剛出發過線；掉頭開回線後再過一次的不算
         boolean line = player.st.nLaps > done0 || player.st.laps > laps0 && player.st.laps < 1;
-        if (race.tt) ghostStep(line);
+        if (race.tt && !race.quali) ghostStep(line);
         if (line) { // 過線：這一圈的紀錄收好，重新開始記
             lapAbs = core.absLap;
             core.absLap = false;
@@ -869,6 +911,7 @@ public final class RaceSession {
                     radio("偵測點差距超過 1 秒，OT 回到 315 kW", "otx", 3);
                     break;
                 case Events.TT_RECORD: {
+                    if (race.quali) break; // 排位賽不進排行榜與賽道紀錄
                     String v = Js.fixed(a, 3);
                     Storage.set(Leaderboard.ttKey(), v);
                     Storage.set(Leaderboard.ttKey() + ".name", Settings.playerName());
@@ -877,6 +920,12 @@ public final class RaceSession {
                     break;
                 }
                 case Events.TT_LAP:
+                    if (race.quali) {
+                        Quali.lap(a, b != 0);
+                        ui.toast(b != 0 ? "排位 " + Fmt.lap(a) + " · 第 " + Quali.place(a, 2) + " 位" : "超出賽道界線 · 這一圈不計（" + Fmt.lap(a) + "）");
+                        race.endSoon(1.8);
+                        break;
+                    }
                     telValid = b != 0;
                     if (b != 0 && c != null) {
                         CarState s = c.st;
@@ -920,7 +969,7 @@ public final class RaceSession {
                     radio("出站完成，換你開了", "pit", 1);
                     break;
                 case Events.TT_START:
-                    radio(a != 0 ? "飛行圈，過線開始計時" : "出維修道後自由暖胎，過線開始計時", "tt", 1);
+                    radio(race.quali ? "排位賽，過線開始計時，全力跑一圈" : a != 0 ? "飛行圈，過線開始計時" : "出維修道後自由暖胎，過線開始計時", "tt", 1);
                     break;
                 case Events.FORM_START:
                     radio(a != 0 ? "暖胎圈：電腦帶跑，踩油門、點一下畫面或按「接手」可以自己開" : "暖胎圈：跟著前車繞一圈，不可超車，回來停進自己的發車格", "form", 1);

@@ -35,6 +35,11 @@ public final class Race {
     /** {@link #startPos}：依計時賽最佳圈排位；{@link #ttBest} 是玩家在這條賽道的最佳圈（秒，沒有是 NaN）。 */
     public static final int START_TT = -1;
     public double ttBest = Double.NaN;
+    /** {@link #startPos}：照排位賽的結果（{@link #gridOrder}：參賽名單的編號，第一個是桿位）；沒有結果時和預設的第 8 位相同。 */
+    public static final int START_Q = -2;
+    public int[] gridOrder;
+    /** 上次 {@link #grid} 算出的每台車（依參賽名單）的速度倍率：排位賽估電腦車的圈速用。 */
+    double[] skills = new double[0];
 
     final TrackData tr;
     final CarCore core;
@@ -51,7 +56,7 @@ public final class Race {
     public int lightsOn;
 
     // ---- 這場比賽的設定（開始時由 JS 傳入） ----
-    public boolean modeRace, tt, tut, autoPit = true, ttFly, aiPhys;
+    public boolean modeRace, tt, quali, tut, autoPit = true, ttFly, aiPhys;
     /** 4.0.0-alpha.23：玩家的賽道界線只警告、不罰秒（抄捷徑、界線外超車、搶跑、維修道超速照罰；電腦車照罰）。 */
     public boolean tlWarn;
     /** 這場比賽的對手強度（3.5：電腦車手的個性與失誤率依它調整）。 */
@@ -128,6 +133,8 @@ public final class Race {
             frs[0] = Rng.seed(seed, 3000 + e);
             form[e] += (Rng.next(frs, 0) * 2 - 1) * FORM_DRV;
         }
+        skills = new double[ne];
+        for (int e = 0; e < ne; e++) skills[e] = skill(in, form, e);
         int[] order = new int[ne];
         int m = 0;
         for (int i = 0; i < ne; i++) if (i != me) order[m++] = i;
@@ -144,8 +151,11 @@ public final class Race {
         if (!modeRace) {
             order[0] = me;
             cnt = 1;
+        } else if (startPos == START_Q && gridOrder != null && gridOrder.length == ne) {
+            for (int i = 0; i < ne; i++) order[i] = gridOrder[i];
+            cnt = ne;
         } else {
-            int at = startPos <= 0 ? m : Math.min(startPos - 1, m);
+            int at = startPos == START_Q ? Math.min(7, m) : startPos <= 0 ? m : Math.min(startPos - 1, m);
             if (startPos == START_TT && !Double.isNaN(ttBest) && ttBest > 0) { // 沒有紀錄（NaN）時從最後一位
                 at = 0;
                 for (int i = 0; i < m; i++) if (world.lapEst((int) in[7 + order[i] * 3], skill(in, form, order[i])) < ttBest) at++;
@@ -377,6 +387,11 @@ public final class Race {
         raceT = t0 + n * 1.7 + n * n * 0.113;
         world.storeAll();
         playerFinished();
+    }
+
+    /** 排位賽跑完一圈：sec 秒後看結果。 */
+    void endSoon(double sec) {
+        if (!(endTimer > 0)) endTimer = sec;
     }
 
     private void toResults() {

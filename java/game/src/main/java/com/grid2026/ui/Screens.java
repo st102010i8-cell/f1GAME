@@ -4,6 +4,7 @@ import com.grid2026.bridge.Dom;
 import com.grid2026.bridge.Js;
 import com.grid2026.car.Team;
 import com.grid2026.race.Options;
+import com.grid2026.race.Quali;
 import com.grid2026.race.RaceSession;
 import com.grid2026.save.Settings;
 import com.grid2026.tyre.Tyres;
@@ -36,7 +37,7 @@ public final class Screens {
     }
 
     /** 會互相取代的四個畫面（原 SCREENS）。 */
-    static final String[] SCREENS = {"menu", "trackScreen", "pause", "results"};
+    static final String[] SCREENS = {"menu", "trackScreen", "pause", "results", "quali"};
 
     /** 顯示一個畫面、藏起其他的（原 screen）；null = 都藏起來。 */
     public static void show(String id) {
@@ -79,7 +80,7 @@ public final class Screens {
         Dom.on(Dom.byId("restart"), "click", e -> {
             if (SeasonView.finishing()) return;
             if (Tutorial.active()) Tutorial.start();
-            else Game.startRace();
+            else Game.startRace(null, true); // 排位賽：再跑一圈；正賽：起跑順序照剛才的排位
         }, false);
         Dom.on(Dom.byId("quit"), "click", e -> {
             if (!SeasonView.finishing()) Game.toTeams(false);
@@ -119,6 +120,13 @@ public final class Screens {
         }, true);
         // 暫停選單：輪胎（正賽 = 下次進站要換的；計時賽 = 立刻換新胎）、賽車線模式與樣式（下一格就生效）
         pauseSeg("pauseTyre", v -> {
+            if (Quali.on) { // 排位賽：立刻換上，正賽的起跑輪胎不變
+                Quali.tyre = Tyres.index(v);
+                Game.session.newTyres(Quali.tyre);
+                Game.toast("換上新的" + Tyres.NAME[Quali.tyre]);
+                renderPause();
+                return;
+            }
             Settings.setU(Game.session != null && !"tt".equals(Options.mode) ? Game.session.pitKey() : "pitTyre", v);
             if ("tt".equals(Options.mode) && Game.session != null && Game.session.player != null) {
                 Settings.setU("tyre", v);
@@ -188,14 +196,15 @@ public final class Screens {
     public static void renderPause() {
         Dom.query("#pause .eyebrow").setTextContent(SeasonView.pauseText());
         boolean tt = "tt".equals(Options.mode);
+        QualiView.pause();
         String cur;
-        if (tt && Game.session != null && Game.session.player != null) {
+        if (Options.solo() && Game.session != null && Game.session.player != null) {
             int c = Game.session.player.st.tyComp;
             cur = c >= 0 && c < Tyres.COMP.length ? Tyres.COMP[c] : "M";
         } else cur = Settings.u(Game.session != null ? Game.session.pitKey() : "pitTyre");
         Menus.tyreLabels("pauseTyre", Tutorial.active() ? 2 : Tyres.hard());
         segSet("pauseTyre", cur == null ? "" : cur);
-        Dom.byId("tyreSwL").setTextContent(tt ? "輪胎（計時賽：立刻換上，不會磨耗）" : "下次進站要換上的輪胎");
+        Dom.byId("tyreSwL").setTextContent(Quali.on ? "輪胎（排位賽：立刻換上，正賽的輪胎不變）" : tt ? "輪胎（計時賽：立刻換上，不會磨耗）" : "下次進站要換上的輪胎");
         {
             boolean tut = Tutorial.active();
             Dom.El sw = Dom.byId("tyreSw");
