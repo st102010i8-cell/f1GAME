@@ -166,7 +166,7 @@ cd java/web/build/site && python3 -m http.server 8000
 | **4.0.0-alpha.5**（測試） | 防鎖死煞車與鍵盤煞車漸進（`CarCore.antiLock`）、手把（`Pads` 讀取、`Pad` 對應與裝置切換、`PadNav` 選單操作、`PadTab` 設定）、頒獎典禮放慢（`PodiumCue`）、結算畫面用頒獎台當背景（`Podium`、`PodiumScene.rest`） |
 | **4.0.0-alpha.6**（測試） | 判罰重寫（`Rules`：四輪界線、免罰、持續出界、抄捷徑、讓位、搶跑）與顯示；賽道分段路寬（`Widths`）、連續護牆（`TrackBuilder.smoothWalls`，扇形內場刪掉）、緩衝區與路緣石（`Runoff`，畫面與物理同一份資料）、傾斜彎的漸變；排行榜新舊賽道分開（`Leaderboard`，key 加「.w1」） |
 | **4.0.0-alpha.7**（測試） | 好幾支手把（`Pad.plug`、`adopt`、`lost`、`pressed`；`Pads.scan`）：開車中不換、斷線一律暫停、按下按鍵才換、設定分頁選手把（`PadTab`） |
-| **4.0.0-alpha.99**（這一版，測試） | `CarCore` 維修道限速器作用時不放電；`Timing.crossLine` 計時賽在維修道裡過線不開始計時；`Tyres.dry` 記得換雨胎前的乾胎；`Hud` 標出不計的上一圈；`Menus.tpStatFix` 賽道載入後更新獎牌目標 |
+| **4.0.0-alpha.99**（這一版，測試） | `CarCore` 維修道限速器作用時不放電、OT 在電量剩 1% 時關閉；`Timing.crossLine` 計時賽在維修道裡過線不開始計時；`Tyres.dry` 記得換雨胎前的乾胎；`Hud` 標出不計的上一圈；`Menus.tpStatFix` 賽道載入後更新獎牌目標 |
 | 4.0.0-alpha.98 | `People.FOLD` 不對長度 0 的向量做 `normalize`（ANGLE D3D11 會畫出黑點）；`PodiumScene` 通道底面抬高 1 公分、依 `Options.wxLevel` 變成陰天與濕地面 |
 | 4.0.0-alpha.97 | `World.trackK`：銀石、巴庫、COTA 的電腦車目標速度 ×1.06；`People.FOLD` 的 `pow` 底數不小於 0（部分顯示卡會畫出黑點）；`Menus` 在生涯總部改起跑胎時不動進站胎 |
 | 4.0.0-alpha.96 | 雨胎與濕路面：`Phy.grip`／`wear`／`heat`（配方 3 半雨胎、4 全雨胎 × 路面 0 乾、1 濕地、2 下雨）；`Options.wet`（計時賽一律 0）；`RaceSession.profiles` 開賽時依路面重算速度曲線；`Tyres.rivals` 是電腦車畫面上的輪胎；`Menus.fitTyres` 換天氣時換胎 |

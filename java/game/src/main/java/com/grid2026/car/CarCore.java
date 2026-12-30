@@ -252,7 +252,8 @@ public final class CarCore {
         c.aero += ((c.xmode ? 1 : 0) - c.aero) * Math.min(1, dt * 5);
         {
             if (c.raceT < 0 && !c.tut) c.uOtOn = false;
-            if (c.uOtOn && c.soc <= 0) {
+            // 4.0.0-alpha.99：電量越低輸出越小，永遠不會剛好到 0，所以剩 1%（和 Game.toggleOT 拒絕開啟的界線相同）就關掉
+            if (c.uOtOn && c.soc <= Phy.BATT * 0.01) {
                 c.uOtOn = false;
                 if (live) c.ev |= EV_OT_EMPTY;
             }
