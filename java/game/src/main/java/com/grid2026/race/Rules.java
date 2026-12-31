@@ -90,7 +90,7 @@ public final class Rules {
     public static final class Pit {
         public int k, lap;
         public double lane, stop;
-        /** 換上哪一種胎（4.0.0-alpha.106）。 */
+        /** 換上哪一種胎（4.0.0-alpha.108）。 */
         public int comp;
         boolean tyres;
     }

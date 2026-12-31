@@ -27,7 +27,7 @@ final class Standings {
         /** 4.0.0-alpha.6：罰時的分類（「界線 1、抄捷徑 1」）與每一次的說明（含警告與不追究）。 */
         String penSum = "";
         final List<String> notes = new ArrayList<>();
-        /** 4.0.0-alpha.106：用過的輪胎，依先後；退賽的車只到停下來的那一圈。 */
+        /** 4.0.0-alpha.108：用過的輪胎，依先後；退賽的車只到停下來的那一圈。 */
         final List<Stint> stints = new ArrayList<>();
         boolean out;
     }

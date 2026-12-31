@@ -332,7 +332,7 @@ public final class CarModel {
     /** 雨燈光暈的材質（全部的車共用）。 */
     private static Three.Material rainMat;
 
-    /** 雨燈的光暈（4.0.0-alpha.106）：一片朝後的平面，只有後面的車看得到。 */
+    /** 雨燈的光暈（4.0.0-alpha.108）：一片朝後的平面，只有後面的車看得到。 */
     private static Three.Mesh rainGlow() {
         if (rainGeo == null) {
             rainGeo = Three.plane(1.3, .85);
@@ -429,7 +429,7 @@ public final class CarModel {
     /**
      * 後方燈號（2026 年規則的閃法，t = 秒）：電能全力輸出不亮、輸出不到上限閃一下、沒有輸出閃兩下、
      * 回收電能（煞車、收油、高速時一邊全油門一邊充電）快閃；維修道限速時規律閃爍，停著時恆亮。
-     * 下雨時（4.0.0-alpha.106）當雨燈用：不管電能，一直規律閃爍。
+     * 下雨時（4.0.0-alpha.108）當雨燈用：不管電能，一直規律閃爍。
      */
     static boolean rearLight(double v, double ersP, boolean clip, boolean pit, boolean rain, double t) {
         if (v < 2) return true;

@@ -31,9 +31,9 @@ public final class Weather {
     private static Three.Obj3D rain, spray;
     private static Three.Geometry rainG;
 
-    /** 玩家的選擇；原本的畫法（舊裝置）沒有濕路面。 */
+    /** 玩家的選擇；原本的畫法（舊裝置）畫不出濕路面，抓地力照樣受影響。 */
     static int want() {
-        return Options.wxLevel();
+        return Look.on ? Options.wxLevel() : DRY;
     }
 
     /** 套用到目前的賽道（{@link Atmos#apply} 呼叫）。 */

@@ -280,7 +280,7 @@ public final class Screens {
         Dom.centerIn(Dom.query("#resBody tr.me"), Dom.byId("results")); // 名次在後面時，手機的表格很矮、看不到自己
     }
 
-    /** 4.0.0-alpha.106：輪胎使用長條圖。一台車一列，照名次排；一段是一組輪胎，長度是用了幾圈。 */
+    /** 4.0.0-alpha.108：輪胎使用長條圖。一台車一列，照名次排；一段是一組輪胎，長度是用了幾圈。 */
     private static void tyreChart(Standings R) {
         int hard = Tyres.hard();
         boolean[] used = new boolean[Tyres.COMP.length];
