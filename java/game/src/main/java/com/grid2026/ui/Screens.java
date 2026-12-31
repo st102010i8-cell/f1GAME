@@ -128,6 +128,12 @@ public final class Screens {
                 renderPause();
                 return;
             }
+            if (Game.session != null && Game.session.sky != null) { // 會變天：只影響這一場；再按一次同一種 = 交給車隊挑
+                int k = Tyres.index(v);
+                Game.session.pitPick = Game.session.pitPick == k ? -1 : k;
+                renderPause();
+                return;
+            }
             Settings.setU(Game.session != null && !"tt".equals(Options.mode) ? Game.session.pitKey() : "pitTyre", v);
             if ("tt".equals(Options.mode) && Game.session != null && Game.session.player != null) {
                 Settings.setU("tyre", v);
@@ -203,9 +209,11 @@ public final class Screens {
             int c = Game.session.player.st.tyComp;
             cur = c >= 0 && c < Tyres.COMP.length ? Tyres.COMP[c] : "M";
         } else cur = Settings.u(Game.session != null ? Game.session.pitKey() : "pitTyre");
+        boolean sky = Game.session != null && Game.session.sky != null;
+        if (sky) cur = Tyres.COMP[Game.session.pitComp()];
         Menus.tyreLabels("pauseTyre", Tutorial.active() ? 2 : Tyres.hard());
         segSet("pauseTyre", cur == null ? "" : cur);
-        Dom.byId("tyreSwL").setTextContent(Quali.on ? "輪胎（排位賽：立刻換上，正賽的輪胎不變）" : tt ? "輪胎（計時賽：立刻換上，不會磨耗）" : "下次進站要換上的輪胎");
+        Dom.byId("tyreSwL").setTextContent(Quali.on ? "輪胎（排位賽：立刻換上，正賽的輪胎不變）" : tt ? "輪胎（計時賽：立刻換上，不會磨耗）" : sky ? Game.session.pitPick < 0 ? "下次進站的輪胎：車隊照路面挑，也可以自己選" : "下次進站的輪胎：自己選的（再按一次改回車隊挑）" : "下次進站要換上的輪胎");
         {
             boolean tut = Tutorial.active();
             Dom.El sw = Dom.byId("tyreSw");

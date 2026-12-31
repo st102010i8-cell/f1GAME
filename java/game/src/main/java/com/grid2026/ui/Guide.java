@@ -60,7 +60,7 @@ public final class Guide {
     private static final double REC_DIFF = 0.88;
     private static final String[] TOUCH = {"tWheel", "tLeft", "tRight", "tBrake", "tThr", "tUp", "tDn", "tX", "tOT", "tMode", "tCam", "tBack"};
     private static final String[] SHORT = {"方向盤", "◀", "▶", "煞車", "油門", "▲升", "▼降", "X", "OT", "電能", "視角", "後看"};
-    private static final String[] KEYS = {"throttle", "brake", "left", "right", "shiftUp", "shiftDown", "aero", "overtake", "ersUp", "ersDown", "camera", "lookBack", "pitLim", "line", "reset", "pause"};
+    private static final String[] KEYS = {"throttle", "brake", "left", "right", "shiftUp", "shiftDown", "aero", "overtake", "ersUp", "ersDown", "camera", "lookBack", "pitLim", "pitTyre", "line", "reset", "pause"};
 
     private static Dom.El $(String id) {
         return Dom.byId(id);
@@ -170,7 +170,7 @@ public final class Guide {
         for (Cell c : touchMap())
             cells.append("<b class=\"gdTc\" style=\"left:").append(fix1(c.x / W * 100)).append("%;top:").append(fix1(c.y / H * 100)).append("%;width:").append(fix1(c.w / W * 100))
                     .append("%;height:").append(fix1(c.h / H * 100)).append("%\"><span>").append(SHORT[c.k]).append("</span></b>");
-        String m = Controls.steerMode(), sm = "drag".equals(m) ? "左下正方形轉向區：按住左右滑動" : "rotate".equals(m) ? "左下方向盤：按住繞圈轉動" : "buttons".equals(m) ? "左下 ◀ ▶ 兩個鍵" : "";
+        String m = Controls.steerMode(), sm = "drag".equals(m) ? "左下正方形轉向區：按住左右滑動" : "rotate".equals(m) ? "左下方向盤：按住繞圈轉動" : "buttons".equals(m) ? "左下 ◀ ▶ 兩個鍵" : "tilt".equals(m) ? "把手機當方向盤，左右轉動" : "";
         return "<div class=\"gdScr\" style=\"aspect-ratio:" + num(W) + "/" + num(H) + ";width:min(100%,calc(var(--gdScrH) * " + Js.fixed(W / H, 3) + "))\">" + cells + "</div>\n"
                 + "  <ul class=\"gdList\"><li>轉向：" + sm + "</li><li>右下：<b>油門</b>與<b>煞車</b>踏板，手指越高踩越深</li>\n"
                 + "  <li>" + (manual() ? "<b>▲升／▼降</b>：手動換檔" : "換檔：目前自動（設定 → 輔助與起跑可改手動，會多出 ▲升／▼降）") + "</li>\n"

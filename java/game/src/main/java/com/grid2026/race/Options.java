@@ -25,7 +25,7 @@ public final class Options {
     public static String form = "auto";
     /** 時段："auto" 依賽道（每條賽道有自己的預設）、"dawn" 清晨、"day" 白天、"dusk" 黃昏、"night" 夜間（grid26.tod）；只影響畫面。 */
     public static String tod = "auto";
-    /** 天氣：dry 晴天、damp 雨後、rain 下雨。4.0.0-alpha.96 起正賽的濕路面會滑（{@link #wet}）；計時賽只改畫面。 */
+    /** 天氣：dry 晴天、damp 雨後、rain 下雨、mix 比賽中會變天（{@link Sky}，4.0.0-alpha.110）。4.0.0-alpha.96 起正賽的濕路面會滑（{@link #wet}）；計時賽只改畫面。 */
     public static String wx = "dry";
     /** 視角：0 追尾、1 駕駛艙、2 車頂。 */
     public static int camMode = 0;
@@ -63,7 +63,7 @@ public final class Options {
         String td = Storage.get("grid26.tod");
         if ("auto".equals(td) || "dawn".equals(td) || "day".equals(td) || "dusk".equals(td) || "night".equals(td)) tod = td;
         String w = Storage.get("grid26.wx");
-        if ("dry".equals(w) || "damp".equals(w) || "rain".equals(w)) wx = w;
+        if ("dry".equals(w) || "damp".equals(w) || "rain".equals(w) || "mix".equals(w)) wx = w;
         String so = Storage.get("grid26.sc");
         if ("off".equals(so) || "always".equals(so)) sc = so;
         double cn = JsMath.parse(Storage.get("grid26.cars"));
@@ -75,9 +75,14 @@ public final class Options {
         camMode = cm >= 0 && cm <= 2 && cm == Math.floor(cm) ? (int) cm : 0;
     }
 
-    /** 選的天氣讓路面多濕：0 乾、1 雨後濕地、2 下雨。原本的畫法畫不出雨（Weather.want），路面一樣會滑（4.0.0-alpha.107）。 */
+    /** 比賽中會變天（正賽才有）。原本的畫法畫不出雨，路面與進站照樣會變，名次塔看得到路面多濕。 */
+    public static boolean mix() {
+        return "mix".equals(wx);
+    }
+
+    /** 選的天氣讓路面多濕（會變天的是起跑時）：0 乾、1 雨後濕地、2 下雨。原本的畫法畫不出雨（Weather.want），路面一樣會滑（4.0.0-alpha.107）。 */
     public static int wxLevel() {
-        return "rain".equals(wx) ? 2 : "damp".equals(wx) ? 1 : 0;
+        return "rain".equals(wx) ? 2 : "damp".equals(wx) ? 1 : mix() ? Sky.startLevel() : 0;
     }
 
     /** 影響抓地力的濕度：計時賽一律是乾的，成績才能比較。 */

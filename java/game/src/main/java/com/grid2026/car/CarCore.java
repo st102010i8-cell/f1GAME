@@ -65,6 +65,8 @@ public final class CarCore {
 
     /** 玩家正在用手把（4.0.0-alpha.5）：轉向不再套觸控的死區與曲線，煞車優先（防誤觸）也不作用。 */
     public boolean padIn;
+    /** 玩家正在用傾斜轉向：手機很難完全拿平，轉向不算「玩家正在操作」（取消自動進站、暖胎圈停太久）。 */
+    public boolean tiltIn;
 
     // ---- 操作 ----
     public void controls(CarState c) {
@@ -94,7 +96,7 @@ public final class CarCore {
         c.cThr = thr;
         c.cBrk = brk;
         c.apUserThr = thr;
-        c.apUserSteer = c.steerTOn ? c.steerT : c.steerD;
+        c.apUserSteer = tiltIn && c.me ? 0 : c.steerTOn ? c.steerT : c.steerD; // 傾斜轉向：手機稍微歪著不算玩家要接手
     }
 
     // ---- 換檔 ----
@@ -430,7 +432,8 @@ public final class CarCore {
             double db = c.s - c.boxS;
             if (db > tr.tl / 2) db -= tr.tl;
             if (db < -tr.tl / 2) db += tr.tl;
-            if (pin && Math.abs(v) < 0.6 && Math.abs(db) < 6) {
+            // 自動進站在濕滑的路面煞不住、停過頭時（4.0.0-alpha.110）：不能倒車，就在停下來的地方換胎
+            if (pin && Math.abs(v) < 0.6 && (Math.abs(db) < 6 || c.ap == 1 && db > 0 && db < 24)) {
                 c.pitT = or(c.pitT, 0) + dt;
                 if (c.pitT > 2.2 && !c.pitDone && c.tyComp >= 0) {
                     c.pitDone = true;
