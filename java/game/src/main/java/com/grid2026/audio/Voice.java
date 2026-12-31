@@ -56,7 +56,7 @@ public final class Voice {
     /** 設定畫面的試聽。 */
     public static void sample() {
         Engine.wake();
-        say("最後一圈，全力推進！");
+        say("Box, box：輪胎壽命剩不到 40%，進站換新胎");
     }
 
     public static void stop() {
