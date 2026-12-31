@@ -179,7 +179,7 @@ public final class Hud {
     }
 
     public static void toast(String msg) {
-        toast(msg, 1.1);
+        toast(msg, msg.startsWith("超出賽道界線") ? 2.5 : 1.1); // 不計的圈：手機沒有「上一圈」，提示停久一點
     }
 
     static void toast(String msg, double sec) {
@@ -809,14 +809,14 @@ public final class Hud {
         int me = -1;
         for (int k = 0; k < n; k++) if (S.cars.get((int) ord[k]) == P) me = k;
         int myPos = me + 1;
-        $("pos").setTextContent("P" + myPos);
+        $("pos").setTextContent(S.race.quali ? QualiView.pos(P.st) : "P" + myPos);
         if (P.lastPos != 0 && myPos < P.lastPos && S.race.raceT > 3 && !P.st.inPit) {
             // 剛換到後面的那台車在維修道裡：是對方進站，不是超車（生涯的電腦車會進站）
             boolean pit = myPos < n && S.cars.get((int) ord[myPos]).st.inPit;
             Game.radio((S.world.sc.outT < 1 ? "前面有車退賽，現在 P" : pit ? "前車進站，現在 P" : "超車成功，現在 P") + myPos, "pos", 4);
         }
         P.lastPos = myPos;
-        boolean tt = Options.tt();
+        boolean tt = Options.solo();
         {
             $("tower").getClassList().toggle("tt", tt);
             int hid = 0;
@@ -861,7 +861,7 @@ public final class Hud {
         }
         if (tt) {
             $("tLap").setTextContent(p.laps < 0 ? "暖胎" : String.valueOf((long) p.laps + 1));
-            $("tTot").setTextContent("計時");
+            $("tTot").setTextContent(S.race.quali ? "排位" : "計時");
         } else if (S.formOn()) {
             $("tLap").setTextContent("暖胎");
             $("tTot").setTextContent(String.valueOf(Options.laps));
@@ -873,7 +873,10 @@ public final class Hud {
         weather(S);
         double raceT = S.race.raceT;
         $("lapNow").setTextContent(S.formOn() ? "暖胎圈" : raceT > 0 ? Fmt.lap(raceT - p.lapStart) : "0:00.000");
+        boolean bad = tt && !S.tut && p.nLaps > 0 && !S.telValid; // 4.0.0-alpha.107：計時賽超出界線的一圈標出來
         $("lastLap").setTextContent(p.nLaps > 0 ? Fmt.lap(p.lastLap) : "—");
+        $("lastLap").getClassList().toggle("bad", bad);
+        $("lastLapK").setTextContent(bad ? "不計 " : "上一圈 ");
         $("bestLap").setTextContent(Fmt.lap(p.best));
         int fk = S.race.timing.fastestK;
         $("fastLap").setTextContent(fk >= 0 && fk < n ? Fmt.lap(S.race.timing.fastestT) + " " + S.cars.get(fk).code : "—");
@@ -896,7 +899,7 @@ public final class Hud {
         return (S.pitPick < 0 ? "自動・" : "") + Tyres.NAME[S.pitComp()];
     }
 
-    /** 4.0.0-alpha.107：會變天的比賽，名次塔裡顯示現在的雨勢、路面多濕，與下次進站的輪胎。 */
+    /** 4.0.0-alpha.110：會變天的比賽，名次塔裡顯示現在的雨勢、路面多濕，與下次進站的輪胎。 */
     private static void weather(RaceSession S) {
         com.grid2026.race.Sky k = S.sky;
         String t = "", b = "";
@@ -922,7 +925,7 @@ public final class Hud {
 
     /** 4.0.0-alpha.6：名次塔下面的賽道界線次數（例如 2/3）與自己的罰時；計時賽顯示下一面獎牌的目標時間，這一圈不算時改成提示。 */
     private static void limits(RaceSession S, CarState p, boolean tt) {
-        String t = S.formOn() || S.tut ? "" : tt ? p.laps >= 0 && !p.lapValid ? "界線 · 這一圈不計" : MedalView.goal(p.nLaps) : "界線 " + (int) Math.min(p.tlN, 99) + ("warn".equals(Settings.a("limits")) ? " · 只警告" : "/" + com.grid2026.race.Rules.TL_FREE) + (S.race.mustPit > 0 ? " · 進站 " + S.race.stops + "/" + S.race.mustPit : "") + (p.penalty > 0 ? " · 罰 +" + Standings.num(p.penalty) + " 秒" : "");
+        String t = S.formOn() || S.tut ? "" : tt ? p.laps >= 0 && !p.lapValid ? "界線 · 這一圈不計" : S.race.quali ? QualiView.goal(p) : MedalView.goal(p.nLaps) : "界線 " + (int) Math.min(p.tlN, 99) + ("warn".equals(Settings.a("limits")) ? " · 只警告" : "/" + com.grid2026.race.Rules.TL_FREE) + (S.race.mustPit > 0 ? " · 進站 " + S.race.stops + "/" + S.race.mustPit : "") + (p.penalty > 0 ? " · 罰 +" + Standings.num(p.penalty) + " 秒" : "");
         int lv = tt ? p.laps >= 0 && !p.lapValid ? 2 : 0 : p.tlN >= com.grid2026.race.Rules.TL_FREE || p.penalty > 0 ? 2 : p.tlN > 0 || S.race.pitDue() && p.laps >= 1 ? 1 : 0;
         if ((t + lv).equals(lastTl)) return;
         lastTl = t + lv;

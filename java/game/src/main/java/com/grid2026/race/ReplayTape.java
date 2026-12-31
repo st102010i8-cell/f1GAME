@@ -133,7 +133,7 @@ public final class ReplayTape {
         return i < 0 ? 0 : i > n - 1 ? n - 1 : i;
     }
 
-    /** 時間 t 的比賽時鐘，兩格之間內插（天氣用；4.0.0-alpha.107）。 */
+    /** 時間 t 的比賽時鐘，兩格之間內插（天氣用；4.0.0-alpha.110）。 */
     public double clock(double t) {
         double q = Math.max(0, Math.min(n - 1, t * HZ));
         int i = (int) q, j = Math.min(n - 1, i + 1);

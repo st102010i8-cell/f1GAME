@@ -30,7 +30,7 @@ public final class Weather {
     /** 目前的雨量 0–1、雲 0–2（0 晴、1 雨後、2 下雨的天空）、路面濕度 0–2；整場一樣的天氣是整數。 */
     static double drops, cloud, road;
 
-    /** 比賽中變天（4.0.0-alpha.107）：這一場的天氣與現在的比賽時間；重播時是重播的時間。 */
+    /** 比賽中變天（4.0.0-alpha.110）：這一場的天氣與現在的比賽時間；重播時是重播的時間。 */
     private static Sky sky;
     private static double skyT;
     /** 雲量變多少以後才重算光線；倒影的貼圖先畫過一次，雨開始時才不會停頓。 */
@@ -39,6 +39,7 @@ public final class Weather {
 
     /** 每一步（和重播的每一格）告訴畫面現在的天氣；s = null 是整場一樣的天氣。 */
     public static void at(Sky s, double t) {
+        if (!Look.on) s = null; // 原本的畫法畫不出雨
         boolean ch = s != sky;
         sky = s;
         skyT = t;
@@ -78,9 +79,9 @@ public final class Weather {
     private static Three.Obj3D rain, spray;
     private static Three.Geometry rainG;
 
-    /** 玩家的選擇；原本的畫法（舊裝置）沒有濕路面。 */
+    /** 玩家的選擇；原本的畫法（舊裝置）畫不出濕路面，抓地力照樣受影響。 */
     static int want() {
-        return Options.wxLevel();
+        return Look.on ? Options.wxLevel() : DRY;
     }
 
     /** 套用到目前的賽道（{@link Atmos#apply} 呼叫）。 */

@@ -18,7 +18,7 @@ import static com.grid2026.util.JsMath.wrapPi;
  * <ul>
  *   <li>搶跑：紅燈亮著時離開停車位置超過 {@link #JUMP_D} 公尺，罰 {@link #JUMP_PEN} 秒。</li>
  *   <li>賽道界線：用位置、車頭方向、軸距與輪胎外緣算出四個輪子，四輪都完全在白線外（路緣石不算賽道內）連續 {@link #TL_MIN} 秒（計時賽 {@link #TL_MIN_TT} 秒）才算；
- *       只要有一個輪子壓到白線就不算，正賽再放寬 {@link #TL_SLACK} 公尺。回到線內 1 秒後才算下一次。正賽第 1 到 4 次警告，第 5 次黑白旗，第 6 次起每次罰 3 秒（4.0.0-alpha.33 放寬，原本第 4 次起罰 5 秒），一圈最多記 {@link #TL_LAP} 次；
+ *       只要有一個輪子壓到白線就不算，正賽與排位賽再放寬 {@link #TL_SLACK} 公尺。回到線內 1 秒後才算下一次。正賽第 1 到 4 次警告，第 5 次黑白旗，第 6 次起每次罰 3 秒（4.0.0-alpha.33 放寬，原本第 4 次起罰 5 秒），一圈最多記 {@link #TL_LAP} 次；
  *       出界超過 {@link #TL_LONG} 秒而且還在加速，再記一次。計時賽這一圈不算成績。</li>
  *   <li>免罰（只有正賽）：{@link #PUSH_T} 秒內被別台車撞出去（看是誰往誰靠近，自己去撞別人的不免）、失控或撞牆而且明顯損失時間、
  *       閃避前方停住或打滑的車。</li>
@@ -90,12 +90,22 @@ public final class Rules {
     public static final class Pit {
         public int k, lap;
         public double lane, stop;
+        /** 換上哪一種胎（4.0.0-alpha.108）。 */
+        public int comp;
         boolean tyres;
     }
 
     /** 全部車的進站（依出站順序）。 */
     public final java.util.ArrayList<Pit> pits = new java.util.ArrayList<>();
     private Pit[] inLane = new Pit[0];
+    /** 每台車起跑時的輪胎。 */
+    private int[] first = new int[0];
+
+    /** 第 k 台車起跑時用哪一種胎。 */
+    public int firstTyre(int k) {
+        return first[k];
+    }
+
     private double limT;
     /** 手動限速器：這次進站罰過了、寬限用過了、上一步限速器開著。 */
     private boolean limHit, limGrace, limWas;
@@ -109,6 +119,7 @@ public final class Rules {
 
     /** 每一步：量在維修道裡的時間與停車的時間。 */
     private void pitClock(int k, CarState c, double dt) {
+        if (first[k] < 0 || r.raceT <= 0) first[k] = com.grid2026.tyre.Tyres.shown(c.tyComp);
         Pit p = inLane[k];
         if (!c.inPit) {
             if (p != null && p.tyres) pits.add(p);
@@ -123,7 +134,10 @@ public final class Rules {
         }
         p.lane += dt;
         if (pos(c.pitT) && Math.abs(c.v) < 0.6) p.stop += dt;
-        if (c.pitDone) p.tyres = true;
+        if (c.pitDone && !p.tyres) {
+            p.tyres = true;
+            p.comp = com.grid2026.tyre.Tyres.shown(c.tyComp);
+        }
     }
 
     /** 手動限速器：在維修道裡超速。 */
@@ -175,6 +189,8 @@ public final class Rules {
         recs.clear();
         pits.clear();
         inLane = new Pit[n];
+        first = new int[n];
+        java.util.Arrays.fill(first, -1);
         limT = 0;
         off = new Off[n];
         for (int k = 0; k < n; k++) off[k] = new Off();
@@ -266,7 +282,7 @@ public final class Rules {
         for (int w = 0; w < 4; w++) {
             double l = (w & 1) == 0 ? WHEEL_L : -WHEEL_L, q = w < 2 ? WHEEL_W : -WHEEL_W;
             tr.trackPos(c.x + fx * l + fz * q, c.z + fz * l - fx * q, c.idx, wp);
-            if (wp.d * sd <= tr.hwAt(wp.s) + (r.tt ? 0 : TL_SLACK)) return false;
+            if (wp.d * sd <= tr.hwAt(wp.s) + (r.tt && !r.quali ? 0 : TL_SLACK)) return false;
         }
         return true;
     }
@@ -353,7 +369,7 @@ public final class Rules {
             f.back = false;
         } else f.on += dt;
         if (!f.ep) {
-            if (f.t < (r.tt ? TL_MIN_TT : TL_MIN) || Math.abs(c.v) < TL_MINV) return;
+            if (f.t < (r.tt && !r.quali ? TL_MIN_TT : TL_MIN) || Math.abs(c.v) < TL_MINV) return;
             f.ep = true;
             c.tlOff = true;
             f.since = 0;
@@ -700,16 +716,16 @@ public final class Rules {
     void autoPitDrive(int k) {
         CarState c = r.car(k);
         TrackData tr = r.tr;
-        double rr = tr.pitRel(c.s), v = c.v, rb = tr.pitRel(c.boxS);
+        double rr = tr.pitRel(c.s), v = c.v, rb = tr.pitRel(c.boxS), g = r.world.skyK(k); // g：變天的比賽路面多滑，滑的時候早一點、用力一點煞
         double vt = rr < tr.pitT ? Math.sqrt(22.2 * 22.2 + 2 * 11 * Math.max(0, tr.pitT - rr)) : 21.5;
         if (c.ap == AP_IN) {
-            vt = Math.min(vt, Math.sqrt(2 * 4.5 * Math.max(0, rb - rr)));
+            vt = Math.min(vt, Math.sqrt(2 * 4.5 * g * Math.max(0, rb - rr)));
             if (rb - rr < 1.2) vt = 0;
         } else if (rr > tr.pitLen - tr.pitT) vt = 40;
         if (c.ap == AP_IN && pos(c.pitT)) vt = 0;
         else vt = Math.min(vt, r.world.pitFollow(c)); // 維修道裡前面有車：跟著，不要撞上去
         double e = vt - v;
-        double thr = e > 0.3 ? clamp(e * 0.35, 0.15, 1) : 0, brk = e < -0.3 ? clamp(-e * 0.22, 0.1, 1) : 0;
+        double thr = e > 0.3 ? clamp(e * 0.35, 0.15, 1) : 0, brk = e < -0.3 ? clamp(-e * 0.22 / (g * g), 0.1, 1) : 0;
         if (vt == 0) { // 停住時不踩煞車，坡道駐車會讓車停住（3.3.1 起玩家的車按煞車本來就不會倒車）
             thr = 0;
             brk = v > 0.7 ? Math.max(brk, 0.6) : 0;

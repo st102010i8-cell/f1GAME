@@ -171,7 +171,7 @@ public final class Main {
 
     /** 3.4：設定、暫停、排行榜、成績打開時 body 加上 ovOpen（左下角的版本號收起來，不疊在內容上）。 */
     private static void ovTick() {
-        boolean on = !Dom.byId("settings").isHidden() || !Dom.byId("pause").isHidden() || !Dom.byId("lb").isHidden() || TelView.isOpen() || com.grid2026.ui.SeasonView.isOpen() || com.grid2026.ui.CareerView.isOpen() || !Dom.byId("results").isHidden() || Podium.on() || com.grid2026.ui.Replay.on();
+        boolean on = !Dom.byId("settings").isHidden() || !Dom.byId("pause").isHidden() || !Dom.byId("lb").isHidden() || TelView.isOpen() || com.grid2026.ui.SeasonView.isOpen() || com.grid2026.ui.CareerView.isOpen() || !Dom.byId("results").isHidden() || !Dom.byId("quali").isHidden() || Podium.on() || com.grid2026.ui.Replay.on();
         if (on != ovWas) {
             ovWas = on;
             Dom.body().getClassList().toggle("ovOpen", on);
@@ -360,7 +360,7 @@ public final class Main {
             Crowd.tick(dt, S, Game.state);
             draw();
         } else {
-            if (Podium.testRank() > 0 && Game.inRace() && !Options.tt() && !S.tut && S.race.raceT > 4) S.testFinish(Podium.testRank(), Podium.testPen()); // 測試用（3.7）：?podium=N&pen=S
+            if (Podium.testRank() > 0 && Game.inRace() && !Options.solo() && !S.tut && S.race.raceT > 4) S.testFinish(Podium.testRank(), Podium.testPen()); // 測試用（3.7）：?podium=N&pen=S
             Game.formInputTick(); // 3.3.1：暖胎圈的「停太久」暫停條件、電腦帶跑時的接手
             if (Game.inRace() && !Game.paused() && (!simDrive || simFreeze)) {
                 if (!simFreeze) runPhysics(frameMs / 1000);
@@ -652,7 +652,7 @@ public final class Main {
             manPitV = JsMath.parse(a.substring(7)) / 3.6;
             return "";
         }
-        if ("sky".equals(a)) { // 測試用（4.0.0-alpha.107）：變天的比賽現在的天氣與各車的抓地倍率
+        if ("sky".equals(a)) { // 測試用（4.0.0-alpha.110）：變天的比賽現在的天氣與各車的抓地倍率
             com.grid2026.race.Sky k = S.sky;
             if (k == null) return "null";
             double t = S.race.raceT;

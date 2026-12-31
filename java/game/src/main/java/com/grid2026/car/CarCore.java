@@ -252,7 +252,8 @@ public final class CarCore {
         c.aero += ((c.xmode ? 1 : 0) - c.aero) * Math.min(1, dt * 5);
         {
             if (c.raceT < 0 && !c.tut) c.uOtOn = false;
-            if (c.uOtOn && c.soc <= 0) {
+            // 4.0.0-alpha.107：電量越低輸出越小，永遠不會剛好到 0，所以剩 1%（和 Game.toggleOT 拒絕開啟的界線相同）就關掉
+            if (c.uOtOn && c.soc <= Phy.BATT * 0.01) {
                 c.uOtOn = false;
                 if (live) c.ev |= EV_OT_EMPTY;
             }
@@ -290,7 +291,9 @@ public final class CarCore {
         // energy: deploy cap by ERS mode; Overtake allows full 350 kW to 337 km/h
         double cap = deployKW(c) * 1000;
         double ers = 0;
-        if (thr > 0.05 && c.soc > 0 && !cut && c.v >= 0) ers = thr * cap * Phy.ersTaper(vk, c.otActive) * clamp(c.soc / 0.5e6, 0, 1);
+        // 4.0.0-alpha.107：維修道限速器作用時電池不輸出，也不當成半油門回收（車速已經到上限，放電只是浪費）
+        boolean limited = c.me && c.inPit && v > 21.4 && (!pitMan || limOn);
+        if (thr > 0.05 && c.soc > 0 && !cut && c.v >= 0 && !limited) ers = thr * cap * Phy.ersTaper(vk, c.otActive) * clamp(c.soc / 0.5e6, 0, 1);
         double clip = 0;
         if (thr > 0.9 && vk > 275 && !c.otActive) clip = 200e3 * clamp((vk - 275) / 40, 0, 1); // super-clipping
         double Pice = cut ? 0 : Math.max(0, Phy.ICE * c.teamPower * Phy.powerFrac(rpm) * thr - clip * 0.5);
@@ -320,7 +323,7 @@ public final class CarCore {
         if (Fb > 0) harvest += Math.min(Phy.ERS, Fb * vabs * 0.9);
         // 同上：harvest += a + b 會被印成 harvest + a + b，所以寫成 (a + b) + harvest
         if (thr < 0.05 && vabs > 12) harvest = (90e3 + engBrake * vabs * 0.5) + harvest;
-        else if (thr < 0.7 && vabs > 12) harvest += 50e3;
+        else if (thr < 0.7 && vabs > 12 && !limited) harvest += 50e3;
         harvest += clip;
         harvest = (c.charge * (1 + 0.3 * (1 - deployKW(c) / 350))) * harvest;
         if (c.uOtOn) harvest = 0; // OT is pure discharge
@@ -427,7 +430,8 @@ public final class CarCore {
             double db = c.s - c.boxS;
             if (db > tr.tl / 2) db -= tr.tl;
             if (db < -tr.tl / 2) db += tr.tl;
-            if (pin && Math.abs(v) < 0.6 && Math.abs(db) < 6) {
+            // 自動進站在濕滑的路面煞不住、停過頭時（4.0.0-alpha.110）：不能倒車，就在停下來的地方換胎
+            if (pin && Math.abs(v) < 0.6 && (Math.abs(db) < 6 || c.ap == 1 && db > 0 && db < 24)) {
                 c.pitT = or(c.pitT, 0) + dt;
                 if (c.pitT > 2.2 && !c.pitDone && c.tyComp >= 0) {
                     c.pitDone = true;

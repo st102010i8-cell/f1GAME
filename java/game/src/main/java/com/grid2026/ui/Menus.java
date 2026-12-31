@@ -172,7 +172,13 @@ public final class Menus {
         });
         segBind("optTyre", v -> {
             Settings.setU("tyre", v);
-            if (!CareerView.isOpen()) { // 生涯總部另外選進站的輪胎，不要跟著改（4.0.0-alpha.97）
+            if (Options.tt() && Options.wxLevel() > 0 && !CareerView.isOpen()) {
+                // 計時賽的雨天只改畫面：起跑和進站都用選的乾胎；存檔裡的雨胎留給正賽（Tyres.pick）
+                for (String k : new String[] {"tyre", "pitTyre", "pitTyre2"}) {
+                    Storage.set("grid26.dry." + k, v);
+                    Settings.setU(k, Tyres.COMP[com.grid2026.car.Phy.bestComp(Options.wxLevel())]);
+                }
+            } else if (!CareerView.isOpen()) { // 生涯總部另外選進站的輪胎，不要跟著改（4.0.0-alpha.97）
                 // 起跑輪胎不適合路面（濕地選乾胎、乾地選雨胎）時，進站換上適合的，照無線電說的進站才有用（4.0.0-alpha.98）
                 int wet = Options.wxLevel();
                 String pit = Tyres.index(v) >= Tyres.RAIN == wet > 0 ? v : Tyres.COMP[com.grid2026.car.Phy.bestComp(wet)];
@@ -473,11 +479,16 @@ public final class Menus {
         Storage.set("grid26.form", f);
     }
 
-    /** 天氣改變：輪胎換成適合的（濕路面 = 雨胎；放晴時雨胎換回中性胎），之後還可以自己改（4.0.0-alpha.96）。 */
+    /** 天氣改變：輪胎換成適合的（濕路面 = 雨胎；放晴時雨胎換回原本的乾胎），之後還可以自己改（4.0.0-alpha.96）。 */
     static void fitTyres() {
         int wet = Options.wxLevel();
-        String t = Tyres.COMP[com.grid2026.car.Phy.bestComp(wet)];
-        for (String k : new String[] {"tyre", "pitTyre", "pitTyre2"}) if (wet > 0 || Tyres.index(Settings.u(k)) >= Tyres.RAIN) Settings.setU(k, t);
+        for (String k : new String[] {"tyre", "pitTyre", "pitTyre2"}) {
+            String u = Settings.u(k);
+            boolean rain = Tyres.index(u) >= Tyres.RAIN;
+            if (wet > 0 && !rain) Storage.set("grid26.dry." + k, u); // 記得原本的乾胎
+            if (wet > 0) Settings.setU(k, Tyres.COMP[com.grid2026.car.Phy.bestComp(wet)]);
+            else if (rain) Settings.setU(k, Tyres.dry(k));
+        }
         Settings.save();
         Storage.set("grid26.wxTyre", "1");
         renderTyrePick();
@@ -487,7 +498,7 @@ public final class Menus {
 
     /** 以前就選了下雨或濕地（那時只改畫面）的人：第一次替他換成雨胎，不會一上場就打滑。 */
     static void fitOnce() {
-        if (Storage.get("grid26.wxTyre") != null || !com.grid2026.render.Look.on) return;
+        if (Storage.get("grid26.wxTyre") != null) return;
         Storage.set("grid26.wxTyre", "1");
         if (Options.wxLevel() > 0) fitTyres();
     }
@@ -508,7 +519,6 @@ public final class Menus {
             Dom.El b = Dom.child(wx, i);
             b.setAttribute("aria-pressed", String.valueOf(b.getAttribute("data-v").equals(Options.wx)));
         }
-        Dom.byId("wxOpts").setHidden(!com.grid2026.render.Look.on); // 原本的畫法沒有濕路面
         Dom.byId("todLbl").setTextContent("這條賽道預設" + com.grid2026.render.Atmos.NAME[com.grid2026.render.Look.on ? com.grid2026.render.Atmos.preset(def) : def.night ? 3 : 1]);
     }
 
@@ -561,7 +571,9 @@ public final class Menus {
     /** 起跑輪胎（選賽道畫面；暫停選單的那一組在 Screens）。 */
     static void renderTyrePick() {
         String ty = Tyres.pick("tyre");
-        Dom.byId("wxNote").setTextContent(Options.tt() ? "計時賽只改畫面，抓地力不變" : Options.mix() ? com.grid2026.race.Sky.forecast(Options.track, Options.laps) : "濕路面會滑，要用雨胎");
+        Dom.byId("wxNote").setTextContent(Options.tt() ? !com.grid2026.render.Look.on ? "舊版畫面看不到雨" : "計時賽只改畫面，抓地力不變"
+                : Options.mix() ? com.grid2026.race.Sky.forecast(Options.track, Options.laps)
+                : !com.grid2026.render.Look.on ? "舊版畫面看不到雨，路面一樣會滑" : "濕路面會滑，要用雨胎");
         Dom.El el = Dom.byId("optTyre");
         for (int i = 0; i < el.getChildElementCount(); i++) {
             Dom.El b = Dom.child(el, i);
@@ -623,6 +635,7 @@ public final class Menus {
         int[] was = k >= 0 ? TPS[k] : null;
         if (k >= 0) TPS[k] = now;
         if (TrackDefs.ALL[Options.track] == T.def && (was == null || was[0] != now[0] || was[1] != now[1])) tdStatsTo(T.def, false);
+        MedalView.render(); // 4.0.0-alpha.107：賽道載入後就算得出目標時間，沒跑過的賽道也看得到
     }
 
     private static Dom.El[] twEl;

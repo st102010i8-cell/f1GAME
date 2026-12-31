@@ -318,7 +318,9 @@ public final class CameraRig {
                 double dec = c.me && camMode != 0 ? (s.uBrk > .1 ? 25 * s.uBrk : 0) : -c.visA;
                 double lt = c.visB + ci * .37; // 每台車的閃爍錯開
                 boolean clip = s.uThr > .9 && s.v > 76.4 && !s.otActive; // 高速全油門時一邊充電（條件同 CarCore）
-                c.model.lightOn(CarModel.rearLight(s.v, s.ersP, clip, s.inPit, lt));
+                boolean rain = Weather.now == Weather.RAIN, lit = CarModel.rearLight(s.v, s.ersP, clip, s.inPit, rain, lt);
+                c.model.lightOn(lit);
+                c.model.rainGlow(rain && lit, Math.hypot(c.rx - camx, c.rz - camz), c.me);
                 c.model.sideLight(s.v < 5.5 && !s.inPit && lt * 1.6 % 1 < .5);
                 c.model.wheelTick(dec, Math.abs(s.v), dt);
                 if (dt > 1e-4) {

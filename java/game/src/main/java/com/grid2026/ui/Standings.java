@@ -27,6 +27,14 @@ final class Standings {
         /** 4.0.0-alpha.6：罰時的分類（「界線 1、抄捷徑 1」）與每一次的說明（含警告與不追究）。 */
         String penSum = "";
         final List<String> notes = new ArrayList<>();
+        /** 4.0.0-alpha.108：用過的輪胎，依先後；退賽的車只到停下來的那一圈。 */
+        final List<Stint> stints = new ArrayList<>();
+        boolean out;
+    }
+
+    /** 一組輪胎：哪一種、從第幾圈用到第幾圈（1 起算，含頭尾）。 */
+    static final class Stint {
+        int comp, from, to;
     }
 
     /** 一次進站。 */
@@ -66,15 +74,40 @@ final class Standings {
             r.laps = (int) c.st.lapsDown;
             r.fastest = fk >= 0 && fk < S.cars.size() && S.cars.get(fk) == c;
             r.gap = (k == 0 ? Fmt.lap(r.time) : r.laps != 0 ? "+" + r.laps + " 圈" : "+" + Js.fixed(r.time - order.get(0).st.estT, 3) + "s") + (r.finished ? "" : "*");
-            if (S.world.sc.out(S.cars.indexOf(c))) r.gap = "退賽";
+            r.out = S.world.sc.out(S.cars.indexOf(c));
+            if (r.out) r.gap = "退賽";
             if (r.me) {
                 me = k;
                 grid = c.st.gp + 1;
             }
             penalties(S, S.cars.indexOf(c), r);
+            stints(S, S.cars.indexOf(c), r);
             rows.add(r);
         }
         pits(S, order);
+    }
+
+    /** 每一組輪胎用了哪幾圈：進站那一圈算在舊胎上。還沒跑完的車和成績一樣，算到推估的完賽圈數。 */
+    private void stints(RaceSession S, int k, Row r) {
+        int end = r.out ? Math.min(laps, (int) S.cars.get(k).st.laps + 1) : laps - r.laps, from = 1, comp = S.race.rules.firstTyre(k);
+        List<com.grid2026.race.Rules.Pit> all = new ArrayList<>(S.race.rules.pits);
+        all.addAll(S.race.rules.openPits());
+        for (com.grid2026.race.Rules.Pit p : all) {
+            if (p.k != k) continue;
+            add(r, comp, from, Math.min(p.lap, end));
+            comp = p.comp;
+            from = Math.max(from, p.lap + 1);
+        }
+        add(r, comp, from, end);
+    }
+
+    private static void add(Row r, int comp, int from, int to) {
+        if (to < from) return;
+        Stint t = new Stint();
+        t.comp = comp;
+        t.from = from;
+        t.to = to;
+        r.stints.add(t);
     }
 
     /** 收進站紀錄；同一台車進站兩次就是兩列。 */

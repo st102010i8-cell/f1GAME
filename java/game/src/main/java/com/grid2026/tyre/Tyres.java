@@ -19,7 +19,7 @@ public final class Tyres {
     public static final int RAIN = 3;
     /** 電腦車裝的輪胎（它們沒有輪胎模型，只有畫面）：乾路面中性胎，濕路面換雨胎；開賽時決定。 */
     public static int rivals = 1;
-    /** 電腦車的 tyComp 是負的（沒有輪胎模型）：-1 用 {@link #rivals}；變天的比賽每台不一樣，存成 -2 減編號（4.0.0-alpha.107）。 */
+    /** 電腦車的 tyComp 是負的（沒有輪胎模型）：-1 用 {@link #rivals}；變天的比賽每台不一樣，存成 -2 減編號（4.0.0-alpha.110）。 */
     public static int ai(int comp) {
         return -2 - comp;
     }
@@ -53,7 +53,13 @@ public final class Tyres {
     /** 設定裡選的輪胎（tyre、pitTyre、pitTyre2）；計時賽的路面都是乾的，選了雨胎也用中性胎。 */
     public static String pick(String key) {
         String v = Settings.u(key);
-        return Options.tt() && index(v) >= RAIN ? "M" : v;
+        return Options.tt() && index(v) >= RAIN ? dry(key) : v;
+    }
+
+    /** 換成雨胎之前選的乾胎（4.0.0-alpha.107）：計時賽換天氣時照用，放晴時換回來。 */
+    public static String dry(String key) {
+        String v = com.grid2026.bridge.Storage.get("grid26.dry." + key);
+        return v == null || index(v) >= RAIN ? "M" : COMP[index(v)];
     }
 
     /**
