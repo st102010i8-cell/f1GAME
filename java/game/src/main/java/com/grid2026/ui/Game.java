@@ -333,6 +333,7 @@ public final class Game {
         }
         Quali.clear();
         GhostCar.dispose();
+        com.grid2026.render.SafetyCarView.dispose();
         Hud.radioClear(); // 還沒播完的無線電不要留到選單上
         Hud.formHudClear();
         hudShow(false);
@@ -607,6 +608,7 @@ public final class Game {
                     session = null;
                     com.grid2026.input.Pad.resumed();
                     GhostCar.dispose();
+                    com.grid2026.render.SafetyCarView.dispose();
                     hudShow(false);
                 })
                 .add("建立賽道", Game::ensureTrack);
@@ -632,11 +634,14 @@ public final class Game {
                     if (after != null) after.run();
                 })
                 .add("編譯材質", () -> {
+                    com.grid2026.render.SafetyCarView.prepare(session);
                     GhostCar.prepare(session); // 3.6：計時賽的幽靈車（先放進場景，材質一起編譯）
                     GhostCar.compile(true);
+                    com.grid2026.render.SafetyCarView.compile(true);
                     Main.raceWarmFrame();
                     Gfx.renderer.compile(Gfx.scene, Gfx.camera);
                     GhostCar.compile(false);
+                    com.grid2026.render.SafetyCarView.compile(false);
                     TrackPreview.raceCompile();
                 })
                 .add("第一個畫面", Main::raceWarmFrame);

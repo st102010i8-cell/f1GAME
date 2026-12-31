@@ -1,6 +1,7 @@
 package com.grid2026.race;
 
 import com.grid2026.ai.RacingLine;
+import com.grid2026.ai.SafetyCar;
 import com.grid2026.ai.World;
 import com.grid2026.bridge.Js;
 import com.grid2026.bridge.Storage;
@@ -322,6 +323,7 @@ public final class RaceSession {
         r.quali = Quali.on;
         r.laps = Options.laps;
         r.mustPit = Career.racing && r.modeRace && T.hasPit ? Career.stops(Season.raced()) : 0;
+        r.scMode = seedBench() || "off".equals(Options.sc) ? 0 : "always".equals(Options.sc) ? 2 : 1;
         r.ttFly = r.quali || "fly".equals(Options.ttStart);
         r.formMode = "self".equals(Options.form) ? 1 : "auto".equals(Options.form) ? 2 : 0;
         if (r.modeRace && Js.query("podium") != null) r.formMode = 0; // 測試用（3.7）：?podium=N 不跑暖胎圈
@@ -434,6 +436,11 @@ public final class RaceSession {
         ghost = g;
         if (Js.isFalse(Settings.assist(), "ghost")) return "";
         return ok == 0 ? " · 存檔空間不足，幽靈車沒有存到" : ok == 1 ? " · 存檔空間不足，幽靈車沒有存到油門與煞車" : first ? " · 已存成幽靈車" : " · 幽靈車已更新";
+    }
+
+    /** 效能實測每次要跑一樣的比賽：不要安全車。 */
+    private static boolean seedBench() {
+        return Options.seed != null || Js.query("podium") != null;
     }
 
     private static double toUint32(double v) {
@@ -823,6 +830,7 @@ public final class RaceSession {
             case Rules.R_LONG: return at + "一直開在界線外" + cnt;
             case Rules.R_CUT: return at + "抄捷徑，省下 " + Math.round(e.val) + " 公尺" + pen;
             case Rules.R_GIVE: return at + "界線外超過 " + carName(e.other) + "，沒有讓回位置" + pen;
+            case Rules.R_SC: return "安全車期間超過 " + carName(e.other) + "，沒有讓回位置" + pen;
             case Rules.R_STOP: return "規定進站 " + race.mustPit + " 次，只進站 " + race.stops + " 次" + pen;
             case Rules.R_TT: return e.val > 0 ? "在界線外過線，這一圈不計" : at + "出界，這一圈不計";
             default:
@@ -956,6 +964,9 @@ public final class RaceSession {
                         ui.verdict(a != 0 ? "位置已經讓回去，不罰" : "對方已經離開，不用讓了");
                     }
                     break;
+                case Events.SAFETY:
+                    safety((int) a, (int) b);
+                    break;
                 case Events.AP_START:
                     radio("自動進站：交給車隊，保持雙手放鬆", "pit", 1);
                     ui.toast("自動進站中 · 踩油門或用力轉向可取消");
@@ -1011,6 +1022,42 @@ public final class RaceSession {
             }
         }
         Q[0] = 0;
+    }
+
+    /** 安全車的無線電與提示。 */
+    private void safety(int what, int o) {
+        switch (what) {
+            case SafetyCar.E_FAIL:
+                radio(carName(o) + " 的車故障，正在靠邊停", "scf", 1);
+                break;
+            case SafetyCar.E_YELLOW:
+                radio("黃旗：前面有車停在賽道上，小心通過", "scy", 1);
+                break;
+            case SafetyCar.E_OUT:
+                ui.verdict("安全車出動！" + (o >= 0 ? carName(o) + " 停在賽道上，" : "有車停在賽道上，") + "全場減速，不可超車");
+                if (player != null && !player.st.finished && race.pitDue()) radio("安全車期間進站損失的時間比較少，可以考慮進站", "scp", 1);
+                ui.buzz(60, 40, 60);
+                break;
+            case SafetyCar.E_IN:
+                ui.verdict("安全車這一圈進站，過起跑線後才能超車");
+                break;
+            case SafetyCar.E_GREEN:
+                ui.verdict("綠旗！比賽重新開始，衝！");
+                ui.buzz(30, 20, 60);
+                break;
+            case SafetyCar.E_ASK:
+                ui.verdict("安全車期間不可超車，請把位置還給 " + carName(o));
+                ui.buzz(30, 40, 30);
+                break;
+            case SafetyCar.E_OK:
+                ui.verdict("位置已經讓回去，不罰");
+                break;
+            case SafetyCar.E_PASS:
+                ui.verdict("不可以超過安全車，請讓它回到前面");
+                ui.buzz(30, 40, 30);
+                break;
+            default:
+        }
     }
 
     /** JS 的 String(數字)：整數不帶小數點。 */

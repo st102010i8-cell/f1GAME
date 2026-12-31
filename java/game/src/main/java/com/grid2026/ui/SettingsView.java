@@ -504,6 +504,12 @@ public final class SettingsView {
         return "off".equals(m) || "top".equals(m) ? m : "auto";
     }
 
+    /** 安全車：偶爾、每場都有、關。 */
+    private static String rowSafety() {
+        return "<div class=\"srow\"><div class=\"lbl\">安全車</div>" + seg("sSafety", com.grid2026.race.Options.sc, new String[][] {{"some", "偶爾"}, {"always", "每場都有"}, {"off", "關"}})
+                + "<p>有車停在賽道上時全場減速、不可超車，差距重新拉近，再重新起跑。車隊會幫你限速；超過別人要讓回去，沒讓回才罰 3 秒。用在正賽、錦標賽與生涯，下一場開始生效。</p></div>";
+    }
+
     /** 3.6：計時賽的幽靈車：開關、透明度。 */
     private static String rowGhost() {
         int op = (int) Math.round(com.grid2026.render.GhostCar.opacity() * 100);
@@ -719,7 +725,7 @@ public final class SettingsView {
                     + "<div class=\"srow\"><div class=\"lbl\">直線／彎道模式（主動空力）</div>" + seg("sAero", Settings.a("aero"), new String[][] {{"auto", "自動切換"}, {"manual", "手動"}})
                     + "<p>自動：直道模式區內自動展開直線模式，煞車或進彎前自動切回彎道模式。手動：自己按" + act("aero", "「彎道／直線」") + "展開，煞車與進彎前一樣會自動收回。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">煞車優先（防誤觸）</div>" + seg("sGuard", off("guard") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
-                    + "<p>觸控煞車超過 15% 時切斷油門，避免兩指誤觸。</p></div>" + rowAbs() + rowMirror() + rowMirrorSize() + rowMirrorPos() + rowMirrorAlpha() + rowLookBack() + rowGhost());
+                    + "<p>觸控煞車超過 15% 時切斷油門，避免兩指誤觸。</p></div>" + rowAbs() + rowMirror() + rowMirrorSize() + rowMirrorPos() + rowMirrorAlpha() + rowLookBack() + rowGhost() + rowSafety());
             bindSeg("sLine", v -> Js.set(A, "line", v));
             bindSeg("sLineStyle", v -> {
                 Js.set(A, "lineStyle", v);
@@ -742,6 +748,10 @@ public final class SettingsView {
             });
             bindSeg("sMirror", v -> Js.set(A, "mirror", v));
             bindSeg("sLookBack", v -> Js.set(A, "lookBack", v));
+            bindSeg("sSafety", v -> {
+                com.grid2026.race.Options.sc = v;
+                com.grid2026.bridge.Storage.set("grid26.sc", v);
+            });
             bindSeg("sGhost", v -> Js.set(A, "ghost", "on".equals(v)));
             onIn("sGhostOp", e -> {
                 double v = Js.parseFloat(Dom.byId("sGhostOp").getValue());
@@ -751,7 +761,7 @@ public final class SettingsView {
             });
             bindMirrorAdj();
             groupRows(Dom.byId("pane-aids"), "ai", new Object[][] {grp("駕駛輔助", new int[] {0, 1, 9, 10, 6, 7, 8}, true), grp("後照鏡與向後看", new int[] {11, 12, 13, 14, 15}, true),
-                    grp("計時賽幽靈車", new int[] {16, 17}, true), grp("起跑、進站與判罰", new int[] {2, 3, 4, 5}, false)});
+                    grp("計時賽幽靈車", new int[] {16, 17}, true), grp("起跑、進站、判罰與安全車", new int[] {2, 3, 4, 5, 18}, false)});
             return;
         }
         // 車輛調校

@@ -371,6 +371,7 @@ public final class Main {
                     Gfx.sunFollow(p.rx, p.ry, p.rz);
                     CameraRig.update(S.T, p, Options.camMode, dt);
                     if (S.ghostMode()) GhostCar.tick(S, physAlpha, dt); // 3.6：計時賽的幽靈車
+                    com.grid2026.render.SafetyCarView.tick(S, physAlpha, simFreeze ? 0 : dt);
                     mirrorTick(p, dt);
                     GridMarks.tick(S, true, dt);
                     Crowd.tick(dt, S, Game.state);
@@ -390,6 +391,7 @@ public final class Main {
                 if (S != null && S.player != null) {
                     CameraRig.syncModels(S.cars, physAlpha, Options.camMode, dt);
                     CameraRig.update(S.T, S.player, Options.camMode, dt);
+                    com.grid2026.render.SafetyCarView.tick(S, physAlpha, dt);
                 }
                 Crowd.tick(dt, S, Game.state);
                 Engine.tick(now, null, 0, false, Crowd.level("race".equals(Game.state) && !Game.paused()));
@@ -416,6 +418,20 @@ public final class Main {
     private static boolean simDrive;
     /** 測試用：畫面照常（鏡頭、後照鏡、HUD），但物理停住（截圖時車子不會動）。 */
     private static boolean simFreeze;
+
+    /** 測試用（安全車）：狀態。 */
+    private static String safety(RaceSession S, String a) {
+        com.grid2026.ai.SafetyCar c = S.world.sc;
+        if ("sc,fail".equals(a)) c.failNow();
+        if (a.startsWith("sc,behind,")) {
+            S.world.loadAll();
+            c.behind((int) JsMath.parse(a.substring(10)));
+            S.world.storeAll();
+        }
+        int me = S.cars.indexOf(S.player);
+        return "{\"mode\":" + c.mode + ",\"ph\":" + c.phase + ",\"t\":" + num(c.t) + ",\"shown\":" + c.shown + ",\"s\":" + num(c.car.s) + ",\"d\":" + num(c.car.d) + ",\"v\":" + num(c.car.v)
+                + ",\"dead\":" + c.dead + ",\"gone\":" + c.gone + ",\"owed\":" + c.owedTo() + ",\"give\":" + num(c.giveT) + ",\"passed\":" + c.passedSc + ",\"tl\":" + num(S.T.tl) + ",\"cap\":" + num(Math.min(999, c.cap(me))) + "}";
+    }
 
     /**
      * 測試用（圈速對照）：用固定的輸入直接跑 n 個物理步，不經過畫面迴圈。
@@ -460,6 +476,7 @@ public final class Main {
             for (RaceSession.Car c : S.cars) if (c != S.player) b.append(b.length() > 1 ? "," : "").append(num(S.world.lapEst(c.ti, c.st.skill)));
             return b.append("]").toString();
         }
+        if ("sc".equals(a) || a.startsWith("sc,")) return safety(S, a); // 測試用（安全車）："sc" 狀態、"sc,fail" 現在就有車故障
         if ("aistats".equals(a)) return S.world.driverStats(); // 測試用（3.5）：電腦車的超車、失誤、出賽道、碰撞統計
         if ("scenestats".equals(a)) return com.grid2026.bridge.Three.sceneStats(Gfx.renderer, Gfx.scene); // 測試用（3.5）：貼圖記憶體、網格數
         if (a.startsWith("viewcam")) return viewCam(S, a); // 測試用（3.5）：固定位置的對照截圖
