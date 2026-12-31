@@ -810,7 +810,7 @@ public final class Hud {
         for (int k = 0; k < n; k++) if (S.cars.get((int) ord[k]) == P) me = k;
         int myPos = me + 1;
         $("pos").setTextContent(S.race.quali ? QualiView.pos(P.st) : "P" + myPos);
-        if (P.lastPos != 0 && myPos < P.lastPos && S.race.raceT > 3 && !P.st.inPit) {
+        if (P.lastPos != 0 && myPos < P.lastPos && S.race.raceT > 3 && !P.st.inPit && (!S.world.sc.on() || S.world.sc.outT < 1)) {
             // 剛換到後面的那台車在維修道裡：是對方進站，不是超車（生涯的電腦車會進站）
             boolean pit = myPos < n && S.cars.get((int) ord[myPos]).st.inPit;
             Game.radio((S.world.sc.outT < 1 ? "前面有車退賽，現在 P" : pit ? "前車進站，現在 P" : "超車成功，現在 P") + myPos, "pos", 4);

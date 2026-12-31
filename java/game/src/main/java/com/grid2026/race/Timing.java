@@ -234,7 +234,7 @@ public final class Timing {
             }
         }
         double OT = r.otdet;
-        if (OT >= 0 && prevS < OT && s >= OT && s - prevS < 200) {
+        if (OT >= 0 && !r.world.sc.on() && prevS < OT && s >= OT && s - prevS < 200) {
             int ahead = carAhead(c);
             double g = ahead >= 0 ? gapBehind(ahead, c) : Double.NaN;
             boolean was = c.otAvail;

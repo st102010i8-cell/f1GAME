@@ -178,7 +178,7 @@ public final class SafetyCar {
         if (phase == OUT) {
             double toPit = tr.tl - tr.pitRel(car.s);
             boolean clear = !blocked && (dead < 0 || gone);
-            if (toPit > 500 && toPit < 1700 && path == 0 && t > 20 && (force || clear && (bunched() || t > 110))) {
+            if (toPit > 500 && toPit < 1700 && path == 0 && t > 20 && (force || clear && (bunched(t > 50 ? 1 : 0) || t > 75))) {
                 phase = IN;
                 tell(E_IN, 0);
             }
@@ -205,12 +205,12 @@ public final class SafetyCar {
     }
 
     /** 車隊都跟上了：在賽道上的每一台離前面那台（或安全車）都不遠；落後很多（大半圈、被套圈）的不等，不然安全車會跑好幾圈。 */
-    private boolean bunched() {
+    private boolean bunched(int slack) {
         for (int k = 0; k < n; k++) {
             CarState c = w.cars[k];
             if (k == dead || c.inPit || c.ap != 0 || still[k] > 2 || c.finished) continue;
             double g = Math.min(gapAhead(k), ahead(car.s, c.s));
-            if (g > 70 && g < 700) return false; // 落後太多的不等
+            if (g > 70 && g < 700 && --slack < 0) return false; // 落後太多的不等；slack = 容許幾個還沒補上的空隙
         }
         return true;
     }
@@ -402,6 +402,10 @@ public final class SafetyCar {
         car.idx = q.i;
         shown = true;
         lastG = 0;
+        for (int k = 0; k < n; k++) { // 不可超車：已經拿到的 OT 資格取消
+            w.cars[k].otAvail = w.cars[k].otActive = false;
+            w.cars[k].otBonus = 0;
+        }
         w.pitUnderSc(laps);
         tell(E_OUT, dead >= 0 && !gone ? dead : -1);
     }
@@ -412,6 +416,8 @@ public final class SafetyCar {
         giveT = 0;
         passedSc = false;
         java.util.Arrays.fill(still, 0);
+        int lead = leader(); // 預定的故障落在這段期間或之後一圈內：取消，不要綠旗後馬上又出動
+        if (lead >= 0 && failAt < w.progress(w.cars[lead]) / tr.tl + 1) failAt = Double.POSITIVE_INFINITY;
         tell(E_GREEN, 0);
     }
 
@@ -423,7 +429,7 @@ public final class SafetyCar {
         boolean away = phase == IN && tr.tl - rr < 700; // 快進站了：開快一點，和車隊拉開
         double vt = Math.min(tr.lerpS(P, c.s) * (away ? 0.74 : SC_K), away ? 60 : SC_V);
         double back = ahead(c.s, w.cars[lead].s);
-        if (phase == OUT) vt *= back > 150 || back < 0 ? 0.75 : bunched() ? 1 : 0.85; // 等領先者、等車隊跟上來
+        if (phase == OUT) vt *= back > 150 || back < 0 ? 0.75 : bunched(0) ? 1 : 0.85; // 等領先者、等車隊跟上來
         double wantOff = 0;
         if (path != 1) for (int j = 0; j < n; j++) { // 前面的車：慢的從旁邊繞過去，其他的跟著
             CarState o = w.cars[j];
