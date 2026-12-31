@@ -1,5 +1,6 @@
 package com.grid2026.race;
 
+import com.grid2026.ai.SafetyCar;
 import com.grid2026.ai.World;
 import com.grid2026.car.CarCore;
 import com.grid2026.car.CarState;
@@ -56,6 +57,8 @@ public final class Race {
     public boolean tlWarn;
     /** 這場比賽的對手強度（3.5：電腦車手的個性與失誤率依它調整）。 */
     public double diff = 0.975;
+    /** 安全車：0 關、1 偶爾、2 每場都有車故障。 */
+    public int scMode;
     public int laps = 3, formMode;
     /** 4.0.0-alpha.75：每台車規定要進站換胎幾次（生涯，alpha.87 起每一站不同；0 = 沒有規定），每少一次加罰 {@link Rules#STOP_PEN} 秒。 */
     public int mustPit;
@@ -232,6 +235,11 @@ public final class Race {
         world.pitFast = (pitL0 + pitL1) / 2;
         world.pitMid = pitMid;
         world.planPits(laps, mustPit, seed);
+        world.sc.sink = (what, a) -> {
+            if (what == SafetyCar.E_LATE) rules.scPass(pk, a);
+            else ev.add(Events.SAFETY, pk, what, a);
+        };
+        world.sc.plan(laps, tt || tut ? 0 : scMode, seed);
         world.initDrivers(diff); // 3.5：電腦車手的個性（同一個種子結果相同）
         CarState c = player();
         raceT = tt ? 0 : -1;
@@ -470,6 +478,12 @@ public final class Race {
             c.xmode = false;
             c.uOtOn = false;
             zeroClutch = true;
+        }
+        if (world.sc.on() && live && !c.inPit && c.ap == Rules.AP_NONE && !c.finished) { // 安全車：車隊幫忙限速，快撞上時也幫忙煞車
+            double lim = world.sc.cap(k);
+            thr *= clamp((lim - c.v) / 0.8, 0, 1);
+            if (c.v > lim + 2) brk = Math.max(brk, clamp((c.v - lim - 2) * 0.05, 0, 0.6));
+            c.uOtOn = false;
         }
         double prevS = c.s;
         x0 = c.x;

@@ -167,7 +167,7 @@ public final class Timing {
         int best = -1;
         for (int q = 0; q < r.n; q++) {
             CarState o = r.car(q);
-            if (o == c) continue;
+            if (o == c || r.world.sc.out(q)) continue;
             double d = progress(o) - pc;
             if (d > 0 && d < bd) {
                 bd = d;
@@ -265,6 +265,7 @@ public final class Timing {
     private double cmpOrder(int ia, int ib, boolean form) {
         CarState a = r.car(ia), b = r.car(ib);
         if (form) return a.gp - b.gp;
+        if (r.world.sc.out(ia) != r.world.sc.out(ib)) return r.world.sc.out(ia) ? 1 : -1; // 退賽的排最後
         if (a.finished && b.finished) return finLaps[ia] != finLaps[ib] ? finLaps[ib] - finLaps[ia] : a.finishT - b.finishT;
         // 被套圈的車先衝線時，還在跑、圈數比它多的車仍然在它前面
         if (a.finished) return progress(b) > finLaps[ia] * r.tl() ? 1 : -1;
@@ -282,7 +283,10 @@ public final class Timing {
         double raceT = r.raceT, TL = r.tl();
         for (int k = 0; k < n; k++) {
             CarState c = r.car(k);
-            if (!c.finished) {
+            if (r.world.sc.out(k)) { // 退賽
+                c.lapsDown = 999;
+                c.estT = raceT;
+            } else if (!c.finished) {
                 double rem = (r.laps * TL) - progress(c);
                 c.lapsDown = Math.max(0, Math.floor(rem / TL));
                 // 被套圈的車跑完目前這一圈就衝線；罰時也算進推估時間
