@@ -51,6 +51,9 @@ public final class Events {
     /** 不用再讓了：a = 1 已經讓回去，0 對方進站、完賽或停下來。 */
     public static final int GIVE_OK = 42;
 
+    /** 安全車：a = {@code SafetyCar.E_*}，b = 哪一台車（-1 = 沒有）。 */
+    public static final int SAFETY = 43;
+
     // ---- 自動進站 ----
     /** 自動進站開始。 */
     public static final int AP_START = 50;

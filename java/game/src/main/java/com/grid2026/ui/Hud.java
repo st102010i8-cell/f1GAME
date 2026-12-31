@@ -269,7 +269,7 @@ public final class Hud {
         c.setFillStyle("#e8edf3");
         c.fillRect(mpx(T.px[0]) - 2, mpy(T.pz[0]) - 2, 5, 5);
         for (RaceSession.Car o : S.cars) {
-            if (o.me) continue;
+            if (o.me || S.world.sc.gone && S.world.sc.out(S.cars.indexOf(o))) continue;
             c.setFillStyle(o.team.base);
             c.setStrokeStyle("#0b1016");
             c.setLineWidth(1.5);
@@ -280,6 +280,14 @@ public final class Hud {
         }
         RaceSession.Car p = S.player;
         double[] gh = com.grid2026.render.GhostCar.pos();
+        double[] sp = com.grid2026.render.SafetyCarView.pos();
+        if (sp != null) { // 安全車（橘色方塊）
+            c.setFillStyle("#ff8c1a");
+            c.setStrokeStyle("#fff");
+            c.setLineWidth(1.5);
+            c.fillRect(mpx(sp[0]) - 5, mpy(sp[1]) - 5, 10, 10);
+            c.strokeRect(mpx(sp[0]) - 5, mpy(sp[1]) - 5, 10, 10);
+        }
         if (gh != null) { // 3.6：幽靈車（淺藍色空心圓，畫在玩家的點下面）
             c.setFillStyle("rgba(160,210,255,.45)");
             c.setStrokeStyle("#d6ecff");
@@ -494,6 +502,21 @@ public final class Hud {
                 t = "請把位置還給 " + (o >= 0 && o < S.cars.size() ? S.cars.get(o).name : "前車");
                 sub = "剩 " + (int) Math.ceil(left) + " 秒 · 沒有讓回罰 3 秒";
                 k = "warn";
+            }
+        }
+        com.grid2026.ai.SafetyCar sc = S.world.sc;
+        if (t == null && Game.inRace() && !Game.paused() && sc.on() && S.player != null && !S.player.st.finished) {
+            int o = sc.owedTo();
+            k = "warn";
+            if (sc.passedSc) {
+                t = "請讓安全車回到前面";
+                sub = "已經幫你減速，靠邊讓它過";
+            } else if (o >= 0) {
+                t = "請把位置還給 " + S.cars.get(o).name;
+                sub = "剩 " + (int) Math.ceil(sc.giveT) + " 秒 · 已經幫你減速，靠邊讓它過";
+            } else {
+                t = sc.phase == com.grid2026.ai.SafetyCar.IN ? "安全車進站 · 過起跑線才能超車" : "安全車 · 不可超車";
+                if (sc.phase == com.grid2026.ai.SafetyCar.OUT && sc.t < 6) sub = "車隊會幫你限速，跟著前車";
             }
         }
         if (wrongWay(S) && (t == null || !S.formOn())) { // 4.0.0-alpha.81：車頭朝後（打滑轉了半圈、撞牆後掉頭開錯）
@@ -786,7 +809,7 @@ public final class Hud {
         if (P.lastPos != 0 && myPos < P.lastPos && S.race.raceT > 3 && !P.st.inPit) {
             // 剛換到後面的那台車在維修道裡：是對方進站，不是超車（生涯的電腦車會進站）
             boolean pit = myPos < n && S.cars.get((int) ord[myPos]).st.inPit;
-            Game.radio((pit ? "前車進站，現在 P" : "超車成功，現在 P") + myPos, "pos", 4);
+            Game.radio((S.world.sc.outT < 1 ? "前面有車退賽，現在 P" : pit ? "前車進站，現在 P" : "超車成功，現在 P") + myPos, "pos", 4);
         }
         P.lastPos = myPos;
         boolean tt = Options.tt();
@@ -820,6 +843,7 @@ public final class Hud {
             Dom.child(r, 2).setTextContent(c.code);
             String g;
             if (S.formOn()) g = k == 0 ? "暖胎圈" : "—";
+            else if (S.world.sc.out((int) ord[k])) g = "退賽";
             else if (k == 0) g = c.st.finished ? "FINISH" : "LEADER";
             else {
                 double gg = ord[n + k];

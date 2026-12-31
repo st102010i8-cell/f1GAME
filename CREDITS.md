@@ -36,7 +36,7 @@ Java 版 3.5.0 的路面與造景貼圖全部在執行時用程式產生（`java
 |---|---|---|---|
 | MakeHuman 的人體、體型與臉部變化、皮膚、頭髮、眼睛、連身服、西裝、鞋子（Data Collection AB、Joel Palmius、Jonas Hauquier） | 駕駛艙視角的雙手、車庫人員、頒獎台的車手與頒獎人員、台下觀眾 | CC0 1.0 | http://www.makehumancommunity.org/ ，取自 npm 套件 ara3d-data 1.4.0（沒有使用其中的動作擷取資料） |
 
-## 車隊無線電的語音（4.0.0-alpha.103）
+## 車隊無線電的語音（4.0.0-alpha.105）
 
 由 `tools/build_radio.py` 用語音模型合成、加上無線電音色，輸出成 `java/web/src/main/webapp/lib/radio.js`（約 1.8 MB）。沒有收錄模型，也不是真人的錄音。
 
