@@ -155,6 +155,7 @@ public final class Engine {
         cs.start(0);
         team = -1;
         WebAudio.expose(ac, sh, f, g, gw, gm, cg, master);
+        Voice.warm();
     }
 
     /** 3.7：頒獎典禮的聲音（{@link PodiumMusic}）接在總音量後面；keep = 典禮進行中，沒有引擎聲也不暫停音訊時鐘。 */
@@ -315,6 +316,7 @@ public final class Engine {
 
     public static void setMuted(boolean m) {
         muted = m;
+        if (m) Voice.stop();
         Storage.set("grid26.mute", muted ? "1" : "0");
         if (!muted) wake();
     }
@@ -392,7 +394,7 @@ public final class Engine {
         double rf = clamp(r / 12000, 0, 1.05);
         cur.set(r * VOICE_MUL[k % VOICE_MUL.length], clamp(thr, 0, 1), t);
         f.getFrequency().setTargetAtTime(v[0] * (0.5 + 0.7 * rf + 0.6 * thr + (ot ? 0.25 : 0)) + tension * 900, t, 0.05);
-        g.getGain().setTargetAtTime(on ? LEVEL * (0.45 + 0.75 * thr) * (0.75 + 0.25 * rf) : 0, t, 0.05);
+        g.getGain().setTargetAtTime(on ? LEVEL * (Voice.busy(t) ? 0.45 : 1) * (0.45 + 0.75 * thr) * (0.75 + 0.25 * rf) : 0, t, 0.05);
         ow.getFrequency().setTargetAtTime(2300 + r * 0.36, t, 0.05);
         gw.getGain().setTargetAtTime(on ? v[2] * 0.035 * thr * rf * rf : 0, t, 0.08);
         om.getFrequency().setTargetAtTime(380 + spd * 15, t, 0.05);
@@ -407,7 +409,7 @@ public final class Engine {
         }
         prevThr = on ? thr : 0;
         // 一陣子沒有聲音要播（暫停、結算、選單）：暫停音訊時鐘，不留雜音、不耗電
-        if (on || keep) {
+        if (on || keep || Voice.busy(t)) {
             audioIdle = 0;
             // iPhone、iPad 接電話、叫出 Siri 或鎖定螢幕後是 "interrupted"，不是 "suspended"；用手把開車不會碰螢幕，要自己叫醒
             if ("running".equals(ac.getState())) resumeT = 0;
