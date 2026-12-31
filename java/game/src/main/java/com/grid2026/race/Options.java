@@ -33,6 +33,8 @@ public final class Options {
     public static int cars = 12;
     /** 正賽的起跑位置（4.0.0-alpha.20）：1 桿位、4 前段、8 中段（預設，和以前一樣）、0 最後一位、-1 依計時賽最佳圈排位。存在 grid26.start。 */
     public static int start = 8;
+    /** 安全車：off 關、some 偶爾（預設）、always 每場都有車故障停在賽道上。存在 grid26.sc。 */
+    public static String sc = "some";
     /** 指定亂數種子（效能實測每次跑一樣的比賽）；null = 照網址的 ?seed= 或隨機。 */
     public static String seed;
 
@@ -62,6 +64,8 @@ public final class Options {
         if ("auto".equals(td) || "dawn".equals(td) || "day".equals(td) || "dusk".equals(td) || "night".equals(td)) tod = td;
         String w = Storage.get("grid26.wx");
         if ("dry".equals(w) || "damp".equals(w) || "rain".equals(w)) wx = w;
+        String so = Storage.get("grid26.sc");
+        if ("off".equals(so) || "always".equals(so)) sc = so;
         double cn = JsMath.parse(Storage.get("grid26.cars"));
         if (cn == 10 || cn == 12) cars = (int) cn;
         String st = Storage.get("grid26.start"); // 沒選過時是 null，網頁版的 Number(null) 是 0，會被當成「最後一位」
@@ -71,9 +75,9 @@ public final class Options {
         camMode = cm >= 0 && cm <= 2 && cm == Math.floor(cm) ? (int) cm : 0;
     }
 
-    /** 選的天氣讓路面多濕：0 乾、1 雨後濕地、2 下雨。原本的畫法（舊裝置）沒有濕路面，一律是乾的。 */
+    /** 選的天氣讓路面多濕：0 乾、1 雨後濕地、2 下雨。原本的畫法畫不出雨（Weather.want），路面一樣會滑（4.0.0-alpha.106）。 */
     public static int wxLevel() {
-        return !com.grid2026.render.Look.on ? 0 : "rain".equals(wx) ? 2 : "damp".equals(wx) ? 1 : 0;
+        return "rain".equals(wx) ? 2 : "damp".equals(wx) ? 1 : 0;
     }
 
     /** 影響抓地力的濕度：計時賽一律是乾的，成績才能比較。 */

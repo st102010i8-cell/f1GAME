@@ -204,7 +204,7 @@ public final class PodiumScene {
     }
 
     private static int wet() {
-        return com.grid2026.race.Options.wxLevel();
+        return Look.on ? com.grid2026.race.Options.wxLevel() : 0;
     }
 
     /** 天空的顏色往陰天的灰（亮度 g，略帶藍）靠過去。 */

@@ -252,7 +252,7 @@ public final class CarCore {
         c.aero += ((c.xmode ? 1 : 0) - c.aero) * Math.min(1, dt * 5);
         {
             if (c.raceT < 0 && !c.tut) c.uOtOn = false;
-            // 4.0.0-alpha.99：電量越低輸出越小，永遠不會剛好到 0，所以剩 1%（和 Game.toggleOT 拒絕開啟的界線相同）就關掉
+            // 4.0.0-alpha.106：電量越低輸出越小，永遠不會剛好到 0，所以剩 1%（和 Game.toggleOT 拒絕開啟的界線相同）就關掉
             if (c.uOtOn && c.soc <= Phy.BATT * 0.01) {
                 c.uOtOn = false;
                 if (live) c.ev |= EV_OT_EMPTY;
@@ -291,7 +291,7 @@ public final class CarCore {
         // energy: deploy cap by ERS mode; Overtake allows full 350 kW to 337 km/h
         double cap = deployKW(c) * 1000;
         double ers = 0;
-        // 4.0.0-alpha.99：維修道限速器作用時電池不輸出，也不當成半油門回收（車速已經到上限，放電只是浪費）
+        // 4.0.0-alpha.106：維修道限速器作用時電池不輸出，也不當成半油門回收（車速已經到上限，放電只是浪費）
         boolean limited = c.me && c.inPit && v > 21.4 && (!pitMan || limOn);
         if (thr > 0.05 && c.soc > 0 && !cut && c.v >= 0 && !limited) ers = thr * cap * Phy.ersTaper(vk, c.otActive) * clamp(c.soc / 0.5e6, 0, 1);
         double clip = 0;

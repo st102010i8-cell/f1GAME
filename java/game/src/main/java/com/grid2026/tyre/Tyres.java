@@ -45,7 +45,7 @@ public final class Tyres {
         return Options.tt() && index(v) >= RAIN ? dry(key) : v;
     }
 
-    /** 換成雨胎之前選的乾胎（4.0.0-alpha.99）：計時賽換天氣時照用，放晴時換回來。 */
+    /** 換成雨胎之前選的乾胎（4.0.0-alpha.106）：計時賽換天氣時照用，放晴時換回來。 */
     public static String dry(String key) {
         String v = com.grid2026.bridge.Storage.get("grid26.dry." + key);
         return v == null || index(v) >= RAIN ? "M" : COMP[index(v)];
