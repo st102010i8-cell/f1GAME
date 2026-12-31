@@ -19,6 +19,13 @@ public final class Tyres {
     public static final int RAIN = 3;
     /** 電腦車裝的輪胎（它們沒有輪胎模型，只有畫面）：乾路面中性胎，濕路面換雨胎；開賽時決定。 */
     public static int rivals = 1;
+
+    /** 車上看得到的是哪一種胎。 */
+    public static int shown(double tyComp) {
+        int c = (int) tyComp;
+        return c >= 0 ? c : rivals;
+    }
+
     /** 乾胎的抓地、磨耗、升溫倍率（與 Phy 相同的值，給選單顯示）。 */
     public static final double[] GRIP = {1.08, 1, 0.94}, WEAR = {2.8, 1, 0.45}, HEAT = {1.25, 1, 0.8};
     /** 顏色（輪胎面板、車輪色環）。 */
