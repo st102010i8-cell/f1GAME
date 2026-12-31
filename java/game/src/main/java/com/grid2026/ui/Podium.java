@@ -116,7 +116,7 @@ public final class Podium {
 
     /** 這場比賽有頒獎典禮（正賽、不是教學、至少三台車）。 */
     static boolean allowed(RaceSession S, Standings r) {
-        return !Options.tt() && !S.tut && r != null && r.rows.size() >= 3 && r.me >= 0;
+        return !Options.solo() && !S.tut && r != null && r.rows.size() >= 3 && r.me >= 0;
     }
 
     /** 比賽結束：依設定播放典禮（關閉時直接進結算）。 */

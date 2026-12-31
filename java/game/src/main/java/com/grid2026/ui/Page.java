@@ -11,11 +11,11 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.107";
+    public static final String VERSION = "4.0.0-alpha.111";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "*{touch-action:manipulation}\n#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
-            + "#menu :is(.ctaSum,.disclaim):not(#z){background-color:rgba(9,12,16,.62);box-shadow:0 0 0 3px rgba(9,12,16,.62)}\n"
+            + "#lastLap.bad{color:#ff8f80}\n#menu :is(.ctaSum,.disclaim):not(#z){background-color:rgba(9,12,16,.62);box-shadow:0 0 0 3px rgba(9,12,16,.62)}\n"
             + ".trow{position:relative}\n.trow .pen{position:absolute;left:calc(100% + 4px);top:50%;transform:translateY(-50%);font:700 10px/1 var(--f-mono);color:#fff;background:#c93628;border-radius:4px;padding:2px 4px}\nbody.compact .trow .pen{font-size:9px;padding:1px 3px}\n"
             + "#results .penS,#results .penBtn{display:block;font:600 11px/1.4 var(--f-body);color:#ff8f80;white-space:normal}\n#results .penBtn{background:none;border:0;padding:4px 0;text-align:left;cursor:pointer;min-height:24px;text-decoration:underline;text-underline-offset:3px}\n"
             + "#penRow ul{margin:2px 0 6px;padding-left:1.1em;font:500 12px/1.65 var(--f-body);color:var(--ink);white-space:normal}\n#results tr.more{cursor:pointer}\n#results tr#penRow td{white-space:normal}\n"
@@ -135,9 +135,20 @@ public final class Page {
             + "#touch > #tLim{width:58px;height:44px;left:max(24px,var(--sal));bottom:calc(18px + 176px + 12px + 44px + 10px + 54px + var(--sab));touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}\n"
             + "#touch > #tLim[hidden]{display:none}\n#touch > #tLim.act{background:var(--signal);color:#0b1016;border-color:var(--signal)}\n"
             + "body.compact #touch > #tLim{width:42px;height:26px;border-radius:15px;font-size:11px;left:calc(var(--sl) + 141px);bottom:calc(var(--sb) + 135px)}\n"
+            // 會變天的比賽：名次塔裡的天氣與下次進站的輪胎（可以點）
+            + "#wxOpts .optl{flex-wrap:wrap;gap:0 8px}#wxHud{display:grid;gap:3px;padding:4px 8px 5px;border-bottom:1px solid var(--rule)}#wxHud[hidden]{display:none}#wxNow{font:600 11px/1.35 var(--f-body);color:var(--ink)}"
+            + "#wxPit{pointer-events:auto;cursor:pointer;touch-action:manipulation;min-height:26px;padding:2px 6px;border:1px solid var(--rule);border-left:4px solid var(--tyc,#888);border-radius:6px;background:rgba(232,237,243,.08);color:var(--ink);font:600 11px/1.3 var(--f-body);text-align:left}"
+            + "body.compact #wxHud{padding:3px 5px 4px}body.compact #wxNow{font-size:10px}body.compact #wxPit{font-size:10px;padding:2px 4px;min-height:30px}\n"
             // 進站比較
             + "#resSeg{margin:6px 0}#resSeg[hidden]{display:none}#pitTbl{width:100%}#pitTbl[hidden]{display:none}#pitTbl td:nth-child(3),#pitTbl th:nth-child(3){display:table-cell!important}#pitTbl .best{color:#c98bff}\n"
             + "body.compact #resSeg{margin:3px 0}body.compact #resSeg button{min-height:32px;padding-top:2px;padding-bottom:2px}\n"
+            // 輪胎使用長條圖
+            + "#resSeg button[hidden]{display:none}#tyTbl{width:100%}#tyTbl[hidden],#tyKey[hidden]{display:none}#tyTbl:not(#z) :is(td,th):nth-child(3){display:table-cell;width:100%;padding-right:14px}#tyTbl:not(#z) td{padding-top:3px;padding-bottom:3px}"
+            + ".tyBar{display:flex;align-items:center;height:20px;background:linear-gradient(var(--rule),var(--rule)) center/100% 1px no-repeat}.tyBar i{flex:none;box-sizing:border-box;height:100%;padding-right:2px;font-style:normal}.tyBar i:last-of-type{padding-right:0}"
+            + ".tyBar b{display:block;height:100%;border-radius:3px;overflow:hidden;color:#0b1016;font:800 11px/20px var(--f-mono);text-align:center;white-space:nowrap}.tyBar small{margin-left:6px;padding:0 4px;background:#0d131a;color:var(--dim);font:600 11px var(--f-body)}"
+            + ".tyAx{position:relative;height:14px}.tyAx span{position:absolute;transform:translateX(-50%);font:600 11px/14px var(--f-mono);letter-spacing:0}"
+            + "#tyKey{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:6px;color:var(--dim);font:600 12px/1.5 var(--f-body)}#tyKey i{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:2px}"
+            + "body.compact .tyBar{height:16px}body.compact .tyBar b{font-size:10px;line-height:16px}body.compact #tyKey{margin-top:3px;font-size:11px;gap:0 10px}body.compact #tyTbl:not(#z) td{padding-top:2px;padding-bottom:2px}\n"
             // 配置編輯器的工具列也可以靠左、靠右（手機橫放時避開上方中間的後照鏡）
             + "#touchBar.tbl{left:calc(12px + var(--sal));transform:none}\n#touchBar.tbr{left:auto;right:calc(12px + var(--sar));transform:none}\n"
             + "#touchBar.mid.tbl,#touchBar.mid.tbr{transform:translateY(-50%)}\n"
@@ -202,14 +213,14 @@ public final class Page {
         Dom.title("Grid 2026 方程式賽車");
         Dom.linkCss("https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap");
         Dom.injectCss("g26style", StyleSheet.css());
-        Dom.injectCss("g26java", EXTRA + Fail.CSS + Podium.CSS + Update.CSS + PadTab.CSS + TelView.CSS + Bench.CSS + SeasonView.CSS + QuickStart.CSS + NumberView.CSS + CareerView.CSS + MedalView.CSS + Replay.CSS);
+        Dom.injectCss("g26java", EXTRA + Fail.CSS + Podium.CSS + Update.CSS + PadTab.CSS + TelView.CSS + Bench.CSS + SeasonView.CSS + QuickStart.CSS + NumberView.CSS + CareerView.CSS + MedalView.CSS + Replay.CSS + QualiView.CSS);
         // 載入畫面（原 index.html 的 #veil）放最前面：開機時第一個畫面就蓋著
         Dom.appendHtml(Dom.body(), "<div id=\"veil\" role=\"status\" aria-live=\"polite\"><div class=\"spin\" aria-hidden=\"true\"></div>"
                 + "<div id=\"veilT\">載入中…</div><div class=\"vBar\" aria-hidden=\"true\"><i id=\"veilP\"></i></div><div id=\"veilS\" aria-hidden=\"true\"></div>" + Fail.veilHtml() + "</div>" + Fail.lostHtml() + Podium.html() + Replay.html()); // 3.5.2：出錯時的畫面
         Dom.appendHtml(Dom.body(), Markup.race());
         Dom.appendHtml(Dom.body(), Markup.screens());
         TelView.build();
-        Dom.appendHtml(Dom.body(), SeasonView.html() + CareerView.html());
+        Dom.appendHtml(Dom.body(), SeasonView.html() + CareerView.html() + QualiView.html());
         // 3.3：上方後視畫面的框、「後方」標籤（比賽畫面），向後看按鈕（觸控）
         Dom.appendHtml(Dom.body(), "<div class=\"hud\" id=\"rMirror\" aria-hidden=\"true\" hidden><span>後照鏡</span></div>"
                 + "<div class=\"hud\" id=\"backTag\" role=\"status\" hidden>後方</div>");

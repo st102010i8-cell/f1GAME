@@ -11,7 +11,10 @@ import static com.grid2026.util.JsMath.wrapPi;
 import com.grid2026.car.CarCore;
 import com.grid2026.car.CarState;
 import com.grid2026.car.Phy;
+import com.grid2026.car.Team;
+import com.grid2026.race.Sky;
 import com.grid2026.track.TrackData;
+import com.grid2026.tyre.Tyres;
 import com.grid2026.util.Rng;
 
 /**
@@ -115,6 +118,162 @@ public final class World {
 
     private final double[] prnd = new double[1];
 
+    // ---- 比賽中變天（4.0.0-alpha.110）：每台車自己的輪胎與速度曲線，電腦車自己決定何時進站 ----
+    /** 這一場的天氣；null = 不會變。 */
+    public Sky sky;
+    /** 玩家的車磨耗倍率（電腦車的雨胎用同樣的倍率估）。 */
+    public double skyWear = 1;
+    private int raceLaps;
+    /** 每台車：輪胎（1 乾胎、3、4 雨胎）、進站要換的、雨胎磨耗、路面抓地倍率、判斷的準度。 */
+    private int[] wxTyre = new int[0], wxNext, wxStops;
+    private double[] wxWear, wxK, wxSure;
+    private boolean[] wxSaw;
+    private double[][] wxProf;
+    /** 抓地倍率 .5、.6 … 1 時每個車隊的速度曲線，與跑一圈的秒數（只算第一個車隊）。 */
+    private double[][][] knot;
+    private double[] knotLap;
+    private static final int KN = 6;
+    private static final double K0 = .5, KD = .1;
+    /** 進站大約多花幾秒；生涯規定的進站反正要進，只差時機。安全車期間大家都慢，損失比較少。 */
+    private static final double PIT_COST = 24, PIT_SC = 13, PIT_OWED = 4;
+    /** 雨胎每秒的磨耗（磨耗 1 倍、一般正賽）：半雨胎在乾路面大約 4 分鐘就磨掉六成。 */
+    private static final double WX_WEAR = .00046;
+
+    /** 開賽時（{@link #planPits} 之後）。 */
+    public void skyStart(int laps, double seed) {
+        wxProf = null;
+        raceLaps = laps;
+        if (sky == null) return;
+        if (knot == null) {
+            double[][] p0 = prof;
+            knot = new double[KN][Team.ALL.length][];
+            knotLap = new double[KN];
+            for (int q = 0; q < KN; q++) {
+                for (int t = 0; t < Team.ALL.length; t++) knot[q][t] = RacingLine.profile(tr, ks, gr, Team.ALL[t].grip * (K0 + KD * q), Team.ALL[t].power);
+                prof = knot[q];
+                knotLap[q] = lapEst(0, 1);
+            }
+            prof = p0;
+        }
+        wxTyre = new int[n];
+        wxNext = new int[n];
+        wxStops = new int[n];
+        wxWear = new double[n];
+        wxK = new double[n];
+        wxSure = new double[n];
+        wxSaw = new boolean[n];
+        wxProf = new double[n][tr.n];
+        for (int k = 0; k < n; k++) {
+            prnd[0] = Rng.seed(seed, 6000 + k);
+            wxSure[k] = .7 + .6 * Rng.next(prnd, 0);
+            if (pitDwell[k] == 0) pitDwell[k] = 2.3 + 1.4 * Rng.next(prnd, 0);
+            if (pitMore[k] == null) pitMore[k] = new int[0];
+            wxTyre[k] = wxNext[k] = Phy.bestRoad(sky.wet(0));
+            if (!cars[k].me) cars[k].tyComp = Tyres.ai(wxTyre[k]);
+            wxGrip(k);
+        }
+    }
+
+    /** 第 k 台車的速度曲線：變天的比賽每台不同，平常是車隊的。 */
+    public double[] profOf(int k) {
+        return wxProf != null && k >= 0 && k < wxProf.length ? wxProf[k] : prof[cars[k].ti];
+    }
+
+    /** 第 k 台車的輪胎在目前路面上的抓地倍率。 */
+    public double skyK(int k) {
+        return wxProf != null && k >= 0 && k < wxK.length ? wxK[k] : 1;
+    }
+
+    private static double knotAt(double g) {
+        return clamp((g - K0) / KD, 0, KN - 1.0001);
+    }
+
+    /** 抓地倍率 g 時一圈幾秒。 */
+    private double skyLap(double g) {
+        double q = knotAt(g);
+        int i = (int) q;
+        return knotLap[i] + (knotLap[i + 1] - knotLap[i]) * (q - i);
+    }
+
+    /** 重算第 k 台車的抓地與速度曲線。 */
+    private void wxGrip(int k) {
+        CarState c = cars[k];
+        int ty = c.me ? c.tyComp < Tyres.RAIN ? 1 : c.tyComp : wxTyre[k];
+        double g = Phy.roadGrip(ty, sky.wet(raceT)) * (c.me ? 1 : Phy.tyWearF(wxWear[k])), q = knotAt(g);
+        wxK[k] = g;
+        int i = (int) q;
+        double f = q - i;
+        double[] a = knot[i][c.ti], b = knot[i + 1][c.ti], o = wxProf[k];
+        for (int x = 0; x < o.length; x++) o[x] = a[x] + (b[x] - a[x]) * f;
+        if (!c.me) c.teamGrip = Team.ALL[c.ti].grip * g;
+    }
+
+    /** 換成 to 那種新胎，比起繼續用現在的，剩下的比賽大約快幾秒（不含進站的時間）。雷達只看得到一分鐘內的變化，之後當成不變。 */
+    private double wxGain(int k, int to, double left) {
+        double w0 = wxWear[k], w1 = 0, sum = 0, dt = Math.max(1, left / 24);
+        for (double t = 0; t < left; t += dt) {
+            double w = sky.wet(raceT + Math.min(60, t + dt / 2));
+            sum += (skyLap(Phy.roadGrip(wxTyre[k], w) * Phy.tyWearF(w0)) / skyLap(Phy.roadGrip(to, w) * Phy.tyWearF(w1)) - 1) * dt;
+            w0 = Math.min(1, w0 + wxRate(wxTyre[k], w) * dt);
+            w1 = Math.min(1, w1 + wxRate(to, w) * dt);
+        }
+        return sum;
+    }
+
+    private double wxRate(int ty, double w) {
+        return ty < Tyres.RAIN ? 0 : Phy.roadWear(ty, w) * skyWear * WX_WEAR;
+    }
+
+    /** 快到維修道入口時決定這一圈要不要進站換胎。 */
+    private void wxDecide(int k, CarState c) {
+        int left = raceLaps - (int) c.laps - 1;
+        if (left < 1 || !tr.hasPit) return;
+        double sec = left * skyLap(wxK[k]), best = 0;
+        int to = wxTyre[k];
+        for (int ty : new int[] {1, 3, 4}) {
+            double g = wxGain(k, ty, sec);
+            if (g > best + .5) {
+                best = g;
+                to = ty;
+            }
+        }
+        boolean owed = pitLap[k] >= 0;
+        if (pitLap[k] == c.laps) {
+            wxNext[k] = to;
+            // 這一圈排好要進站，但馬上要變天：等一圈再換，不要換了又要再進來
+            if (left > 2 && Phy.bestRoad(sky.wet(raceT + 100)) != Phy.bestRoad(sky.wet(raceT + 25))) pitLap[k]++;
+            return;
+        }
+        if (to == wxTyre[k] || best * wxSure[k] < (owed ? PIT_OWED : sc.on() ? PIT_SC : PIT_COST)) return;
+        wxNext[k] = to;
+        pitLap[k] = (int) c.laps; // 規定的進站就用這一次；沒有規定的是多進一次
+    }
+
+    /** 變天的比賽每一步（暖胎圈以外）。 */
+    private void skyStep(double dt) {
+        if (wxProf == null) return;
+        int tick = (int) (raceT * 120);
+        for (int k = 0; k < n; k++) {
+            CarState c = cars[k];
+            if (!c.me && raceT > 0) {
+                wxWear[k] = Math.min(1, wxWear[k] + wxRate(wxTyre[k], sky.wet(raceT)) * Math.min(1, c.v / 40) * dt);
+                boolean near = tr.tl - tr.pitRel(c.s) < PIT_APP + 260;
+                if (near && !wxSaw[k] && !sc.out(k) && c.ap == 0 && !c.finished && c.laps >= 0) wxDecide(k, c);
+                wxSaw[k] = near;
+            }
+            if ((tick + k * 5) % 60 == 0) wxGrip(k);
+        }
+    }
+
+    /** 換好胎。 */
+    private void wxNew(int k, CarState c) {
+        if (wxProf == null) return;
+        wxTyre[k] = wxNext[k];
+        wxWear[k] = 0;
+        c.tyComp = Tyres.ai(wxTyre[k]);
+        wxGrip(k);
+    }
+
     /** 這台車在維修道的路線上：離入口 rr 公尺的橫向位置（往維修道那一側為正）。 */
     private double pitPath(CarState c, double rr, double rb) {
         double T = tr.pitT, E = tr.pitLen;
@@ -172,6 +331,7 @@ public final class World {
             c.pitDone = false;
             c.lane = 0;
             c.laneT = 0;
+            if (wxProf != null) c.pitTyre = wxNext[k];
         }
         double rb = tr.pitRel(tr.pitBoxes[c.ti]), T = tr.pitT, E = tr.pitLen;
         double vt = rr < T ? Math.sqrt(PIT_V * PIT_V + 2 * 11 * (T - rr)) : rr < E - T ? PIT_V : 45;
@@ -183,14 +343,22 @@ public final class World {
                 c.v = 0;
                 c.pitT += dt;
                 if (c.pitT > pitDwell[k]) {
-                    if (!c.pitDone) drv.newTyres(k);
+                    if (!c.pitDone) {
+                        drv.newTyres(k);
+                        wxNew(k, c);
+                    }
                     c.pitDone = true;
                     if (!pitBusy(c) || c.pitT > pitDwell[k] + 4) {
                         c.ap = 2;
                         c.pitT = 0;
                         int now = pitLap[k];
                         pitLap[k] = -1;
-                        for (int i = pitMore[k].length - 1; i >= 0; i--) if (pitMore[k][i] > now) pitLap[k] = pitMore[k][i];
+                        if (wxProf != null) { // 變天時提早或延後的進站也算規定的一次：依次數往下排
+                            int i = ++wxStops[k];
+                            if (i < pitMore[k].length) pitLap[k] = Math.max(now + 1, pitMore[k][i]);
+                            if (pitLap[k] > raceLaps - 2) pitLap[k] = Math.min(pitLap[k], Math.max(now + 1, raceLaps - 2));
+                        } else
+                            for (int i = pitMore[k].length - 1; i >= 0; i--) if (pitMore[k][i] > now) pitLap[k] = pitMore[k][i];
                     }
                 }
             } else vt = Math.max(vt, Math.min(0.8, pitFollow(c)));
@@ -281,9 +449,14 @@ public final class World {
 
     /** 車隊 ti、速度倍率 skill 的電腦車在空的賽道上跑一圈大約幾秒（不含磨耗與失誤）：起跑位置依計時賽排位時用。 */
     public double lapEst(int ti, double skill) {
+        return lapEst(ti, skill, tr.tl);
+    }
+
+    /** 同上，從起跑線跑到位置 s 的時間（排位賽的分段比較用）。 */
+    public double lapEst(int ti, double skill, double s) {
         double[] P = prof[ti], K = paceK();
         double t = 0;
-        for (int i = 0; i < tr.n; i++) t += tr.ds / (P[i] * K[i]);
+        for (int i = 0; i < tr.n && i * tr.ds < s; i++) t += tr.ds / (P[i] * K[i]);
         return t / skill;
     }
 
@@ -417,7 +590,7 @@ public final class World {
         if (sc.deadStep(k, dt)) return;
         if (pitDrive(k, dt)) return;
         boolean toPit = pitComing(k, c);
-        double[] P = prof[c.ti], K = paceK();
+        double[] P = profOf(k), K = paceK();
         double prevSv = c.s, prevD = c.d;
         boolean racing = raceT > or(c.react, 0);
         int N = tr.n;
@@ -831,6 +1004,7 @@ public final class World {
             shZ[k] *= sh;
         }
         boolean any = false;
+        if (!formOn) skyStep(dt);
         for (int k = 0; k < n; k++) {
             CarState c = cars[k];
             if (c.me) continue;

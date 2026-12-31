@@ -153,9 +153,15 @@ public final class Night {
         if (set != null) {
             set.setVisible(n);
             if (n) Three.showByQuality(set, Gfx.lv);
-            if (stars != null) stars.setOpacity(Weather.now == Weather.RAIN ? 0 : Weather.now == Weather.DAMP ? .22 : .8); // 雨雲遮住星星
+            stars();
         }
         Shadow.bake();
+    }
+
+    /** 雲遮住星星（變天時跟著雲量）。 */
+    static void stars() {
+        double c = Weather.cloud;
+        if (stars != null) stars.setOpacity(c <= 1 ? .8 - .58 * c : .22 * (2 - c));
     }
 
     /** 換賽道時：夜間組跟著賽道群組一起移除。 */

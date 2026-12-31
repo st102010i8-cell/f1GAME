@@ -170,9 +170,14 @@ public final class Career {
         Storage.set(LEN_KEY, String.valueOf(m));
     }
 
+    /** 標準難度的電腦車在這條賽道的乾路面跑一圈幾秒。 */
+    public static double lapS(int track) {
+        return LAP_S[Math.max(0, Math.min(LAP_S.length - 1, track))];
+    }
+
     /** 這條賽道要跑幾圈。 */
     public static int laps(int track) {
-        return Math.max(4, (int) Math.round((minutes() * 60 - PIT_S * stops(Season.raced())) / (LAP_S[track] * WET_LAP[Options.wxLevel()])));
+        return Math.max(4, (int) Math.round((minutes() * 60 - PIT_S * stops(Season.raced())) / (LAP_S[track] * WET_LAP[Options.mix() ? 1 : Options.wxLevel()])));
     }
 
     // ================= 規定的進站次數（4.0.0-alpha.87） =================

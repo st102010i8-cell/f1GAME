@@ -1994,7 +1994,7 @@ public final class Crowd {
             nearLv = best;
         }
         // 超車：換了領先者，或玩家名次變了
-        if ("race".equals(state) && !"tt".equals(Options.mode) && S.race.raceT > 3 && (ordT -= dt) <= 0) {
+        if ("race".equals(state) && !Options.solo() && S.race.raceT > 3 && (ordT -= dt) <= 0) {
             ordT = 0.25;
             boolean anyFin = false;
             for (RaceSession.Car c : S.cars) if (c.st.finished) anyFin = true;
@@ -2046,13 +2046,13 @@ public final class Crowd {
             scrTex.setNeedsUpdate(true);
             return;
         }
-        boolean tt = "tt".equals(Options.mode);
+        boolean tt = Options.solo();
         double[] ord = S.order();
         int nc = S.cars.size();
         RaceSession.Car ld = S.cars.get((int) ord[0]);
         int laps = S.race.laps;
         c.setTextAlign("right");
-        c.fillText(tt ? "TIME TRIAL" : ld.st.finished ? "FINISH" : "LAP " + (int) clamp(ld.st.laps + 1, 1, laps) + " / " + laps, w - 14, 22);
+        c.fillText(tt ? com.grid2026.race.Quali.on ? "QUALIFYING" : "TIME TRIAL" : ld.st.finished ? "FINISH" : "LAP " + (int) clamp(ld.st.laps + 1, 1, laps) + " / " + laps, w - 14, 22);
         c.setFont("700 28px " + FONT);
         RaceSession.Car p = S.player;
         if (tt) {

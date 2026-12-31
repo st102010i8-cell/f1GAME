@@ -28,7 +28,7 @@ public final class Settings {
     /** 預設設定（原 DEF_SET，JSON 原文）。 */
     public static final String DEF_SET = "{\"keys\":{\"throttle\":[\"KeyW\",\"ArrowUp\"],\"brake\":[\"KeyS\",\"ArrowDown\"],\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],"
             + "\"shiftUp\":[\"KeyE\",\"PageUp\"],\"shiftDown\":[\"KeyQ\",\"PageDown\"],\"aero\":[\"Space\",null],\"overtake\":[\"ShiftLeft\",\"ShiftRight\"],\"ersUp\":[\"KeyF\",\"Equal\"],"
-            + "\"ersDown\":[\"KeyV\",\"Minus\"],\"camera\":[\"KeyC\",null],\"lookBack\":[\"KeyB\",null],\"pitLim\":[\"KeyN\",null],\"line\":[\"KeyL\",null],\"reset\":[\"KeyR\",null],\"mute\":[\"KeyM\",null],\"fullscreen\":[\"KeyG\",null],"
+            + "\"ersDown\":[\"KeyV\",\"Minus\"],\"camera\":[\"KeyC\",null],\"lookBack\":[\"KeyB\",null],\"pitLim\":[\"KeyN\",null],\"pitTyre\":[\"KeyT\",null],\"line\":[\"KeyL\",null],\"reset\":[\"KeyR\",null],\"mute\":[\"KeyM\",null],\"fullscreen\":[\"KeyG\",null],"
             + "\"pause\":[\"Escape\",\"KeyP\"]},"
             + "\"assist\":{\"gearbox\":\"auto\",\"aero\":\"auto\",\"aeroV\":1,\"steer\":1,\"weight\":1,\"dead\":10,\"steerMode\":\"drag\",\"tiltMax\":35,\"tiltZero\":0,\"vol\":70,\"radioV\":true,\"radioVol\":80,\"line\":\"full\",\"lineStyle\":\"3d\",\"fps\":0,"
             + "\"gfx\":\"mid\",\"launch\":\"manual\",\"guard\":true,\"perf\":false,\"perfMenu\":false,\"touch\":\"auto\",\"ramp\":false,\"abs\":\"auto\",\"brkRamp\":true,\"wheelLock\":120,\"autoPit\":true,\"pitLim\":\"auto\",\"cpGauge\":\"small\",\"showcase\":true,"
@@ -36,7 +36,7 @@ public final class Settings {
             + "\"setup\":{\"df\":0,\"gearing\":\"std\",\"bias\":56,\"ers\":\"balance\",\"tyre\":\"M\",\"pitTyre\":\"M\",\"pitTyre2\":\"M\",\"mode\":2,\"prevMode\":2,\"trim\":[0,0,0,0],\"charge\":2}}";
     /** 動作與中文名稱（原 ACTIONS，設定畫面的鍵位表順序）。 */
     public static final String[][] ACTIONS = {{"throttle", "油門"}, {"brake", "煞車"}, {"left", "左轉"}, {"right", "右轉"}, {"shiftUp", "升檔"}, {"shiftDown", "降檔"},
-            {"aero", "直道模式 X / Z"}, {"overtake", "Overtake 超車模式"}, {"ersUp", "電能模式 往上"}, {"ersDown", "電能模式 往下"}, {"camera", "切換視角"}, {"lookBack", "向後看"}, {"pitLim", "維修道限速器（手動時）"},
+            {"aero", "直道模式 X / Z"}, {"overtake", "Overtake 超車模式"}, {"ersUp", "電能模式 往上"}, {"ersDown", "電能模式 往下"}, {"camera", "切換視角"}, {"lookBack", "向後看"}, {"pitLim", "維修道限速器（手動時）"}, {"pitTyre", "下次進站的輪胎（會變天時）"},
             {"line", "賽車線 完整／僅彎道／關閉"}, {"reset", "回到賽道"}, {"mute", "引擎聲開關"}, {"fullscreen", "全螢幕"}, {"pause", "暫停"}};
 
     /** 目前的設定（JS 物件，格式即存檔格式）。 */
@@ -71,6 +71,7 @@ public final class Settings {
                 // 後來新增的動作：舊存檔若已把預設的鍵給了別的動作，就先不設定，避免一鍵兩用
                 freeKey(k, mine, "lookBack", "KeyB");
                 freeKey(k, mine, "pitLim", "KeyN");
+                freeKey(k, mine, "pitTyre", "KeyT");
             }
         }
         JSObject S = setup();

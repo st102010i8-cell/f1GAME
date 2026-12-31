@@ -198,7 +198,58 @@ public final class Atmos {
         if (!Look.on) return;
         if (PS[k] == null) PS[k] = make(k);
         Weather.apply();
-        P p = Weather.now == Weather.DRY ? PS[k] : overcast(make(k), k, Weather.now == Weather.RAIN);
+        light(T, k);
+    }
+
+    /** 雲量 c（0 晴、1 雨後、2 下雨）的光線：整數是原本的三種天氣，中間的（變天時）是兩種混在一起。 */
+    private static P sky(int k, double c) {
+        if (c <= 0) return PS[k];
+        if (c == 1) return overcast(make(k), k, false);
+        if (c >= 2) return overcast(make(k), k, true);
+        return c < 1 ? mix(make(k), overcast(make(k), k, false), c) : mix(overcast(make(k), k, false), overcast(make(k), k, true), c - 1);
+    }
+
+    private static double m(double a, double b, double f) {
+        return a + (b - a) * f;
+    }
+
+    private static void m(double[] a, double[] b, double f) {
+        for (int i = 0; i < a.length; i++) a[i] = m(a[i], b[i], f);
+    }
+
+    /** a 往 b 混 f（改 a）；太陽的位置與光暈的形狀各種天氣都一樣。 */
+    private static P mix(P a, P b, double f) {
+        a.sunI = m(a.sunI, b.sunI, f);
+        m(a.sun, b.sun, f);
+        m(a.zen, b.zen, f);
+        m(a.horA, b.horA, f);
+        m(a.horS, b.horS, f);
+        m(a.halo, b.halo, f);
+        m(a.up, b.up, f);
+        m(a.down, b.down, f);
+        m(a.ground, b.ground, f);
+        m(a.cloudL, b.cloudL, f);
+        m(a.cloudD, b.cloudD, f);
+        a.disc = m(a.disc, b.disc, f);
+        a.fog = m(a.fog, b.fog, f);
+        a.fogK = m(a.fogK, b.fogK, f);
+        a.fogMax = m(a.fogMax, b.fogMax, f);
+        a.ring = m(a.ring, b.ring, f);
+        a.exp = m(a.exp, b.exp, f);
+        a.sat = m(a.sat, b.sat, f);
+        a.env = m(a.env, b.env, f);
+        a.win = m(a.win, b.win, f);
+        a.lamp = m(a.lamp, b.lamp, f);
+        a.shade = m(a.shade, b.shade, f);
+        a.cloud = m(a.cloud, b.cloud, f);
+        a.cloudA = m(a.cloudA, b.cloudA, f);
+        return a;
+    }
+
+    /** 只換光線與天空，不清掉空中的水花（變天時每隔一小段呼叫）。 */
+    static void light(TrackData T, int k) {
+        if (!Look.on || PS[k] == null) return;
+        P p = sky(k, Weather.cloud);
         double hd = Math.atan2(T.tx[0], T.tz[0]), side = T.hasPit ? -T.pitSide : 1; // 太陽在維修區的對面，不會被維修大樓擋住
         double az = hd + side * Math.toRadians(p.az), el = Math.toRadians(p.el), sx = Math.sin(az), sz = Math.cos(az);
         SUN[0] = sx * Math.cos(el);

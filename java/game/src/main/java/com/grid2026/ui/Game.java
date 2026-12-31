@@ -18,6 +18,7 @@ import com.grid2026.energy.Ers;
 import com.grid2026.input.Controls;
 import com.grid2026.race.CarNumber;
 import com.grid2026.race.Options;
+import com.grid2026.race.Quali;
 import com.grid2026.race.Race;
 import com.grid2026.race.RaceSession;
 import com.grid2026.render.CameraRig;
@@ -133,6 +134,18 @@ public final class Game {
         }
         session.core.limOn = !session.core.limOn;
         toast(!session.core.limOn ? "限速器關" : session.player.st.v > com.grid2026.race.Rules.PIT_TOL_MAN ? "限速器開 · 超速中，還要踩煞車" : "限速器開（80 km/h）");
+        buzz(12);
+    }
+
+    /** 變天的比賽：換下次進站要裝的輪胎（按鍵、手把、名次塔下面的按鈕）。 */
+    public static void cyclePitTyre() {
+        if (session == null || !inRace() || paused() || Tutorial.frozen()) return;
+        if (session.sky == null) {
+            toast("下次進站的輪胎到暫停選單選");
+            return;
+        }
+        session.cyclePit();
+        toast("下次進站：" + Hud.pitText(session));
         buzz(12);
     }
 
@@ -330,6 +343,7 @@ public final class Game {
             session.quit();
             session = null;
         }
+        Quali.clear();
         GhostCar.dispose();
         com.grid2026.render.SafetyCarView.dispose();
         Hud.radioClear(); // 還沒播完的無線電不要留到選單上
@@ -576,7 +590,13 @@ public final class Game {
      * 從選賽道畫面出發時：選單淡出、空拍鏡頭轉向起跑線往下飛，黑幕蓋住後半段。after 在比賽擺好、第一格之前執行。
      */
     public static void startRace(Runnable after) {
+        startRace(after, false);
+    }
+
+    /** keepGrid = 接著目前的排位賽（再跑一圈、進入正賽、正賽重新開始）；否則起跑位置選「排位賽」時先跑新的排位賽。 */
+    static void startRace(Runnable after, boolean keepGrid) {
         if (Flow.nav) return;
+        Quali.begin(Options.start == Race.START_Q && !Options.tt() && !Tutorial.active() && !Bench.on() && Js.query("podium") == null, keepGrid);
         Engine.silence();
         Controls.releasePads();
         Menus.fitOnce();
@@ -653,7 +673,7 @@ public final class Game {
         session = new RaceSession(track, UI);
         session.tut = Tutorial.active();
         session.start(pool, Gfx.scene);
-        SeasonView.raceStart(!Options.tt() && !session.tut && !Bench.on());
+        SeasonView.raceStart(!Options.solo() && !session.tut && !Bench.on());
         for (CarModel m : pool.values()) m.dispose();
         pool.clear();
         state = "race";
@@ -662,7 +682,7 @@ public final class Game {
         Hud.reset(track);
         Screens.show(null);
         hudShow(true);
-        Dom.byId("startl").setHidden(Options.tt() || session.formOn());
+        Dom.byId("startl").setHidden(Options.solo() || session.formOn());
         Hud.lamps(0);
         TrackScene.lamps(0);
         applyTouchVisibility();
@@ -689,12 +709,31 @@ public final class Game {
     static void showResults() {
         session.input.clear();
         Controls.releasePads();
+        if (Quali.on) {
+            qualiDone();
+            return;
+        }
         standings = new Standings(session);
+        if (session.sky != null) { // 比完一場：換一個新的天氣預報，起跑輪胎跟著換成適合的
+            com.grid2026.race.Sky.roll();
+            Menus.fitTyres();
+        }
         SeasonView.finish(standings);
         state = "results"; // 黑幕淡入的這段時間：賽道畫面與車子照常
         hudShow(false);
         applyTouchVisibility();
         Podium.begin(session, standings);
+    }
+
+    /** 排位賽跑完一圈（或在暫停選單結束）：車停在原地，顯示排位結果。 */
+    static void qualiDone() {
+        state = "results";
+        session.race.paused = true;
+        hudShow(false);
+        Hud.radioClear();
+        applyTouchVisibility();
+        com.grid2026.input.Pad.block();
+        QualiView.show();
     }
 
     /** 典禮開始（黑幕已經蓋滿）：結算表收起來，賽道不畫、物理不跑。 */
@@ -901,6 +940,7 @@ public final class Game {
         Menus.install();
         CareerView.install();
         Screens.install();
+        QualiView.install();
         Guide.install();
         SettingsView.install();
         Podium.install();

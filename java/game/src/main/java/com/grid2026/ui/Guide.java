@@ -60,7 +60,7 @@ public final class Guide {
     private static final double REC_DIFF = 0.88;
     private static final String[] TOUCH = {"tWheel", "tLeft", "tRight", "tBrake", "tThr", "tUp", "tDn", "tX", "tOT", "tMode", "tCam", "tBack"};
     private static final String[] SHORT = {"方向盤", "◀", "▶", "煞車", "油門", "▲升", "▼降", "X", "OT", "電能", "視角", "後看"};
-    private static final String[] KEYS = {"throttle", "brake", "left", "right", "shiftUp", "shiftDown", "aero", "overtake", "ersUp", "ersDown", "camera", "lookBack", "pitLim", "line", "reset", "pause"};
+    private static final String[] KEYS = {"throttle", "brake", "left", "right", "shiftUp", "shiftDown", "aero", "overtake", "ersUp", "ersDown", "camera", "lookBack", "pitLim", "pitTyre", "line", "reset", "pause"};
 
     private static Dom.El $(String id) {
         return Dom.byId(id);
