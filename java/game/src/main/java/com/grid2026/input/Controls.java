@@ -179,7 +179,7 @@ public final class Controls {
                 break;
         }
         if (e.isRepeat()) return;
-        if (Game.paused() && ("reset".equals(act) || "pitLim".equals(act) || "overtake".equals(act) || "aero".equals(act) || act.startsWith("shift") || act.startsWith("ers"))) return; // 暫停中按到 R 不會把車停下來重置，也不換檔、不換電能
+        if (Game.paused() && ("reset".equals(act) || "pitLim".equals(act) || "pitTyre".equals(act) || "overtake".equals(act) || "aero".equals(act) || act.startsWith("shift") || act.startsWith("ers"))) return; // 暫停中按到 R 不會把車停下來重置，也不換檔、不換電能
         switch (act) {
             case "aero":
                 Game.pressAero(i);
@@ -208,6 +208,9 @@ public final class Controls {
                 break;
             case "pitLim":
                 Game.toggleLimiter();
+                break;
+            case "pitTyre":
+                Game.cyclePitTyre();
                 break;
             case "line":
                 com.grid2026.ui.Screens.cycleLine();

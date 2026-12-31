@@ -19,11 +19,15 @@ public final class Tyres {
     public static final int RAIN = 3;
     /** 電腦車裝的輪胎（它們沒有輪胎模型，只有畫面）：乾路面中性胎，濕路面換雨胎；開賽時決定。 */
     public static int rivals = 1;
+    /** 電腦車的 tyComp 是負的（沒有輪胎模型）：-1 用 {@link #rivals}；變天的比賽每台不一樣，存成 -2 減編號（4.0.0-alpha.110）。 */
+    public static int ai(int comp) {
+        return -2 - comp;
+    }
 
     /** 車上看得到的是哪一種胎。 */
     public static int shown(double tyComp) {
         int c = (int) tyComp;
-        return c >= 0 ? c : rivals;
+        return c >= 0 ? c : c == -1 ? rivals : -2 - c;
     }
 
     /** 乾胎的抓地、磨耗、升溫倍率（與 Phy 相同的值，給選單顯示）。 */

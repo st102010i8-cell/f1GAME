@@ -37,8 +37,8 @@ public final class Pad {
     public static final String[][] ACTS = {{"steer", "轉向", "a0"}, {"throttle", "油門", "b7"}, {"brake", "煞車", "b6"}, {"shiftUp", "升檔", "b5"}, {"shiftDown", "降檔", "b4"},
             {"aero", "直道模式 X / Z", "b0"}, {"overtake", "Overtake 超車模式", "b1"}, {"lookBack", "向後看", "b2"}, {"camera", "切換視角", "b3"}, {"ersUp", "電能模式 往上", "b12"},
             {"ersDown", "電能模式 往下", "b13"}, {"line", "賽車線切換", "b14"}, {"clutch", "離合器（起步用，按住）", "b15"}, {"pause", "暫停", "b9"}, {"reset", "回到賽道（按住 0.5 秒）", "b8"},
-            {"pitLim", "維修道限速器（手動時）", "b11"}};
-    private static final int N = ACTS.length, STEER = 0, THR = 1, BRK = 2, UP = 3, DOWN = 4, AERO = 5, OT = 6, BACK = 7, CAM = 8, ERSU = 9, ERSD = 10, LINE = 11, CLUTCH = 12, PAUSE = 13, RESET = 14, LIM = 15;
+            {"pitLim", "維修道限速器（手動時）", "b11"}, {"pitTyre", "下次進站的輪胎（會變天時）", "b10"}};
+    private static final int N = ACTS.length, STEER = 0, THR = 1, BRK = 2, UP = 3, DOWN = 4, AERO = 5, OT = 6, BACK = 7, CAM = 8, ERSU = 9, ERSD = 10, LINE = 11, CLUTCH = 12, PAUSE = 13, RESET = 14, LIM = 15, TYRE = 16;
 
     /** 有正在用的手把。 */
     public static boolean on;
@@ -261,8 +261,8 @@ public final class Pad {
             String s = Js.str(m, ACTS[a][0]);
             return s == null ? "" : s;
         }
-        if (a == LIM && m != null && !Js.isNull(m)) // 後來新增的：預設的鍵已經給了別的功能，就先不設定
-            for (int k = 0; k < LIM; k++) if (ACTS[a][2].equals(Js.has(m, ACTS[k][0]) ? Js.str(m, ACTS[k][0]) : null)) return "";
+        if (a >= LIM && m != null && !Js.isNull(m)) // 後來新增的：預設的鍵已經給了別的功能，就先不設定
+            for (int k = 0; k < a; k++) if (ACTS[a][2].equals(Js.has(m, ACTS[k][0]) ? Js.str(m, ACTS[k][0]) : null)) return "";
         return ACTS[a][2];
     }
 
@@ -346,7 +346,7 @@ public final class Pad {
 
     /** 按了鍵盤（act = 比賽用的功能，沒有是 null）。用手把開車時，和開車無關的鍵（換視角、靜音、音量鍵……）不換裝置，不然按著的油門會斷掉。 */
     public static void key(String act) {
-        if (busy() && (act == null || "camera lookBack pitLim line mute fullscreen ersUp ersDown".contains(act))) return;
+        if (busy() && (act == null || "camera lookBack pitLim pitTyre line mute fullscreen ersUp ersDown".contains(act))) return;
         use(KEY);
     }
 
@@ -570,6 +570,9 @@ public final class Pad {
                 break;
             case ERSD:
                 Game.cycleMode(-1);
+                break;
+            case TYRE:
+                Game.cyclePitTyre();
                 break;
             case LIM:
                 Game.toggleLimiter();

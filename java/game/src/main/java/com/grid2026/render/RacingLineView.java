@@ -227,7 +227,7 @@ public final class RacingLineView {
         if (rlMesh == null) return;
         RaceSession.Car pc = S != null ? S.player : null;
         CarState p = pc != null ? pc.st : null;
-        double[] prof = p != null && pc.ti >= 0 && pc.ti < S.world.prof.length ? S.world.prof[pc.ti] : null;
+        double[] prof = p != null && pc.ti >= 0 && pc.ti < S.world.prof.length ? S.world.profOf(S.race.pk) : null;
         boolean form = S != null && S.formOn();
         // 進維修道時也顯示（計時賽從那裡出發）；只有車隊代開（自動進站）和停進發車格之後才藏起來
         boolean vis = !"off".equals(mode) && racing && p != null && prof != null && prof.length == N && p.ap == 0 && !(form && (p.fParked || p.gOn));
@@ -237,7 +237,7 @@ public final class RacingLineView {
         if (chev != null && chev.isVisible() != d3) chev.setVisible(d3);
         if (!vis) return;
         for (int c = 0; c < rlN; c++) rlSet((rlI0 + c) % N, 0, 0, 0, 0);
-        RacingLine.severity(prof, N, T.ds, p.v, p.idx, pc.team.grip * S.wetK, rlSev);
+        RacingLine.severity(prof, N, T.ds, p.v, p.idx, pc.team.grip * S.roadK(), rlSev);
         int i0 = (p.idx + 2) % N;
         boolean flash = p.aero > 0.5 && (((long) (Js.now() / 110)) & 1) != 0;
         if (d3) {

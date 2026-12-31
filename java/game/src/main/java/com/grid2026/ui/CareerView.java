@@ -43,7 +43,7 @@ public final class CareerView {
                 + "<h3>這一季跑幾站</h3><div class=\"seg\" id=\"crSize\"><button type=\"button\" data-v=\"5\">5 站</button><button type=\"button\" data-v=\"10\">10 站</button><button type=\"button\" data-v=\"18\">18 站</button></div></div>"
                 + "<div id=\"crUps\"><h3>升級賽車</h3><div id=\"crUpL\"></div><p class=\"note\" id=\"crUpN\"></p></div></div>"
                 + "<div><div id=\"crSet\"><h3>比賽設定</h3><div class=\"optl\">比賽長度</div><div class=\"seg\" id=\"crLen\"></div><p class=\"note\" id=\"crRule\" style=\"margin:4px 0 0\"></p><p class=\"note\" id=\"crStops\" style=\"margin:4px 0 0\"></p><div class=\"optl\">對手強度（越強獎金越多）</div><div class=\"seg\" id=\"crDiff\"></div>"
-                + "<div class=\"optl\">起跑位置</div><div class=\"seg\" id=\"crStart\"></div><div class=\"optl\">起跑輪胎</div><div class=\"seg\" id=\"crTyre\"></div><div class=\"optl\" id=\"crPitL\"></div><div class=\"seg\" id=\"crPit\"></div><div id=\"crPit2Box\" hidden><div class=\"optl\">第 2 次進站換上</div><div class=\"seg\" id=\"crPit2\"></div></div><p class=\"note\" id=\"crTyN\" style=\"margin:4px 0 0\"></p><div id=\"crWxBox\"><div class=\"optl\">天氣（濕路面會滑，要用雨胎）</div><div class=\"seg\" id=\"crWx\"></div></div></div>"
+                + "<div class=\"optl\">起跑位置</div><div class=\"seg\" id=\"crStart\"></div><div class=\"optl\">起跑輪胎</div><div class=\"seg\" id=\"crTyre\"></div><div class=\"optl\" id=\"crPitL\"></div><div class=\"seg\" id=\"crPit\"></div><div id=\"crPit2Box\" hidden><div class=\"optl\">第 2 次進站換上</div><div class=\"seg\" id=\"crPit2\"></div></div><p class=\"note\" id=\"crTyN\" style=\"margin:4px 0 0\"></p><div id=\"crWxBox\"><div class=\"optl\">天氣（濕路面會滑，要用雨胎）</div><div class=\"seg\" id=\"crWx\"></div><p class=\"note\" id=\"crWxN\" style=\"margin:4px 0 0\"></p></div></div>"
                 + "<div id=\"crPast\"><h3>歷年成績</h3><ul class=\"crHist\" id=\"crHist\"></ul></div>"
                 + "<div class=\"crEnd\" id=\"crEnd\"><button class=\"mini-btn\" id=\"crTable\" type=\"button\">積分榜與賽程</button> <button class=\"mini-btn\" id=\"crQuit\" type=\"button\">放棄這段生涯</button></div></div></div>"
                 + "<div class=\"crBar\"><button class=\"btn ghost\" id=\"crClose\" type=\"button\">關閉</button><button class=\"btn\" id=\"crGo\" type=\"button\"></button></div></div></div>";
@@ -368,6 +368,7 @@ public final class CareerView {
                 b.append(i % 3 > 0 ? "、" : "").append(Tyres.NAME[i]).append(i < Tyres.RAIN ? "（" + Tyres.code(i, hd) + "）" : " ").append(tl >= laps ? "可跑完全程" : tl + " 圈");
             }
             Dom.byId("crTyN").setTextContent(b.append(wet > 0 ? "。路面是濕的，乾胎會打滑；" + Tyres.NAME[com.grid2026.car.Phy.bestComp(wet)] + "抓地力最好。" : "。C1 最硬、C5 最軟，每條賽道用其中三級。").toString());
+            Dom.byId("crWxN").setTextContent(Options.mix() ? com.grid2026.race.Sky.forecast(tk, laps) + "。進站的輪胎由車隊照路面挑，比賽中也可以自己改。" : "");
             Dom.byId("crRule").setTextContent("這一站 " + laps + " 圈，" + (stops == 0 ? "不規定進站，可以一套輪胎跑完全程；想換胎也可以進站。" : "每台車都要進站換胎 " + stops + " 次，每少一次加罰 30 秒。"));
             for (String id : new String[] {"crTyre", "crPit", "crPit2"}) Menus.tyreLabels(id, hd);
         }

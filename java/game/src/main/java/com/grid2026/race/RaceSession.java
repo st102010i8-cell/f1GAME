@@ -198,6 +198,75 @@ public final class RaceSession {
     public double wetK = 1;
     /** 成就用：安全車出動過；玩家在維修道裡用過自動限速（包含自動進站）。 */
     public boolean scOut, autoLim;
+    /** 比賽中會變天時的天氣（4.0.0-alpha.110）；null = 整場一樣。 */
+    public Sky sky;
+    /** 下次進站換的胎（變天的比賽）：-1 = 車隊照路面挑，0–4 = 自己選的。 */
+    public int pitPick = -1;
+    /** 變天的無線電講到哪裡、玩家的輪胎不適合路面多久了、上次換算輪胎的濕度。 */
+    private int skyTold;
+    private double skyBad, skyW;
+
+    /** 現在的路面抓地倍率（賽車線的煞車顏色用）；變天時用玩家車上那種胎。 */
+    public double roadK() {
+        return sky != null ? world.skyK(race.pk) : wetK;
+    }
+
+    /** 現在的路面濕度 0–2。 */
+    public double wetNow() {
+        return sky != null ? sky.wet(race.raceT) : wet;
+    }
+
+    /** 變天的比賽：進站會換上哪一種。車隊挑的是半分鐘後的路面抓地最好的；乾路面用設定裡選的乾胎。 */
+    public int pitComp() {
+        if (pitPick >= 0) return pitPick;
+        int b = Phy.bestRoad(sky.wet(race.raceT + 30));
+        if (b >= Tyres.RAIN) return b;
+        int c = Tyres.index(Settings.u("pitTyre")), s = Tyres.index(Settings.u("tyre"));
+        return c < Tyres.RAIN ? c : s < Tyres.RAIN ? s : 1;
+    }
+
+    /** 換下一個：車隊決定 → 軟 → 中 → 硬 → 半雨 → 全雨。 */
+    public void cyclePit() {
+        if (sky != null) pitPick = pitPick >= Tyres.COMP.length - 1 ? -1 : pitPick + 1;
+    }
+
+    /** 變天的比賽每一步：輪胎的抓地跟著路面變，雨要來、雨停、輪胎不適合時車隊會說。 */
+    private void skyStep(double h) {
+        com.grid2026.render.Weather.at(sky, race.raceT);
+        double t = race.raceT, w = sky.wet(t);
+        if (Math.abs(w - skyW) > .004) Phy.compounds(Tyres.hard(), skyW = w);
+        if (race.phase != Race.PH_RACE || player.st.finished) return;
+        if (skyTold == 0 && t > 4) {
+            skyTold = 1;
+            radio("天氣預報：" + Sky.change(Options.track, Options.laps), "sky", 1);
+        }
+        if (skyTold <= 1 && sky.on > 0 && t > sky.on - 45 && t > 6) {
+            skyTold = 2;
+            if (sky.on - t > 12) radio("雷達看到雨雲，大約 " + Math.round((sky.on - t) / 10) * 10 + " 秒後開始下雨", "sky", 1);
+        }
+        if (skyTold <= 2 && sky.on > 0 && t > sky.on + 2) {
+            skyTold = 3;
+            radio(sky.amount < 1 ? "開始飄小雨了，路面會慢慢變濕" : "開始下大雨了，路面會越來越滑", "sky", 1);
+        }
+        if (skyTold <= 3 && t > sky.off + 6) {
+            skyTold = 4;
+            skyBad = 0;
+            radio("雨停了，路面慢慢變乾", "sky", 1);
+        }
+        // 只報「哪一種比較快」，要不要進站由玩家決定；同一種狀況只說一次
+        int best = Phy.bestRoad(w), on = player.st.tyComp < Tyres.RAIN ? 1 : player.st.tyComp;
+        if (best == on || t < 10) skyBad = 0;
+        else if (skyBad >= 0 && (skyBad += h) > 5) {
+            skyBad = -1;
+            boolean late = race.laps - player.st.laps <= 1;
+            radio(late ? "路面變了，但是只剩最後一圈，小心開完" : "以現在的路面，" + (best == 1 ? "乾胎" : Tyres.NAME[best]) + "比你的" + Tyres.NAME[(int) player.st.tyComp] + "快了，看你要不要進站", "skyTy" + best, 60);
+        }
+        if (skyBad < 0 && best != lastBest) skyBad = 0;
+        lastBest = best;
+    }
+
+    private int lastBest = 1;
+
     /** 已經提醒過輪胎不適合這種路面。 */
     private boolean wetTold;
 
@@ -288,6 +357,16 @@ public final class RaceSession {
         int n = race.grid(in, io);
         // 排位用乾路面的速度（要和計時賽的最佳圈比），排好才換成這一場的路面
         wet = tut ? 0 : Options.wet();
+        // 指定亂數種子的是效能實測：每次要一樣，不變天
+        sky = !tut && !Options.solo() && Options.mix() && Options.seed == null ? new Sky(Options.track, Options.laps, seed) : null;
+        pitPick = -1;
+        skyTold = 0;
+        skyBad = 0;
+        skyW = wet;
+        lastBest = Phy.bestRoad(wet);
+        world.sky = sky;
+        world.skyWear = Career.wear();
+        com.grid2026.render.Weather.at(sky, 0);
         double wk = Phy.wetGrip(wet);
         if (wk != wetK) profiles(wetK = wk);
         if (Quali.on) qualiRivals(list, me);
@@ -596,7 +675,7 @@ public final class RaceSession {
         put(o, "modeKW", Ers.KW[ersMode()]);
         if (race.stops >= 1 && c.st.ap == 0) pit2 = true; // 第一次進站已經開出維修道
         String pt = Tyres.pick(pitKey());
-        put(o, "pitTyre", pt != null && !pt.isEmpty() ? indexOfComp(pt) : -1);
+        put(o, "pitTyre", sky != null ? pitComp() : pt != null && !pt.isEmpty() ? indexOfComp(pt) : -1);
         put(o, "boxS", T.hasPit ? T.pitBoxes[Options.team] : 0);
     }
 
@@ -640,7 +719,8 @@ public final class RaceSession {
     /** 一個固定時間步（原 simStep）：記下上一步的姿態、寫入輸入、跑一步、處理事件。 */
     public void step(double h) {
         if (player == null) return;
-        if (!wetTold && race.modeRace && race.raceT > 4 && race.phase == Race.PH_RACE) { // 起步的無線電講完再提醒
+        if (sky != null) skyStep(h);
+        else if (!wetTold && race.modeRace && race.raceT > 4 && race.phase == Race.PH_RACE) { // 起步的無線電講完再提醒
             wetTold = true;
             if (wet > 0 && player.st.tyComp < Tyres.RAIN) radio("路面是濕的，乾胎會打滑，進站換" + Tyres.NAME[Phy.bestComp(wet)], "wet", 99);
             else if (wet == 0 && player.st.tyComp >= Tyres.RAIN) radio("路面是乾的，雨胎磨得很快，進站換乾胎", "wet", 99);
@@ -717,6 +797,7 @@ public final class RaceSession {
     public void rebind() {
         bind();
         for (Car c : cars) c.hasPrev = false;
+        if (sky != null) com.grid2026.render.Weather.at(sky, race.raceT);
     }
 
     // ================= 指令 =================
@@ -727,6 +808,7 @@ public final class RaceSession {
 
     public void quit() {
         race.quit();
+        com.grid2026.render.Weather.at(null, 0);
         PitCrew.dispose();
         for (Car c : cars) c.model.dispose();
         cars.clear();
