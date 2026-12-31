@@ -114,6 +114,13 @@ public final class Controls {
             com.grid2026.ui.SeasonView.close();
             return;
         }
+        if (com.grid2026.ui.AwardView.isOpen()) { // 成就
+            if ("Escape".equals(e.getCode())) {
+                e.preventDefault();
+                com.grid2026.ui.AwardView.close();
+            }
+            return;
+        }
         if (com.grid2026.ui.CareerView.isOpen()) { // 生涯總部
             if ("Escape".equals(e.getCode())) {
                 e.preventDefault();

@@ -12,6 +12,7 @@ import com.grid2026.car.Team;
 import com.grid2026.energy.Ers;
 import com.grid2026.render.CarModel;
 import com.grid2026.render.PitCrew;
+import com.grid2026.save.Awards;
 import com.grid2026.save.Career;
 import com.grid2026.save.GhostStore;
 import com.grid2026.save.Leaderboard;
@@ -195,6 +196,8 @@ public final class RaceSession {
     public int wet;
     /** 路面的抓地倍率（用最適合的輪胎時）。 */
     public double wetK = 1;
+    /** 成就用：安全車出動過；玩家在維修道裡用過自動限速（包含自動進站）。 */
+    public boolean scOut, autoLim;
     /** 已經提醒過輪胎不適合這種路面。 */
     private boolean wetTold;
 
@@ -288,7 +291,7 @@ public final class RaceSession {
         double wk = Phy.wetGrip(wet);
         if (wk != wetK) profiles(wetK = wk);
         if (Quali.on) qualiRivals(list, me);
-        wetTold = false;
+        wetTold = scOut = autoLim = false;
         Tyres.rivals = Phy.bestComp(wet);
         com.grid2026.render.CameraRig.fxWorld = world; // 3.5：電腦車的車身動態（畫面）讀這場比賽的提示
         com.grid2026.render.CameraRig.fxTrack = T;
@@ -677,6 +680,7 @@ public final class RaceSession {
         packSet(o, player);
         liveIn();
         world.buf = buf;
+        if (player.st.inPit && !core.pitMan) autoLim = true;
         double laps0 = player.st.laps, done0 = player.st.nLaps;
         race.step(h);
         // 跑完一圈，或計時賽剛出發過線；掉頭開回線後再過一次的不算
@@ -945,6 +949,7 @@ public final class RaceSession {
                         else if (r > 0) ui.toast(Settings.playerName() + " · 這條賽道第 " + (r + 1) + " 快 · " + Fmt.lap(a) + gh);
                         else if (!gh.isEmpty()) ui.toast(Fmt.lap(a) + gh);
                         medal(a, ever);
+                        Awards.times(T);
                     } else {
                         lapDone = null; // 無效圈不會變成幽靈車
                         ui.toast("超出賽道界線 · 這一圈不計（" + Fmt.lap(a) + "）");
@@ -1034,6 +1039,7 @@ public final class RaceSession {
                 radio("黃旗：前面有車停在賽道上，小心通過", "scy", 1);
                 break;
             case SafetyCar.E_OUT:
+                scOut = true;
                 ui.verdict("安全車出動！" + (o >= 0 ? carName(o) + " 停在賽道上，" : "有車停在賽道上，") + "全場減速，不可超車");
                 if (player != null && !player.st.finished && race.pitDue()) radio("安全車期間進站損失的時間比較少，可以考慮進站", "scp", 1);
                 ui.buzz(60, 40, 60);
@@ -1068,6 +1074,7 @@ public final class RaceSession {
     /** 玩家車的物理事件（原 racePlayerEv；煙霧特效在 alpha.2 加入）。 */
     private void playerEv(int e) {
         if ((e & CarCore.EV_LAUNCH_OK) != 0) {
+            Awards.unlock("launch", !tut && race.modeRace);
             ui.toast("完美起步！反應 " + Js.fixed(race.raceT, 2) + " 秒");
             ui.buzz(30, 20, 60);
         } else if ((e & CarCore.EV_LAUNCH_HI) != 0) ui.toast("轉速過高，後輪空轉");
