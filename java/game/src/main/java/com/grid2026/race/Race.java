@@ -58,8 +58,8 @@ public final class Race {
 
     // ---- 這場比賽的設定（開始時由 JS 傳入） ----
     public boolean modeRace, tt, quali, tut, autoPit = true, ttFly, aiPhys;
-    /** 4.0.0-alpha.23：玩家的賽道界線只警告、不罰秒（抄捷徑、界線外超車、搶跑、維修道超速照罰；電腦車照罰）。 */
-    public boolean tlWarn;
+    /** 判罰的嚴謹程度（4.0.0-alpha.117，每場開始時設定）；計時賽不看這個，見 {@link Rules#lv}。 */
+    public Judge judge = Judge.STD;
     /** 這場比賽的對手強度（3.5：電腦車手的個性與失誤率依它調整）。 */
     public double diff = 0.975;
     /** 安全車：0 關、1 偶爾、2 每場都有車故障。 */
