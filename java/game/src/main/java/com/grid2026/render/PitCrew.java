@@ -424,7 +424,7 @@ public final class PitCrew {
 
         /** 車上的配方；電腦車沒有輪胎模型，用這一場電腦車的輪胎。 */
         private int on(int c) {
-            return c >= 0 ? c : com.grid2026.tyre.Tyres.rivals;
+            return com.grid2026.tyre.Tyres.shown(c);
         }
 
         private void comp(Three.Mesh[] ws, int c) {

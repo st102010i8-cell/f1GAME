@@ -49,8 +49,9 @@ public final class Screens {
     public static void install() {
         LbView.install();
         TelView.install();
-        Dom.on(Dom.byId("resSeg-a"), "click", e -> resTab(false), false);
-        Dom.on(Dom.byId("resSeg-b"), "click", e -> resTab(true), false);
+        Dom.on(Dom.byId("resSeg-a"), "click", e -> resTab(0), false);
+        Dom.on(Dom.byId("resSeg-b"), "click", e -> resTab(1), false);
+        Dom.on(Dom.byId("resSeg-c"), "click", e -> resTab(2), false);
         Dom.on(Dom.byId("lbOpen1"), "click", e -> openLB(), false);
         Dom.on(Dom.byId("lbOpen2"), "click", e -> openLB(), false);
         // 計時賽：暫停時直接換賽道（車隊與設定保留；原 ttSel.onchange）
@@ -270,6 +271,8 @@ public final class Screens {
             if (o) Dom.center(pr); // 手機的表格很矮：展開後捲到看得到
         }, false);
         pitTable(R);
+        tyreChart(R);
+        resTab(0);
         Dom.byId("resPod").setHidden(Game.session == null || !Podium.allowed(Game.session, R));
         Dom.byId("resRep").setHidden(!Replay.allowed(Game.session));
         SeasonView.results();
@@ -277,10 +280,37 @@ public final class Screens {
         Dom.centerIn(Dom.query("#resBody tr.me"), Dom.byId("results")); // 名次在後面時，手機的表格很矮、看不到自己
     }
 
+    /** 4.0.0-alpha.106：輪胎使用長條圖。一台車一列，照名次排；一段是一組輪胎，長度是用了幾圈。 */
+    private static void tyreChart(Standings R) {
+        int hard = Tyres.hard();
+        boolean[] used = new boolean[Tyres.COMP.length];
+        StringBuilder b = new StringBuilder();
+        for (int k = 0; k < R.rows.size(); k++) {
+            Standings.Row c = R.rows.get(k);
+            b.append("<tr class=\"").append(c.me ? "me" : "").append("\"><td>").append(k + 1).append("</td><td>#").append(c.num).append(' ').append(esc(c.name)).append("</td><td><div class=\"tyBar\">");
+            for (Standings.Stint t : c.stints) {
+                int n = t.to - t.from + 1;
+                used[t.comp] = true;
+                String tip = Tyres.label(t.comp, hard) + "，第 " + (n > 1 ? t.from + "–" + t.to : String.valueOf(t.from)) + " 圈，共 " + n + " 圈";
+                b.append("<i style=\"width:").append(Js.fixed(100.0 * n / R.laps, 3)).append("%\" title=\"").append(tip).append("\" aria-label=\"").append(tip).append("\" role=\"img\"><b style=\"background:").append(Tyres.COL[t.comp]).append("\">")
+                        .append(Tyres.COMP[t.comp]).append(n * 12 >= R.laps ? " " + n : "").append("</b></i>");
+            }
+            b.append(c.out ? "<small>退賽</small>" : "").append("</div></td></tr>");
+        }
+        Dom.byId("tyBody").setInnerHTML(b.toString());
+        // 圈數的刻度：寫在那一圈結束的位置
+        int step = R.laps <= 8 ? 1 : R.laps <= 16 ? 2 : 5;
+        StringBuilder a = new StringBuilder("<div class=\"tyAx\">");
+        for (int i = step; i <= R.laps; i += step) a.append("<span style=\"left:").append(Js.fixed(100.0 * i / R.laps, 3)).append("%\">").append(i).append("</span>");
+        Dom.byId("tyAxis").setInnerHTML(a.append("</div>").toString());
+        StringBuilder l = new StringBuilder();
+        for (int i = 0; i < used.length; i++) if (used[i]) l.append("<span><i style=\"background:").append(Tyres.COL[i]).append("\"></i>").append(Tyres.COMP[i]).append(' ').append(Tyres.label(i, hard)).append("</span>");
+        Dom.byId("tyKey").setInnerHTML(l.append("<span>數字＝用了幾圈</span>").toString());
+    }
+
     /** 4.0.0-alpha.86：進站比較。沒有車進站時不顯示切換鈕。 */
     private static void pitTable(Standings R) {
-        Dom.byId("resSeg").setHidden(R.pits.isEmpty());
-        resTab(false);
+        Dom.byId("resSeg-b").setHidden(R.pits.isEmpty());
         double quick = Double.POSITIVE_INFINITY;
         for (Standings.PitRow p : R.pits) quick = Math.min(quick, p.stop);
         StringBuilder b = new StringBuilder();
@@ -293,14 +323,17 @@ public final class Screens {
         Dom.byId("pitBody").setInnerHTML(b.toString());
     }
 
-    /** 結算表：成績或進站比較。 */
-    private static void resTab(boolean pit) {
-        Dom.byId("resTbl").setHidden(pit);
-        Dom.byId("pitTbl").setHidden(!pit);
-        Dom.byId("resSeg-a").setAttribute("aria-pressed", String.valueOf(!pit));
-        Dom.byId("resSeg-b").setAttribute("aria-pressed", String.valueOf(pit));
-        Dom.El me = Dom.query(pit ? "#pitBody tr.me" : "#resBody tr.me");
-        if (pit && me != null) Dom.centerIn(me, Dom.byId("results"));
+    private static final String[] RES_TBL = {"resTbl", "pitTbl", "tyTbl"}, RES_ME = {"#resBody tr.me", "#pitBody tr.me", "#tyBody tr.me"}, RES_BTN = {"resSeg-a", "resSeg-b", "resSeg-c"};
+
+    /** 結算表：0 成績、1 進站比較、2 輪胎使用。 */
+    private static void resTab(int t) {
+        for (int i = 0; i < 3; i++) {
+            Dom.byId(RES_TBL[i]).setHidden(i != t);
+            Dom.byId(RES_BTN[i]).setAttribute("aria-pressed", String.valueOf(i == t));
+        }
+        Dom.byId("tyKey").setHidden(t != 2);
+        Dom.El me = Dom.query(RES_ME[t]);
+        if (t > 0 && me != null) Dom.centerIn(me, Dom.byId("results"));
     }
 
     /** 玩家名稱（給其他畫面用）。 */

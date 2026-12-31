@@ -90,12 +90,22 @@ public final class Rules {
     public static final class Pit {
         public int k, lap;
         public double lane, stop;
+        /** 換上哪一種胎（4.0.0-alpha.106）。 */
+        public int comp;
         boolean tyres;
     }
 
     /** 全部車的進站（依出站順序）。 */
     public final java.util.ArrayList<Pit> pits = new java.util.ArrayList<>();
     private Pit[] inLane = new Pit[0];
+    /** 每台車起跑時的輪胎。 */
+    private int[] first = new int[0];
+
+    /** 第 k 台車起跑時用哪一種胎。 */
+    public int firstTyre(int k) {
+        return first[k];
+    }
+
     private double limT;
     /** 手動限速器：這次進站罰過了、寬限用過了、上一步限速器開著。 */
     private boolean limHit, limGrace, limWas;
@@ -109,6 +119,7 @@ public final class Rules {
 
     /** 每一步：量在維修道裡的時間與停車的時間。 */
     private void pitClock(int k, CarState c, double dt) {
+        if (first[k] < 0 || r.raceT <= 0) first[k] = com.grid2026.tyre.Tyres.shown(c.tyComp);
         Pit p = inLane[k];
         if (!c.inPit) {
             if (p != null && p.tyres) pits.add(p);
@@ -123,7 +134,10 @@ public final class Rules {
         }
         p.lane += dt;
         if (pos(c.pitT) && Math.abs(c.v) < 0.6) p.stop += dt;
-        if (c.pitDone) p.tyres = true;
+        if (c.pitDone && !p.tyres) {
+            p.tyres = true;
+            p.comp = com.grid2026.tyre.Tyres.shown(c.tyComp);
+        }
     }
 
     /** 手動限速器：在維修道裡超速。 */
@@ -175,6 +189,8 @@ public final class Rules {
         recs.clear();
         pits.clear();
         inLane = new Pit[n];
+        first = new int[n];
+        java.util.Arrays.fill(first, -1);
         limT = 0;
         off = new Off[n];
         for (int k = 0; k < n; k++) off[k] = new Off();

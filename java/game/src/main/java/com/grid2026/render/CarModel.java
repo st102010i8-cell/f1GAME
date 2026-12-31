@@ -1,5 +1,6 @@
 package com.grid2026.render;
 
+import com.grid2026.bridge.Canvas2D;
 import com.grid2026.bridge.Params;
 import com.grid2026.bridge.People;
 import com.grid2026.bridge.Three;
@@ -60,7 +61,7 @@ public final class CarModel {
     final List<Three.Texture> ownTex = new ArrayList<>();
     final List<Three.Geometry> ownGeo = new ArrayList<>();
 
-    private Three.Mesh shade, parts, num, light, amber, helmet, swMesh, fMesh, rMesh;
+    private Three.Mesh shade, parts, num, light, rainGlow, amber, helmet, swMesh, fMesh, rMesh;
     /** 駕駛艙視角的雙手與袖子（{@link People#hands}）：玩家的車比賽開始前做好，第一次切到駕駛艙視角才不會頓一下。 */
     private JSObject hands;
     private Team team;
@@ -243,6 +244,7 @@ public final class CarModel {
         m.halo = mesh(g.haloCp, paint, sp);
         m.num = mesh(g.num, dm, sp);
         m.light = mesh(g.light, lightMat, sp);
+        sp.add(m.rainGlow = rainGlow());
         m.amber = mesh(g.amber, amberMat, sp);
         m.amber.setVisible(false);
         m.amber.setCastShadow(false);
@@ -325,8 +327,35 @@ public final class CarModel {
         return m;
     }
 
-    private static Three.Geometry glowGeo, blurGeo;
+    private static Three.Geometry glowGeo, blurGeo, rainGeo;
     private static Three.Texture blurTex;
+    /** 雨燈光暈的材質（全部的車共用）。 */
+    private static Three.Material rainMat;
+
+    /** 雨燈的光暈（4.0.0-alpha.106）：一片朝後的平面，只有後面的車看得到。 */
+    private static Three.Mesh rainGlow() {
+        if (rainGeo == null) {
+            rainGeo = Three.plane(1.3, .85);
+            Three.Texture t = Gfx.canvasTex(64, 64, (c, w, h) -> {
+                Canvas2D.Gradient g = c.createRadialGradient(w / 2.0, h / 2.0, 0, w / 2.0, h / 2.0, w / 2.0);
+                g.addColorStop(0, "rgba(255,70,50,1)");
+                g.addColorStop(.18, "rgba(255,40,26,.55)");
+                g.addColorStop(.5, "rgba(255,24,14,.16)");
+                g.addColorStop(1, "rgba(255,20,10,0)");
+                c.setFillGradient(g);
+                c.fillRect(0, 0, w, h);
+            }, false);
+            Gfx.keep(t);
+            rainMat = Look.glow(Three.basic(Params.of().o("map", t).b("transparent", true).b("depthWrite", false).i("blending", Three.ADDITIVE_BLENDING).b("fog", false).get()));
+        }
+        Three.Mesh q = Three.mesh(rainGeo, rainMat);
+        q.getPosition().set(0, .40, CarMesh.FRONT - 4.17);
+        q.getRotation().setY(Math.PI);
+        q.setRenderOrder(5); // 在水花（4.5）之後畫：光從水霧裡透出來
+        q.setCastShadow(false);
+        q.setVisible(false);
+        return q;
+    }
 
     /** 輪子特效的共用幾何、貼圖與這台車自己的材質。 */
     private void wheelFx() {
@@ -381,6 +410,17 @@ public final class CarModel {
         light.setVisible(on);
     }
 
+    /** 雨燈的光暈：dist = 離鏡頭幾公尺，遠的放大一點，隔著水霧才看得到前車；自己的車小一點，不擋視線。 */
+    public void rainGlow(boolean on, double dist, boolean me) {
+        rainGlow.setVisible(on);
+        if (!on) return;
+        double k = me ? .5 : 1 + Math.min(1.6, dist / 60);
+        rainGlow.getScale().set(k, k, 1);
+    }
+
+    /** 雨燈每秒閃幾次。 */
+    static final double RAIN_HZ = 3;
+
     /** 後照鏡外側的琥珀色側燈（駕駛艙視角的後照鏡位置不同，不畫）。 */
     public void sideLight(boolean on) {
         amber.setVisible(on && !cpOn);
@@ -389,10 +429,12 @@ public final class CarModel {
     /**
      * 後方燈號（2026 年規則的閃法，t = 秒）：電能全力輸出不亮、輸出不到上限閃一下、沒有輸出閃兩下、
      * 回收電能（煞車、收油、高速時一邊全油門一邊充電）快閃；維修道限速時規律閃爍，停著時恆亮。
+     * 下雨時（4.0.0-alpha.106）當雨燈用：不管電能，一直規律閃爍。
      */
-    static boolean rearLight(double v, double ersP, boolean clip, boolean pit, double t) {
+    static boolean rearLight(double v, double ersP, boolean clip, boolean pit, boolean rain, double t) {
         if (v < 2) return true;
         if (pit) return t * 2.5 % 1 < .5;
+        if (rain) return t * RAIN_HZ % 1 < .5;
         if (clip || ersP < -20e3) return t * 7 % 1 < .5;
         double p = t % 1.2;
         if (ersP >= 335e3) return false;
