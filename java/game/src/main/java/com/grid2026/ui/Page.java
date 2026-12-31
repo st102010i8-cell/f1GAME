@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.110";
+    public static final String VERSION = "4.0.0-alpha.111";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "*{touch-action:manipulation}\n#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -125,6 +125,7 @@ public final class Page {
             + "border:1px solid rgba(242,179,61,.75);color:var(--signal);font:700 13px var(--f-display);letter-spacing:.3em;z-index:6;white-space:nowrap}\n"
             + "body.compact #backTag{top:calc(var(--st) + 50px);font-size:11px;padding:2px 10px}\n"
             // 向後看按鈕：和「視角」一樣大；長按不會跳出系統選單或選取文字
+            + "#touch:not(.edit) > #tWheel.tilt{pointer-events:none;opacity:.7}\n"
             + "#touch > #tBack{width:58px;height:44px;left:max(24px,var(--sal));bottom:calc(18px + 176px + 12px + 44px + 10px + var(--sab));gap:3px;"
             + "touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}\n"
             + "#tBack svg{width:19px;height:19px;flex:none;pointer-events:none}\n#tBack b{font:inherit;pointer-events:none}\n"
