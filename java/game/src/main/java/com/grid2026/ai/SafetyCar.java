@@ -120,6 +120,11 @@ public final class SafetyCar {
         return phase != OFF;
     }
 
+    /** 安全車擋得到玩家：在賽道上時才算；開進維修道以後不擋進站的車。 */
+    boolean solid() {
+        return shown && path != 1;
+    }
+
     /** 這台車退賽了。 */
     public boolean out(int k) {
         return k == dead;
@@ -143,6 +148,7 @@ public final class SafetyCar {
         py = car.y;
         pz = car.z;
         ph = car.h;
+        if (phase == OFF && shown) drive(dt, 0); // 綠旗之後：繼續開到維修道裡的停車處再收掉
         int lead = leader();
         if (lead < 0) return;
         double lp = w.progress(w.cars[lead]) / tr.tl;

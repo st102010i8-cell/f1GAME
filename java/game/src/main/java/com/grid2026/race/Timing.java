@@ -109,6 +109,8 @@ public final class Timing {
 
     private void crossLine(int ki, CarState c) {
         double raceT = r.raceT;
+        // 4.0.0-alpha.107：計時賽從維修區出發，還在維修道裡就過線（維修站在起跑線前面）：還是暖胎圈，下一次過線才開始計時
+        if (r.tt && c.laps == -1 && c.inPit) return;
         c.laps++;
         if (c.finished) return; // 衝線後的緩速圈不計時，完賽時間也不能被改掉
         if (r.tt && c.laps == 0) {

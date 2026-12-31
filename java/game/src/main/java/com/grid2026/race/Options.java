@@ -75,9 +75,9 @@ public final class Options {
         camMode = cm >= 0 && cm <= 2 && cm == Math.floor(cm) ? (int) cm : 0;
     }
 
-    /** 選的天氣讓路面多濕：0 乾、1 雨後濕地、2 下雨。原本的畫法（舊裝置）沒有濕路面，一律是乾的。 */
+    /** 選的天氣讓路面多濕：0 乾、1 雨後濕地、2 下雨。原本的畫法畫不出雨（Weather.want），路面一樣會滑（4.0.0-alpha.107）。 */
     public static int wxLevel() {
-        return !com.grid2026.render.Look.on ? 0 : "rain".equals(wx) ? 2 : "damp".equals(wx) ? 1 : 0;
+        return "rain".equals(wx) ? 2 : "damp".equals(wx) ? 1 : 0;
     }
 
     /** 影響抓地力的濕度：計時賽一律是乾的，成績才能比較。 */
