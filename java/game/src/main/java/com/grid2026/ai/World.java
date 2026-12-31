@@ -281,9 +281,14 @@ public final class World {
 
     /** 車隊 ti、速度倍率 skill 的電腦車在空的賽道上跑一圈大約幾秒（不含磨耗與失誤）：起跑位置依計時賽排位時用。 */
     public double lapEst(int ti, double skill) {
+        return lapEst(ti, skill, tr.tl);
+    }
+
+    /** 同上，從起跑線跑到位置 s 的時間（排位賽的分段比較用）。 */
+    public double lapEst(int ti, double skill, double s) {
         double[] P = prof[ti], K = paceK();
         double t = 0;
-        for (int i = 0; i < tr.n; i++) t += tr.ds / (P[i] * K[i]);
+        for (int i = 0; i < tr.n && i * tr.ds < s; i++) t += tr.ds / (P[i] * K[i]);
         return t / skill;
     }
 

@@ -2,7 +2,7 @@
 
 《Grid 2026》整個改寫成 Java 17，用 TeaVM 0.13 編譯成網頁執行。3.2.0 起這一版就是網站首頁（`https://st102010i8-cell.github.io/f1GAME/`）；經典版 2.x（純 JavaScript）保留在 `/classic/`，兩版存檔共用。
 
-目前版本：**4.0.0-alpha.108**（測試版：雨燈與輪胎使用長條圖；計時賽、維修道電量與 OT 的修正；車隊無線電語音；安全車；頒獎典禮的黑點、閃爍與天氣；銀石等三條賽道的電腦車變快、頒獎衣服的黑點修正；雨胎與濕路面；第一人稱的手重做形狀；車漆反光、打光與路面凹凸感；第一人稱的手指與手套；換胎人員站定；卡片底色、限速器寬限、世界冠軍簽約、車頭視角後照鏡；試玩找到的問題修正；生涯每一站規定進站 0 到 2 次、輪胎分成 C1 到 C5；換胎動作更流暢；手動維修道限速器、賽後進站比較；計時賽新舊成績分開排名；計時賽的輪胎不磨耗、維修區出入口平順接上賽道；進站時有整組人員換胎、車庫人物與袖子重做；生涯可選全部車隊、弱隊資源多、強隊升級較難；車頭朝後會提醒掉頭、穩定卡在 30 FPS 時解析度會自動降低、用手把玩時螢幕不鎖定；賽車線改成平滑的曲線；人物肩膀放低；生涯比賽約 12 分鐘；進頒獎典禮不再卡住；舉獎盃的動作重新編排；頒獎台舉獎盃、開香檳的動作與衣服皺褶重做；3D 畫面解析度提高、更清楚；人物改用真人比例的模型；第一人稱方向盤重做；掉頭過終點線不再多算一圈；玩家自選車號；鍵盤直線模式與聲音中斷修正；重播鏡頭避開柱子和告示牌；修正夜賽後照鏡被路燈光暈蓋住；修正手把開車時手擦到螢幕油門會斷掉；修正手把開車時碰到鍵盤油門會斷掉；修正手機與平板捲動設定時誤改滑桿數值；修正手把第一下按住油門沒反應；手機直放的升降檔按鈕移到踏板上方；修正手把斷線提示被蓋住；電腦車繞過停著的車更順；電腦車會繞過停在路上的車；電腦車套圈時會避開慢車；被套圈時的名次與積分修正；新手教學的卡片不再蓋住要按的按鈕；進出維修站與後照鏡的修正；引擎聲改用物理模型；直線／彎道模式自動切換；生涯模式；手機與平板的修正、回到賽道、賽道界線只警告；4.0.0-alpha.20：錦標賽、起跑位置、電腦車狀態；4.0.0-alpha.13：試玩修正；4.0.0-alpha.10：車身細節與燈號；4.0.0-alpha.9：實拍貼圖與樹木模型；4.0.0-alpha.8：賽道、車輛與動畫升級第一批；4.0.0-alpha.7：手把修正；4.0.0-alpha.6：判罰系統、賽道路寬與護牆；4.0.0-alpha.5：防鎖死煞車、手把、放慢頒獎典禮、結算用頒獎台當背景；4.0.0-alpha.4：畫面質感第一步，光線、時段與影子；4.0.0-alpha.3：修正低畫質的駕駛艙視角；4.0.0-alpha.2：更新檢查；4.0.0-alpha.1：賽車 3D 模型重做；3.7.0：正賽結束後的頒獎典禮；3.6.0：計時賽的幽靈車；3.5.2：啟動與載入失敗的錯誤畫面、3D 中斷處理、效能資訊框與 FPS 數字；3.5.1：修正電腦車過彎不順與出彎後偏移；3.5.0：電腦車的個性與車身動態、賽道路面材質與貼花、各賽道的周邊造景；五個改寫階段在 3.2.0 全部完成）。畫面左下角顯示版本。
+目前版本：**4.0.0-alpha.109**（測試版：正賽前的排位賽；雨燈與輪胎使用長條圖；計時賽、維修道電量與 OT 的修正；車隊無線電語音；安全車；頒獎典禮的黑點、閃爍與天氣；銀石等三條賽道的電腦車變快、頒獎衣服的黑點修正；雨胎與濕路面；第一人稱的手重做形狀；車漆反光、打光與路面凹凸感；第一人稱的手指與手套；換胎人員站定；卡片底色、限速器寬限、世界冠軍簽約、車頭視角後照鏡；試玩找到的問題修正；生涯每一站規定進站 0 到 2 次、輪胎分成 C1 到 C5；換胎動作更流暢；手動維修道限速器、賽後進站比較；計時賽新舊成績分開排名；計時賽的輪胎不磨耗、維修區出入口平順接上賽道；進站時有整組人員換胎、車庫人物與袖子重做；生涯可選全部車隊、弱隊資源多、強隊升級較難；車頭朝後會提醒掉頭、穩定卡在 30 FPS 時解析度會自動降低、用手把玩時螢幕不鎖定；賽車線改成平滑的曲線；人物肩膀放低；生涯比賽約 12 分鐘；進頒獎典禮不再卡住；舉獎盃的動作重新編排；頒獎台舉獎盃、開香檳的動作與衣服皺褶重做；3D 畫面解析度提高、更清楚；人物改用真人比例的模型；第一人稱方向盤重做；掉頭過終點線不再多算一圈；玩家自選車號；鍵盤直線模式與聲音中斷修正；重播鏡頭避開柱子和告示牌；修正夜賽後照鏡被路燈光暈蓋住；修正手把開車時手擦到螢幕油門會斷掉；修正手把開車時碰到鍵盤油門會斷掉；修正手機與平板捲動設定時誤改滑桿數值；修正手把第一下按住油門沒反應；手機直放的升降檔按鈕移到踏板上方；修正手把斷線提示被蓋住；電腦車繞過停著的車更順；電腦車會繞過停在路上的車；電腦車套圈時會避開慢車；被套圈時的名次與積分修正；新手教學的卡片不再蓋住要按的按鈕；進出維修站與後照鏡的修正；引擎聲改用物理模型；直線／彎道模式自動切換；生涯模式；手機與平板的修正、回到賽道、賽道界線只警告；4.0.0-alpha.20：錦標賽、起跑位置、電腦車狀態；4.0.0-alpha.13：試玩修正；4.0.0-alpha.10：車身細節與燈號；4.0.0-alpha.9：實拍貼圖與樹木模型；4.0.0-alpha.8：賽道、車輛與動畫升級第一批；4.0.0-alpha.7：手把修正；4.0.0-alpha.6：判罰系統、賽道路寬與護牆；4.0.0-alpha.5：防鎖死煞車、手把、放慢頒獎典禮、結算用頒獎台當背景；4.0.0-alpha.4：畫面質感第一步，光線、時段與影子；4.0.0-alpha.3：修正低畫質的駕駛艙視角；4.0.0-alpha.2：更新檢查；4.0.0-alpha.1：賽車 3D 模型重做；3.7.0：正賽結束後的頒獎典禮；3.6.0：計時賽的幽靈車；3.5.2：啟動與載入失敗的錯誤畫面、3D 中斷處理、效能資訊框與 FPS 數字；3.5.1：修正電腦車過彎不順與出彎後偏移；3.5.0：電腦車的個性與車身動態、賽道路面材質與貼花、各賽道的周邊造景；五個改寫階段在 3.2.0 全部完成）。畫面左下角顯示版本。
 
 規格參考：v2.22.1（repo 的 `classic/`）。外觀、數值、手感、功能照原版；註解裡的「原 xxx.js」是指 `classic/js/` 裡對應的檔案。
 
@@ -67,7 +67,7 @@ java/
 │       ├── tyre/     Tyres
 │       ├── energy/   Ers
 │       ├── ai/       Drivers、RacingLine、World、SafetyCar
-│       ├── race/     CarNumber、Events、Formation、Ghost、Options、Race、RaceSession、Rules、Timing
+│       ├── race/     CarNumber、Events、Formation、Ghost、Options、Quali、Race、RaceSession、Rules、Timing
 │       ├── render/   Atmos、Barrier、CameraRig、Body、CarBuild、CarMesh、CarModel、CarPaint、CarShape、Contact、Crew、Crowd、Effects、Figure、Foliage、GarageRoom、GarageSet、Gfx、GhostCar、GridMarks、Human、Landscape、Look、Night、PodiumCue、PodiumPeople、PodiumScene、PodiumWalk、RacingLineView、Scenery、Shadow、Surface、TrackScene
 │       ├── ui/       Bench、CarViewer、Fail、Flow、Fullscreen、Game、Garage、Guide、Hud、LbView、Loader、Markup、Menus、MobileFlow、PadNav、PadTab、Page、Perf、Podium、Screens、SettingsView、Snap、Standings、StyleSheet、TelView、TrackPreview、Tutorial、Update
 │       ├── input/    Controls、LookBack、MirrorBox、Pad、TouchEdit、TouchLayout
@@ -167,7 +167,8 @@ cd java/web/build/site && python3 -m http.server 8000
 | **4.0.0-alpha.5**（測試） | 防鎖死煞車與鍵盤煞車漸進（`CarCore.antiLock`）、手把（`Pads` 讀取、`Pad` 對應與裝置切換、`PadNav` 選單操作、`PadTab` 設定）、頒獎典禮放慢（`PodiumCue`）、結算畫面用頒獎台當背景（`Podium`、`PodiumScene.rest`） |
 | **4.0.0-alpha.6**（測試） | 判罰重寫（`Rules`：四輪界線、免罰、持續出界、抄捷徑、讓位、搶跑）與顯示；賽道分段路寬（`Widths`）、連續護牆（`TrackBuilder.smoothWalls`，扇形內場刪掉）、緩衝區與路緣石（`Runoff`，畫面與物理同一份資料）、傾斜彎的漸變；排行榜新舊賽道分開（`Leaderboard`，key 加「.w1」） |
 | **4.0.0-alpha.7**（測試） | 好幾支手把（`Pad.plug`、`adopt`、`lost`、`pressed`；`Pads.scan`）：開車中不換、斷線一律暫停、按下按鍵才換、設定分頁選手把（`PadTab`） |
-| **4.0.0-alpha.108**（這一版，測試） | 雨燈：`CarModel.rearLight` 下雨時固定閃爍、`CarModel.rainGlow` 朝後的光暈；輪胎使用長條圖：`Rules.firstTyre` 與 `Rules.Pit.comp` 記錄每台車的輪胎，`Standings.stints` 換算成圈數，`Screens.tyreChart` 畫圖 |
+| **4.0.0-alpha.109**（這一版，測試） | 排位賽：`race/Quali`（規則與成績）、`ui/QualiView`（結果與暫停選單）；`Options.solo()` = 計時賽或排位賽，`Options.tt()` 只有計時賽；`Race.gridOrder` 是排好的發車順序 |
+| **4.0.0-alpha.108**（測試） | 雨燈：`CarModel.rearLight` 下雨時固定閃爍、`CarModel.rainGlow` 朝後的光暈；輪胎使用長條圖：`Rules.firstTyre` 與 `Rules.Pit.comp` 記錄每台車的輪胎，`Standings.stints` 換算成圈數，`Screens.tyreChart` 畫圖 |
 | **4.0.0-alpha.107**（測試） | `CarCore` 維修道限速器作用時不放電、OT 在電量剩 1% 時關閉；`Timing.crossLine` 計時賽在維修道裡過線不開始計時；`Tyres.dry` 記得換雨胎前的乾胎；`Hud` 標出不計的上一圈；`Menus.tpStatFix` 賽道載入後更新獎牌目標；`Options.wxLevel` 不再看 `Look.on`（`Weather.want` 才看） |
 | **4.0.0-alpha.98**（測試） | `People.FOLD` 不對長度 0 的向量做 `normalize`（ANGLE D3D11 會畫出黑點）；`PodiumScene` 通道底面抬高 1 公分、依 `Options.wxLevel` 變成陰天與濕地面 |
 | **4.0.0-alpha.104**（測試） | `ai/SafetyCar`：故障車、安全車出動到綠旗的狀態機、`cap(k)` 全場限速與不可超車；`render/SafetyCarView` 車的模型；`Events.SAFETY`、`Rules.R_SC`；重播每格多 6 個數字 |
