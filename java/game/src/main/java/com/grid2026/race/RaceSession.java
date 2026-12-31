@@ -48,7 +48,10 @@ public final class RaceSession {
         void toast(String msg);
 
         /** 判罰（4.0.0-alpha.6）：完整原因，蓋過其他無線電與提示立刻顯示。 */
-        void verdict(String msg);
+        void verdict(String msg); // 會唸出來：目前只有安全車出動、進站、綠旗
+
+        /** 犯規與判罰：和 verdict 一樣馬上顯示，但不唸出來（玩家要求）。 */
+        void foul(String msg);
 
         /** 紅燈亮 n 盞（畫面上的燈與門架上的燈）。 */
         void lamps(int n);
@@ -928,7 +931,7 @@ public final class RaceSession {
             return;
         }
         if (e.type == Rules.R_FREE && e.why == Rules.F_PUSH) t = "被推出賽道，不追究（" + (e.corner > 0 ? "第 " + e.corner + " 彎" : "直道") + "，" + carName(e.other) + "）";
-        if (!tut) ui.verdict(t + (e.sec > 0 && e.total > e.sec ? "（累計 +" + num(e.total) + " 秒）" : "")); // 完整原因立刻顯示，不排隊
+        if (!tut) ui.foul(t + (e.sec > 0 && e.total > e.sec ? "（累計 +" + num(e.total) + " 秒）" : "")); // 完整原因立刻顯示，不排隊
         if (e.type != Rules.R_FREE) ui.buzz(30);
     }
 
@@ -1037,13 +1040,13 @@ public final class RaceSession {
                     break;
                 case Events.GIVE_ASK:
                     if (c == player) {
-                        ui.verdict("界線外超車，請把位置還給 " + carName((int) a) + (b > 1 ? " 等 " + num(b) + " 台" : "") + "，8 秒內讓回就不罰");
+                        ui.foul("界線外超車，請把位置還給 " + carName((int) a) + (b > 1 ? " 等 " + num(b) + " 台" : "") + "，8 秒內讓回就不罰");
                         ui.buzz(30, 40, 30);
                     }
                     break;
                 case Events.GIVE_OK:
                     if (c == player) {
-                        ui.verdict(a != 0 ? "位置已經讓回去，不罰" : "對方已經離開，不用讓了");
+                        ui.foul(a != 0 ? "位置已經讓回去，不罰" : "對方已經離開，不用讓了");
                     }
                     break;
                 case Events.SAFETY:
@@ -1128,14 +1131,14 @@ public final class RaceSession {
                 ui.buzz(30, 20, 60);
                 break;
             case SafetyCar.E_ASK:
-                ui.verdict("安全車期間不可超車，請把位置還給 " + carName(o));
+                ui.foul("安全車期間不可超車，請把位置還給 " + carName(o));
                 ui.buzz(30, 40, 30);
                 break;
             case SafetyCar.E_OK:
-                ui.verdict("位置已經讓回去，不罰");
+                ui.foul("位置已經讓回去，不罰");
                 break;
             case SafetyCar.E_PASS:
-                ui.verdict("不可以超過安全車，請讓它回到前面");
+                ui.foul("不可以超過安全車，請讓它回到前面");
                 ui.buzz(30, 40, 30);
                 break;
             default:

@@ -67,11 +67,19 @@ public final class Game {
         return inRace() && session.clutchOn() && !session.formOn() && (session.race.raceT < 0 || session.player.st.launchPend);
     }
 
+    /**
+     * 會唸出來的無線電（RaceSession 給的 key）：玩家只要聽到何時進站、安全車、輪胎消耗，其他都只顯示文字。
+     * box 輪胎壽命、due 還要進站幾次、wet 與 skyTy… 輪胎不適合路面、sc… 安全車。
+     */
+    static boolean spoken(String key) {
+        return key != null && ("box".equals(key) || "due".equals(key) || "wet".equals(key) || key.startsWith("skyTy") || key.startsWith("sc"));
+    }
+
     // ================= 畫面這一側的比賽事件 =================
     static final RaceSession.Ui UI = new RaceSession.Ui() {
         @Override
         public void radio(String msg, String key, double cool) {
-            Hud.radio(msg);
+            Hud.radio(msg, spoken(key));
         }
 
         @Override
@@ -81,7 +89,12 @@ public final class Game {
 
         @Override
         public void verdict(String msg) {
-            Hud.radioNow(msg);
+            Hud.radioNow(msg, true);
+        }
+
+        @Override
+        public void foul(String msg) {
+            Hud.radioNow(msg, false);
         }
 
         @Override
