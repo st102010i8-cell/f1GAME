@@ -127,6 +127,8 @@ public final class World {
     /** 每台車：輪胎（1 乾胎、3、4 雨胎）、進站要換的、雨胎磨耗、路面抓地倍率、判斷的準度。 */
     private int[] wxTyre = new int[0], wxNext, wxStops;
     private double[] wxWear, wxK, wxSure;
+    /** 每台車看得到幾秒內的路面變化、換上去的輪胎幾秒內會比較快才進站（負的 = 已經比較快一陣子才進）；4.0.0-alpha.115。 */
+    private double[] wxSee, wxEager;
     private boolean[] wxSaw;
     private double[][] wxProf;
     /** 抓地倍率 .5、.6 … 1 時每個車隊的速度曲線，與跑一圈的秒數（只算第一個車隊）。 */
@@ -161,11 +163,15 @@ public final class World {
         wxWear = new double[n];
         wxK = new double[n];
         wxSure = new double[n];
+        wxSee = new double[n];
+        wxEager = new double[n];
         wxSaw = new boolean[n];
         wxProf = new double[n][tr.n];
         for (int k = 0; k < n; k++) {
             prnd[0] = Rng.seed(seed, 6000 + k);
             wxSure[k] = .7 + .6 * Rng.next(prnd, 0);
+            wxSee[k] = 25 + 115 * Rng.next(prnd, 0);
+            wxEager[k] = -30 + 85 * Rng.next(prnd, 0);
             if (pitDwell[k] == 0) pitDwell[k] = 2.3 + 1.4 * Rng.next(prnd, 0);
             if (pitMore[k] == null) pitMore[k] = new int[0];
             wxTyre[k] = wxNext[k] = Phy.bestRoad(sky.wet(0));
@@ -208,11 +214,11 @@ public final class World {
         if (!c.me) c.teamGrip = Team.ALL[c.ti].grip * g;
     }
 
-    /** 換成 to 那種新胎，比起繼續用現在的，剩下的比賽大約快幾秒（不含進站的時間）。雷達只看得到一分鐘內的變化，之後當成不變。 */
+    /** 換成 to 那種新胎，比起繼續用現在的，剩下的比賽大約快幾秒（不含進站的時間）。每台車只看得到 wxSee 秒內的變化，之後當成不變。 */
     private double wxGain(int k, int to, double left) {
         double w0 = wxWear[k], w1 = 0, sum = 0, dt = Math.max(1, left / 24);
         for (double t = 0; t < left; t += dt) {
-            double w = sky.wet(raceT + Math.min(60, t + dt / 2));
+            double w = sky.wet(raceT + Math.min(wxSee[k], t + dt / 2));
             sum += (skyLap(Phy.roadGrip(wxTyre[k], w) * Phy.tyWearF(w0)) / skyLap(Phy.roadGrip(to, w) * Phy.tyWearF(w1)) - 1) * dt;
             w0 = Math.min(1, w0 + wxRate(wxTyre[k], w) * dt);
             w1 = Math.min(1, w1 + wxRate(to, w) * dt);
@@ -245,6 +251,9 @@ public final class World {
             return;
         }
         if (to == wxTyre[k] || best * wxSure[k] < (owed ? PIT_OWED : sc.on() ? PIT_SC : PIT_COST)) return;
+        // 什麼時候進站每台不同：有的搶先換，有的等新胎真的比較快才換；只剩兩圈時不等，再等就來不及賺回來
+        double w = sky.wet(Math.max(0, raceT + wxEager[k]));
+        if (left > 2 && Phy.roadGrip(to, w) < Phy.roadGrip(wxTyre[k], w) * Phy.tyWearF(wxWear[k])) return;
         wxNext[k] = to;
         pitLap[k] = (int) c.laps; // 規定的進站就用這一次；沒有規定的是多進一次
     }
