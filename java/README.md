@@ -169,7 +169,8 @@ cd java/web/build/site && python3 -m http.server 8000
 | **4.0.0-alpha.7**（測試） | 好幾支手把（`Pad.plug`、`adopt`、`lost`、`pressed`；`Pads.scan`）：開車中不換、斷線一律暫停、按下按鍵才換、設定分頁選手把（`PadTab`） |
 | **4.0.0-alpha.107**（這一版，測試） | `CarCore` 維修道限速器作用時不放電、OT 在電量剩 1% 時關閉；`Timing.crossLine` 計時賽在維修道裡過線不開始計時；`Tyres.dry` 記得換雨胎前的乾胎；`Hud` 標出不計的上一圈；`Menus.tpStatFix` 賽道載入後更新獎牌目標；`Options.wxLevel` 不再看 `Look.on`（`Weather.want` 才看） |
 | **4.0.0-alpha.98**（測試） | `People.FOLD` 不對長度 0 的向量做 `normalize`（ANGLE D3D11 會畫出黑點）；`PodiumScene` 通道底面抬高 1 公分、依 `Options.wxLevel` 變成陰天與濕地面 |
-| 4.0.0-alpha.104 | `ai/SafetyCar`：故障車、安全車出動到綠旗的狀態機、`cap(k)` 全場限速與不可超車；`render/SafetyCarView` 車的模型；`Events.SAFETY`、`Rules.R_SC`；重播每格多 6 個數字 |
+| **4.0.0-alpha.104**（測試） | `ai/SafetyCar`：故障車、安全車出動到綠旗的狀態機、`cap(k)` 全場限速與不可超車；`render/SafetyCarView` 車的模型；`Events.SAFETY`、`Rules.R_SC`；重播每格多 6 個數字 |
+| 4.0.0-alpha.106 | `SafetyCar.step`：綠旗後繼續開到停車處再收掉；`SafetyCar.solid`：開進維修道後不和玩家碰撞 |
 | 4.0.0-alpha.97 | `World.trackK`：銀石、巴庫、COTA 的電腦車目標速度 ×1.06；`People.FOLD` 的 `pow` 底數不小於 0（部分顯示卡會畫出黑點）；`Menus` 在生涯總部改起跑胎時不動進站胎 |
 | 4.0.0-alpha.96 | 雨胎與濕路面：`Phy.grip`／`wear`／`heat`（配方 3 半雨胎、4 全雨胎 × 路面 0 乾、1 濕地、2 下雨）；`Options.wet`（計時賽一律 0）；`RaceSession.profiles` 開賽時依路面重算速度曲線；`Tyres.rivals` 是電腦車畫面上的輪胎；`Menus.fitTyres` 換天氣時換胎 |
 | 4.0.0-alpha.95 | 駕駛艙的手重做：`tools/people/grip.py` 的 `HK` 把手縮到真人比例、握姿重新最佳化、關節與掌面 `palm_`；`Wheel.grip` 用平滑曲線做握把 |
@@ -230,15 +231,15 @@ cd java/web/build/site && python3 -m http.server 8000
 | 4.0.0-alpha.27 | 排行榜的手機與平板直拿版面 |
 | 4.0.0-alpha.23 | 手機與平板畫面修正、回到賽道、賽道界線可選只警告 |
 | 4.0.0-alpha.20 | 錦標賽（5／10／18 站、車手與車隊積分）、可選起跑位置、電腦車每場狀態不同 |
-| **4.0.0-alpha.18**（這一版，測試） | 動態模糊只留柏油與路緣石 |
-| **4.0.0-alpha.17**（這一版，測試） | 賽後重播：`race/ReplayTape`（每秒 15 格的錄影、名次與精彩時刻）、`render/TvCam`（電視鏡頭的位置與切換）、`ui/Replay`（操作與畫面；`rep,…` 測試指令） |
-| **4.0.0-alpha.16**（這一版，測試） | 錦標賽（5／10／18 站、車手與車隊積分）、可選起跑位置、電腦車每場狀態不同 |
-| **4.0.0-alpha.15**（這一版，測試） | 地面動態模糊（只改畫面，高畫質以上）：`Look.smear` 依面積大小用三種取樣方式，`Look.motion` 由 `CameraRig` 給速度 |
+| 4.0.0-alpha.18 | 動態模糊只留柏油與路緣石 |
+| 4.0.0-alpha.17 | 賽後重播：`race/ReplayTape`（每秒 15 格的錄影、名次與精彩時刻）、`render/TvCam`（電視鏡頭的位置與切換）、`ui/Replay`（操作與畫面；`rep,…` 測試指令） |
+| 4.0.0-alpha.16 | 錦標賽（5／10／18 站、車手與車隊積分）、可選起跑位置、電腦車每場狀態不同 |
+| 4.0.0-alpha.15 | 地面動態模糊（只改畫面，高畫質以上）：`Look.smear` 依面積大小用三種取樣方式，`Look.motion` 由 `CameraRig` 給速度 |
 | 4.0.0-alpha.12（測試） | 天氣（只改畫面）：`Weather`（狀態、雨絲、水花、倒影的時機）、`bridge/WetGl`（鏡射攝影機、倒影貼圖、部分上傳）、`Atmos.overcast`（陰天的光線）、`Look.sheen` 的濕路面段落；即時胎痕（`TyreMarks`）；自己寫的著色器要加 three.js 的對數深度片段，否則會被場景擋住 |
 | **4.0.0-alpha.14**（測試） | 各賽道的特色（只改畫面）：`Landmarks`（找得到空地、最常出現在正前方的位置；造型；`viewcam,lm0` 測試視角）、`Palms`（棕櫚，一次繪製）、`Surface.resurfaced`（重鋪路段）與 `paint`（各國配色）、`Look.distant`（遠山少一點霧） |
-| **4.0.0-alpha.13**（這一版，測試） | 試玩修正（手機第一次玩的選單）；alpha.11 遙測比較、alpha.12 畫面特效在另外的分支 |
+| 4.0.0-alpha.13 | 試玩修正（手機第一次玩的選單）；alpha.11 遙測比較、alpha.12 畫面特效在另外的分支 |
 | 4.0.0-alpha.12（測試） | 天氣（只改畫面）：`Weather`（狀態、雨絲、水花、倒影的時機）、`bridge/WetGl`（鏡射攝影機、倒影貼圖、部分上傳）、`Atmos.overcast`（陰天的光線）、`Look.sheen` 的濕路面段落；即時胎痕（`TyreMarks`）；自己寫的著色器要加 three.js 的對數深度片段，否則會被場景擋住 |
-| **4.0.0-alpha.11**（這一版，測試） | 遙測比較：每一筆行車紀錄加上速度、油門、煞車、檔位、轉向（`Ghost.tel`，存檔的 `q` 欄位，可以沒有），比較畫面（`ui/TelView`） |
+| 4.0.0-alpha.11 | 遙測比較：每一筆行車紀錄加上速度、油門、煞車、檔位、轉向（`Ghost.tel`，存檔的 `q` 欄位，可以沒有），比較畫面（`ui/TelView`） |
 | **4.0.0-alpha.10**（測試） | 車身細節（`CarBuild`：前翼、導流板 `boardTop`／`boardSide`、底板 `floorEdge`、後翼端板；`CarPaint`：百葉、接縫、贊助商貼片）與燈號（`CarModel.rearLight`、`sideLight`） |
 | **4.0.0-alpha.9**（測試） | 外部素材（CC0）：`tools/build_assets.py` 把下載的貼圖與模型縮小成 `web/src/main/webapp/lib/assets.js`，`bridge/Assets.java` 讀取；柏油、草地、砂地、水泥護牆、樹木與灌木；樹林沿賽道成片；樹依距離切換立體與貼片，地形分塊，地面最後畫。`?assets=0` 改用程式產生的畫法 |
 | **4.0.0-alpha.8**（測試） | 合併 alpha.4；賽道：細顆粒柏油、立體樹冠、連續看板、護欄與防撞墊貼圖、街道賽圍網；車輛：開放式輪圈、煞車碟發熱、轉速模糊；動畫：玩家車身姿態、火花、揚塵、追尾鏡頭速度感（`assist.camFx` 可關） |
