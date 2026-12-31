@@ -116,8 +116,23 @@ public final class Hud {
     private static double spokenT;
     private static boolean again;
 
+    /** 正在顯示的名次無線電（「超車成功，現在 P8」）與現在的名次：排隊時名次可能又變了，所以顯示時才填、顯示中也跟著改。 */
+    private static String posMsg;
+    private static int posNow;
+
+    /** 把句尾的名次換成現在的。 */
+    private static String posText(String msg) {
+        return msg.substring(0, msg.lastIndexOf('P') + 1) + posNow;
+    }
+
+    /** 說的時候是第幾名；之後又被超回去（名次比這個差）就不必再說「超車成功」。 */
+    private static boolean posLost(String msg) {
+        return posNow > (int) com.grid2026.util.JsMath.parse(msg.substring(msg.lastIndexOf('P') + 1));
+    }
+
     /** 顯示一句無線電並唸出來；語音比 sec 長時，文字留到唸完。 */
     private static void radioShow(String msg, double sec, boolean speak) {
+        posMsg = null;
         $("radioT").setTextContent(msg);
         $("radio").getClassList().add("on");
         if (speak) speak(msg, sec);
@@ -138,8 +153,9 @@ public final class Hud {
     }
 
     /** speak = false：只顯示文字、不唸（{@link Game#spoken}）。 */
-    public static void radio(String msg, boolean speak) {
-        radioQ.add(new String[] {msg, speak ? "" : null});
+    public static void radio(String msg, boolean speak, boolean pos) {
+        if (pos) radioQ.removeIf(m -> m[2] != null); // 還沒顯示的舊名次不用再說
+        radioQ.add(new String[] {msg, speak ? "" : null, pos ? "" : null});
     }
 
     /** 判罰的說明：插隊、蓋過短提示，馬上顯示（4.0.0-alpha.6）。 */
@@ -171,9 +187,12 @@ public final class Hud {
             return;
         }
         radioT -= dt;
+        if (radioT > 0 && posMsg != null && posLost(posMsg)) radioT = 0;
+        if (radioT <= 0) while (!radioQ.isEmpty() && radioQ.peek()[2] != null && posLost(radioQ.peek()[0])) radioQ.poll();
         if (radioT <= 0 && !radioQ.isEmpty()) {
             String[] m = radioQ.poll();
-            radioShow(m[0], 3.6, m[1] != null);
+            radioShow(m[2] != null ? posText(m[0]) : m[0], 3.6, m[1] != null);
+            if (m[2] != null) posMsg = m[0];
         } else if (radioT <= 0) R.getClassList().remove("on");
         else R.getClassList().add("on");
     }
@@ -821,6 +840,9 @@ public final class Hud {
         int me = -1;
         for (int k = 0; k < n; k++) if (S.cars.get((int) ord[k]) == P) me = k;
         int myPos = me + 1;
+        boolean moved = myPos != posNow;
+        posNow = myPos;
+        if (moved && posMsg != null && radioT > 0) $("radioT").setTextContent(posText(posMsg));
         $("pos").setTextContent(S.race.quali ? QualiView.pos(P.st) : "P" + myPos);
         if (P.lastPos != 0 && myPos < P.lastPos && S.race.raceT > 3 && !P.st.inPit && (!S.world.sc.on() || S.world.sc.outT < 1)) {
             // 剛換到後面的那台車在維修道裡：是對方進站，不是超車（生涯的電腦車會進站）

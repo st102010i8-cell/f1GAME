@@ -79,7 +79,7 @@ public final class Game {
     static final RaceSession.Ui UI = new RaceSession.Ui() {
         @Override
         public void radio(String msg, String key, double cool) {
-            Hud.radio(msg, spoken(key));
+            Hud.radio(msg, spoken(key), "pos".equals(key));
         }
 
         @Override
