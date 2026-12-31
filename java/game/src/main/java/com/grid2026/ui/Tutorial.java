@@ -219,7 +219,7 @@ public final class Tutorial {
                 String h;
                 if (touch()) {
                     String m = Controls.steerMode();
-                    h = "drag".equals(m) ? "在左下的<b>正方形轉向區</b>按住後左右滑動，放開會自動回正。"
+                    h = "tilt".equals(m) ? "把手機當<b>方向盤</b>，左右轉動；轉回水平就會回正。左下的方向盤會顯示現在的角度。" : "drag".equals(m) ? "在左下的<b>正方形轉向區</b>按住後左右滑動，放開會自動回正。"
                             : "rotate".equals(m) ? "按住左下的<b>方向盤</b>，繞著中心轉動，放開會自動回正。" : "按住左下的<b>◀</b> 或 <b>▶</b> 鍵就會轉向，手指可以直接滑到另一個鍵。";
                 } else h = "用 " + tK("left") + " 左轉、" + tK("right") + " 右轉。";
                 return h + "左右各轉一次。記得<b>先煞車、再進彎</b>。";

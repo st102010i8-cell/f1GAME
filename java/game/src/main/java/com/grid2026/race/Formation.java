@@ -287,9 +287,9 @@ public final class Formation {
     }
 
     /** 玩家正在操作：油門、煞車或轉向（3.3.1）。 */
-    private static boolean busy(CarState c) {
+    private boolean busy(CarState c) {
         return Math.max(c.thrK, Math.max(c.thrRamp, c.thrT)) > 0.05 || Math.max(c.brkK, c.brkT) > 0.05 || Math.abs(c.steerD) > 0.05
-                || c.steerTOn && Math.abs(c.steerT) > 0.05;
+                || c.steerTOn && !r.core.tiltIn && Math.abs(c.steerT) > 0.05;
     }
 
     /** 從自己的發車格出發的距離（公尺，暖胎圈開始時是 0）。 */
