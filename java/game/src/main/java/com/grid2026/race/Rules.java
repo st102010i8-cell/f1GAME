@@ -431,7 +431,7 @@ public final class Rules {
         else f.line += lineLen(p) - lineLen(f.p0);
         f.p0 = p;
         f.dist += v * dt;
-        double[] P = r.world.prof.length > c.ti && c.ti >= 0 ? r.world.prof[c.ti] : null;
+        double[] P = r.world.prof.length > c.ti && c.ti >= 0 ? r.world.profOf(k) : null;
         if (P != null) f.ref += dp / Math.max(8, P[Math.max(0, Math.min(P.length - 1, c.idx))] * 0.97);
         if (c.slide > 0.15 || !Double.isNaN(c.wallT) && c.simT - c.wallT < 0.2 || Math.abs(r.world.fx(k, 1)) > 0.2
                 || Math.abs(wrapPi(c.h - r.tr.at(c.s, c.d, q1).h)) > 0.6) f.slid = true;
@@ -716,16 +716,16 @@ public final class Rules {
     void autoPitDrive(int k) {
         CarState c = r.car(k);
         TrackData tr = r.tr;
-        double rr = tr.pitRel(c.s), v = c.v, rb = tr.pitRel(c.boxS);
+        double rr = tr.pitRel(c.s), v = c.v, rb = tr.pitRel(c.boxS), g = r.world.skyK(k); // g：變天的比賽路面多滑，滑的時候早一點、用力一點煞
         double vt = rr < tr.pitT ? Math.sqrt(22.2 * 22.2 + 2 * 11 * Math.max(0, tr.pitT - rr)) : 21.5;
         if (c.ap == AP_IN) {
-            vt = Math.min(vt, Math.sqrt(2 * 4.5 * Math.max(0, rb - rr)));
+            vt = Math.min(vt, Math.sqrt(2 * 4.5 * g * Math.max(0, rb - rr)));
             if (rb - rr < 1.2) vt = 0;
         } else if (rr > tr.pitLen - tr.pitT) vt = 40;
         if (c.ap == AP_IN && pos(c.pitT)) vt = 0;
         else vt = Math.min(vt, r.world.pitFollow(c)); // 維修道裡前面有車：跟著，不要撞上去
         double e = vt - v;
-        double thr = e > 0.3 ? clamp(e * 0.35, 0.15, 1) : 0, brk = e < -0.3 ? clamp(-e * 0.22, 0.1, 1) : 0;
+        double thr = e > 0.3 ? clamp(e * 0.35, 0.15, 1) : 0, brk = e < -0.3 ? clamp(-e * 0.22 / (g * g), 0.1, 1) : 0;
         if (vt == 0) { // 停住時不踩煞車，坡道駐車會讓車停住（3.3.1 起玩家的車按煞車本來就不會倒車）
             thr = 0;
             brk = v > 0.7 ? Math.max(brk, 0.6) : 0;

@@ -430,7 +430,8 @@ public final class CarCore {
             double db = c.s - c.boxS;
             if (db > tr.tl / 2) db -= tr.tl;
             if (db < -tr.tl / 2) db += tr.tl;
-            if (pin && Math.abs(v) < 0.6 && Math.abs(db) < 6) {
+            // 自動進站在濕滑的路面煞不住、停過頭時（4.0.0-alpha.110）：不能倒車，就在停下來的地方換胎
+            if (pin && Math.abs(v) < 0.6 && (Math.abs(db) < 6 || c.ap == 1 && db > 0 && db < 24)) {
                 c.pitT = or(c.pitT, 0) + dt;
                 if (c.pitT > 2.2 && !c.pitDone && c.tyComp >= 0) {
                     c.pitDone = true;

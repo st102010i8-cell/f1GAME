@@ -79,6 +79,10 @@ public final class Hud {
         }
         $("ticks").setInnerHTML(h.toString());
         Dom.on($("tower"), "click", e -> towerFull = !towerFull, false);
+        Dom.on($("wxPit"), "click", e -> {
+            e.stopPropagation(); // 不要順便展開名次塔
+            if (!TouchEdit.on) Game.cyclePitTyre();
+        }, false);
         Dom.on($("mini"), "click", e -> { // 收合／展開：框的大小會變
             if (TouchEdit.on) return;
             Dom.body().getClassList().toggle("miniOff", !Dom.body().getClassList().contains("miniOff"));
@@ -866,6 +870,7 @@ public final class Hud {
             $("tTot").setTextContent(String.valueOf(Options.laps));
         }
         limits(S, p, tt);
+        weather(S);
         double raceT = S.race.raceT;
         $("lapNow").setTextContent(S.formOn() ? "暖胎圈" : raceT > 0 ? Fmt.lap(raceT - p.lapStart) : "0:00.000");
         boolean bad = tt && !S.tut && p.nLaps > 0 && !S.telValid; // 4.0.0-alpha.107：計時賽超出界線的一圈標出來
@@ -885,6 +890,35 @@ public final class Hud {
         }
         ghostRow(S);
         drawMini(S);
+    }
+
+    private static String lastWx = "";
+
+    /** 下次進站會換的輪胎，例如「自動・半雨胎」（自動 = 車隊照路面挑）。 */
+    static String pitText(RaceSession S) {
+        return (S.pitPick < 0 ? "自動・" : "") + Tyres.NAME[S.pitComp()];
+    }
+
+    /** 4.0.0-alpha.110：會變天的比賽，名次塔裡顯示現在的雨勢、路面多濕，與下次進站的輪胎。 */
+    private static void weather(RaceSession S) {
+        com.grid2026.race.Sky k = S.sky;
+        String t = "", b = "";
+        if (k != null) {
+            double r = S.race.raceT, rain = k.rain(r), w = k.wet(r);
+            long pc = Math.round(w * 50);
+            t = (rain > .7 ? "大雨" : rain > .03 ? "小雨" : k.cloud(r) > .3 && r < k.on ? "雨雲接近" : k.cloud(r) > .3 ? "雨停了" : "晴") + " · 路面" + (pc < 3 ? "乾" : "濕 " + pc + "%")
+                    + (rain > .03 && k.wet(r + 5) > w + .01 ? " ▲" : k.wet(r + 5) < w - .01 ? " ▼" : "");
+            b = "進站 " + pitText(S);
+        }
+        if ((t + b).equals(lastWx)) return;
+        lastWx = t + b;
+        Dom.El e = $("wxHud");
+        boolean ch = e.isHidden() != t.isEmpty();
+        $("wxNow").setTextContent(t);
+        $("wxPit").setTextContent(b);
+        if (k != null) $("wxPit").getStyle().setProperty("--tyc", Tyres.COL[S.pitComp()]);
+        e.setHidden(t.isEmpty());
+        if (ch) TouchLayout.schedule();
     }
 
     private static String lastTl = "";

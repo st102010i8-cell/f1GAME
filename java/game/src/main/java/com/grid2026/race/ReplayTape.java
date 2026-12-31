@@ -133,6 +133,14 @@ public final class ReplayTape {
         return i < 0 ? 0 : i > n - 1 ? n - 1 : i;
     }
 
+    /** 時間 t 的比賽時鐘，兩格之間內插（天氣用；4.0.0-alpha.110）。 */
+    public double clock(double t) {
+        double q = Math.max(0, Math.min(n - 1, t * HZ));
+        int i = (int) q, j = Math.min(n - 1, i + 1);
+        double a = blocks.get(i / FR)[i % FR * size];
+        return a + (blocks.get(j / FR)[j % FR * size] - a) * (q - i);
+    }
+
     /** 第 k 台車在時間 t 的狀態寫進 c（位置用平滑曲線接起來）；傳回鎖死秒數與甩尾角度寫在 fx 的 2k、2k+1。 */
     public void read(double t, int k, CarState c, TrackData T, double[] fx) {
         double q = Math.max(0, Math.min(n - 1, t * HZ));
