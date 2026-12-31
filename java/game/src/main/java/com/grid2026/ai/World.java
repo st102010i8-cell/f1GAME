@@ -1214,7 +1214,7 @@ public final class World {
             }
             if (!any) break;
         }
-        if (sc.shown && !sc.inLane()) for (int k = 0; k < n; k++) { // 玩家撞到安全車：只推玩家的車
+        if (sc.solid()) for (int k = 0; k < n; k++) { // 玩家撞到安全車：只推玩家的車
             CarState p = cars[k], S = sc.car;
             if (!p.me || !conPair(p, S)) continue;
             footSAT(p, p.x, p.z, S, S.x, S.z);

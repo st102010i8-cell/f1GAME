@@ -62,11 +62,6 @@ public final class SafetyCar {
     public boolean gone;
     private double deadS, deadSide, deadT, failAt;
     private boolean stopped;
-    /** 在維修道裡：不和玩家碰撞，不然會擋住進站的車。 */
-    boolean inLane() {
-        return path == 1;
-    }
-
     /** 退賽後過了幾秒（名次提示用）。 */
     public double outT = 99;
 
@@ -125,6 +120,11 @@ public final class SafetyCar {
         return phase != OFF;
     }
 
+    /** 安全車擋得到玩家：在賽道上時才算；開進維修道以後不擋進站的車。 */
+    boolean solid() {
+        return shown && path != 1;
+    }
+
     /** 這台車退賽了。 */
     public boolean out(int k) {
         return k == dead;
@@ -148,6 +148,7 @@ public final class SafetyCar {
         py = car.y;
         pz = car.z;
         ph = car.h;
+        if (phase == OFF && shown) drive(dt, 0); // 綠旗之後：繼續開到維修道裡的停車處再收掉
         int lead = leader();
         if (lead < 0) return;
         double lp = w.progress(w.cars[lead]) / tr.tl;
@@ -168,7 +169,6 @@ public final class SafetyCar {
                 }
             }
             if (dead >= 0 && !gone && stopped && phase == OFF && deadT > 25) tow(false);
-            if (shown) drive(dt, lead); // 重新起跑後還在維修道裡：開到停車的地方再收掉
             return;
         }
         t += dt;
