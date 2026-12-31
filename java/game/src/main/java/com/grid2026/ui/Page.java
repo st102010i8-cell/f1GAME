@@ -134,6 +134,10 @@ public final class Page {
             + "#touch > #tLim{width:58px;height:44px;left:max(24px,var(--sal));bottom:calc(18px + 176px + 12px + 44px + 10px + 54px + var(--sab));touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}\n"
             + "#touch > #tLim[hidden]{display:none}\n#touch > #tLim.act{background:var(--signal);color:#0b1016;border-color:var(--signal)}\n"
             + "body.compact #touch > #tLim{width:42px;height:26px;border-radius:15px;font-size:11px;left:calc(var(--sl) + 141px);bottom:calc(var(--sb) + 135px)}\n"
+            // 會變天的比賽：名次塔裡的天氣與下次進站的輪胎（可以點）
+            + "#wxOpts .optl{flex-wrap:wrap;gap:0 8px}#wxHud{display:grid;gap:3px;padding:4px 8px 5px;border-bottom:1px solid var(--rule)}#wxHud[hidden]{display:none}#wxNow{font:600 11px/1.35 var(--f-body);color:var(--ink)}"
+            + "#wxPit{pointer-events:auto;cursor:pointer;touch-action:manipulation;min-height:26px;padding:2px 6px;border:1px solid var(--rule);border-left:4px solid var(--tyc,#888);border-radius:6px;background:rgba(232,237,243,.08);color:var(--ink);font:600 11px/1.3 var(--f-body);text-align:left}"
+            + "body.compact #wxHud{padding:3px 5px 4px}body.compact #wxNow{font-size:10px}body.compact #wxPit{font-size:10px;padding:2px 4px;min-height:30px}\n"
             // 進站比較
             + "#resSeg{margin:6px 0}#resSeg[hidden]{display:none}#pitTbl{width:100%}#pitTbl[hidden]{display:none}#pitTbl td:nth-child(3),#pitTbl th:nth-child(3){display:table-cell!important}#pitTbl .best{color:#c98bff}\n"
             + "body.compact #resSeg{margin:3px 0}body.compact #resSeg button{min-height:32px;padding-top:2px;padding-bottom:2px}\n"

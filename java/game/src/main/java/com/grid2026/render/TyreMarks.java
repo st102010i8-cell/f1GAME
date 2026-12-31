@@ -78,7 +78,7 @@ final class TyreMarks {
         Three.Vec3 q = Gfx.camera.getPosition();
         boolean near = Math.abs(q.getX() - c.rx) + Math.abs(q.getZ() - c.rz) < 320;
         double v = Math.abs(s.v), dec = c.me ? s.uBrk * 45 : -c.visA, brake = v > 14 ? clamp((dec - 24) / 14) : 0;
-        double front = brake * .50, rear = brake * .26, wet = Weather.now == Weather.DRY ? 1 : .22;
+        double front = brake * .50, rear = brake * .26, wet = 1 - .78 * Math.min(1, Weather.road);
         if (v > 10 && (lock > 0 || c.me && brake > .8 && Math.abs(s.steer) > .4)) front = .9;
         if (v > 8 && (Math.abs(slide) > .025 || c.me && s.slide > .06)) rear = Math.max(rear, .30 + .4 * clamp(Math.abs(slide) * 8 + (c.me ? s.slide * 2 : 0)));
         if (c.me && s.lSpin > 0) rear = .85;

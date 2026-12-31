@@ -245,6 +245,7 @@ public final class Race {
         world.pitFast = (pitL0 + pitL1) / 2;
         world.pitMid = pitMid;
         world.planPits(laps, mustPit, seed);
+        world.skyStart(laps, seed);
         world.sc.sink = (what, a) -> {
             if (what == SafetyCar.E_LATE) rules.scPass(pk, a);
             else ev.add(Events.SAFETY, pk, what, a);

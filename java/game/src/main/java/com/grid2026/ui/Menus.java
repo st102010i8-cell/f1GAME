@@ -143,6 +143,7 @@ public final class Menus {
         });
         segBind("optLaps", v -> {
             Options.laps = (int) JsMath.parse(v);
+            renderTyrePick(); // 變天的預報跟著圈數
             Storage.set("grid26.laps", v);
             QuickStart.render();
             Dom.byId("raceKm").setTextContent(raceKm(TrackDefs.ALL[Options.track]));
@@ -162,6 +163,7 @@ public final class Menus {
             if (Game.track != null) Night.apply();
         });
         segBind("optWx", v -> {
+            if ("mix".equals(v)) com.grid2026.race.Sky.roll(); // 每按一次換一個預報
             Options.wx = v;
             Storage.set("grid26.wx", v);
             fitTyres();
@@ -569,8 +571,9 @@ public final class Menus {
     /** 起跑輪胎（選賽道畫面；暫停選單的那一組在 Screens）。 */
     static void renderTyrePick() {
         String ty = Tyres.pick("tyre");
-        Dom.byId("wxNote").setTextContent(!com.grid2026.render.Look.on ? Options.tt() ? "舊版畫面看不到雨" : "舊版畫面看不到雨，路面一樣會滑"
-                : Options.tt() ? "計時賽只改畫面，抓地力不變" : "濕路面會滑，要用雨胎");
+        Dom.byId("wxNote").setTextContent(Options.tt() ? !com.grid2026.render.Look.on ? "舊版畫面看不到雨" : "計時賽只改畫面，抓地力不變"
+                : Options.mix() ? com.grid2026.race.Sky.forecast(Options.track, Options.laps)
+                : !com.grid2026.render.Look.on ? "舊版畫面看不到雨，路面一樣會滑" : "濕路面會滑，要用雨胎");
         Dom.El el = Dom.byId("optTyre");
         for (int i = 0; i < el.getChildElementCount(); i++) {
             Dom.El b = Dom.child(el, i);

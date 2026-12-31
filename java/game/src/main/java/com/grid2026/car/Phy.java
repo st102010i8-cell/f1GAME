@@ -104,16 +104,58 @@ public final class Phy {
         return wet == 0 ? 1 : R_GRIP[wet][wet - 1];
     }
 
-    /** 比賽開始前：換上這條賽道、這種路面的配方。 */
-    public static void compounds(int hard, int wet) {
-        double[] g = new double[5], w = new double[5], h = new double[5];
+    /** 變天的比賽（4.0.0-alpha.110）：路面濕度 w 是連續的（0–2），在兩級之間內插；整數時和上面完全相同。 */
+    private static double mid(double a, double b, double f) {
+        return f == 0 ? a : a + (b - a) * f;
+    }
+
+    private static int low(double w) {
+        return w <= 0 ? 0 : w >= 2 ? 2 : (int) w;
+    }
+
+    private static double frac(double w) {
+        return w <= 0 || w >= 2 ? 0 : w - (int) w;
+    }
+
+    public static double grip(int comp, int hard, double w) {
+        int i = low(w);
+        return mid(grip(comp, hard, i), grip(comp, hard, Math.min(2, i + 1)), frac(w));
+    }
+
+    public static double wear(int comp, int hard, double w) {
+        int i = low(w);
+        return mid(wear(comp, hard, i), wear(comp, hard, Math.min(2, i + 1)), frac(w));
+    }
+
+    /** 某一種胎（1 = 乾胎、3、4 雨胎）在濕度 w 的路面，抓地相對乾路面中性胎的倍率、磨耗相對乾路面中性胎的倍率。 */
+    public static double roadGrip(int comp, double w) {
+        int i = low(w), j = Math.min(2, i + 1);
+        return comp < 3 ? mid(SLICK_GRIP[i], SLICK_GRIP[j], frac(w)) : mid(R_GRIP[i][comp - 3], R_GRIP[j][comp - 3], frac(w));
+    }
+
+    public static double roadWear(int comp, double w) {
+        int i = low(w), j = Math.min(2, i + 1);
+        return comp < 3 ? mid(SLICK_WEAR[i], SLICK_WEAR[j], frac(w)) : mid(R_WEAR[i][comp - 3], R_WEAR[j][comp - 3], frac(w));
+    }
+
+    /** 濕度 w 的路面抓地最好的那一類：1 = 乾胎、3 = 半雨胎、4 = 全雨胎。 */
+    public static int bestRoad(double w) {
+        double s = roadGrip(1, w), i = roadGrip(3, w), f = roadGrip(4, w);
+        return s >= i && s >= f ? 1 : i >= f ? 3 : 4;
+    }
+
+    /** 比賽開始前（變天時比賽中也會）：換上這條賽道、這種路面的配方。 */
+    public static void compounds(int hard, double w) {
+        int a = low(w), b = Math.min(2, a + 1);
+        double q = frac(w);
+        double[] g = new double[5], wr = new double[5], h = new double[5];
         for (int i = 0; i < 5; i++) {
-            g[i] = grip(i, hard, wet);
-            w[i] = wear(i, hard, wet);
-            h[i] = heat(i, hard, wet);
+            g[i] = mid(grip(i, hard, a), grip(i, hard, b), q);
+            wr[i] = mid(wear(i, hard, a), wear(i, hard, b), q);
+            h[i] = mid(heat(i, hard, a), heat(i, hard, b), q);
         }
         tyG = g;
-        tyW = w;
+        tyW = wr;
         tyH = h;
     }
 
