@@ -12,7 +12,7 @@ import com.grid2026.ui.Game;
  * <ul>
  *   <li>鍵盤：依設定的鍵位（{@link Settings#KEYMAP}，預設與原版相同）；起步階段直道模式／OT 鍵當離合器。</li>
  *   <li>觸控：油門與煞車是類比踏板（按的位置越高越用力，0.2–1）、手指滑到另一個踏板會直接換過去；
- *       方向盤三種操作（左右滑動、轉動、左右兩顆鍵），放開會自動回正（速度越快回得越快）；升降檔、直道模式、OT、
+ *       方向盤三種操作（左右滑動、轉動、左右兩顆鍵；手機還可以選傾斜，見 {@link Tilt}），放開會自動回正（速度越快回得越快）；升降檔、直道模式、OT、
  *       電能模式、視角按鈕；離合器（起跑）。</li>
  *   <li>每根手指只被一個控制項跟著，手指離開、取消或視窗失焦都會放開。</li>
  * </ul>
@@ -25,6 +25,8 @@ public final class Controls {
     /** 方向盤角度、目標角度、是否握著（原 wAng、wTgt、wHeld）。 */
     static double wAng, wTgt, wPrev, wX;
     static boolean wHeld;
+    /** 方向盤現在標成「只顯示角度」（傾斜轉向）。 */
+    private static boolean tiltShown;
     private static final java.util.List<TPad> pads = new java.util.ArrayList<>();
 
     private static RaceSession.Input in() {
@@ -77,6 +79,7 @@ public final class Controls {
             }, 0);
         }, true);
         lastW = Dom.width();
+        Tilt.install();
         touch();
         // 開車時不要選取文字、長按選單、縮放捲動
         Dom.onCapture(Dom.document(), "contextmenu selectstart gesturestart gesturechange dragstart", e -> {
@@ -337,7 +340,7 @@ public final class Controls {
 
     /** 手指落在轉向控制項旁邊的空地：當成按到最近的那一個。按到別的按鈕時照那個按鈕的。 */
     private static void nearSteer(Dom.Ev e, TPad... steer) {
-        if (TouchEdit.on || !Game.inRace() || Game.paused() || "mouse".equals(e.getPointerType()) || Dom.closest(e.getTarget(), "#gl") == null) return;
+        if (TouchEdit.on || !Game.inRace() || Game.paused() || Tilt.live() || "mouse".equals(e.getPointerType()) || Dom.closest(e.getTarget(), "#gl") == null) return;
         double x = e.getClientX(), y = e.getClientY(), w = Dom.width();
         TPad best = null;
         double bd = 1e9;
@@ -448,7 +451,7 @@ public final class Controls {
 
     public static String steerMode() {
         String m = Settings.a("steerMode");
-        return m == null || m.isEmpty() ? "drag" : m;
+        return m == null || m.isEmpty() || "tilt".equals(m) && !Tilt.live() ? "drag" : m; // 收不到傾斜資料時照左右滑動
     }
 
     private static void touch() {
@@ -476,6 +479,7 @@ public final class Controls {
         if (svg != null) svg.setInnerHTML(WHEEL_SVG);
         TPad pWheel = new TPad(wheel, e -> {
             String m = steerMode();
+            if ("tilt".equals(m)) return; // 畫面上的方向盤只顯示角度
             Dom.Rect r = wheel.getBoundingClientRect();
             double L = wheelLock();
             if ("buttons".equals(m)) {
@@ -569,6 +573,7 @@ public final class Controls {
 
     /** 方向盤三種模式：按鈕模式顯示左右兩顆鍵，滑動／轉動模式顯示方向盤（原 applySteerMode）。 */
     public static void applySteerMode() {
+        Tilt.sync();
         boolean btn = "buttons".equals(steerMode());
         Dom.El wb = Dom.byId("wheelBtns");
         if (wb != null) wb.setHidden(true);
@@ -583,11 +588,25 @@ public final class Controls {
 
     /** 方向盤每格：握著時有阻尼與轉速上限地追目標，放開時回正（原 tickWheel）。 */
     public static void tickWheel(double dt, double speed) {
-        if (com.grid2026.input.Pad.active()) return; // 用手把時轉向由手把決定（觸控方向盤收著）
+        if (com.grid2026.input.Pad.active()) {
+            if (Game.session != null) Game.session.core.tiltIn = false;
+            return;
+        } // 用手把時轉向由手把決定（觸控方向盤收著）
         double L = wheelLock(), v = Math.abs(speed), hs = clamp((v * 3.6 - 80) / 220, 0, 1);
         double W = Settings.an("weight");
         if (W == 0 || Double.isNaN(W)) W = 1;
-        if (wHeld) {
+        double tilt = Tilt.tick(dt);
+        boolean tl = !Double.isNaN(tilt);
+        if (Game.session != null) Game.session.core.tiltIn = tl;
+        if (tl != tiltShown) {
+            tiltShown = tl;
+            Dom.byId("tWheel").getClassList().toggle("tilt", tl);
+        }
+        if (tl) {
+            wHeld = false;
+            wTgt = tilt * L;
+        }
+        if (wHeld || tl) {
             double maxW = lerp(9, 4.2, hs) / W * L / 2.094;
             wAng += clamp((wTgt - wAng) * Math.min(1, dt * lerp(22, 12, hs) / W), -maxW * dt, maxW * dt);
         } else if (wAng != 0) {
@@ -595,7 +614,7 @@ public final class Controls {
             if (Math.abs(wAng) < 0.012) wAng = 0;
             wTgt = wAng;
         }
-        boolean on = wHeld || wAng != 0;
+        boolean on = wHeld || tl || wAng != 0;
         RaceSession.Input i = in();
         if (on || i.steerTOn) {
             i.steerTOn = on;
