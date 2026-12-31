@@ -297,6 +297,7 @@ public final class Replay {
         double z = Math.tan(Math.toRadians(Gfx.camera.getFov() / 2)) / .6;
         CameraRig.lodZoom = z * z; // 拉近拍遠處的車時，用近處的細節
         CameraRig.syncModels(S.cars, 1, 0, sim);
+        com.grid2026.render.SafetyCarView.replay(tape, t, sim);
         Gfx.sunFollow(c.rx, c.ry, c.rz);
         if (cam < 2) TvCam.update(S.T, c, cam == 0, dt, sim);
         else CameraRig.update(S.T, c, cam == 2 ? 0 : 2, Math.max(sim, 1e-4));

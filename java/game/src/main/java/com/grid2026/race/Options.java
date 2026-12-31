@@ -25,7 +25,7 @@ public final class Options {
     public static String form = "auto";
     /** 時段："auto" 依賽道（每條賽道有自己的預設）、"dawn" 清晨、"day" 白天、"dusk" 黃昏、"night" 夜間（grid26.tod）；只影響畫面。 */
     public static String tod = "auto";
-    /** 天氣：dry 晴天、damp 雨後、rain 下雨、mix 比賽中會變天（{@link Sky}，4.0.0-alpha.102）。4.0.0-alpha.96 起正賽的濕路面會滑（{@link #wet}）；計時賽只改畫面。 */
+    /** 天氣：dry 晴天、damp 雨後、rain 下雨、mix 比賽中會變天（{@link Sky}，4.0.0-alpha.107）。4.0.0-alpha.96 起正賽的濕路面會滑（{@link #wet}）；計時賽只改畫面。 */
     public static String wx = "dry";
     /** 視角：0 追尾、1 駕駛艙、2 車頂。 */
     public static int camMode = 0;
@@ -33,6 +33,8 @@ public final class Options {
     public static int cars = 12;
     /** 正賽的起跑位置（4.0.0-alpha.20）：1 桿位、4 前段、8 中段（預設，和以前一樣）、0 最後一位、-1 依計時賽最佳圈排位。存在 grid26.start。 */
     public static int start = 8;
+    /** 安全車：off 關、some 偶爾（預設）、always 每場都有車故障停在賽道上。存在 grid26.sc。 */
+    public static String sc = "some";
     /** 指定亂數種子（效能實測每次跑一樣的比賽）；null = 照網址的 ?seed= 或隨機。 */
     public static String seed;
 
@@ -62,6 +64,8 @@ public final class Options {
         if ("auto".equals(td) || "dawn".equals(td) || "day".equals(td) || "dusk".equals(td) || "night".equals(td)) tod = td;
         String w = Storage.get("grid26.wx");
         if ("dry".equals(w) || "damp".equals(w) || "rain".equals(w) || "mix".equals(w)) wx = w;
+        String so = Storage.get("grid26.sc");
+        if ("off".equals(so) || "always".equals(so)) sc = so;
         double cn = JsMath.parse(Storage.get("grid26.cars"));
         if (cn == 10 || cn == 12) cars = (int) cn;
         String st = Storage.get("grid26.start"); // 沒選過時是 null，網頁版的 Number(null) 是 0，會被當成「最後一位」

@@ -104,7 +104,7 @@ public final class Phy {
         return wet == 0 ? 1 : R_GRIP[wet][wet - 1];
     }
 
-    /** 變天的比賽（4.0.0-alpha.102）：路面濕度 w 是連續的（0–2），在兩級之間內插；整數時和上面完全相同。 */
+    /** 變天的比賽（4.0.0-alpha.107）：路面濕度 w 是連續的（0–2），在兩級之間內插；整數時和上面完全相同。 */
     private static double mid(double a, double b, double f) {
         return f == 0 ? a : a + (b - a) * f;
     }

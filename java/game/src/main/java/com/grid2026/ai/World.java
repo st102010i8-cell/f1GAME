@@ -118,7 +118,7 @@ public final class World {
 
     private final double[] prnd = new double[1];
 
-    // ---- 比賽中變天（4.0.0-alpha.102）：每台車自己的輪胎與速度曲線，電腦車自己決定何時進站 ----
+    // ---- 比賽中變天（4.0.0-alpha.107）：每台車自己的輪胎與速度曲線，電腦車自己決定何時進站 ----
     /** 這一場的天氣；null = 不會變。 */
     public Sky sky;
     /** 玩家的車磨耗倍率（電腦車的雨胎用同樣的倍率估）。 */
@@ -134,8 +134,8 @@ public final class World {
     private double[] knotLap;
     private static final int KN = 6;
     private static final double K0 = .5, KD = .1;
-    /** 進站大約多花幾秒；生涯規定的進站反正要進，只差時機。 */
-    private static final double PIT_COST = 24, PIT_OWED = 4;
+    /** 進站大約多花幾秒；生涯規定的進站反正要進，只差時機。安全車期間大家都慢，損失比較少。 */
+    private static final double PIT_COST = 24, PIT_SC = 13, PIT_OWED = 4;
     /** 雨胎每秒的磨耗（磨耗 1 倍、一般正賽）：半雨胎在乾路面大約 4 分鐘就磨掉六成。 */
     private static final double WX_WEAR = .00046;
 
@@ -244,7 +244,7 @@ public final class World {
             if (left > 2 && Phy.bestRoad(sky.wet(raceT + 100)) != Phy.bestRoad(sky.wet(raceT + 25))) pitLap[k]++;
             return;
         }
-        if (to == wxTyre[k] || best * wxSure[k] < (owed ? PIT_OWED : PIT_COST)) return;
+        if (to == wxTyre[k] || best * wxSure[k] < (owed ? PIT_OWED : sc.on() ? PIT_SC : PIT_COST)) return;
         wxNext[k] = to;
         pitLap[k] = (int) c.laps; // 規定的進站就用這一次；沒有規定的是多進一次
     }
@@ -258,7 +258,7 @@ public final class World {
             if (!c.me && raceT > 0) {
                 wxWear[k] = Math.min(1, wxWear[k] + wxRate(wxTyre[k], sky.wet(raceT)) * Math.min(1, c.v / 40) * dt);
                 boolean near = tr.tl - tr.pitRel(c.s) < PIT_APP + 260;
-                if (near && !wxSaw[k] && c.ap == 0 && !c.finished && c.laps >= 0) wxDecide(k, c);
+                if (near && !wxSaw[k] && !sc.out(k) && c.ap == 0 && !c.finished && c.laps >= 0) wxDecide(k, c);
                 wxSaw[k] = near;
             }
             if ((tick + k * 5) % 60 == 0) wxGrip(k);
@@ -409,6 +409,33 @@ public final class World {
 
     // ---- 3.5：電腦車手的個性與行為（見 {@link Drivers}） ----
     final Drivers drv = new Drivers(this);
+    /** 安全車（alpha.100）。 */
+    public final SafetyCar sc;
+
+    /** 安全車出動時：本來就快要進站的電腦車提早進來（這時進站損失的時間少）。 */
+    void pitUnderSc(int laps) {
+        for (int k = 0; k < n && k < pitLap.length; k++) {
+            CarState c = cars[k];
+            if (c.me || k == sc.dead || pitLap[k] < 0 || c.inPit || c.ap != 0) continue;
+            int now = (int) c.laps + (tr.tl - tr.pitRel(c.s) > PIT_APP + 250 ? 0 : 1);
+            if (now < 1 || now >= pitLap[k] || pitLap[k] - now > Math.max(2, laps / 3) || k % 3 == 2) continue;
+            for (int i = 0; i < pitMore[k].length; i++) if (pitMore[k][i] == pitLap[k]) pitMore[k][i] = now;
+            pitLap[k] = now;
+        }
+    }
+
+    /** 沿賽道移動的車：換成世界座標、車高（安全車與故障的車用）。 */
+    void head(CarState c, double dt) {
+        steerHead(c, dt);
+    }
+
+    void settle(int k, double dt) {
+        CarState c = cars[k];
+        offV[k] = 0;
+        steerHead(c, dt);
+        core.rideHeight(c, dt);
+        c.aero += (0 - c.aero) * Math.min(1, dt * 5);
+    }
 
     /** 開賽時（車放上發車格之後）：每台電腦車手的個性（難度 diff）。 */
     public void initDrivers(double diff) {
@@ -447,6 +474,7 @@ public final class World {
     public World(TrackData track, CarCore core) {
         this.tr = track;
         this.core = core;
+        this.sc = new SafetyCar(this, core);
     }
 
     /** 共用陣列 b 裡有 n 台車。 */
@@ -554,6 +582,7 @@ public final class World {
     // ================= 電腦車：沿賽道移動（原版模型，原 js/ai.js updateAI） =================
     public void updateAI(int k, double dt) {
         CarState c = cars[k];
+        if (sc.deadStep(k, dt)) return;
         if (pitDrive(k, dt)) return;
         boolean toPit = pitComing(k, c);
         double[] P = profOf(k), K = paceK();
@@ -570,7 +599,7 @@ public final class World {
         double ksH = tr.lerpS(ks, c.s), vNext = P[look] * K[look] * c.skill;
         double sB = tr.wrapS(c.s - drv.brakeShift(k));
         double target = Math.min(tr.lerpS(P, sB) * tr.lerpS(K, sB), P[look] * K[look]) * c.skill * drv.wearK(k);
-        if (racing) target *= drv.mistake(k, c, vNext, ksH, pc, dt);
+        if (racing && !sc.on()) target *= drv.mistake(k, c, vNext, ksH, pc, dt);
         int zi = tr.zoneAt(c.s);
         c.xmode = zi >= 0 && c.v > 30;
         int fo = -1;
@@ -590,11 +619,12 @@ public final class World {
         // 尾流、OT（追擊或防守時用）
         target *= drv.tow(k, c, fo, fg - CAR_L, ksH);
         boolean attacking = drv.ready() && drv.atk[k] >= 0 || fo >= 0 && fg - CAR_L < Math.max(8, c.v);
-        boolean defending = drv.defend(k, c, base, pc, ksH, tr.hwAt(c.s));
-        c.otActive = c.otAvail && zi >= 0 && drv.useOT(k, attacking, defending);
+        boolean defending = !sc.on() && drv.defend(k, c, base, pc, ksH, tr.hwAt(c.s));
+        c.otActive = !sc.on() && c.otAvail && zi >= 0 && drv.useOT(k, attacking, defending);
         if (c.otActive) target *= 1.015;
         if (k < yieldTo.length && yieldTo[k] >= 0) target = Math.min(target, Math.max(10, cars[yieldTo[k]].v - 6)); // 4.0.0-alpha.6：把位置讓回去
         if (toPit) target = Math.min(target, Math.sqrt(PIT_V * PIT_V + 2 * 11 * (tr.tl - tr.pitRel(c.s) + tr.pitT)));
+        target = Math.min(target, sc.cap(k)); // 安全車：全場減速、排隊
         double want = target;
         // 前車停在路上、自己也停在它後面：停著時沒辦法往旁邊移，會一直卡住。停 1 秒後慢慢往空的那一側移，旁邊剛好過得去就慢慢開過去
         if (!racing || !(raceT > 8) || fo < 0 || cars[fo].v >= 3) stopT[k] = 0;
@@ -607,7 +637,7 @@ public final class World {
             if (vAllow < target) target = vAllow;
             if (gap < 1) c.v = Math.min(c.v, Math.max(0, o.v - (1 - gap) * 2));
         }
-        if (!toPit) pullOut(c, fo, fg, want, racing, hold, base, pc);
+        if (!toPit && (!sc.on() || sc.mayPass(k, fo))) pullOut(c, fo, fg, want, racing, hold, base, pc);
         if (!around) target = Math.min(target, drv.abortCheck(k, c, vNext, pc)); // 煞車點前還沒並排：放棄超車
         else if (!squeeze && c.laneT > 0 && fg - CAR_L > 0.8) target = Math.max(target, Math.min(want, 1.5));
         c.laneT -= dt;
@@ -961,6 +991,7 @@ public final class World {
 
     /** 一步的全部電腦車（原 js/main.js simStep 與 formation.js formStep 中的電腦車部分）。 */
     public void aiStep(double dt) {
+        sc.step(dt);
         double sh = Math.exp(-dt * 14);
         for (int k = 0; k < n; k++) {
             queued[k] = false;
@@ -1182,6 +1213,18 @@ public final class World {
                 }
             }
             if (!any) break;
+        }
+        if (sc.shown && !sc.inLane()) for (int k = 0; k < n; k++) { // 玩家撞到安全車：只推玩家的車
+            CarState p = cars[k], S = sc.car;
+            if (!p.me || !conPair(p, S)) continue;
+            footSAT(p, p.x, p.z, S, S.x, S.z);
+            if (!truthy(satPen)) continue;
+            double m = Math.min(CON_MAXP, satPen + 0.005), nx = satNx, nz = satNz;
+            addPos(k, -m * nx, -m * nz);
+            if (Math.sin(p.h) * nx + Math.cos(p.h) * nz > 0.5 && p.v > S.v) {
+                if (p.v > S.v + 3) ev |= WEV_BUZZ;
+                p.v = S.v;
+            }
         }
     }
 

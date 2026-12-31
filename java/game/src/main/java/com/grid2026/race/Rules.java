@@ -72,7 +72,7 @@ public final class Rules {
 
     // ================= 判罰紀錄（無線電、結算表明細） =================
     /** 種類：搶跑、維修道超速、出界、一直開在外面、抄捷徑、沒有讓回位置、不追究、計時賽這一圈不計。 */
-    public static final int R_JUMP = 0, R_PIT = 1, R_LIMIT = 2, R_LONG = 3, R_CUT = 4, R_GIVE = 5, R_FREE = 6, R_TT = 7, R_STOP = 8;
+    public static final int R_JUMP = 0, R_PIT = 1, R_LIMIT = 2, R_LONG = 3, R_CUT = 4, R_GIVE = 5, R_FREE = 6, R_TT = 7, R_STOP = 8, R_SC = 9;
     /** 規定要進站卻沒有進站的罰秒（比進站一次多花的時間長，不進站不會比較快）。 */
     public static final double STOP_PEN = 30;
     /** 不追究的原因：被推出去、閃避前方的車、失控而且已經損失時間。 */
@@ -318,7 +318,7 @@ public final class Rules {
         c.pitWas = pin;
         Off f = off[k];
         f.score *= Math.exp(-dt * 0.92);
-        if (r.raceT <= 0 || r.form.on || r.tut || c.finished || r.phase == Race.PH_RESULTS) {
+        if (r.raceT <= 0 || r.form.on || r.tut || c.finished || r.world.sc.out(k) || r.phase == Race.PH_RESULTS) {
             clear(c, f);
             return;
         }
@@ -485,7 +485,7 @@ public final class Rules {
         for (int q = 0; q < r.n; q++) {
             if ((f.ahead & 1 << q) == 0 || q == f.pusher) continue;
             CarState o = r.car(q);
-            if (o.finished || o.inPit || off[q].ep || o.v < Math.max(12, c.v * 0.4)) continue;
+            if (o.finished || o.inPit || r.world.sc.out(q) || off[q].ep || o.v < Math.max(12, c.v * 0.4)) continue;
             if (p > r.timing.progress(o)) m |= 1 << q;
         }
         f.ahead &= ~m;
@@ -525,6 +525,13 @@ public final class Rules {
             return;
         }
         if ((f.giveT -= dt) <= 0) giveFail(k, f);
+    }
+
+    /** 安全車期間超車，沒有把位置還給 o。 */
+    void scPass(int k, int o) {
+        Rec e = rec(k, R_SC, r.car(k).s, TL_PEN);
+        e.other = o;
+        post(e);
     }
 
     private void giveFail(int k, Off f) {

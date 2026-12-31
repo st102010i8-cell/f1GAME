@@ -16,6 +16,9 @@ public final class ReplayTape {
     private static final int X = 0, Y = 1, Z = 2, H = 3, V = 4, YAW = 5, STEER = 6, PITCH = 7, ROLL = 8, AERO = 9, BRK = 10, THR = 11, S = 12, D = 13, LAPS = 14, ERS = 15, RPM = 16,
             LOCK = 17, SLIDE = 18, GEAR = 19, PSIDE = 20, TYRE = 21, FLAGS = 22, PIT = 23;
 
+    /** 每格最後：安全車的 x、y、z、車頭、車速、狀態（0 沒有、1 閃燈、2 關燈）。 */
+    private static final int SC = 6;
+
     private final int nc, size;
     private final double tl;
     private final List<float[]> blocks = new ArrayList<>();
@@ -26,7 +29,7 @@ public final class ReplayTape {
     ReplayTape(int cars, double trackLen) {
         nc = cars;
         tl = trackLen;
-        size = 1 + cars * CH;
+        size = 1 + cars * CH + SC;
     }
 
     /** 進結算：不再錄。 */
@@ -77,6 +80,15 @@ public final class ReplayTape {
             b[o + FLAGS] = (s.inPit ? 1 : 0) | (s.otActive ? 2 : 0) | (s.finished ? 4 : 0) | (s.pitDone ? 8 : 0);
             b[o + PIT] = f(s.pitT);
         }
+        com.grid2026.ai.SafetyCar c = R.world.sc;
+        if (c.shown) {
+            b[o] = (float) c.car.x;
+            b[o + 1] = (float) c.car.y;
+            b[o + 2] = (float) c.car.z;
+            b[o + 3] = (float) c.car.h;
+            b[o + 4] = (float) c.car.v;
+            b[o + 5] = c.phase == com.grid2026.ai.SafetyCar.OUT ? 1 : 2;
+        }
     }
 
     private static float f(double v) {
@@ -92,6 +104,25 @@ public final class ReplayTape {
         return blocks.get(i / FR)[i % FR * size + 1 + k * CH + c];
     }
 
+    /** 時間 t 的安全車：x、y、z、車頭、車速寫進 out，傳回狀態（0 沒有、1 閃燈、2 關燈）。 */
+    public int safety(double t, double[] out) {
+        double q = Math.max(0, Math.min(n - 1, t * HZ));
+        int i = Math.max(0, Math.min(n - 2, (int) q));
+        double u = Math.min(1, q - i);
+        if (n < 2 || sc(i, 5) == 0) return 0;
+        boolean ok = sc(i + 1, 5) != 0 && Math.abs(sc(i + 1, 0) - sc(i, 0)) + Math.abs(sc(i + 1, 2) - sc(i, 2)) < 15;
+        for (int k = 0; k < 5; k++) {
+            double a = sc(i, k), d = ok ? sc(i + 1, k) - a : 0;
+            if (k == 3) d -= 2 * Math.PI * Math.floor(d / (2 * Math.PI) + .5);
+            out[k] = a + d * u;
+        }
+        return (int) sc(i, 5);
+    }
+
+    private float sc(int i, int c) {
+        return blocks.get(i / FR)[i % FR * size + size - SC + c];
+    }
+
     /** 時間 t 的比賽時鐘（負的 = 還沒起跑）。 */
     public double raceT(double t) {
         int i = clampI((int) Math.floor(t * HZ));
@@ -102,7 +133,7 @@ public final class ReplayTape {
         return i < 0 ? 0 : i > n - 1 ? n - 1 : i;
     }
 
-    /** 時間 t 的比賽時鐘，兩格之間內插（天氣用；4.0.0-alpha.102）。 */
+    /** 時間 t 的比賽時鐘，兩格之間內插（天氣用；4.0.0-alpha.107）。 */
     public double clock(double t) {
         double q = Math.max(0, Math.min(n - 1, t * HZ));
         int i = (int) q, j = Math.min(n - 1, i + 1);

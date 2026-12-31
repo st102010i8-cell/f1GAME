@@ -177,6 +177,8 @@ final class Shadow {
                 if (n == 0) gy = k.ry;
                 LookGl.instFrom(cars, n++, k.model.group);
             }
+        Three.Obj3D sc = SafetyCarView.model();
+        if (sc != null && n < 24) LookGl.instFrom(cars, n++, sc);
         LookGl.instCommit(cars, n);
         double[] s = Atmos.SUN, x = new double[3], y = new double[3];
         axes(s, x, y);

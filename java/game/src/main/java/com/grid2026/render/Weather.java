@@ -30,7 +30,7 @@ public final class Weather {
     /** 目前的雨量 0–1、雲 0–2（0 晴、1 雨後、2 下雨的天空）、路面濕度 0–2；整場一樣的天氣是整數。 */
     static double drops, cloud, road;
 
-    /** 比賽中變天（4.0.0-alpha.102）：這一場的天氣與現在的比賽時間；重播時是重播的時間。 */
+    /** 比賽中變天（4.0.0-alpha.107）：這一場的天氣與現在的比賽時間；重播時是重播的時間。 */
     private static Sky sky;
     private static double skyT;
     /** 雲量變多少以後才重算光線；倒影的貼圖先畫過一次，雨開始時才不會停頓。 */
