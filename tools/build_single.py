@@ -23,6 +23,10 @@ def inline_js(m):
 
 html, n = re.subn(r'<script src="((?:lib|js)/[^"?]+)(?:\?[^"]*)?"></script>', inline_js, html)
 assert n == 3, f'expected 3 scripts, inlined {n}'
+# the site downloads the team-radio voice (lib/radio.js) only when it is needed; a single file carries it from the start
+voice = '<script>\n' + (site / 'lib/radio.js').read_text(encoding='utf-8') + '</script>\n'
+at = html.index('<script>\n/* ')
+html = html[:at] + voice + html[at:]
 # home-screen install files and icons are not part of a single-file copy
 html = re.sub(r'\s*<link rel="(?:manifest|icon|apple-touch-icon)"[^>]*>', '', html)
 log = (root / 'CHANGELOG.md').read_text(encoding='utf-8').replace('--', '－－').replace('-->', '－>')
