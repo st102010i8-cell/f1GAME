@@ -534,7 +534,7 @@ public final class SettingsView {
         return "<div class=\"srow\"><div class=\"lbl\">引擎聲 <b id=\"volV\">" + vol() + "%</b></div>" + seg("sMute", Engine.muted ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
                 + "<input type=\"range\" id=\"sVol\" min=\"0\" max=\"100\" step=\"5\" value=\"" + vol() + "\" style=\"margin-top:10px\"><p>各車隊引擎聲不同；選車時可試聽" + (com.grid2026.input.Pad.touchHints() ? "" : "，比賽中按" + act("mute", "") + "開關") + "。</p></div>"
                 + "<div class=\"srow\"><div class=\"lbl\">無線電語音 <b id=\"rvolV\">" + n(Voice.vol()) + "%</b></div>" + seg("sRadioV", Voice.enabled() ? "on" : "off", new String[][] {{"on", "開"}, {"off", "關"}})
-                + "<input type=\"range\" id=\"sRvol\" min=\"0\" max=\"100\" step=\"5\" value=\"" + n(Voice.vol()) + "\" style=\"margin-top:10px\"><p>車隊把比賽中的無線電文字唸出來，拉動音量可以試聽；引擎聲關閉時也不會唸。</p></div>";
+                + "<input type=\"range\" id=\"sRvol\" min=\"0\" max=\"100\" step=\"5\" value=\"" + n(Voice.vol()) + "\" style=\"margin-top:10px\"><p>比賽中只唸三種：何時進站、安全車、輪胎消耗，其他無線電只顯示文字。拉動音量可以試聽；引擎聲關閉時不會唸。</p></div>";
     }
 
     /** 快速、操作分頁共用的控制項事件（原 bindAssistCtl）。 */

@@ -105,7 +105,7 @@ public final class Hud {
     }
 
     // ================= 無線電與提示（原 js/state.js） =================
-    private static final java.util.ArrayDeque<String> radioQ = new java.util.ArrayDeque<>();
+    private static final java.util.ArrayDeque<String[]> radioQ = new java.util.ArrayDeque<>();
     private static double radioT, toastT;
     /** 暫停時還沒唸完的無線電：回到比賽再唸一次。 */
     private static String spoken;
@@ -113,9 +113,14 @@ public final class Hud {
     private static boolean again;
 
     /** 顯示一句無線電並唸出來；語音比 sec 長時，文字留到唸完。 */
-    private static void radioShow(String msg, double sec) {
+    private static void radioShow(String msg, double sec, boolean speak) {
         $("radioT").setTextContent(msg);
         $("radio").getClassList().add("on");
+        if (speak) speak(msg, sec);
+        else radioT = Math.max(sec, spokenT + 0.4); // 不唸的不打斷正在唸的
+    }
+
+    private static void speak(String msg, double sec) {
         spokenT = com.grid2026.audio.Voice.say(msg);
         spoken = msg;
         again = false;
@@ -128,17 +133,18 @@ public final class Hud {
         if (again) com.grid2026.audio.Voice.stop();
     }
 
-    public static void radio(String msg) {
-        radioQ.add(msg);
+    /** speak = false：只顯示文字、不唸（{@link Game#spoken}）。 */
+    public static void radio(String msg, boolean speak) {
+        radioQ.add(new String[] {msg, speak ? "" : null});
     }
 
     /** 判罰的說明：插隊、蓋過短提示，馬上顯示（4.0.0-alpha.6）。 */
-    public static void radioNow(String msg) {
+    public static void radioNow(String msg, boolean speak) {
         if (toastT > 0) {
             toastT = 0;
             $("toast").getClassList().remove("on");
         }
-        radioShow(msg, 4.2);
+        radioShow(msg, 4.2, speak);
     }
 
     /** 收掉無線電（頒獎典禮開始時；3.7）。 */
@@ -154,7 +160,7 @@ public final class Hud {
     /** 無線電與短提示共用上方中央：提示短暫佔用，無線電等它結束再繼續（原 tickRadio）。 */
     public static void tickRadio(double dt) {
         Dom.El R = $("radio");
-        if (again) radioShow(spoken, radioT);
+        if (again) speak(spoken, radioT); // 只有唸過的那句再唸，畫面上可能已經換成判罰的文字
         spokenT -= dt;
         if (toastT > 0) {
             R.getClassList().remove("on");
@@ -162,7 +168,8 @@ public final class Hud {
         }
         radioT -= dt;
         if (radioT <= 0 && !radioQ.isEmpty()) {
-            radioShow(radioQ.poll(), 3.6);
+            String[] m = radioQ.poll();
+            radioShow(m[0], 3.6, m[1] != null);
         } else if (radioT <= 0) R.getClassList().remove("on");
         else R.getClassList().add("on");
     }
