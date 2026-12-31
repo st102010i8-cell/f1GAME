@@ -185,6 +185,11 @@ public final class Hud {
         }
     }
 
+    /** 短提示還在畫面上。 */
+    static boolean toasting() {
+        return toastT > 0;
+    }
+
     public static void toast(String msg) {
         toast(msg, msg.startsWith("超出賽道界線") ? 2.5 : 1.1); // 不計的圈：手機沒有「上一圈」，提示停久一點
     }

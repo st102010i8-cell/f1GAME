@@ -212,6 +212,7 @@ public final class CareerView {
         if (signing()) {
             if (pick < 0) return;
             Career.sign(pick, size);
+            com.grid2026.save.Awards.career();
             render();
             Dom.scrollTop(Dom.byId("career"), 0);
             return;
@@ -344,7 +345,10 @@ public final class CareerView {
             b.setTextContent(Career.wait[k] > 0 ? "還要 " + Career.wait[k] + " 站" : c < 0 ? "已滿級" : "升級 " + c + " 萬");
             Dom.setDisabled(b, c < 0 || c > Career.money || Career.wait[k] > 0);
             Dom.on(b, "click", e -> {
-                if (Career.buy(q)) render();
+                if (Career.buy(q)) {
+                    com.grid2026.save.Awards.career();
+                    render();
+                }
             }, false);
             row.appendChild(b);
             l.appendChild(row);

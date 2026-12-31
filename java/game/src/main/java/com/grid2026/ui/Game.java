@@ -589,6 +589,7 @@ public final class Game {
         if (!"race".equals(state)) Hud.launchOff();
         MobileFlow.tick();
         Guide.tick(frameMs / 1000);
+        AwardView.tick(frameMs / 1000);
         Update.tick(now, "menu".equals(state) || "tracks".equals(state));
         com.grid2026.bridge.WakeLock.tick(now, inRace() && !paused() || Podium.busy() || Replay.on());
     }
@@ -732,6 +733,7 @@ public final class Game {
             Menus.fitTyres();
         }
         SeasonView.finish(standings);
+        AwardView.race(session, standings);
         state = "results"; // 黑幕淡入的這段時間：賽道畫面與車子照常
         hudShow(false);
         applyTouchVisibility();
@@ -746,6 +748,7 @@ public final class Game {
         Hud.radioClear();
         applyTouchVisibility();
         com.grid2026.input.Pad.block();
+        AwardView.quali();
         QualiView.show();
     }
 
@@ -953,6 +956,7 @@ public final class Game {
         Menus.install();
         CareerView.install();
         Screens.install();
+        AwardView.install();
         QualiView.install();
         Guide.install();
         SettingsView.install();
