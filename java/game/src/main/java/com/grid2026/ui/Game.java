@@ -738,6 +738,7 @@ public final class Game {
         if (session == null || !"race".equals(state)) return;
         Controls.releasePads();
         session.pause(on);
+        if (on) Hud.radioPause();
         Dom.byId("pReset").setHidden(!(session.race.raceT > 0));
         Screens.show(on ? "pause" : null);
         if (!on) {

@@ -111,6 +111,26 @@ public final class Hud {
     // ================= 無線電與提示（原 js/state.js） =================
     private static final java.util.ArrayDeque<String> radioQ = new java.util.ArrayDeque<>();
     private static double radioT, toastT;
+    /** 暫停時還沒唸完的無線電：回到比賽再唸一次。 */
+    private static String spoken;
+    private static double spokenT;
+    private static boolean again;
+
+    /** 顯示一句無線電並唸出來；語音比 sec 長時，文字留到唸完。 */
+    private static void radioShow(String msg, double sec) {
+        $("radioT").setTextContent(msg);
+        $("radio").getClassList().add("on");
+        spokenT = com.grid2026.audio.Voice.say(msg);
+        spoken = msg;
+        again = false;
+        radioT = Math.max(sec, spokenT + 0.4);
+    }
+
+    /** 比賽暫停：語音停下來。 */
+    static void radioPause() {
+        again = spokenT > 0;
+        if (again) com.grid2026.audio.Voice.stop();
+    }
 
     public static void radio(String msg) {
         radioQ.add(msg);
@@ -122,30 +142,31 @@ public final class Hud {
             toastT = 0;
             $("toast").getClassList().remove("on");
         }
-        $("radioT").setTextContent(msg);
-        $("radio").getClassList().add("on");
-        radioT = 4.2;
+        radioShow(msg, 4.2);
     }
 
     /** 收掉無線電（頒獎典禮開始時；3.7）。 */
     static void radioClear() {
         radioQ.clear();
         radioT = 0;
+        spokenT = 0;
+        again = false;
+        com.grid2026.audio.Voice.stop();
         $("radio").getClassList().remove("on");
     }
 
     /** 無線電與短提示共用上方中央：提示短暫佔用，無線電等它結束再繼續（原 tickRadio）。 */
     public static void tickRadio(double dt) {
         Dom.El R = $("radio");
+        if (again) radioShow(spoken, radioT);
+        spokenT -= dt;
         if (toastT > 0) {
             R.getClassList().remove("on");
             return;
         }
         radioT -= dt;
         if (radioT <= 0 && !radioQ.isEmpty()) {
-            $("radioT").setTextContent(radioQ.poll());
-            R.getClassList().add("on");
-            radioT = 3.6;
+            radioShow(radioQ.poll(), 3.6);
         } else if (radioT <= 0) R.getClassList().remove("on");
         else R.getClassList().add("on");
     }
