@@ -42,7 +42,13 @@ public final class Tyres {
     /** 設定裡選的輪胎（tyre、pitTyre、pitTyre2）；計時賽的路面都是乾的，選了雨胎也用中性胎。 */
     public static String pick(String key) {
         String v = Settings.u(key);
-        return Options.tt() && index(v) >= RAIN ? "M" : v;
+        return Options.tt() && index(v) >= RAIN ? dry(key) : v;
+    }
+
+    /** 換成雨胎之前選的乾胎（4.0.0-alpha.107）：計時賽換天氣時照用，放晴時換回來。 */
+    public static String dry(String key) {
+        String v = com.grid2026.bridge.Storage.get("grid26.dry." + key);
+        return v == null || index(v) >= RAIN ? "M" : COMP[index(v)];
     }
 
     /**
