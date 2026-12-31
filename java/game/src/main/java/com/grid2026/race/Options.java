@@ -75,7 +75,7 @@ public final class Options {
         camMode = cm >= 0 && cm <= 2 && cm == Math.floor(cm) ? (int) cm : 0;
     }
 
-    /** 選的天氣讓路面多濕：0 乾、1 雨後濕地、2 下雨。原本的畫法畫不出雨（Weather.want），路面一樣會滑（4.0.0-alpha.106）。 */
+    /** 選的天氣讓路面多濕：0 乾、1 雨後濕地、2 下雨。原本的畫法畫不出雨（Weather.want），路面一樣會滑（4.0.0-alpha.107）。 */
     public static int wxLevel() {
         return "rain".equals(wx) ? 2 : "damp".equals(wx) ? 1 : 0;
     }

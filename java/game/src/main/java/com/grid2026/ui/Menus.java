@@ -632,7 +632,7 @@ public final class Menus {
         int[] was = k >= 0 ? TPS[k] : null;
         if (k >= 0) TPS[k] = now;
         if (TrackDefs.ALL[Options.track] == T.def && (was == null || was[0] != now[0] || was[1] != now[1])) tdStatsTo(T.def, false);
-        MedalView.render(); // 4.0.0-alpha.106：賽道載入後就算得出目標時間，沒跑過的賽道也看得到
+        MedalView.render(); // 4.0.0-alpha.107：賽道載入後就算得出目標時間，沒跑過的賽道也看得到
     }
 
     private static Dom.El[] twEl;

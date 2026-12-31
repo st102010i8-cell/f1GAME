@@ -868,7 +868,7 @@ public final class Hud {
         limits(S, p, tt);
         double raceT = S.race.raceT;
         $("lapNow").setTextContent(S.formOn() ? "暖胎圈" : raceT > 0 ? Fmt.lap(raceT - p.lapStart) : "0:00.000");
-        boolean bad = tt && !S.tut && p.nLaps > 0 && !S.telValid; // 4.0.0-alpha.106：計時賽超出界線的一圈標出來
+        boolean bad = tt && !S.tut && p.nLaps > 0 && !S.telValid; // 4.0.0-alpha.107：計時賽超出界線的一圈標出來
         $("lastLap").setTextContent(p.nLaps > 0 ? Fmt.lap(p.lastLap) : "—");
         $("lastLap").getClassList().toggle("bad", bad);
         $("lastLapK").setTextContent(bad ? "不計 " : "上一圈 ");
