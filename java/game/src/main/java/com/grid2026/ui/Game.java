@@ -697,6 +697,7 @@ public final class Game {
         Screens.show(null);
         hudShow(true);
         Dom.byId("startl").setHidden(Options.solo() || session.formOn());
+        CareerView.intro();
         Hud.lamps(0);
         TrackScene.lamps(0);
         applyTouchVisibility();
