@@ -50,8 +50,9 @@ public final class Tyres {
         return 1;
     }
 
-    /** 設定裡選的輪胎（tyre、pitTyre、pitTyre2）；計時賽的路面都是乾的，選了雨胎也用中性胎。 */
+    /** 設定裡選的輪胎（tyre、pitTyre、pitTyre2），每日挑戰用那一場的；計時賽的路面都是乾的，選了雨胎也用中性胎。 */
     public static String pick(String key) {
+        if (Options.dayTyre != null) return Options.dayTyre["tyre".equals(key) ? 0 : 1];
         String v = Settings.u(key);
         return Options.tt() && index(v) >= RAIN ? dry(key) : v;
     }
