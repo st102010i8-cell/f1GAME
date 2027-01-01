@@ -224,7 +224,7 @@ public final class RaceSession {
         if (pitPick >= 0) return pitPick;
         int b = Phy.bestRoad(sky.wet(race.raceT + 30));
         if (b >= Tyres.RAIN) return b;
-        int c = Tyres.index(Settings.u("pitTyre")), s = Tyres.index(Settings.u("tyre"));
+        int c = Tyres.index(Tyres.pick("pitTyre")), s = Tyres.index(Tyres.pick("tyre"));
         return c < Tyres.RAIN ? c : s < Tyres.RAIN ? s : 1;
     }
 
@@ -1061,6 +1061,7 @@ public final class RaceSession {
                         else if (!gh.isEmpty()) ui.toast(Fmt.lap(a) + gh);
                         medal(a, ever);
                         Awards.times(T);
+                        com.grid2026.save.Daily.lap(a, T);
                     } else {
                         lapDone = null; // 無效圈不會變成幽靈車
                         ui.toast("超出賽道界線 · 這一圈不計（" + Fmt.lap(a) + "）");

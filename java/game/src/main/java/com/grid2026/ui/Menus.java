@@ -327,7 +327,7 @@ public final class Menus {
     }
 
     /** 清單裡的小線形圖（原 drawOutline，big = false）。 */
-    private static void drawOutline(Dom.El cv, TrackDef def) {
+    static void drawOutline(Dom.El cv, TrackDef def) {
         Canvas2D.Ctx c = Canvas2D.ctx(cv);
         double[] pts = TrackGeo.pts(def.id);
         double x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
@@ -498,7 +498,7 @@ public final class Menus {
 
     /** 以前就選了下雨或濕地（那時只改畫面）的人：第一次替他換成雨胎，不會一上場就打滑。 */
     static void fitOnce() {
-        if (Storage.get("grid26.wxTyre") != null) return;
+        if (Options.dayTyre != null || Storage.get("grid26.wxTyre") != null) return;
         Storage.set("grid26.wxTyre", "1");
         if (Options.wxLevel() > 0) fitTyres();
     }

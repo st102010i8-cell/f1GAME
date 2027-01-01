@@ -706,7 +706,7 @@ public final class SettingsView {
                 b.append("</div>");
             }
             b.append("<div class=\"row2\" style=\"margin-top:14px\"><button class=\"btn ghost\" id=\"resetKeys\" type=\"button\">恢復預設按鍵</button></div>")
-                    .append("<div class=\"srow\" style=\"margin-top:18px\"><div class=\"lbl\">設定與進度備份</div><p>設定與進度都存在這個瀏覽器；換裝置、改從主畫面圖示開啟時用代碼還原。代碼包含設定、生涯與錦標賽進度、成就、排行榜、各賽道的幽靈車（所以會比較長）。這台裝置已經有的生涯、成就和成績不會被蓋掉。</p><div class=\"row2\"><button class=\"btn\" id=\"cfgCopy\" type=\"button\">⧉ 複製設定代碼</button><button class=\"btn ghost\" id=\"cfgUse\" type=\"button\">⇩ 套用下方代碼</button></div><textarea id=\"cfgBox\" rows=\"3\" placeholder=\"把設定代碼貼在這裡，再按「套用下方代碼」\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\"></textarea><p class=\"note\" id=\"cfgMsg\" style=\"margin-top:6px\"></p></div>");
+                    .append("<div class=\"srow\" style=\"margin-top:18px\"><div class=\"lbl\">設定與進度備份</div><p>設定與進度都存在這個瀏覽器；換裝置、改從主畫面圖示開啟時用代碼還原。代碼包含設定、生涯與錦標賽進度、成就、每日挑戰、排行榜、各賽道的幽靈車（所以會比較長）。這台裝置已經有的生涯、成就和成績不會被蓋掉。</p><div class=\"row2\"><button class=\"btn\" id=\"cfgCopy\" type=\"button\">⧉ 複製設定代碼</button><button class=\"btn ghost\" id=\"cfgUse\" type=\"button\">⇩ 套用下方代碼</button></div><textarea id=\"cfgBox\" rows=\"3\" placeholder=\"把設定代碼貼在這裡，再按「套用下方代碼」\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\"></textarea><p class=\"note\" id=\"cfgMsg\" style=\"margin-top:6px\"></p></div>");
             Dom.El p = Dom.byId("pane-keys");
             p.setInnerHTML(b.toString());
             Dom.on(Dom.byId("cfgCopy"), "click", e -> {
@@ -722,7 +722,7 @@ public final class SettingsView {
                 if (Js.cfgApply(code)) {
                     int[] g = com.grid2026.save.GhostStore.restore(Js.cfgGhosts(code));
                     int d = Js.cfgData(code);
-                    Dom.byId("cfgMsg").setTextContent("已套用" + ((d & 1) != 0 ? "，匯入生涯進度" : (d & 2) != 0 ? "，保留這台裝置原本的生涯" : "") + ((d & 4) != 0 ? "，匯入排行榜" : "") + ((d & 8) != 0 ? "，匯入成就" : "") + (g[0] > 0 ? "，匯入 " + g[0] + " 條賽道的幽靈車" : "") + (g[2] > 0 ? "，" + g[2] + " 條保留這台裝置比較快的" : "")
+                    Dom.byId("cfgMsg").setTextContent("已套用" + ((d & 1) != 0 ? "，匯入生涯進度" : (d & 2) != 0 ? "，保留這台裝置原本的生涯" : "") + ((d & 4) != 0 ? "，匯入排行榜" : "") + ((d & 8) != 0 ? "，匯入成就" : "") + ((d & 16) != 0 ? "，匯入每日挑戰" : "") + (g[0] > 0 ? "，匯入 " + g[0] + " 條賽道的幽靈車" : "") + (g[2] > 0 ? "，" + g[2] + " 條保留這台裝置比較快的" : "")
                             + (g[1] > 0 ? "，" + g[1] + " 條因為存檔空間不足沒有匯入" : "") + "，重新載入中…");
                     Js.timeout(Js::reload, g[1] > 0 ? 2500 : 700);
                 } else Dom.byId("cfgMsg").setTextContent("這不是有效的設定代碼。");
