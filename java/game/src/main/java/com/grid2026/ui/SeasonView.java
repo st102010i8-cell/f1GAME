@@ -159,7 +159,7 @@ public final class SeasonView {
     // ================= 比賽 =================
     /** 比賽開始（教學、計時賽、效能實測不算）。 */
     static void raceStart(boolean plain) {
-        live = plain && Season.counts(Options.track);
+        live = plain && com.grid2026.save.Daily.cur == null && Season.counts(Options.track);
         scored = false;
     }
 
@@ -243,6 +243,7 @@ public final class SeasonView {
 
     /** 暫停畫面最上面的字：這一場計不計分。 */
     static String pauseText() {
+        if (com.grid2026.save.Daily.cur != null) return DailyView.pauseText();
         return Quali.on ? "暫停 · 排位賽第 " + Quali.run + " / " + Quali.MAX + " 次" : !live ? "暫停" : "暫停 · " + (Career.racing ? "生涯 " : "錦標賽 ") + (Season.raced() + 1) + "/" + Season.size() + " 站，跑完計分";
     }
 

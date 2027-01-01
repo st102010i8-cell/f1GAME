@@ -130,6 +130,16 @@ public final class Screens {
                 renderPause();
                 return;
             }
+            if (Options.dayTyre != null && (Game.session == null || Game.session.sky == null)) { // 每日挑戰：只影響這一場，不改設定
+                Options.dayTyre[1] = v;
+                if (Options.tt() && Game.session != null && Game.session.player != null) {
+                    Options.dayTyre[0] = v;
+                    Game.session.newTyres(Tyres.index(v));
+                    Game.toast("換上新的" + Tyres.NAME[Tyres.index(v)]);
+                }
+                renderPause();
+                return;
+            }
             if (Game.session != null && Game.session.sky != null) { // 會變天：只影響這一場；再按一次同一種 = 交給車隊挑
                 int k = Tyres.index(v);
                 Game.session.pitPick = Game.session.pitPick == k ? -1 : k;
@@ -210,7 +220,7 @@ public final class Screens {
         if (Options.solo() && Game.session != null && Game.session.player != null) {
             int c = Game.session.player.st.tyComp;
             cur = c >= 0 && c < Tyres.COMP.length ? Tyres.COMP[c] : "M";
-        } else cur = Settings.u(Game.session != null ? Game.session.pitKey() : "pitTyre");
+        } else cur = Options.dayTyre != null ? Options.dayTyre[1] : Settings.u(Game.session != null ? Game.session.pitKey() : "pitTyre");
         boolean sky = Game.session != null && Game.session.sky != null;
         if (sky) cur = Tyres.COMP[Game.session.pitComp()];
         Menus.tyreLabels("pauseTyre", Tutorial.active() ? 2 : Tyres.hard());
@@ -230,6 +240,7 @@ public final class Screens {
         Dom.byId("lbOpen2").setHidden(!on);
         TelView.button(on);
         Dom.El sw = Dom.byId("ttSwitch");
+        if (Options.dayTyre != null) on = false; // 每日挑戰的賽道是固定的
         sw.setHidden(!on);
         sw.getStyle().setProperty("display", on ? "grid" : "none");
         if (!on) return;
@@ -302,6 +313,7 @@ public final class Screens {
         Dom.byId("resPod").setHidden(Game.session == null || !Podium.allowed(Game.session, R));
         Dom.byId("resRep").setHidden(!Replay.allowed(Game.session));
         SeasonView.results();
+        DailyView.results();
         show("results");
         Dom.centerIn(Dom.query("#resBody tr.me"), Dom.byId("results")); // 名次在後面時，手機的表格很矮、看不到自己
     }

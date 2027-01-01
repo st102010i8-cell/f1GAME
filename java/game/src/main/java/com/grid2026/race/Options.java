@@ -38,6 +38,9 @@ public final class Options {
     /** 指定亂數種子（效能實測每次跑一樣的比賽）；null = 照網址的 ?seed= 或隨機。 */
     public static String seed;
 
+    /** 每日挑戰這一場的輪胎 {起跑, 進站}（輪胎代號）；null = 照設定。只在挑戰中有，不會存檔。 */
+    public static String[] dayTyre;
+
     /** 可選的難度（電腦車速度倍率）。 */
     public static final double[] DIFFS = {0.88, 0.92, 0.95, 0.975, 0.99, 1.005, 1.02};
 
