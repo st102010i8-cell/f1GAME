@@ -15,7 +15,8 @@ import java.util.List;
  * 生涯模式（4.0.0-alpha.40）：選一支車隊，一季一季跑；獎金拿來升級賽車，聲望夠了，季末會有更好的車隊來找你。
  * 這裡只有資料與計算，畫面在 ui/CareerView。賽季的名次與積分用 {@link Season} 的另一本存檔（{@link Season#CAREER_KEY}），不影響錦標賽。
  *
- * <p>存在 {@code grid26.career}（一行文字）：{@code 版本;第幾季;車隊;資金;聲望;升級.升級…;以前的賽季;進行中的升級還要幾站}（最後一段 alpha.78 起，沒有也能讀），以前的賽季是 {@code 車隊.名次.積分.勝場|…}。
+ * <p>存在 {@code grid26.career}（一行文字）：{@code 版本;第幾季;車隊;資金;聲望;升級.升級…;以前的賽季;進行中的升級還要幾站}（alpha.78 起），以前的賽季是 {@code 車隊.名次.積分.勝場|…}。
+ * 後面再接 {@code ;亂數;各車位的車手;上一季各車位的車手;勁敵;以前的勁敵}（車手用「.」、以前的勁敵是 {@code 車手.勝.敗|…}）。後面的段落沒有也能讀。
  */
 public final class Career {
     private Career() {
@@ -48,6 +49,8 @@ public final class Career {
     /** 一季的成績。 */
     public static final class Past {
         public int team, pos, pts, wins;
+        /** 那一季的勁敵（車手編號，-1 = 沒有）與對戰的勝敗。 */
+        public int rival = -1, won, lost;
     }
 
     /** 第幾季（0 = 還沒有生涯）。 */
@@ -58,6 +61,10 @@ public final class Career {
     public static final int[] wait = new int[4];
     /** 這段生涯的亂數種子：每一季開始時換一個，決定每一站規定進站幾次（{@link #stops}）。以前的存檔沒有，是 0。 */
     private static int luck;
+    /** 這一季、上一季每個車位（車隊 × 2 + 第幾台）是哪位車手；null = 車手轉隊之前的存檔，照原本的名單，下一次簽約才開始轉隊。 */
+    private static int[] seats, prev;
+    /** 這一季的勁敵（車手編號，-1 = 還沒決定）。 */
+    private static int rival = -1;
     /** 剛跑完那一站有沒有升級完成：1 成功、-1 失敗、0 沒有。 */
     public static int built;
     public static final List<Past> past = new ArrayList<>();
@@ -100,8 +107,24 @@ public final class Career {
                 if (p.team < 0 || p.team >= Team.ALL.length) return;
                 ps.add(p);
             }
+            if (f.length > 12 && !f[12].isEmpty()) {
+                String[] h = Str.split(f[12], '|');
+                for (int i = 0; i < h.length && i < ps.size(); i++) {
+                    String[] q = Str.split(h[i], '.');
+                    int d = Integer.parseInt(q[0]);
+                    if (q.length != 3 || d < 0 || d >= DRIVERS) continue;
+                    ps.get(i).rival = d;
+                    ps.get(i).won = Integer.parseInt(q[1]);
+                    ps.get(i).lost = Integer.parseInt(q[2]);
+                }
+            }
+            int[] st = f.length > 9 ? list(f[9]) : null, pv = f.length > 10 ? list(f[10]) : null;
+            int rv = f.length > 11 && !f[11].isEmpty() ? Integer.parseInt(f[11]) : -1;
             year = y;
             luck = lk;
+            seats = st;
+            prev = pv;
+            rival = rv < DRIVERS ? rv : -1;
             team = t;
             money = m;
             rep = r;
@@ -116,6 +139,8 @@ public final class Career {
     private static void clear() {
         year = team = money = rep = luck = 0;
         for (int i = 0; i < up.length; i++) up[i] = wait[i] = 0;
+        seats = prev = null;
+        rival = -1;
         built = 0;
         past.clear();
         gain = null;
@@ -131,8 +156,29 @@ public final class Career {
         }
         b.append(';');
         for (int i = 0; i < wait.length; i++) b.append(i > 0 ? "." : "").append(wait[i]);
-        b.append(';').append(luck);
+        b.append(';').append(luck).append(';').append(text(seats)).append(';').append(text(prev)).append(';').append(rival).append(';');
+        for (int i = 0; i < past.size(); i++) b.append(i > 0 ? "|" : "").append(past.get(i).rival).append('.').append(past.get(i).won).append('.').append(past.get(i).lost);
         Storage.set(KEY, b.toString());
+    }
+
+    /** 車位名單：每位車手剛好一次才算數，不是的話當作沒有。 */
+    private static int[] list(String s) {
+        String[] q = Str.split(s, '.');
+        if (q.length != DRIVERS) return null;
+        int[] o = new int[DRIVERS];
+        boolean[] has = new boolean[DRIVERS];
+        for (int i = 0; i < o.length; i++) {
+            o[i] = Integer.parseInt(q[i]);
+            if (o[i] < 0 || o[i] >= DRIVERS || has[o[i]]) return null;
+            has[o[i]] = true;
+        }
+        return o;
+    }
+
+    private static String text(int[] a) {
+        StringBuilder b = new StringBuilder();
+        if (a != null) for (int i = 0; i < a.length; i++) b.append(i > 0 ? "." : "").append(a[i]);
+        return b.toString();
     }
 
     // ================= 比賽長度（4.0.0-alpha.75） =================
@@ -266,10 +312,20 @@ public final class Career {
 
     /** 簽約，開始新的一季；換車隊時每項升級少一級（新車隊要重新適應）。 */
     public static void sign(int t, int races) {
-        if (!exists()) money = START_MONEY[Team.ALL[t].rank - 1];
-        else {
+        int off = 0;
+        if (!exists()) {
+            money = START_MONEY[Team.ALL[t].rank - 1];
+            seats = base();
+        } else {
+            off = offset();
             Past p = new Past();
             p.team = team;
+            if (rival >= 0) {
+                int[] w = duel();
+                p.rival = rival;
+                p.won = w[0];
+                p.lost = w[1];
+            }
             List<Season.Row> d = Season.drivers("");
             for (int i = 0; i < d.size(); i++)
                 if (d.get(i).me) {
@@ -278,6 +334,9 @@ public final class Career {
                     p.wins = d.get(i).wins();
                 }
             past.add(p);
+            int[] now = market();
+            prev = seats == null ? base() : seats;
+            seats = now;
             if (t != team) for (int i = 0; i < up.length; i++) {
                 if (wait[i] > 0) { // 還沒完成的升級取消，全額退回
                     money += COST[up[i]];
@@ -291,6 +350,7 @@ public final class Career {
         luck = 1 + (int) (Math.random() * 999999);
         gain = null;
         built = 0;
+        rival = pick(off);
         save();
         Season.createCareer(races, year);
     }
@@ -313,7 +373,22 @@ public final class Career {
         rep = Math.max(0, rep + d);
         money += prize + bonus;
         d = rep - was;
-        gain = "第 " + pos + " 名：獎金 +" + prize + " 萬" + (ok ? "，達成車隊目標 +" + bonus + " 萬" : "，沒有達成車隊目標（第 " + goal(team) + " 名）") + (d == 0 ? "" : "，聲望 " + (d > 0 ? "+" : "") + d) + build();
+        String vs = "";
+        int b = beat(Season.raced() - 1);
+        if (b != 0) {
+            int add = b > 0 ? duelRep() : 0;
+            vs = b > 0 ? "。贏過勁敵 " + name(rival) + "，聲望再 +" + add : "。這一站輸給勁敵 " + name(rival);
+            int[] w = duel();
+            if (Season.done()) {
+                vs += "；整季對戰 " + w[0] + " 勝 " + w[1] + " 敗";
+                if (w[0] > w[1]) {
+                    add += DUEL_SEASON;
+                    vs += "，贏下對決再 +" + DUEL_SEASON;
+                }
+            }
+            rep += add;
+        }
+        gain = "第 " + pos + " 名：獎金 +" + prize + " 萬" + (ok ? "，達成車隊目標 +" + bonus + " 萬" : "，沒有達成車隊目標（第 " + goal(team) + " 名）") + (d == 0 ? "" : "，聲望 " + (d > 0 ? "+" : "") + d) + vs + build();
         save();
     }
 
@@ -394,8 +469,180 @@ public final class Career {
         return racing ? WEAR * STOP_WEAR[stops(Season.raced())] * 12 / minutes() * (1 - 0.06 * up[TYRE]) : 1;
     }
 
-    /** 電腦車的速度加多少：對手每一季進步一點，隊友的車也有你的升級。 */
-    public static double pace(int t) {
-        return !racing ? 0 : Math.min(RIVAL_MAX, RIVAL * (year - 1)) + (t == team ? MATE * (up[POWER] + up[GRIP]) : 0);
+    /** 電腦車的速度加多少：對手每一季進步一點，隊友的車也有你的升級，再看開這台車的是誰。 */
+    public static double pace(int t, int k) {
+        return racing ? extra(t, k) : 0;
+    }
+
+    private static double extra(int t, int k) {
+        return grow() + (t == team ? MATE * (up[POWER] + up[GRIP]) : 0) + (seats == null ? 0 : SKILL[seats[t * 2 + k]] + form(seats[t * 2 + k]) - (SKILL[t * 2] + SKILL[t * 2 + 1]) / 2);
+    }
+
+    private static double grow() {
+        return Math.min(RIVAL_MAX, RIVAL * (year - 1));
+    }
+
+    // ================= 車手轉隊 =================
+    /** 電腦車手的人數；編號 = 原本的車隊 × 2 + 第幾台。 */
+    public static final int DRIVERS = Team.ALL.length * 2;
+    /** 每位車手的實力（加在車隊的速度上）：同隊兩人的平均已經算在車隊裡，所以照原本的名單時每隊平均不變，換了人才變強或變弱。 */
+    private static final double[] SKILL = {0.0075, 0.003, 0.006, 0.0015, 0.0045, -0.0015, 0.0045, -0.003, 0, -0.006, 0.003, -0.003};
+    /** 每一季的狀態好壞，最多差這麼多。 */
+    private static final double FORM = 0.002;
+    /** 每次季末最多幾對車手互換。 */
+    private static final int SWAPS = 3;
+
+    private static int[] base() {
+        int[] a = new int[DRIVERS];
+        for (int i = 0; i < a.length; i++) a[i] = i;
+        return a;
+    }
+
+    private static double form(int d) {
+        rnd[0] = Rng.seed(luck + year * 7919.0, 200 + d);
+        return (Rng.next(rnd, 0) * 2 - 1) * FORM;
+    }
+
+    /** 現在開車隊 t 第 k 台車的是哪位車手；不在生涯的比賽裡就是原本的。 */
+    public static int driver(int t, int k) {
+        return racing && seats != null ? seats[t * 2 + k] : t * 2 + k;
+    }
+
+    /** 生涯這一季坐在這個車位的車手名字。 */
+    static String seatName(int seat) {
+        return name(seats == null ? seat : seats[seat]);
+    }
+
+    public static String name(int d) {
+        return Team.ALL[d / 2].drivers[d % 2];
+    }
+
+    /** 下一季的車位名單：實力好的往強隊走，偶爾例外。同一季算幾次都一樣，所以簽約前就看得到。 */
+    private static int[] market() {
+        int[] a = seats == null ? base() : seats.clone();
+        boolean[] moved = new boolean[DRIVERS];
+        double[] r = {Rng.seed(luck + year * 7919.0, 97)};
+        for (int i = 0, n = 0; i < 80 && n < SWAPS; i++) {
+            int x = (int) Math.min(DRIVERS - 1, Math.floor(Rng.next(r, 0) * DRIVERS)), y = (int) Math.min(DRIVERS - 1, Math.floor(Rng.next(r, 0) * DRIVERS));
+            double luckK = Rng.next(r, 0);
+            int gap = Team.ALL[y / 2].rank - Team.ALL[x / 2].rank; // 大於 0：x 是比較強的車隊
+            if (gap < 1 || gap > 3 || moved[x] || moved[y]) continue;
+            if (SKILL[a[y]] + form(a[y]) <= SKILL[a[x]] + form(a[x]) && luckK > 0.3) continue;
+            int d = a[x];
+            a[x] = a[y];
+            a[y] = d;
+            moved[x] = moved[y] = true;
+            n++;
+        }
+        return a;
+    }
+
+    /** 下一季車隊 t 的兩位車手；你簽了這一隊（me）就只剩第二位。 */
+    public static String line(int t, boolean me) {
+        int[] a = exists() ? market() : base();
+        return me ? "隊友：" + name(a[t * 2 + 1]) : "車手：" + name(a[t * 2]) + "、" + name(a[t * 2 + 1]);
+    }
+
+    /** 車手轉隊的消息，一行一位。next = 季末看下一季的（to = 打算簽的車隊，-1 = 還沒選）；不是的話是這一季開始時的。 */
+    public static List<String> news(boolean next, int to) {
+        List<String> out = new ArrayList<>();
+        int[] a = next ? seats == null ? base() : seats : prev, b = next ? market() : seats;
+        if (a == null || b == null || !next && past.isEmpty()) return out;
+        int was = next ? team : past.get(past.size() - 1).team, now = next ? to : team;
+        for (int d = 0; d < DRIVERS; d++) {
+            int x = at(a, d, was), y = at(b, d, now);
+            if (x == y || next && to < 0 && x < 0 && y == was) continue; // 還沒選車隊：你空出來的位子不算消息
+            out.add(name(d) + "：" + (x < 0 ? "沒有車隊" : Team.ALL[x].name) + " → " + (y < 0 ? "沒有車隊" : Team.ALL[y].name));
+        }
+        return out;
+    }
+
+    /** 車手 d 在哪一隊；位子被玩家坐走是 -1。 */
+    private static int at(int[] a, int d, int mine) {
+        for (int i = 0; i < a.length; i++) if (a[i] == d) return i == mine * 2 ? -1 : i / 2;
+        return -1;
+    }
+
+    // ================= 勁敵 =================
+    /** 整季對戰贏的場數比較多時，季末多拿的聲望。 */
+    public static final int DUEL_SEASON = 6;
+
+    /** 贏過勁敵一站多拿的聲望：站數少的賽季每站加得多。 */
+    public static int duelRep() {
+        return (int) Math.max(1, Math.round(20.0 / Math.max(5, Season.size())));
+    }
+
+    /** 這一季的勁敵（車手編號）；沒有 = -1。 */
+    public static int rival() {
+        return rival;
+    }
+
+    /** 勁敵的車位；沒有 = -1。 */
+    public static int rivalSeat() {
+        if (rival >= 0) for (int i = 0; i < DRIVERS; i++) if ((seats == null ? i : seats[i]) == rival && i != team * 2) return i;
+        return -1;
+    }
+
+    /** 這場生涯比賽裡，車隊 t 第 k 台車是不是勁敵。 */
+    public static boolean isRival(int t, int k) {
+        return racing && t * 2 + k == rivalSeat();
+    }
+
+    /** 第 r 站（0 起算）：1 贏過勁敵、-1 輸、0 沒有比到。 */
+    public static int beat(int r) {
+        return rivalSeat() < 0 ? 0 : Season.versus(r, rivalSeat());
+    }
+
+    /** 這一季和勁敵的 {勝, 敗}。 */
+    public static int[] duel() {
+        int[] w = new int[2];
+        for (int r = 0; r < Season.raced(); r++) {
+            int b = beat(r);
+            if (b != 0) w[b > 0 ? 0 : 1]++;
+        }
+        return w;
+    }
+
+    /** 進行中的舊存檔還沒有勁敵：現在選一位，這一季已經跑過的站也算進對戰成績。 */
+    public static void ready() {
+        if (!exists() || Season.done() || rivalSeat() >= 0) return;
+        rival = pick(offset());
+        save();
+    }
+
+    private static double speed(int seat) {
+        return Team.ALL[seat / 2].pace + extra(seat / 2, seat % 2);
+    }
+
+    /** 只看車，玩家應該排第幾。 */
+    private static int expect() {
+        int n = 1;
+        for (int i = 0; i < DRIVERS; i++) if (i != team * 2 && speed(i) > Team.ALL[team].pace + grow()) n++;
+        return n;
+    }
+
+    /** 這一季的積分排名比「只看車」好多少（負的 = 比較好）；還沒跑過是 0。 */
+    private static int offset() {
+        List<Season.Row> d = Season.drivers("");
+        for (int i = 0; i < d.size(); i++) if (d.get(i).me) return i + 1 - expect();
+        return 0;
+    }
+
+    /** 選一位實力最接近的車手：照這一季的車與人排出速度，找離玩家預估名次最近的；不選隊友，也不連續兩季同一位。 */
+    private static int pick(int off) {
+        int last = past.isEmpty() ? -1 : past.get(past.size() - 1).rival, best = -1;
+        int want = Math.max(1, Math.min(DRIVERS, expect() + off)), gap = 99;
+        for (int i = 0; i < DRIVERS; i++) {
+            int d = seats == null ? i : seats[i];
+            if (i / 2 == team || d == last) continue;
+            int pos = 1;
+            for (int j = 0; j < DRIVERS; j++) if (j != team * 2 && speed(j) > speed(i)) pos++;
+            int g = Math.abs(pos - want) * 2 + (pos > want ? 1 : 0); // 一樣近：選比較快的
+            if (g < gap) {
+                gap = g;
+                best = d;
+            }
+        }
+        return best;
     }
 }

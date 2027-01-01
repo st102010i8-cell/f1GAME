@@ -8,7 +8,7 @@ import com.grid2026.track.TrackData;
 import com.grid2026.track.TrackDefs;
 
 /**
- * 朋友的幽靈車（4.0.0-alpha.128）：每條賽道一台，key 是 grid26.friend.&lt;賽道 id&gt;，內容就是檢查過的代碼原文，每次讀出來再檢查一次。
+ * 朋友的幽靈車（4.0.0-alpha.131）：每條賽道一台，key 是 grid26.friend.&lt;賽道 id&gt;，內容就是檢查過的代碼原文，每次讀出來再檢查一次。
  * grid26.chase.&lt;賽道 id&gt; = "me" 時改追自己的最快圈。不碰自己的幽靈車（{@link GhostStore}）、排行榜與其他存檔。
  */
 public final class FriendStore {

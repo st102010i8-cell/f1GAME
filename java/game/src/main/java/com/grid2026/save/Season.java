@@ -44,6 +44,8 @@ public final class Season {
     public static final class Row {
         public String name;
         public int team, pts;
+        /** 電腦車手的車位（車隊 × 2 + 第幾台）；玩家與車隊是 -1。 */
+        public int seat = -1;
         public boolean me;
         /** 每一站的名次（1 起算，0 = 沒有出賽）；車隊的是兩台車比較好的那一台。 */
         public int[] pos;
@@ -187,6 +189,18 @@ public final class Season {
         save();
     }
 
+    /** 第 r 站玩家和這個車位的車手誰在前面：1 玩家、-1 對方、0 有人沒出賽。 */
+    static int versus(int r, int seat) {
+        if (r < 0 || r >= rounds.size()) return 0;
+        int me = -1, he = -1;
+        int[] o = rounds.get(r);
+        for (int i = 0; i < o.length; i++) {
+            if (o[i] >= 100) me = i;
+            else if (o[i] == seat) he = i;
+        }
+        return me < 0 || he < 0 ? 0 : me < he ? 1 : -1;
+    }
+
     public static int points(int pos) {
         return pos >= 1 && pos <= PTS.length ? PTS[pos - 1] : 0;
     }
@@ -205,7 +219,8 @@ public final class Season {
                 if (w == null) {
                     w = by[key] = row(out);
                     w.me = m;
-                    w.name = m ? me : Team.ALL[key / 2].drivers[key % 2];
+                    w.name = m ? me : career ? Career.seatName(key) : Team.ALL[key / 2].drivers[key % 2];
+                    w.seat = m ? -1 : key;
                 }
                 w.team = m ? o[p] - 100 : key / 2;
                 add(w, r, p + 1);

@@ -204,6 +204,10 @@ public final class Hud {
         }
     }
 
+    private static boolean rival(RaceSession.Car c) {
+        return !c.me && com.grid2026.save.Career.isRival(c.ti, c.k);
+    }
+
     /** 短提示還在畫面上。 */
     static boolean toasting() {
         return toastT > 0;
@@ -699,7 +703,8 @@ public final class Hud {
         c.fillText(String.valueOf(Math.round(Math.abs(st.v) * 3.6)), 10, 48);
         c.setFont("600 12px Arial,sans-serif");
         c.setFillStyle("#8794a3");
-        c.fillText("KPH", 12, 72);
+        if (towOn) c.setFillStyle("#5ec8ff");
+        c.fillText(towOn ? "尾流" : "KPH", 12, 72);
         c.setTextAlign("right");
         c.setFillStyle(otOn ? "#ff5ad1" : "#ffd23f");
         c.setFont("700 24px Arial,sans-serif");
@@ -750,6 +755,7 @@ public final class Hud {
     }
 
     private static double absT;
+    private static boolean towOn;
     private static final String[] SEC_COL = {"idle", "purple", "green", "yellow"};
 
     /** 每格更新（原 updateHUD）。 */
@@ -760,6 +766,12 @@ public final class Hud {
         long vk = Math.round(Math.abs(p.v) * 3.6);
         blink += dt;
         $("spd").setTextContent(String.valueOf(vk));
+        boolean tow = S.core.tow > (towOn ? 0.03 : 0.05);
+        if (tow != towOn) { // 跟在前車後面：車速變成藍色，單位換成「尾流」
+            towOn = tow;
+            $("spdU").setTextContent(tow ? "尾流" : "KPH");
+            $("spd").getParentElement().getClassList().toggle("tow", tow);
+        }
         boolean man = "manual".equals(Settings.a("gearbox"));
         $("gear").setTextContent(p.v < -0.2 ? "R" : String.valueOf(p.gear));
         $("rpm").setTextContent(Math.round(p.rpm / 100) * 100 + " RPM");
@@ -860,7 +872,7 @@ public final class Hud {
             for (int k = 0; k < rowEls.length; k++) {
                 Dom.El r = rowEls[k];
                 boolean cpv = Options.camMode == 1;
-                boolean far = cpv ? (cmp ? k != me : Math.abs(k - me) > 1) : (k >= 3 && Math.abs(k - me) > 1);
+                boolean far = cpv ? (cmp ? k != me : Math.abs(k - me) > 1) : (k >= 3 && Math.abs(k - me) > 1 && !(k < n && rival(S.cars.get((int) ord[k])))); // 生涯的勁敵一直看得到
                 boolean h = tt || k >= n || (!towerFull && far);
                 r.setHidden(h);
                 if (h && k < n && !tt) hid++;
@@ -876,7 +888,7 @@ public final class Hud {
         for (int k = 0; k < n && k < rowEls.length; k++) {
             RaceSession.Car c = S.cars.get((int) ord[k]);
             Dom.El r = rowEls[k];
-            r.setClassName("trow" + (c.me ? " me" : ""));
+            r.setClassName("trow" + (c.me ? " me" : rival(c) ? " rv" : ""));
             Dom.child(r, 0).setTextContent(String.valueOf(k + 1));
             Dom.child(r, 1).getStyle().setProperty("background", c.team.base);
             Dom.child(r, 2).setTextContent(c.code);
