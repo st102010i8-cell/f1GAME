@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.127";
+    public static final String VERSION = "4.0.0-alpha.128";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "*{touch-action:manipulation}\n#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -149,6 +149,8 @@ public final class Page {
             + ".tyAx{position:relative;height:14px}.tyAx span{position:absolute;transform:translateX(-50%);font:600 11px/14px var(--f-mono);letter-spacing:0}"
             + "#tyKey{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:6px;color:var(--dim);font:600 12px/1.5 var(--f-body)}#tyKey i{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:2px}"
             + "body.compact .tyBar{height:16px}body.compact .tyBar b{font-size:10px;line-height:16px}body.compact #tyKey{margin-top:3px;font-size:11px;gap:0 10px}body.compact #tyTbl:not(#z) td{padding-top:2px;padding-bottom:2px}\n"
+            // 手機的「比賽設定」藏起各項說明，只留判罰的
+            + "body.compact #trackScreen :is(#judgeNote,#ttJudge){display:block}\n"
             // 判罰明細
             + "#pnTbl{width:100%}#pnTbl[hidden]{display:none}#pnTbl:not(#z) :is(td,th):nth-child(3){display:table-cell;width:100%;white-space:normal}#pnTbl:not(#z) :is(td,th):last-child{display:table-cell;white-space:nowrap}#pnTbl .pnH td{font-weight:700}#pnTbl .pnS{color:#ff8f80}#pnTbl .pnW{color:var(--dim)}\n"
             // 配置編輯器的工具列也可以靠左、靠右（手機橫放時避開上方中間的後照鏡）
