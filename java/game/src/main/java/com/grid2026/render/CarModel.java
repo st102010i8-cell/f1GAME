@@ -69,6 +69,8 @@ public final class CarModel {
     private final double[] press = {9, 9, 9, 9};
     private int gear0;
     private boolean x0, ot0;
+    /** 剛換成駕駛艙視角：第一格只記下檔位與模式，不做動作（4.0.0-alpha.120）。 */
+    private boolean handsNew;
     private final Three.Mesh[] tyre = new Three.Mesh[4], bands = new Three.Mesh[4];
     /** 4.0.0-alpha.8：煞車碟發熱的光圈、輪輻轉快時的模糊圓盤（材質每台車自己的，透明度各自變化）。 */
     private final Three.Mesh[] glow = new Three.Mesh[4], blur = new Three.Mesh[4];
@@ -495,6 +497,7 @@ public final class CarModel {
     /** 駕駛艙視角（{@link CameraRig#cockpitView} 呼叫）：換成後照鏡與防護環在鏡頭看得到的位置的車身，頭盔藏起來。 */
     void setCockpit(boolean on) {
         cpOn = on;
+        if (on) handsNew = true;
         head.setVisible(!on);
         if (on) makeHands();
         if (hands != null) People.show(hands, on);
@@ -521,10 +524,15 @@ public final class CarModel {
     /** 駕駛艙視角（每格轉完方向盤之後呼叫）：雙手跟著方向盤，換檔時食指拉撥片（右升左降），切換模式時拇指按一下。 */
     void steerHands(CarState s, double dt) {
         if (!cpOn || hands == null) return;
-        if (s.gear > gear0 && gear0 > 0) press[2] = 0;
-        else if (s.gear < gear0 && s.gear > 0) press[0] = 0;
-        if (s.xmode != x0) press[1] = 0;
-        if (s.otActive && !ot0) press[3] = 0;
+        if (handsNew) { // 在別的視角時換的檔不算，不然一切回來手指就會動一下
+            handsNew = false;
+            for (int i = 0; i < 4; i++) press[i] = 9;
+        } else {
+            if (s.gear > gear0 && gear0 > 0) press[2] = 0;
+            else if (s.gear < gear0 && s.gear > 0) press[0] = 0;
+            if (s.xmode != x0) press[1] = 0;
+            if (s.otActive && !ot0) press[3] = 0;
+        }
         gear0 = s.gear;
         x0 = s.xmode;
         ot0 = s.otActive;
