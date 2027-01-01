@@ -190,8 +190,11 @@ public final class Page {
             + "@media (max-width:900px){#lb thead{display:none}#lb table,#lb tbody{display:block}#lb tr{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;border-bottom:1px solid var(--rule);padding:6px 0}#lb td{border:0;padding:2px 5px}"
             + "#lb .cN{white-space:normal;grid-area:1/2}#lb .cL{grid-area:1/3/auto/5;text-align:right;font-size:15px}#lb .cS{grid-area:2/2}#lb .cT{grid-area:2/3}#lb .cY{grid-area:2/4}#lb .cS,#lb .cT,#lb .cY{font-size:12px;opacity:.85}#lb tr.empty,#lb tr.lbSep{display:block}#lb tr.empty td,#lb tr.lbSep td{display:block;white-space:normal}"
             + "#lb tr.new,#lb tr.mine{background:rgba(242,179,61,.12)}#lb tr:not(#z) td{background:none}}@media (max-width:345px){#lb .cS{grid-area:2/2/auto/5}#lb .cT{grid-area:3/2}#lb .cY{grid-area:3/3/auto/5;text-align:right}}\n"
-            + "#lbGhost{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;padding:8px 12px;border:1px solid rgba(160,205,255,.25);border-radius:8px;font-size:12.5px;color:#b9cbe0}\n"
-            + "#lbGhost[hidden]{display:none}\n#lbGhost b{color:#cfe8ff;font-family:var(--f-mono)}\n#lbGhost span:last-child{display:flex;gap:8px}\n#lbGhost .del{color:#ff9a9a;border-color:rgba(255,91,91,.45)}\n"
+            + "#lbGhost,#lbFriend{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;padding:8px 12px;border:1px solid rgba(160,205,255,.25);border-radius:8px;font-size:12.5px;color:#b9cbe0}\n"
+            + "#lbGhost[hidden]{display:none}\n#lbGhost b{color:#cfe8ff;font-family:var(--f-mono)}\n#lbGhost span:last-child,#lbFriend span:last-child{display:flex;gap:8px;flex-wrap:wrap}\n#lb .mini-btn.del{color:#ff9a9a;border-color:rgba(255,91,91,.45)}\n"
+            + "#lbFriend{border-color:rgba(255,140,210,.35);color:#e6cbdc}\n#lbFriend b{color:#ffc4e8;font-family:var(--f-mono)}\n#lb .mini-btn.go{border-color:var(--signal);color:var(--signal)}\n"
+            + "#lbPaste[hidden],#lbFrMsg[hidden],#lbClose[hidden],#lbUse[hidden]{display:none!important}\n#lbCode{box-sizing:border-box}\n#lbPaste .btn{width:100%;margin-top:8px}\n#lbFrMsg{margin-top:8px}\n#lbFrMsg.ok{color:var(--green)}\n#lbFrMsg.bad{color:#ff9a9a}\n"
+            + "#gDelT{min-width:0;overflow:hidden;text-overflow:ellipsis}\n"
             // 3.5.2：選單也顯示效能資訊時的位置：桌面與平板在下方中央（車隊、賽道清單在左、說明在右），手機、較窄的畫面與設定、暫停、結算只留一行放在最上緣。
             // 用 !important 蓋過玩家擺的比賽中位置（那個位置照樣保留）
             + "#perfHud.pm{left:50%!important;right:auto!important;top:auto!important;bottom:calc(6px + var(--sab))!important;transform:translateX(-50%)!important}\n"
