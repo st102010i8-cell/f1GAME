@@ -272,7 +272,7 @@ public final class Weather {
             clear();
         }
         clock[0] = (float) time;
-        clock[1] = (float) (WetGl.height(Gfx.renderer) * .5);
+        pixels();
         Look.A[91] = (float) (now == RAIN ? time : -1);
         Three.Vec3 q = Gfx.camera.getPosition();
         if (dt > 1e-4) {
@@ -292,6 +292,11 @@ public final class Weather {
         WetGl.upload(aV, a * 3, n * 3);
         WetGl.upload(aB, a * 4, n * 4);
         count = 0;
+    }
+
+    /** 水花的點依畫面現在的像素高度放大（重播拍照會換解析度多畫一張）。 */
+    public static void pixels() {
+        clock[1] = (float) (WetGl.height(Gfx.renderer) * .5);
     }
 
     // ================= 倒影 =================
