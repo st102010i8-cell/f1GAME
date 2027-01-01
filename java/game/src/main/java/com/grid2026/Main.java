@@ -478,6 +478,8 @@ public final class Main {
             return b.append("]").toString();
         }
         if ("sc".equals(a) || a.startsWith("sc,")) return safety(S, a); // 測試用（安全車）："sc" 狀態、"sc,fail" 現在就有車故障
+        if (a.startsWith("tow,")) S.race.towMax = JsMath.parse(a.substring(4)); // 測試用：玩家尾流的上限
+        if ("tow".equals(a) || a.startsWith("tow,")) return num(S.core.tow);
         if ("aistats".equals(a)) return S.world.driverStats(); // 測試用（3.5）：電腦車的超車、失誤、出賽道、碰撞統計
         if ("scenestats".equals(a)) return com.grid2026.bridge.Three.sceneStats(Gfx.renderer, Gfx.scene); // 測試用（3.5）：貼圖記憶體、網格數
         if (a.startsWith("viewcam")) return viewCam(S, a); // 測試用（3.5）：固定位置的對照截圖

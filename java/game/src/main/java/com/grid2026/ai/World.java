@@ -568,6 +568,24 @@ public final class World {
         timing.cross(k, p);
     }
 
+    /**
+     * 玩家的尾流（0–1）：和電腦車同一套條件（{@link Drivers#tow}：直道上、離前車 5–35 公尺、越近越強），
+     * 但玩家是自己轉方向盤，貼得更近時不會消失，橫向偏一點也是慢慢變弱。安全車出動時沒有。
+     */
+    public double towOf(int k) {
+        CarState c = cars[k];
+        if (formOn || sc.on() || c.inPit || c.v < 30 || Math.abs(tr.lerpS(ks, c.s)) > 1.0 / 500) return 0;
+        double best = 0, pc = progress(c);
+        for (int q = 0; q < n; q++) {
+            CarState o = cars[q];
+            if (q == k || o.inPit || o.v < 30 || Math.abs(o.y - c.y) > 2.5) continue;
+            double gap = near(o, pc) - CAR_L;
+            if (gap < -CAR_L / 2 || gap > 35) continue;
+            best = Math.max(best, Math.min(1, 1 - (gap - 5) / 30) * clamp((2.4 - Math.abs(o.d - c.d)) / 0.8, 0, 1));
+        }
+        return best;
+    }
+
     // ================= 電腦車：開賽階段 =================
     boolean startPhase(CarState c) {
         return c.laps < 0 || (c.laps == 0 && c.s < t1s);

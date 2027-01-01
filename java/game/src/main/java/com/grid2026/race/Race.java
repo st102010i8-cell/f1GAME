@@ -519,6 +519,8 @@ public final class Race {
         c.uFa = c.fa != 0;
         env(c, live, h);
         c.ev = 0;
+        double tow = modeRace && live ? towMax * world.towOf(k) : 0;
+        core.tow += (tow - core.tow) * Math.min(1, h / (tow > core.tow ? 0.3 : 0.5)); // 抽出來之後還留一下
         core.revOk = form.on && c.fa == 0 && form.revZone(c); // 3.3.1：只有回發車格對正時能倒車
         core.physics(c);
         core.revOk = false;
@@ -543,6 +545,9 @@ public final class Race {
     }
 
     private boolean limIn;
+
+    /** 玩家貼在前車後面時，空氣阻力最多少多少：直道極速約快 2.5%，和電腦車的尾流相同。 */
+    public double towMax = 0.2;
 
     /** 離維修道入口幾公尺時提醒。 */
     private static final double PIT_CALL = 450;
