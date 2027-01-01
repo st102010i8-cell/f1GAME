@@ -1,8 +1,15 @@
 <!doctype html>
 <!--
-  Grid 2026 · v4.0.0-alpha.118（單一檔案版，由 tools/build_single.py 從 Java 版網站產生）
+  Grid 2026 · v4.0.0-alpha.119（單一檔案版，由 tools/build_single.py 從 Java 版網站產生）
 
 版本規則：主版.功能.修正（大改版 +1.0.0，加功能 +0.1.0，修問題 +0.0.1）
+
+## 4.0.0-alpha.119（讓位判定不能取巧，測試版）
+
+設定、存檔、排行榜、生涯進度都保留。
+
+1. **讓位要真的讓**：上一版只要放慢的時間加起來滿 3 秒就算讓過，煞一下又踩油門、重複幾次也能不被罰。現在一踩油門就重新算，要一直鬆著油門放慢滿 3 秒才算
+2. 真的鬆油門讓位的人和上一版一樣不會被罰，中間經過慢彎也不會重新算
 
 ## 4.0.0-alpha.118（判罰試玩後的修正，測試版）
 
@@ -19449,7 +19456,7 @@ cgu_Game_bootUi = () => {
     $i = 0;
     while ($i < $vs.length) {
         var$3 = $vs[$i];
-        var$4 = "(v 4.0.0-alpha.118)";
+        var$4 = "(v 4.0.0-alpha.119)";
         var$3.textContent = var$4;
         $i = $i + 1 | 0;
     }
@@ -46431,7 +46438,9 @@ cgr_RaceSession_testRule = ($this, $k, $type, $o) => {
         var$7 = var$4.$off0.data;
         var$7[$k].$give = 1 << $o;
         var$7[$k].$giveT0 = (cgr_Rules_lv(var$4)).$give1;
-        var$4.$off0.data[$k].$giveS = var$5.$s0;
+        var$7 = var$4.$off0.data;
+        var$7[$k].$giveOk = 0.0;
+        var$7[$k].$giveS = var$5.$s0;
         cgr_Events_add(var$4.$r0.$ev, 41, $k, $o, 1.0);
     } else if ($type == 2)
         cgr_Rules_count(var$4, $k, var$5, var$4.$off0.data[$k], 2);
@@ -50783,7 +50792,7 @@ cgs_Leaderboard_add = ($lt, $sec, $tyre, $abs) => {
         $tyre = $rt_s(947);
     $e["ty"] = $rt_ustr($tyre);
     $e["core"] = "java";
-    $e["ver"] = "4.0.0-alpha.118";
+    $e["ver"] = "4.0.0-alpha.119";
     $e["abs"] = !$abs ? 0.0 : 1.0;
     $lt = jl_Math_max(Date.now(), cgs_Leaderboard_lastD + 1.0);
     cgs_Leaderboard_lastD = $lt;
@@ -59356,6 +59365,13 @@ jl_Long_compareUnsigned = (var$1, var$2) => {
 jl_Long__clinit_ = () => {
     jl_Long_TYPE = $rt_cls($rt_longcls);
 },
+cg_Main$frame$lambda$_13_0 = $rt_classWithoutFields(),
+cg_Main$frame$lambda$_13_0_call$exported$0 = (var$1, var$2) => {
+    let var$3;
+    var$3 = var$2;
+    var$1;
+    cg_Main_frame(var$3);
+},
 cgu_Perf = $rt_classWithoutFields(),
 cgu_Perf_fps = 0.0,
 cgu_Perf_ms = 0.0,
@@ -59389,10 +59405,10 @@ cgu_Perf_dynT = 0.0,
 cgu_Perf_tpScale = 0.0,
 cgu_Perf_garScale = 0.0,
 cgu_Perf_upWait = 0.0,
-cgu_Perf_upT = 0.0,
-cgu_Perf_dynKey = null,
-cgu_Perf_probe = 0;
-let cgu_Perf_from = 0.0,
+cgu_Perf_upT = 0.0;
+let cgu_Perf_dynKey = null,
+cgu_Perf_probe = 0,
+cgu_Perf_from = 0.0,
 cgu_Perf_fromSc = 0.0,
 cgu_Perf_fromMir = 0.0,
 cgu_Perf_low = 0.0,
@@ -59785,1362 +59801,6 @@ cgu_Perf__clinit_ = () => {
     cgu_Perf_dynKey = $rt_s(0);
     cgu_Perf_hold = 120.0;
     cgu_Perf_avg = NaN;
-};
-function cgr_RaceSession$Car() {
-    let a = this; jl_Object.call(a);
-    a.$team1 = null;
-    a.$ti0 = 0;
-    a.$num5 = 0;
-    a.$k10 = 0;
-    a.$name2 = null;
-    a.$code1 = null;
-    a.$me1 = 0;
-    a.$model0 = null;
-    a.$st = null;
-    a.$px1 = 0.0;
-    a.$py1 = 0.0;
-    a.$pz1 = 0.0;
-    a.$ph0 = 0.0;
-    a.$ppitch = 0.0;
-    a.$proll = 0.0;
-    a.$hasPrev = 0;
-    a.$rx = 0.0;
-    a.$ry = 0.0;
-    a.$rz = 0.0;
-    a.$rh = 0.0;
-    a.$rpitch = 0.0;
-    a.$rroll = 0.0;
-    a.$wheelRot = 0.0;
-    a.$lodFar = 0;
-    a.$lastPos = 0;
-    a.$visV = 0.0;
-    a.$visA = 0.0;
-    a.$visLat = 0.0;
-    a.$visPitch = 0.0;
-    a.$visRoll = 0.0;
-    a.$visT = 0.0;
-    a.$visSmoke = 0.0;
-    a.$visB = 0.0;
-    a.$visSpark = 0.0;
-    a.$visBurst = 0.0;
-    a.$visSpray = 0.0;
-    a.$visDirt = 0.0;
-    a.$visMark = null;
-    a.$pshX = 0.0;
-    a.$pshZ = 0.0;
-}
-let cgr_RaceSession$Car__init_ = ($this, $team, $ti, $k, $name, $code, $me, $model) => {
-    $this.$lodFar = (-1);
-    $this.$visV = NaN;
-    $this.$team1 = $team;
-    $this.$ti0 = $ti;
-    $this.$k10 = $k;
-    $this.$num5 = cgr_CarNumber_of($ti, $k);
-    $this.$name2 = $name;
-    $this.$code1 = $code;
-    $this.$me1 = $me;
-    $this.$model0 = $model;
-},
-cgr_RaceSession$Car__init_0 = (var_0, var_1, var_2, var_3, var_4, var_5, var_6) => {
-    let var_7 = new cgr_RaceSession$Car();
-    cgr_RaceSession$Car__init_(var_7, var_0, var_1, var_2, var_3, var_4, var_5, var_6);
-    return var_7;
-};
-function cgr_Race() {
-    let a = this; jl_Object.call(a);
-    a.$startPos = 0;
-    a.$ttBest = 0.0;
-    a.$gridOrder = null;
-    a.$skills = null;
-    a.$tr1 = null;
-    a.$core1 = null;
-    a.$world0 = null;
-    a.$timing = null;
-    a.$rules = null;
-    a.$form = null;
-    a.$ev = null;
-    a.$n8 = 0;
-    a.$pk = 0;
-    a.$phase0 = 0;
-    a.$paused0 = 0;
-    a.$raceT = 0.0;
-    a.$simT = 0.0;
-    a.$lightsT = 0.0;
-    a.$goT = 0.0;
-    a.$endTimer = 0.0;
-    a.$lightsOn = 0;
-    a.$modeRace = 0;
-    a.$tt0 = 0;
-    a.$quali = 0;
-    a.$tut0 = 0;
-    a.$autoPit = 0;
-    a.$ttFly = 0;
-    a.$aiPhys0 = 0;
-    a.$judge3 = null;
-    a.$diff0 = 0.0;
-    a.$scMode = 0;
-    a.$laps1 = 0;
-    a.$formMode = 0;
-    a.$mustPit = 0;
-    a.$stops0 = 0;
-    a.$ttRec0 = 0.0;
-    a.$otdet0 = 0.0;
-    a.$gridLine0 = 0.0;
-    a.$hw0 = 0.0;
-    a.$pitL00 = 0.0;
-    a.$pitL10 = 0.0;
-    a.$pitMid1 = 0.0;
-    a.$t1s = 0.0;
-    a.$seed1 = 0.0;
-    a.$rrs = null;
-    a.$ran = 0;
-    a.$zeroClutch = 0;
-    a.$cin = 0;
-    a.$x02 = 0.0;
-    a.$y00 = 0.0;
-    a.$z00 = 0.0;
-    a.$h00 = 0.0;
-    a.$v01 = 0.0;
-    a.$steer00 = 0.0;
-    a.$brk0 = 0.0;
-    a.$spin0 = 0;
-    a.$off00 = 0;
-    a.$limIn = 0;
-}
-let cgr_Race__init_0 = ($this, $track, $core, $world) => {
-    let var$4;
-    $this.$startPos = 8;
-    $this.$ttBest = NaN;
-    $this.$skills = $rt_createDoubleArray(0);
-    var$4 = new cgr_Events;
-    var$4.$q0 = $rt_createDoubleArray(257);
-    $this.$ev = var$4;
-    $this.$pk = (-1);
-    $this.$phase0 = 0;
-    $this.$endTimer = (-1.0);
-    $this.$autoPit = 1;
-    cgr_Judge_$callClinit();
-    $this.$judge3 = cgr_Judge_STD;
-    $this.$diff0 = 0.975;
-    $this.$laps1 = 3;
-    $this.$ttRec0 = NaN;
-    $this.$otdet0 = (-1.0);
-    $this.$hw0 = 7.0;
-    $this.$t1s = 400.0;
-    $this.$rrs = $rt_createDoubleArray(1);
-    $this.$tr1 = $track;
-    $this.$core1 = $core;
-    $this.$world0 = $world;
-    $track = new cgr_Timing;
-    $track.$fastestT = Infinity;
-    $track.$fastestK = (-1);
-    $track.$bestSec = $rt_createDoubleArray(3);
-    $track.$hist = $rt_createArray($rt_arraycls($rt_doublecls), 0);
-    $track.$finLaps = $rt_createIntArray(0);
-    $track.$mark1 = $rt_createIntArray(0);
-    $track.$ord = $rt_createIntArray(0);
-    $track.$r2 = $this;
-    $this.$timing = $track;
-    $track = new cgr_Rules;
-    $track.$q3 = new cgt_TrackData$At;
-    $track.$pits0 = ju_ArrayList__init_();
-    $track.$inLane = $rt_createArray(cgr_Rules$Pit, 0);
-    $track.$first = $rt_createIntArray(0);
-    $track.$recs = ju_ArrayList__init_();
-    $track.$off0 = $rt_createArray(cgr_Rules$Off, 0);
-    $track.$wp = new cgt_TrackData$Pos;
-    $track.$q10 = new cgt_TrackData$At;
-    $track.$tight = $rt_createBooleanArray(0);
-    $track.$r0 = $this;
-    $this.$rules = $track;
-    $track = new cgr_Formation;
-    $track.$at17 = new cgt_TrackData$At;
-    $track.$allT = (-1.0);
-    $track.$parkT = (-1.0);
-    $track.$wrong = (-1);
-    $track.$stallLim = 15.0;
-    $track.$r1 = $this;
-    $this.$form = $track;
-    $track = new cgr_Race$_init_$lambda$_0_0;
-    $track.$_0146 = $this;
-    $world.$timing0 = $track;
-},
-cgr_Race__init_ = (var_0, var_1, var_2) => {
-    let var_3 = new cgr_Race();
-    cgr_Race__init_0(var_3, var_0, var_1, var_2);
-    return var_3;
-},
-cgr_Race_car = ($this, $k) => {
-    return $this.$world0.$cars.data[$k];
-},
-cgr_Race_player = $this => {
-    let var$1;
-    var$1 = $this.$pk;
-    return var$1 < 0 ? null : $this.$world0.$cars.data[var$1];
-},
-cgr_Race_tl = $this => {
-    return $this.$tr1.$tl0;
-},
-cgr_Race_raceRnd = $this => {
-    return cgu_Rng_next($this.$rrs, 0);
-},
-cgr_Race_racing = $this => {
-    let var$1;
-    var$1 = $this.$phase0;
-    return var$1 >= 1 && var$1 <= 6 ? 1 : 0;
-},
-cgr_Race_setPhase = ($this, $p) => {
-    if ($p == $this.$phase0)
-        return;
-    $this.$phase0 = $p;
-    cgr_Events_add($this.$ev, 1, (-1), $p, 0.0);
-},
-cgr_Race_grid = ($this, $in, $out) => {
-    let var$3, $d0, $cnt, $me, $form, var$8, $frs, $order, $e, $m, $i, $x, $j, $at, $g, $base, $gp, $o, $isMe, var$22, $s0;
-    var$3 = $in.data;
-    $d0 = var$3[0];
-    $this.$seed1 = $d0;
-    $cnt = var$3[1] | 0;
-    $me = var$3[2] | 0;
-    $this.$diff0 = var$3[3];
-    $this.$modeRace = var$3[4] === 0.0 ? 0 : 1;
-    $this.$gridLine0 = var$3[5];
-    $this.$hw0 = var$3[6];
-    $this.$rrs.data[0] = cgu_Rng_seed($d0, 999);
-    $form = $rt_createDoubleArray($cnt);
-    var$8 = $form.data;
-    $frs = $rt_createDoubleArray(1);
-    $order = $frs.data;
-    $e = 0;
-    while ($e < $cnt) {
-        $order[0] = cgu_Rng_seed($this.$seed1, 2000 + (var$3[7 + ($e * 3 | 0) | 0] | 0) | 0);
-        var$8[$e] = (cgu_Rng_next($frs, 0) * 2.0 - 1.0) * 0.005;
-        $order[0] = cgu_Rng_seed($this.$seed1, 3000 + $e | 0);
-        var$8[$e] = var$8[$e] + (cgu_Rng_next($frs, 0) * 2.0 - 1.0) * 0.007;
-        $e = $e + 1 | 0;
-    }
-    $this.$skills = $rt_createDoubleArray($cnt);
-    $e = 0;
-    while ($e < $cnt) {
-        $this.$skills.data[$e] = cgr_Race_skill($in, $form, $e);
-        $e = $e + 1 | 0;
-    }
-    $order = $rt_createIntArray($cnt).data;
-    $m = 0;
-    $i = 0;
-    while ($i < $cnt) {
-        if ($i != $me) {
-            $x = $m + 1 | 0;
-            $order[$m] = $i;
-            $m = $x;
-        }
-        $i = $i + 1 | 0;
-    }
-    $i = 1;
-    while ($i < $m) {
-        $x = $order[$i];
-        $j = $i - 1 | 0;
-        while ($j >= 0 && cgr_Race_paceKey($in, $x) + var$8[$x] - cgr_Race_paceKey($in, $order[$j]) - var$8[$order[$j]] > 0.0) {
-            $order[$j + 1 | 0] = $order[$j];
-            $j = $j + (-1) | 0;
-        }
-        $order[$j + 1 | 0] = $x;
-        $i = $i + 1 | 0;
-    }
-    a: {
-        if (!$this.$modeRace) {
-            $order[0] = $me;
-            $cnt = 1;
-        } else {
-            $x = $this.$startPos;
-            $j = $rt_compare($x, (-2));
-            if (!$j) {
-                var$8 = $this.$gridOrder;
-                if (var$8 !== null) {
-                    var$8 = var$8.data;
-                    if (var$8.length == $cnt) {
-                        $i = 0;
-                        while ($i < $cnt) {
-                            $order[$i] = var$8[$i];
-                            $i = $i + 1 | 0;
-                        }
-                        break a;
-                    }
-                }
-            }
-            $at = !$j ? jl_Math_min0(7, $m) : $x <= 0 ? $m : jl_Math_min0($x - 1 | 0, $m);
-            if ($this.$startPos == (-1) && !(isNaN($this.$ttBest) ? 1 : 0) && $this.$ttBest > 0.0) {
-                $at = 0;
-                $i = 0;
-                while ($i < $m) {
-                    if (cga_World_lapEst($this.$world0, var$3[7 + ($order[$i] * 3 | 0) | 0] | 0, cgr_Race_skill($in, $form, $order[$i])) < $this.$ttBest)
-                        $at = $at + 1 | 0;
-                    $i = $i + 1 | 0;
-                }
-            }
-            $i = $m;
-            while ($i > $at) {
-                $order[$i] = $order[$i - 1 | 0];
-                $i = $i + (-1) | 0;
-            }
-            $order[$at] = $me;
-            $cnt = $m + 1 | 0;
-        }
-    }
-    $g = !$this.$modeRace ? 0.0 : $this.$gridLine0;
-    $this.$t1s = $g + 400.0;
-    $i = jl_Math_floor(($g + 30.0) / $this.$tr1.$ds + 0.5) | 0;
-    b: {
-        while (true) {
-            $g = $i;
-            if ($g >= $this.$tr1.$n3 * 0.5)
-                break b;
-            if (jl_Math_abs($this.$world0.$ks0.data[$i]) > 0.004)
-                break;
-            $i = $i + 1 | 0;
-        }
-        $this.$t1s = $g * $this.$tr1.$ds;
-    }
-    $base = !$this.$modeRace ? 0.0 : $this.$gridLine0;
-    $gp = 0;
-    while ($gp < $cnt) {
-        $e = $order[$gp];
-        $o = $gp * 8 | 0;
-        $isMe = $e != $me ? 0 : 1;
-        $d0 = $base - 15.0;
-        var$22 = $gp;
-        $s0 = $d0 - var$22 * 8.0;
-        $x = !($gp % 2 | 0) ? 1 : (-1);
-        var$3 = $out.data;
-        $d0 = $x * jl_Math_min(3.0, $this.$hw0 - 2.0);
-        var$3[$o] = $e;
-        var$3[$o + 1 | 0] = $s0;
-        var$3[$o + 2 | 0] = $d0;
-        var$3[$o + 3 | 0] = $s0 >= 0.0 ? 0.0 : (-1.0);
-        var$3[$o + 4 | 0] = $isMe ? 0.0 : 0.18 + ($gp >> 1) * 0.07 + cgr_Race_raceRnd($this) * 0.04;
-        var$3[$o + 5 | 0] = $isMe ? 1.0 : 1.0 - var$22 * 0.006 - cgr_Race_raceRnd($this) * 0.01;
-        var$3[$o + 6 | 0] = cgr_Race_skill($in, $form, $e);
-        var$3[$o + 7 | 0] = cgu_Rng_seed($this.$seed1, $gp);
-        $gp = $gp + 1 | 0;
-    }
-    return $cnt;
-},
-cgr_Race_skill = ($in, $form, $e) => {
-    let $eo;
-    $form = $form.data;
-    $in = $in.data;
-    $eo = 7 + ($e * 3 | 0) | 0;
-    return cgu_JsMath_clamp($in[$eo + 2 | 0] * (1.0 + $form[$e]) * $in[3] + ($in[$eo + 1 | 0] === 0.0 ? 0.0 : (-0.006)), 0.8, 1.012);
-},
-cgr_Race_paceKey = ($in, $e) => {
-    let $eo;
-    $in = $in.data;
-    $eo = 7 + ($e * 3 | 0) | 0;
-    return $in[$eo + 2 | 0] + ($in[$eo + 1 | 0] === 0.0 ? 0.0 : (-0.004));
-},
-cgr_Race_start = ($this, $buf, $count) => {
-    let $c, $k, var$5, var$6, $i0, $q, $s0, $d0, $r, $g;
-    cgr_Events_clear($this.$ev);
-    $c = $this.$world0;
-    $c.$buf0 = $buf;
-    $buf = $c.$cars.data;
-    $k = $buf.length;
-    if ($k < $count) {
-        var$5 = $rt_createArray(cgc_CarState, $count);
-        var$6 = var$5.data;
-        $i0 = 0;
-        while ($i0 < $count) {
-            var$6[$i0] = $i0 < $k ? $buf[$i0] : new cgc_CarState;
-            $i0 = $i0 + 1 | 0;
-        }
-        $c.$cars = var$5;
-        $c.$prevS = $rt_createDoubleArray($count);
-        $c.$queued = $rt_createBooleanArray($count);
-        $c.$offV = $rt_createDoubleArray($count);
-        $c.$allowV = $rt_createDoubleArray($count);
-        $c.$stopT0 = $rt_createDoubleArray($count);
-        $c.$shX = $rt_createDoubleArray($count);
-        $c.$shZ = $rt_createDoubleArray($count);
-    }
-    $c.$n5 = $count;
-    cga_World_loadAll($c);
-    $this.$n8 = $count;
-    $this.$pk = (-1);
-    $k = 0;
-    while (true) {
-        $count = $this.$n8;
-        if ($k >= $count)
-            break;
-        $c = cgr_Race_car($this, $k);
-        if ($c.$me0)
-            $this.$pk = $k;
-        $c.$ap = 0;
-        $c.$apBlock = 0;
-        $c.$apHold = 0.0;
-        $c.$apT0 = 0.0;
-        $c.$apR0 = 0.0;
-        $c.$apIn = 0.0;
-        $c.$apArm = 0;
-        $c.$pitWas = 0;
-        $c.$penalty = 0.0;
-        $c.$penJump = 0;
-        $c.$penPit = 0;
-        $c.$tlN = 0;
-        $c.$tlPen = 0;
-        $c.$tlOff = 0;
-        $c.$tlOnT = 0.0;
-        cgr_Timing_resetCar($c);
-        $c.$fS = $c.$s0;
-        $c.$fLaps0 = $c.$laps0;
-        $c.$estT = 0.0;
-        $c.$lapsDown = 0.0;
-        $k = $k + 1 | 0;
-    }
-    cgr_Rules_reset($this.$rules, $count);
-    $this.$limIn = 0;
-    $this.$core1.$limOn = $this.$tt0 && !$this.$ttFly ? 1 : 0;
-    $this.$stops0 = 0;
-    $c = $this.$world0;
-    $c.$pitFast = ($this.$pitL00 + $this.$pitL10) / 2.0;
-    $c.$pitMid0 = $this.$pitMid1;
-    cga_World_planPits($c, $this.$laps1, $this.$mustPit, $this.$seed1);
-    cga_World_skyStart($this.$world0, $this.$laps1, $this.$seed1);
-    $c = $this.$world0.$sc0;
-    $q = new cgr_Race$start$lambda$_10_0;
-    $q.$_0110 = $this;
-    $c.$sink = $q;
-    cga_SafetyCar_plan($c, $this.$laps1, !$this.$tt0 && !$this.$tut0 ? $this.$scMode : 0, $this.$seed1);
-    cga_World_initDrivers($this.$world0, $this.$diff0);
-    $c = cgr_Race_player($this);
-    $count = $this.$tt0;
-    $s0 = !$count ? (-1.0) : 0.0;
-    a: {
-        $this.$raceT = $s0;
-        if ($count && $c !== null) {
-            $s0 = !$this.$ttFly ? $c.$boxS :  -cgr_Race_flyDist($this);
-            $d0 = jl_Math_floor(cgt_TrackData_wrapS($this.$tr1, $s0) / $this.$tr1.$ds);
-            $q = $this.$tr1;
-            $i0 = $d0 % $q.$n3 | 0;
-            $d0 = !$this.$ttFly ? $q.$pitSide * $this.$pitMid1 : $this.$world0.$line4.data[$i0];
-            $q = cgt_TrackData_at($q, $s0, $d0, new cgt_TrackData$At);
-            $c.$x1 = $q.$x0;
-            $c.$y0 = $q.$y;
-            $c.$z0 = $q.$z;
-            $c.$h1 = $q.$h2;
-            $c.$s0 = cgt_TrackData_wrapS($this.$tr1, $s0);
-            $c.$d = $d0;
-            $c.$idx0 = $q.$i0;
-            $c.$pitDone = 1;
-            $count = $this.$ttFly;
-            $c.$pside = !$count ? 1.0 : 0.0;
-            if ($count) {
-                $c.$v0 = $this.$world0.$prof.data[$c.$ti].data[$i0] * 0.92;
-                $r = $c.$ratio0;
-                $c.$gear = 8;
-                $g = 1;
-                while (true) {
-                    if ($g > 8)
-                        break a;
-                    if (cgc_Phy_rpmFor($c.$v0 * 3.6, $g, $r) < 11200.0)
-                        break;
-                    $g = $g + 1 | 0;
-                }
-                $c.$gear = $g;
-            }
-        }
-    }
-    $this.$lightsT = 0.0;
-    $this.$lightsOn = 0;
-    $this.$goT = 1.0 + cgr_Race_raceRnd($this) * 1.5;
-    $this.$paused0 = 0;
-    $this.$endTimer = (-1.0);
-    cgr_Timing_reset($this.$timing, $this.$n8);
-    if ($this.$tt0)
-        cgr_Events_add($this.$ev, 68, $this.$pk, !$this.$ttFly ? 0.0 : 1.0, 0.0);
-    cgr_Formation_start($this.$form, $this.$formMode);
-    $this.$phase0 = (-1);
-    cgr_Race_setPhase($this, 1);
-    cga_World_storeAll($this.$world0);
-},
-cgr_Race_flyDist = $this => {
-    let $d;
-    $d = 0.0;
-    while ($d < 420.0 && jl_Math_abs($this.$world0.$ks0.data[jl_Math_floor(cgt_TrackData_wrapS($this.$tr1,  -$d - 30.0) / $this.$tr1.$ds) % $this.$tr1.$n3 | 0]) < 0.002857142857142857) {
-        $d = $d + $this.$tr1.$ds;
-    }
-    return jl_Math_max(80.0, $d);
-},
-cgr_Race_step = ($this, $h) => {
-    let var$2, $nl, $aiGo, var$5, var$6, var$7, $k;
-    cgr_Events_clear($this.$ev);
-    $this.$ran = 0;
-    $this.$zeroClutch = 0;
-    if (!$this.$paused0 && !(!cgr_Race_racing($this) && $this.$phase0 != 7) && $this.$n8) {
-        cga_World_loadAll($this.$world0);
-        $this.$simT = $this.$simT + $h;
-        if ($this.$phase0 == 1)
-            cgr_Race_setPhase($this, $this.$form.$on1 ? 2 : $this.$raceT >= 0.0 ? 5 : 4);
-        if ($this.$phase0 == 7) {
-            cgr_Race_worldStep($this, $h, 0, 1);
-            $this.$raceT = $this.$raceT + $h;
-            cga_World_storeAll($this.$world0);
-            return;
-        }
-        var$2 = $this.$form;
-        if (var$2.$on1) {
-            var$2.$t11 = var$2.$t11 + $h;
-            cgr_Race_worldStep(var$2.$r1, $h, 1, 1);
-            cgr_Formation_playerRules(var$2, $h);
-            $nl = 1;
-            $aiGo = 0;
-            a: {
-                while (true) {
-                    var$5 = var$2.$r1;
-                    if ($aiGo >= var$5.$n8)
-                        break;
-                    if (!(cgr_Race_car(var$5, $aiGo)).$fParked) {
-                        $nl = 0;
-                        break a;
-                    }
-                    $aiGo = $aiGo + 1 | 0;
-                }
-            }
-            if (!$nl)
-                var$2.$allT = (-1.0);
-            else {
-                if (var$2.$allT < 0.0)
-                    var$2.$allT = 0.0;
-                $h = var$2.$allT + $h;
-                var$2.$allT = $h;
-                if ($h > 2.5)
-                    cgr_Formation_end(var$2);
-            }
-            if (!$this.$form.$on1)
-                cgr_Race_setPhase($this, 4);
-            else if ($this.$phase0 == 2) {
-                $nl = 0;
-                b: {
-                    c: {
-                        while ($nl < $this.$n8) {
-                            var$2 = cgr_Race_car($this, $nl);
-                            if (var$2.$fParked)
-                                break c;
-                            if (!var$2.$gp && var$2.$fTarget - cgr_Timing_progress($this.$timing, var$2) < 300.0)
-                                break c;
-                            $nl = $nl + 1 | 0;
-                        }
-                        $nl = 0;
-                        break b;
-                    }
-                    $nl = 1;
-                }
-                if ($nl)
-                    cgr_Race_setPhase($this, 3);
-            }
-            cga_World_storeAll($this.$world0);
-            return;
-        }
-        var$6 = $this.$raceT;
-        if (var$6 >= 0.0)
-            $this.$raceT = var$6 + $h;
-        else {
-            var$7 = $this.$lightsT + $h;
-            $this.$lightsT = var$7;
-            $nl = jl_Math_min0(5, jl_Math_floor(var$7) | 0);
-            if ($nl != $this.$lightsOn) {
-                $this.$lightsOn = $nl;
-                cgr_Events_add($this.$ev, 2, (-1), $nl, 0.0);
-            }
-            $nl = $this.$pk;
-            if ($nl >= 0) {
-                var$2 = $this.$rules;
-                var$5 = cgr_Race_car(var$2.$r0, $nl);
-                if (!var$2.$jSet) {
-                    var$2.$jSet = 1;
-                    var$2.$jx = var$5.$x1;
-                    var$2.$jz = var$5.$z0;
-                } else if (!var$5.$penJump && cgu_JsMath_hypot(var$5.$x1 - var$2.$jx, var$5.$z0 - var$2.$jz) > (cgr_Rules_lv(var$2)).$jump0) {
-                    var$5.$penJump = 1;
-                    cgr_Rules_post(var$2, cgr_Rules_rec(var$2, $nl, 0, var$5.$s0, (cgr_Rules_lv(var$2)).$pen));
-                }
-            }
-            if ($this.$lightsT > 5.0 + $this.$goT) {
-                $this.$raceT = 0.0;
-                $this.$lightsOn = 0;
-                cgr_Events_add0($this.$ev, 3);
-                cgr_Events_add($this.$ev, 8, (-1), 0.0, 0.0);
-                cgr_Race_setPhase($this, 5);
-            }
-        }
-        $aiGo = $this.$raceT < 0.0 && $this.$modeRace ? 0 : 1;
-        d: {
-            cgr_Race_worldStep($this, $h, 1, $aiGo);
-            if ($this.$raceT > 0.0) {
-                $k = 0;
-                while (true) {
-                    if ($k >= $this.$n8)
-                        break d;
-                    cgr_Timing_record($this.$timing, $k);
-                    $k = $k + 1 | 0;
-                }
-            }
-        }
-        $k = 0;
-        while ($k < $this.$n8) {
-            cgr_Rules_afterMove($this.$rules, $k, $h);
-            $k = $k + 1 | 0;
-        }
-        var$7 = $this.$endTimer;
-        if (var$7 > 0.0) {
-            $h = var$7 - $h;
-            $this.$endTimer = $h;
-            if ($h <= 0.0) {
-                $this.$endTimer = (-1.0);
-                cgr_Race_setPhase($this, 7);
-                cgr_Events_add0($this.$ev, 6);
-            }
-        }
-        cga_World_storeAll($this.$world0);
-        return;
-    }
-},
-cgr_Race_playerFinished = $this => {
-    $this.$endTimer = 3.5;
-    cgr_Events_add($this.$ev, 5, $this.$pk, 0.0, 0.0);
-    cgr_Race_setPhase($this, 6);
-},
-cgr_Race_testFinish = ($this, $rank, $pen) => {
-    let $t0, $at, $ord, $q, $p, var$8, $c, var$10;
-    if ($this.$phase0 == 5 && $this.$endTimer <= 0.0) {
-        cga_World_loadAll($this.$world0);
-        $t0 = 84.2 * $this.$laps1;
-        $at = $this.$n8;
-        $ord = $rt_createIntArray($at).data;
-        $at = jl_Math_max0(1, jl_Math_min0($at - 2 | 0, $rank)) - 1 | 0;
-        $q = 0;
-        $p = 0;
-        while ($p < $this.$n8) {
-            var$8 = $rt_compare($p, $at);
-            $rank = !var$8 ? $q : $q != $this.$pk ? $q : $q + 1 | 0;
-            if (var$8)
-                $q = $rank + 1 | 0;
-            else {
-                var$8 = $this.$pk;
-                $q = $rank;
-                $rank = var$8;
-            }
-            $ord[$p] = $rank;
-            $p = $p + 1 | 0;
-        }
-        $p = 0;
-        while (true) {
-            $rank = $this.$n8;
-            if ($p >= $rank)
-                break;
-            $c = cgr_Race_car($this, $ord[$p]);
-            var$10 = $p;
-            $c.$best0 = 82.6 + var$10 * 0.137;
-            if ($p == $at)
-                $c.$penalty = $c.$penalty + $pen;
-            if ($p >= ($this.$n8 - 2 | 0))
-                $c.$laps0 = $this.$laps1 - 1 | 0;
-            else {
-                $c.$finished = 1;
-                $c.$laps0 = $this.$laps1;
-                $c.$finishT = $t0 + var$10 * 1.7 + $rt_imul($p, $p) * 0.113 + $c.$penalty;
-                cgr_Timing_setFinished($this.$timing, $ord[$p]);
-            }
-            $p = $p + 1 | 0;
-        }
-        $this.$raceT = $t0 + $rank * 1.7 + $rt_imul($rank, $rank) * 0.113;
-        cga_World_storeAll($this.$world0);
-        cgr_Race_playerFinished($this);
-        return;
-    }
-},
-cgr_Race_endSoon = ($this, $sec) => {
-    if ($this.$endTimer <= 0.0)
-        $this.$endTimer = $sec;
-},
-cgr_Race_worldStep = ($this, $h, $contacts, $ai) => {
-    let $live, $c, var$6, $k, var$8, var$9, var$10, var$11, var$12, var$13, var$14, var$15, var$16, var$17, var$18, var$19;
-    $live = cgr_Race_racing($this);
-    $c = $this.$world0;
-    $c.$raceT0 = $this.$raceT;
-    $c.$simT1 = $this.$simT;
-    $c.$t1s0 = $this.$t1s;
-    var$6 = $this.$form;
-    $c.$formT = var$6.$t11;
-    $c.$otdet1 = $this.$otdet0;
-    $c.$modeRace0 = $this.$modeRace;
-    $c.$live3 = $live;
-    $c.$formOn0 = var$6.$on1;
-    $c.$tut2 = $this.$tut0;
-    $c.$aiPhys = $this.$aiPhys0;
-    $c.$ev2 = 0;
-    $k = 0;
-    while ($k < $this.$n8) {
-        $c = cgr_Race_car($this, $k);
-        cgr_Race_env($this, $c, $live, $h);
-        $c.$ev0 = 0;
-        if (!$c.$me0) {
-            $c.$steerA = 1.0;
-            $c.$weight = 1.0;
-            $c.$dead0 = 10.0;
-            $c.$ramp = 0;
-            $c.$guard = 1;
-            $c.$aeroAuto0 = 1;
-            $c.$gearAuto = 1;
-            $c.$clutchOn0 = 0;
-            $c.$df = 0.0;
-            $c.$ratio0 = 1.0;
-            $c.$bias = 56.0;
-            $c.$charge = 2.0;
-            $c.$modeKW = 220.0;
-            $c.$pitTyre = (-1);
-            $c.$boxS = 0.0;
-        }
-        $k = $k + 1 | 0;
-    }
-    if ($contacts) {
-        $c = $this.$world0;
-        var$8 = 0;
-        while (var$8 < $c.$n5) {
-            var$6 = $c.$cars.data[var$8];
-            var$9 = var$8 + 1 | 0;
-            var$10 = var$9;
-            while (var$10 < $c.$n5) {
-                var$11 = $c.$cars.data[var$10];
-                if (cga_World_conPair($c, var$6, var$11)) {
-                    cga_World_carVel($c, var$6);
-                    var$12 = $c.$cvx;
-                    var$13 = $c.$cvz;
-                    cga_World_carVel($c, var$11);
-                    var$14 = $c.$cvx;
-                    var$15 = $c.$cvz;
-                    cga_World_footSAT($c, var$6, var$6.$x1 + var$12 * $h, var$6.$z0 + var$13 * $h, var$11, var$11.$x1 + var$14 * $h, var$11.$z0 + var$15 * $h);
-                    if (cgu_JsMath_truthy($c.$satPen)) {
-                        var$16 = $c.$satNx;
-                        var$17 = $c.$satNz;
-                        var$18 = (var$14 - var$12) * var$16 + (var$15 - var$13) * var$17;
-                        if (var$18 < 0.0) {
-                            cga_World_blame($c, var$8, var$10, var$16, var$17);
-                            cga_World_unClose($c, var$8, var$10, var$16, var$17, var$18);
-                        }
-                    }
-                }
-                var$10 = var$10 + 1 | 0;
-            }
-            var$8 = var$9;
-        }
-    }
-    if ($this.$pk >= 0)
-        cgr_Race_playerStep($this, $h, $live);
-    if ($ai) {
-        $c = $this.$world0;
-        cga_SafetyCar_step($c.$sc0, $h);
-        var$18 = jl_Math_exp( -$h * 14.0);
-        $ai = 0;
-        while ($ai < $c.$n5) {
-            $c.$queued.data[$ai] = 0;
-            var$19 = $c.$shX.data;
-            var$19[$ai] = var$19[$ai] * var$18;
-            var$19 = $c.$shZ.data;
-            var$19[$ai] = var$19[$ai] * var$18;
-            $ai = $ai + 1 | 0;
-        }
-        $ai = 0;
-        if (!$c.$formOn0)
-            cga_World_skyStep($c, $h);
-        var$8 = 0;
-        while (var$8 < $c.$n5) {
-            if (!$c.$cars.data[var$8].$me0) {
-                if ($c.$formOn0)
-                    cga_World_formAI($c, var$8, $h);
-                else if (!$c.$aiPhys)
-                    cga_World_updateAI($c, var$8, $h);
-                else {
-                    cga_World_decidePhys($c, var$8, $h);
-                    $c.$queued.data[var$8] = 1;
-                    $ai = 1;
-                }
-            }
-            var$8 = var$8 + 1 | 0;
-        }
-        if ($ai)
-            cga_World_flushPhys($c, $h);
-        if (!$c.$formOn0)
-            cga_Drivers_statStep($c.$drv, $h);
-    }
-    if ($contacts)
-        cga_World_contactResolve($this.$world0, $h);
-    if ($this.$world0.$ev2 & 1)
-        cgr_Events_add($this.$ev, 9, $this.$pk, 0.0, 0.0);
-},
-cgr_Race_env = ($this, $c, $live, $h) => {
-    $c.$live2 = $live;
-    $c.$racing0 = $live && $this.$raceT > 0.0 ? 1 : 0;
-    $c.$raceT1 = $this.$raceT;
-    $c.$simT0 = $this.$simT;
-    $c.$formOn1 = $this.$form.$on1;
-    $c.$tut1 = $this.$tut0;
-    $c.$dt = $h;
-},
-cgr_Race_playerStep = ($this, $h, $live) => {
-    let $k, $c, var$5, var$6, var$7, var$8, $thr, $brk, $lim, $e, $prevS;
-    $k = $this.$pk;
-    $c = cgr_Race_car($this, $k);
-    var$5 = $this.$form;
-    if (var$5.$on1) {
-        var$6 = var$5.$r1.$world0;
-        var$7 = var$6.$cars.data[$k];
-        if (var$7.$gOn) {
-            cga_World_formGlide(var$6, var$7, $h);
-            cga_World_formCool(var$6, var$7, $h);
-            var$8 = 1;
-        } else if (!var$7.$fParked)
-            var$8 = 0;
-        else {
-            cga_World_formHold(var$6, var$7, $h);
-            var$7.$steer = 0.0;
-            var$7.$gear = 1;
-            var$7.$rpm = 4000.0;
-            var$7.$lrpm = 4000.0;
-            cga_World_formCool(var$6, var$7, $h);
-            var$8 = 1;
-        }
-        if (var$8 ? 1 : cgr_Formation_creep(var$5, cgr_Race_car(var$5.$r1, $k), $h))
-            return;
-    }
-    cgr_Race_env($this, $c, $live, $h);
-    cgc_CarCore_controls($this.$core1, $c);
-    $thr = $c.$cThr;
-    $brk = $c.$cBrk;
-    cgr_Rules_autoPitCheck($this.$rules, $k, $live, $h);
-    if ($c.$ap) {
-        cgr_Rules_autoPitDrive($this.$rules, $k);
-        $thr = $c.$uThr;
-        $brk = $c.$uBrk;
-        $c.$xmode = 0;
-        $c.$uOtOn = 0;
-        $this.$zeroClutch = 1;
-    }
-    if ($this.$form.$on1 && $c.$fa) {
-        cga_World_formDrive($this.$world0, $k, $h);
-        $thr = $c.$uThr;
-        $brk = $c.$uBrk;
-        $c.$xmode = 0;
-        $c.$uOtOn = 0;
-        $this.$zeroClutch = 1;
-    }
-    if (cga_SafetyCar_on($this.$world0.$sc0) && $live && !$c.$inPit0 && !$c.$ap && !$c.$finished) {
-        $lim = cga_SafetyCar_cap($this.$world0.$sc0, $k);
-        $thr = $thr * cgu_JsMath_clamp(($lim - $c.$v0) / 0.8, 0.0, 1.0);
-        $e = $c.$v0;
-        if ($e > $lim + 2.0)
-            $brk = jl_Math_max($brk, cgu_JsMath_clamp(($e - $lim - 2.0) * 0.05, 0.0, 0.6));
-        $c.$uOtOn = 0;
-    }
-    $prevS = $c.$s0;
-    $this.$x02 = $c.$x1;
-    $this.$y00 = $c.$y0;
-    $this.$z00 = $c.$z0;
-    $this.$h00 = $c.$h1;
-    $this.$v01 = $c.$v0;
-    $this.$spin0 = $c.$lSpin <= 0.0 ? 0 : 1;
-    $this.$steer00 = $c.$steer;
-    $this.$off00 = jl_Math_abs($c.$d) <= cgt_TrackData_hwAt($this.$tr1, $c.$s0) + 1.4 ? 0 : 1;
-    $this.$brk0 = $brk;
-    $c.$uThr = $thr;
-    $c.$uBrk = $brk;
-    $c.$uCin = $this.$cin && !$this.$zeroClutch ? 1 : 0;
-    $c.$uRnd = cgu_Rng_next0($c);
-    $c.$uAp = !$c.$ap ? 0 : 1;
-    $c.$uFa = !$c.$fa ? 0 : 1;
-    cgr_Race_env($this, $c, $live, $h);
-    $c.$ev0 = 0;
-    var$5 = $this.$core1;
-    var$6 = $this.$form;
-    var$5.$revOk = var$6.$on1 && !$c.$fa && cgr_Formation_revZone(var$6, $c) ? 1 : 0;
-    cgc_CarCore_physics($this.$core1, $c);
-    $this.$core1.$revOk = 0;
-    $this.$ran = 1;
-    cgr_Events_add($this.$ev, 7, $k, $c.$ev0, 0.0);
-    if ($c.$ev0 & 4096)
-        $this.$stops0 = $this.$stops0 + 1 | 0;
-    if ($live && cgr_Race_pitDue($this) && !$this.$form.$on1 && $c.$laps0 >= 1.0 && !$c.$ap) {
-        var$5 = $this.$tr1;
-        $e = var$5.$tl0 - cgt_TrackData_pitRel(var$5, $c.$s0);
-        if ($e < 450.0 && $e + jl_Math_max(0.0, $c.$v0) * $h >= 450.0)
-            cgr_Events_add($this.$ev, 53, $k, $this.$tr1.$pitSide, 0.0);
-    }
-    if ($live && $this.$core1.$pitMan && $this.$tr1.$hasPit && !$this.$form.$on1 && !$c.$ap)
-        cgr_Race_pitLim($this, $k, $c);
-    if ($live)
-        cgr_Timing_advance($this.$timing, $k, $prevS);
-},
-cgr_Race_pitLim = ($this, $k, $c) => {
-    let $rr, var$4, var$5, $in;
-    a: {
-        b: {
-            $rr = cgt_TrackData_pitRel($this.$tr1, $c.$s0);
-            if (!$c.$inPit0) {
-                var$4 = $c.$d;
-                var$5 = $this.$tr1;
-                if (var$4 * var$5.$pitSide > cgt_TrackData_hwAt(var$5, $c.$s0)) {
-                    var$5 = $this.$tr1;
-                    if ($rr > var$5.$tl0 - var$5.$pitTapIn)
-                        break b;
-                    if ($rr < var$5.$pitT)
-                        break b;
-                }
-            }
-            $in = 0;
-            break a;
-        }
-        $in = 1;
-    }
-    if ($in && !$this.$limIn && !$this.$core1.$limOn && $c.$v0 > 22.2)
-        cgr_Events_add($this.$ev, 55, $k, 0.0, 0.0);
-    $this.$limIn = $in;
-    if ($c.$pitWas && !$c.$inPit0 && $this.$core1.$limOn && $rr > $this.$tr1.$pitLen / 2.0)
-        cgr_Events_add($this.$ev, 55, $k, 1.0, 0.0);
-},
-cgr_Race_pitDue = $this => {
-    return $this.$stops0 < $this.$mustPit && $this.$pk >= 0 && !(cgr_Race_player($this)).$finished ? 1 : 0;
-};
-function cgr_Formation() {
-    let a = this; jl_Object.call(a);
-    a.$r1 = null;
-    a.$at17 = null;
-    a.$on1 = 0;
-    a.$mode0 = 0;
-    a.$t11 = 0.0;
-    a.$allT = 0.0;
-    a.$parkT = 0.0;
-    a.$stallT = 0.0;
-    a.$stuckT = 0.0;
-    a.$otT = 0.0;
-    a.$otWarn = 0;
-    a.$wrong = 0;
-    a.$cue1 = 0;
-    a.$uiHold = 0;
-    a.$stallLim = 0.0;
-}
-let cgr_Formation_rem = ($this, $c) => {
-    return $c.$fTarget - cgr_Timing_progress($this.$r1.$timing, $c);
-},
-cgr_Formation_start = ($this, $formMode) => {
-    let $p, $k, $c, var$5, var$6, $pole, var$8, var$9, var$10, var$11, $fp0;
-    $p = $this.$r1;
-    $this.$on1 = $p.$modeRace && !$p.$tut0 && $formMode ? 1 : 0;
-    $this.$mode0 = $formMode;
-    $this.$t11 = 0.0;
-    $this.$allT = (-1.0);
-    $this.$parkT = (-1.0);
-    $this.$stallT = 0.0;
-    $this.$stallLim = 15.0;
-    $this.$stuckT = 0.0;
-    $this.$otWarn = 0;
-    $this.$otT = 0.0;
-    $this.$wrong = (-1);
-    $this.$cue1 = 0;
-    $p = cgr_Race_player($p);
-    if ($p !== null) {
-        $p.$fa = 0;
-        $p.$fParked = 0;
-        $p.$gOn = 0;
-        $p.$bT = !$this.$on1 ? 300.0 : 110.0;
-    }
-    if (!$this.$on1)
-        return;
-    $k = 0;
-    a: {
-        while (true) {
-            $c = $this.$r1;
-            if ($k >= $c.$n8) {
-                $k = 0;
-                break a;
-            }
-            if (!(cgr_Race_car($c, $k)).$gp)
-                break;
-            $k = $k + 1 | 0;
-        }
-    }
-    $c = $this.$r1;
-    var$5 = $c.$world0;
-    $formMode = (cgr_Race_car($c, $k)).$ti;
-    var$6 = var$5.$prof.data[$formMode];
-    $pole = var$5.$tr.$n3;
-    var$8 = $rt_createDoubleArray($pole);
-    var$9 = var$8.data;
-    $k = 0;
-    while ($k < $pole) {
-        var$9[$k] = cgu_JsMath_f32(var$6.data[$k] * 0.55);
-        $k = $k + 1 | 0;
-    }
-    $k = 0;
-    var$10 = $pole - 1 | 0;
-    while ($k < 2) {
-        var$11 = var$10;
-        while (var$11 >= 0) {
-            $formMode = (var$11 + 1 | 0) % $pole | 0;
-            $fp0 = jl_Math_sqrt(var$9[$formMode] * var$9[$formMode] + 10.0 * var$5.$tr.$ds);
-            if (var$9[var$11] > $fp0)
-                var$9[var$11] = cgu_JsMath_f32($fp0);
-            var$11 = var$11 + (-1) | 0;
-        }
-        $k = $k + 1 | 0;
-    }
-    var$5.$fp1 = var$8;
-    $k = 0;
-    while (true) {
-        $c = $this.$r1;
-        if ($k >= $c.$n8)
-            break;
-        $c = cgr_Race_car($c, $k);
-        $c.$fTarget = cgr_Timing_progress($this.$r1.$timing, $c) + cgr_Race_tl($this.$r1);
-        $c.$fS = $c.$s0;
-        $c.$fLaps0 = $c.$laps0;
-        $c.$fParked = 0;
-        $c.$gOn = 0;
-        $c.$fStuck = 0.0;
-        $c.$fGo = 1.0 + $c.$gp * 0.3;
-        $c.$wvPh = cgr_Race_raceRnd($this.$r1) * 6.283;
-        $c.$wvA = 0.0;
-        $k = $k + 1 | 0;
-    }
-    if ($p !== null && $p.$tyComp >= 0) {
-        $p.$tyT3 = 62.0;
-        $p.$tyT2 = 62.0;
-        $p.$tyT1 = 62.0;
-        $p.$tyT0 = 62.0;
-    }
-    if ($p !== null)
-        $p.$fa = $this.$mode0 != 2 ? 0 : 1;
-    cgr_Events_add($c.$ev, 60, $c.$pk, $this.$mode0 != 2 ? 0.0 : 1.0, 0.0);
-},
-cgr_Formation_end = $this => {
-    let $k, $p, $c, var$4, var$5;
-    $this.$on1 = 0;
-    $k = 0;
-    while (true) {
-        $p = $this.$r1;
-        if ($k >= $p.$n8)
-            break;
-        $c = cgr_Race_car($p, $k);
-        $c.$laps0 = $c.$fLaps0;
-        var$4 = $c.$fS;
-        $c.$s0 = var$4;
-        var$5 = $c.$col0;
-        $c.$d = var$5;
-        cgt_TrackData_at($this.$r1.$tr1, var$4, var$5, $this.$at17);
-        $p = $this.$at17;
-        $c.$x1 = $p.$x0;
-        $c.$z0 = $p.$z;
-        $c.$h1 = $p.$h2;
-        $c.$idx0 = $p.$i0;
-        $c.$v0 = 0.0;
-        $c.$yaw0 = 0.0;
-        $c.$dv = 0.0;
-        $c.$dvel = 0.0;
-        $c.$lane0 = 0.0;
-        $c.$laneT = 0.0;
-        $c.$dT = $c.$col0;
-        $c.$phT = 0.0;
-        cgr_Timing_resetCar($c);
-        $c.$finished = 0;
-        $c.$otAvail = 0;
-        $c.$otBonus = 0.0;
-        $c.$otActive = 0;
-        $c.$xmode = 0;
-        $c.$aero = 0.0;
-        $c.$fParked = 0;
-        $c.$gOn = 0;
-        $c.$fa = 0;
-        cgc_CarCore_rideHeight($this.$r1.$core1, $c, 0.0);
-        $k = $k + 1 | 0;
-    }
-    $p = cgr_Race_player($p);
-    $p.$steer = 0.0;
-    $p.$gear = 1;
-    cgc_CarCore_locate($this.$r1.$core1, $p);
-    $p = $this.$r1;
-    cgr_Timing_reset($p.$timing, $p.$n8);
-    $p = $this.$r1;
-    $p.$lightsT = 0.0;
-    $p.$lightsOn = 0;
-    $p.$goT = 1.0 + cgr_Race_raceRnd($p) * 1.5;
-    cgr_Events_add0($this.$r1.$ev, 4);
-},
-cgr_Formation_creep = ($this, $c, $dt) => {
-    let $rem, $dd, $p, $l, $kk, $dh;
-    if (!$c.$fa && jl_Math_abs($c.$v0) <= 0.6) {
-        $rem = cgr_Formation_rem($this, $c);
-        $dd = $c.$d - $c.$col0;
-        if (!($rem < (-2.0) && $rem > (-40.0)) && !(jl_Math_abs($rem) < 2.0 && jl_Math_abs($dd) >= 1.8))
-            return 0;
-        if (jl_Math_max($c.$brkK0, $c.$brkT0) >= 0.3 && jl_Math_max($c.$thrRamp, $c.$thrT0) <= 0.1) {
-            $p = cgr_Timing_progress($this.$r1.$timing, $c);
-            $l = cgu_JsMath_hypot($rem, $dd);
-            $kk = jl_Math_min(1.0, 1.6 * $dt / jl_Math_max(1.0E-6, $l));
-            cga_World_formPlace($this.$r1.$world0, $c, $p + $rem * $kk, $c.$d - $dd * $kk, 0);
-            $dh = cgu_JsMath_wrapPi((cgt_TrackData_at($this.$r1.$tr1, $c.$s0, $c.$d, $this.$at17)).$h2 - $c.$h1);
-            $c.$h1 = $c.$h1 + $dh * jl_Math_min(1.0, $dt * 3.0);
-            $c.$v0 = 0.0;
-            $c.$dvel = 0.0;
-            $c.$yaw0 = 0.0;
-            $c.$steer = 0.0;
-            $c.$gear = 1;
-            $c.$rpm = 4000.0;
-            cga_World_formCool($this.$r1.$world0, $c, $dt);
-            return 1;
-        }
-        return 0;
-    }
-    return 0;
-},
-cgr_Formation_slotAt = ($this, $c) => {
-    let var$2, $base, $TL, $k, var$6, $ss, $sd, $ds, var$10;
-    var$2 = $this.$r1;
-    $base = var$2.$gridLine0;
-    $TL = cgr_Race_tl(var$2);
-    $k = 0;
-    var$6 = $base - 15.0;
-    while (true) {
-        var$2 = $this.$r1;
-        if ($k >= var$2.$n8)
-            return (-1);
-        $ss = var$6 - $k * 8.0;
-        $sd = (!($k % 2 | 0) ? 1 : (-1)) * jl_Math_min(3.0, var$2.$hw0 - 2.0);
-        $ds = $c.$s0 - cgt_TrackData_wrapS($this.$r1.$tr1, $ss);
-        var$10 = $ds - $TL * jl_Math_floor($ds / $TL + 0.5);
-        if (var$10 > (-4.0) && var$10 < 3.6 && jl_Math_abs($c.$d - $sd) < 1.4)
-            break;
-        $k = $k + 1 | 0;
-    }
-    return $k;
-},
-cgr_Formation_playerRules = ($this, $h) => {
-    let $c, $k, $rem, $dd, $stopped, $s, $grid, $pc, $ot, $q, $o, $past, $boxed;
-    $c = cgr_Race_player($this.$r1);
-    $k = $this.$r1.$pk;
-    $this.$wrong = (-1);
-    $this.$cue1 = 0;
-    if (!$c.$fParked && !$c.$gOn) {
-        $rem = cgr_Formation_rem($this, $c);
-        $dd = $c.$d - $c.$col0;
-        $stopped = jl_Math_abs($c.$v0) >= 1.5 ? 0 : 1;
-        if (jl_Math_abs($rem) < 2.0 && jl_Math_abs($dd) < 1.8 && $stopped) {
-            cga_World_formGlideTo($this.$r1.$world0, $c, 1.5, $rt_createDoubleArrayFromData([$c.$fTarget, $c.$col0]));
-            cgr_Events_add($this.$r1.$ev, 61, $k, !$c.$fa ? 0.0 : 1.0, 0.0);
-            $this.$otWarn = 0;
-            return;
-        }
-        if (!($rem >= 300.0 && $rem >= 0.0)) {
-            if ($this.$parkT < 0.0) {
-                $this.$parkT = 0.0;
-                if (!$c.$fa)
-                    cgr_Events_add($this.$r1.$ev, 62, $k, 0.0, 0.0);
-            }
-            $this.$parkT = $this.$parkT + $h;
-        }
-        if ($c.$fa)
-            $this.$otWarn = 0;
-        else {
-            if ($this.$parkT >= 0.0 && jl_Math_abs($c.$v0) < 0.8) {
-                $s = cgr_Formation_slotAt($this, $c);
-                if ($s >= 0 && $s != $c.$gp)
-                    $this.$wrong = $s;
-                else if ($rem < (-2.0) && $rem > (-40.0))
-                    $this.$cue1 = 1;
-                else if (jl_Math_abs($rem) < 2.0)
-                    $this.$cue1 = 2;
-                else if ($rem > 0.0 && $rem < 20.0)
-                    $this.$cue1 = 3;
-            }
-            if ($this.$parkT > 30.0) {
-                $c.$fa = 2;
-                cgr_Events_add($this.$r1.$ev, 63, $k, 0.0, 0.0);
-            }
-            if ($this.$parkT < 0.0 && jl_Math_abs($c.$v0) < 1.0) {
-                $grid = cgr_Formation_onGrid($this, $c);
-                $this.$stallLim = !$grid ? 15.0 : 30.0;
-                if (cgr_Formation_busy($this, $c))
-                    $this.$stallT = 0.0;
-                else if (!$this.$uiHold && !($grid && cgr_Formation_aheadWaiting($this, $c))) {
-                    $pc = $this.$stallT + $h;
-                    $this.$stallT = $pc;
-                    if ($pc > $this.$stallLim) {
-                        $c.$fa = 1;
-                        $this.$stallT = 0.0;
-                        cgr_Events_add($this.$r1.$ev, 64, $k, 0.0, 0.0);
-                    }
-                }
-            } else
-                $this.$stallT = 0.0;
-            $pc = cgr_Timing_progress($this.$r1.$timing, $c);
-            $ot = 0;
-            $q = 0;
-            $dd = $pc - 5.5;
-            a: {
-                while (true) {
-                    $o = $this.$r1;
-                    if ($q >= $o.$n8)
-                        break;
-                    $o = cgr_Race_car($o, $q);
-                    if (!$o.$me0 && $o.$gp < $c.$gp && !$o.$fParked && cgr_Timing_progress($this.$r1.$timing, $o) < $dd) {
-                        $ot = 1;
-                        break a;
-                    }
-                    $q = $q + 1 | 0;
-                }
-            }
-            if ($ot) {
-                $pc = $this.$otT - $h;
-                $this.$otT = $pc;
-                $grid = $this.$otWarn;
-                if (!($grid && $pc > 0.0)) {
-                    $this.$otT = 4.0;
-                    cgr_Events_add($this.$r1.$ev, 65, $k, !$grid ? 1.0 : 0.0, 0.0);
-                }
-            } else if ($this.$otWarn)
-                cgr_Events_add($this.$r1.$ev, 66, $k, 0.0, 0.0);
-            $this.$otWarn = $ot;
-        }
-        if ($c.$fa) {
-            $past = $rem >= (-2.0) ? 0 : 1;
-            $boxed = $rem < 220.0 && jl_Math_abs($c.$v0) < 0.3 && $rem > 2.0 ? 1 : 0;
-            $h = !$past && !$boxed ? 0.0 : $this.$stuckT + $h;
-            $this.$stuckT = $h;
-            if (!(!$past && $h <= 6.0)) {
-                $this.$stuckT = 0.0;
-                cga_World_formGlideHome($this.$r1.$world0, $c);
-            }
-        }
-        return;
-    }
-    $this.$otWarn = 0;
-},
-cgr_Formation_busy = ($this, $c) => {
-    let var$2;
-    a: {
-        b: {
-            if (jl_Math_max($c.$thrK0, jl_Math_max($c.$thrRamp, $c.$thrT0)) <= 0.05 && jl_Math_max($c.$brkK0, $c.$brkT0) <= 0.05 && jl_Math_abs($c.$steerD) <= 0.05) {
-                if (!$c.$steerTOn0)
-                    break b;
-                if ($this.$r1.$core1.$tiltIn)
-                    break b;
-                if (jl_Math_abs($c.$steerT0) <= 0.05)
-                    break b;
-            }
-            var$2 = 1;
-            break a;
-        }
-        var$2 = 0;
-    }
-    return var$2;
-},
-cgr_Formation_moved = ($this, $c) => {
-    return cgr_Race_tl($this.$r1) - cgr_Formation_rem($this, $c);
-},
-cgr_Formation_onGrid = ($this, $c) => {
-    return cgr_Formation_moved($this, $c) >= 8.0 ? 0 : 1;
-},
-cgr_Formation_aheadWaiting = ($this, $c) => {
-    let $q, $o;
-    $q = 0;
-    while (true) {
-        $o = $this.$r1;
-        if ($q >= $o.$n8)
-            break;
-        $o = cgr_Race_car($o, $q);
-        if ($o.$gp == ($c.$gp - 1 | 0))
-            return cgr_Formation_moved($this, $o) >= 10.0 ? 0 : 1;
-        $q = $q + 1 | 0;
-    }
-    return 0;
-},
-cgr_Formation_revZone = ($this, $c) => {
-    let $rem;
-    if ($this.$parkT >= 0.0 && !$c.$fParked && !$c.$gOn) {
-        $rem = cgr_Formation_rem($this, $c);
-        return $rem < 2.0 && $rem >  -($this.$r1.$n8 * 8.0 + 40.0) ? 1 : 0;
-    }
-    return 0;
-},
-cgr_Formation_stallLeft = $this => {
-    let var$1, $left;
-    if ($this.$on1) {
-        var$1 = $this.$stallT;
-        if (var$1 > 0.0) {
-            $left = $this.$stallLim - var$1;
-            return $left > 5.0 ? (-1.0) : jl_Math_max(0.0, $left);
-        }
-    }
-    return (-1.0);
-},
-cgi_LookBack = $rt_classWithoutFields(),
-cgi_LookBack_held = null,
-cgi_LookBack_toggled = 0,
-cgi_LookBack_$callClinit = () => {
-    cgi_LookBack_$callClinit = $rt_eraseClinit(cgi_LookBack);
-    cgi_LookBack__clinit_();
-},
-cgi_LookBack_toggleMode = () => {
-    cgi_LookBack_$callClinit();
-    return jl_String_equals($rt_s(2102), cgs_Settings_a($rt_s(235)));
-},
-cgi_LookBack_press = $src => {
-    let var$2;
-    cgi_LookBack_$callClinit();
-    var$2 = cgi_LookBack_held.data;
-    if (var$2[$src])
-        return;
-    var$2[$src] = 1;
-    if (cgi_LookBack_toggleMode())
-        cgi_LookBack_toggled = cgi_LookBack_toggled ? 0 : 1;
-},
-cgi_LookBack_release = $src => {
-    cgi_LookBack_$callClinit();
-    cgi_LookBack_held.data[$src] = 0;
-},
-cgi_LookBack_reset = () => {
-    let var$1;
-    cgi_LookBack_$callClinit();
-    var$1 = cgi_LookBack_held.data;
-    var$1[2] = 0;
-    var$1[1] = 0;
-    var$1[0] = 0;
-    cgi_LookBack_toggled = 0;
-},
-cgi_LookBack_active = () => {
-    let var$1, var$2;
-    cgi_LookBack_$callClinit();
-    if (cgi_LookBack_toggleMode())
-        var$1 = cgi_LookBack_toggled;
-    else {
-        var$2 = cgi_LookBack_held.data;
-        var$1 = !var$2[0] && !var$2[1] && !var$2[2] ? 0 : 1;
-    }
-    return var$1;
-},
-cgi_LookBack__clinit_ = () => {
-    cgi_LookBack_held = $rt_createBooleanArray(3);
-},
-cgi_Controls$lambda$install$7$lambda$_48_0 = $rt_classWithoutFields(),
-cgi_Controls$lambda$install$7$lambda$_48_0_call$exported$0 = var$1 => {
-    var$1;
-    cgi_Controls_$callClinit();
-    if (ju_AbstractCollection_isEmpty(cgi_Controls_downs))
-        cgi_Controls_releaseNoFinger();
-},
-cg_Main$frame$lambda$_13_0 = $rt_classWithoutFields(),
-cg_Main$frame$lambda$_13_0_call$exported$0 = (var$1, var$2) => {
-    let var$3;
-    var$3 = var$2;
-    var$1;
-    cg_Main_frame(var$3);
 },
 jl_Error = $rt_classWithoutFields(jl_Throwable),
 cga_Voice = $rt_classWithoutFields(),
@@ -61158,7 +59818,7 @@ cga_Voice_vol = () => {
 },
 cga_Voice_warm = () => {
     if (cga_Voice_enabled())
-        cgb_RadioClips_load$js_body$_1("lib/radio.js?v=4.0.0-alpha.118");
+        cgb_RadioClips_load$js_body$_1("lib/radio.js?v=4.0.0-alpha.119");
 },
 cga_Voice_busy = $t => {
     return $t >= cga_Voice_until ? 0 : 1;
@@ -61404,9 +60064,9 @@ cga_Voice_test = $msg => {
 },
 cgr_Crowd = $rt_classWithoutFields(),
 cgr_Crowd_KIND = null,
-cgr_Crowd_HINTS = null,
-cgr_Crowd_SEAT = null;
-let cgr_Crowd_SEAT_TRK = null,
+cgr_Crowd_HINTS = null;
+let cgr_Crowd_SEAT = null,
+cgr_Crowd_SEAT_TRK = null,
 cgr_Crowd_SHIRT = null,
 cgr_Crowd_LIN = null,
 cgr_Crowd_EX = null,
@@ -61454,9 +60114,9 @@ cgr_Crowd_bays = null,
 cgr_Crowd_sel = null,
 cgr_Crowd_selKey = null,
 cgr_Crowd_selT = 0.0,
-cgr_Crowd_evT = 0.0,
-cgr_Crowd_evDur = 0.0;
-let cgr_Crowd_evAmp = 0.0,
+cgr_Crowd_evT = 0.0;
+let cgr_Crowd_evDur = 0.0,
+cgr_Crowd_evAmp = 0.0,
 cgr_Crowd_env = 0.0,
 cgr_Crowd_evCool = 0.0,
 cgr_Crowd_nearLv = 0.0,
@@ -62423,8 +61083,8 @@ cgr_Crowd_pAt = ($S, $u) => {
 cgr_Crowd_gnd = ($P, $v) => {
     cgr_Crowd_$callClinit();
     return cgr_TrackScene_meshGroundY($P.$x2 + $P.$ox * $v, $P.$z1 + $P.$oz * $v);
-},
-cgr_Crowd_stations = $S => {
+};
+let cgr_Crowd_stations = $S => {
     let $K, $L, $seated, $us, $ty, $e0, $e1, $p, $s, $nb, $bl, $b, $u, $e, $k0, $n, $q, $P, $k, $k_0, var$22, $r, $rq, $m;
     cgr_Crowd_$callClinit();
     $K = $S.$K0;
@@ -62536,8 +61196,8 @@ cgr_Crowd_stations = $S => {
         (ju_ArrayList_get($p, $k)).$y1 = $s / 5.0;
         $k = $k + 1 | 0;
     }
-};
-let cgr_Crowd_quad0 = ($g, $a, $b, $c, $d, $col, $f, $t) => {
+},
+cgr_Crowd_quad0 = ($g, $a, $b, $c, $d, $col, $f, $t) => {
     let var$9, var$10, $q, $ux, $uy, $uz, $vx, $vy, $vz, $nx, $ny, $nz, $l, $k, $v, var$24, var$25;
     cgr_Crowd_$callClinit();
     var$9 = $b.data;
@@ -65075,6 +63735,869 @@ cgr_Crowd__clinit_ = () => {
     cgr_Crowd_UP = $rt_createDoubleArrayFromData([0.0, 1.0, 0.0]);
     cgr_Crowd_DN = $rt_createDoubleArrayFromData([0.0, (-1.0), 0.0]);
 };
+function cgr_Race() {
+    let a = this; jl_Object.call(a);
+    a.$startPos = 0;
+    a.$ttBest = 0.0;
+    a.$gridOrder = null;
+    a.$skills = null;
+    a.$tr1 = null;
+    a.$core1 = null;
+    a.$world0 = null;
+    a.$timing = null;
+    a.$rules = null;
+    a.$form = null;
+    a.$ev = null;
+    a.$n8 = 0;
+    a.$pk = 0;
+    a.$phase0 = 0;
+    a.$paused0 = 0;
+    a.$raceT = 0.0;
+    a.$simT = 0.0;
+    a.$lightsT = 0.0;
+    a.$goT = 0.0;
+    a.$endTimer = 0.0;
+    a.$lightsOn = 0;
+    a.$modeRace = 0;
+    a.$tt0 = 0;
+    a.$quali = 0;
+    a.$tut0 = 0;
+    a.$autoPit = 0;
+    a.$ttFly = 0;
+    a.$aiPhys0 = 0;
+    a.$judge3 = null;
+    a.$diff0 = 0.0;
+    a.$scMode = 0;
+    a.$laps1 = 0;
+    a.$formMode = 0;
+    a.$mustPit = 0;
+    a.$stops0 = 0;
+    a.$ttRec0 = 0.0;
+    a.$otdet0 = 0.0;
+    a.$gridLine0 = 0.0;
+    a.$hw0 = 0.0;
+    a.$pitL00 = 0.0;
+    a.$pitL10 = 0.0;
+    a.$pitMid1 = 0.0;
+    a.$t1s = 0.0;
+    a.$seed1 = 0.0;
+    a.$rrs = null;
+    a.$ran = 0;
+    a.$zeroClutch = 0;
+    a.$cin = 0;
+    a.$x02 = 0.0;
+    a.$y00 = 0.0;
+    a.$z00 = 0.0;
+    a.$h00 = 0.0;
+    a.$v01 = 0.0;
+    a.$steer00 = 0.0;
+    a.$brk0 = 0.0;
+    a.$spin0 = 0;
+    a.$off00 = 0;
+    a.$limIn = 0;
+}
+let cgr_Race__init_0 = ($this, $track, $core, $world) => {
+    let var$4;
+    $this.$startPos = 8;
+    $this.$ttBest = NaN;
+    $this.$skills = $rt_createDoubleArray(0);
+    var$4 = new cgr_Events;
+    var$4.$q0 = $rt_createDoubleArray(257);
+    $this.$ev = var$4;
+    $this.$pk = (-1);
+    $this.$phase0 = 0;
+    $this.$endTimer = (-1.0);
+    $this.$autoPit = 1;
+    cgr_Judge_$callClinit();
+    $this.$judge3 = cgr_Judge_STD;
+    $this.$diff0 = 0.975;
+    $this.$laps1 = 3;
+    $this.$ttRec0 = NaN;
+    $this.$otdet0 = (-1.0);
+    $this.$hw0 = 7.0;
+    $this.$t1s = 400.0;
+    $this.$rrs = $rt_createDoubleArray(1);
+    $this.$tr1 = $track;
+    $this.$core1 = $core;
+    $this.$world0 = $world;
+    $track = new cgr_Timing;
+    $track.$fastestT = Infinity;
+    $track.$fastestK = (-1);
+    $track.$bestSec = $rt_createDoubleArray(3);
+    $track.$hist = $rt_createArray($rt_arraycls($rt_doublecls), 0);
+    $track.$finLaps = $rt_createIntArray(0);
+    $track.$mark1 = $rt_createIntArray(0);
+    $track.$ord = $rt_createIntArray(0);
+    $track.$r2 = $this;
+    $this.$timing = $track;
+    $track = new cgr_Rules;
+    $track.$q3 = new cgt_TrackData$At;
+    $track.$pits0 = ju_ArrayList__init_();
+    $track.$inLane = $rt_createArray(cgr_Rules$Pit, 0);
+    $track.$first = $rt_createIntArray(0);
+    $track.$recs = ju_ArrayList__init_();
+    $track.$off0 = $rt_createArray(cgr_Rules$Off, 0);
+    $track.$wp = new cgt_TrackData$Pos;
+    $track.$q10 = new cgt_TrackData$At;
+    $track.$tight = $rt_createBooleanArray(0);
+    $track.$r0 = $this;
+    $this.$rules = $track;
+    $track = new cgr_Formation;
+    $track.$at17 = new cgt_TrackData$At;
+    $track.$allT = (-1.0);
+    $track.$parkT = (-1.0);
+    $track.$wrong = (-1);
+    $track.$stallLim = 15.0;
+    $track.$r1 = $this;
+    $this.$form = $track;
+    $track = new cgr_Race$_init_$lambda$_0_0;
+    $track.$_0146 = $this;
+    $world.$timing0 = $track;
+},
+cgr_Race__init_ = (var_0, var_1, var_2) => {
+    let var_3 = new cgr_Race();
+    cgr_Race__init_0(var_3, var_0, var_1, var_2);
+    return var_3;
+},
+cgr_Race_car = ($this, $k) => {
+    return $this.$world0.$cars.data[$k];
+},
+cgr_Race_player = $this => {
+    let var$1;
+    var$1 = $this.$pk;
+    return var$1 < 0 ? null : $this.$world0.$cars.data[var$1];
+},
+cgr_Race_tl = $this => {
+    return $this.$tr1.$tl0;
+},
+cgr_Race_raceRnd = $this => {
+    return cgu_Rng_next($this.$rrs, 0);
+},
+cgr_Race_racing = $this => {
+    let var$1;
+    var$1 = $this.$phase0;
+    return var$1 >= 1 && var$1 <= 6 ? 1 : 0;
+},
+cgr_Race_setPhase = ($this, $p) => {
+    if ($p == $this.$phase0)
+        return;
+    $this.$phase0 = $p;
+    cgr_Events_add($this.$ev, 1, (-1), $p, 0.0);
+},
+cgr_Race_grid = ($this, $in, $out) => {
+    let var$3, $d0, $cnt, $me, $form, var$8, $frs, $order, $e, $m, $i, $x, $j, $at, $g, $base, $gp, $o, $isMe, var$22, $s0;
+    var$3 = $in.data;
+    $d0 = var$3[0];
+    $this.$seed1 = $d0;
+    $cnt = var$3[1] | 0;
+    $me = var$3[2] | 0;
+    $this.$diff0 = var$3[3];
+    $this.$modeRace = var$3[4] === 0.0 ? 0 : 1;
+    $this.$gridLine0 = var$3[5];
+    $this.$hw0 = var$3[6];
+    $this.$rrs.data[0] = cgu_Rng_seed($d0, 999);
+    $form = $rt_createDoubleArray($cnt);
+    var$8 = $form.data;
+    $frs = $rt_createDoubleArray(1);
+    $order = $frs.data;
+    $e = 0;
+    while ($e < $cnt) {
+        $order[0] = cgu_Rng_seed($this.$seed1, 2000 + (var$3[7 + ($e * 3 | 0) | 0] | 0) | 0);
+        var$8[$e] = (cgu_Rng_next($frs, 0) * 2.0 - 1.0) * 0.005;
+        $order[0] = cgu_Rng_seed($this.$seed1, 3000 + $e | 0);
+        var$8[$e] = var$8[$e] + (cgu_Rng_next($frs, 0) * 2.0 - 1.0) * 0.007;
+        $e = $e + 1 | 0;
+    }
+    $this.$skills = $rt_createDoubleArray($cnt);
+    $e = 0;
+    while ($e < $cnt) {
+        $this.$skills.data[$e] = cgr_Race_skill($in, $form, $e);
+        $e = $e + 1 | 0;
+    }
+    $order = $rt_createIntArray($cnt).data;
+    $m = 0;
+    $i = 0;
+    while ($i < $cnt) {
+        if ($i != $me) {
+            $x = $m + 1 | 0;
+            $order[$m] = $i;
+            $m = $x;
+        }
+        $i = $i + 1 | 0;
+    }
+    $i = 1;
+    while ($i < $m) {
+        $x = $order[$i];
+        $j = $i - 1 | 0;
+        while ($j >= 0 && cgr_Race_paceKey($in, $x) + var$8[$x] - cgr_Race_paceKey($in, $order[$j]) - var$8[$order[$j]] > 0.0) {
+            $order[$j + 1 | 0] = $order[$j];
+            $j = $j + (-1) | 0;
+        }
+        $order[$j + 1 | 0] = $x;
+        $i = $i + 1 | 0;
+    }
+    a: {
+        if (!$this.$modeRace) {
+            $order[0] = $me;
+            $cnt = 1;
+        } else {
+            $x = $this.$startPos;
+            $j = $rt_compare($x, (-2));
+            if (!$j) {
+                var$8 = $this.$gridOrder;
+                if (var$8 !== null) {
+                    var$8 = var$8.data;
+                    if (var$8.length == $cnt) {
+                        $i = 0;
+                        while ($i < $cnt) {
+                            $order[$i] = var$8[$i];
+                            $i = $i + 1 | 0;
+                        }
+                        break a;
+                    }
+                }
+            }
+            $at = !$j ? jl_Math_min0(7, $m) : $x <= 0 ? $m : jl_Math_min0($x - 1 | 0, $m);
+            if ($this.$startPos == (-1) && !(isNaN($this.$ttBest) ? 1 : 0) && $this.$ttBest > 0.0) {
+                $at = 0;
+                $i = 0;
+                while ($i < $m) {
+                    if (cga_World_lapEst($this.$world0, var$3[7 + ($order[$i] * 3 | 0) | 0] | 0, cgr_Race_skill($in, $form, $order[$i])) < $this.$ttBest)
+                        $at = $at + 1 | 0;
+                    $i = $i + 1 | 0;
+                }
+            }
+            $i = $m;
+            while ($i > $at) {
+                $order[$i] = $order[$i - 1 | 0];
+                $i = $i + (-1) | 0;
+            }
+            $order[$at] = $me;
+            $cnt = $m + 1 | 0;
+        }
+    }
+    $g = !$this.$modeRace ? 0.0 : $this.$gridLine0;
+    $this.$t1s = $g + 400.0;
+    $i = jl_Math_floor(($g + 30.0) / $this.$tr1.$ds + 0.5) | 0;
+    b: {
+        while (true) {
+            $g = $i;
+            if ($g >= $this.$tr1.$n3 * 0.5)
+                break b;
+            if (jl_Math_abs($this.$world0.$ks0.data[$i]) > 0.004)
+                break;
+            $i = $i + 1 | 0;
+        }
+        $this.$t1s = $g * $this.$tr1.$ds;
+    }
+    $base = !$this.$modeRace ? 0.0 : $this.$gridLine0;
+    $gp = 0;
+    while ($gp < $cnt) {
+        $e = $order[$gp];
+        $o = $gp * 8 | 0;
+        $isMe = $e != $me ? 0 : 1;
+        $d0 = $base - 15.0;
+        var$22 = $gp;
+        $s0 = $d0 - var$22 * 8.0;
+        $x = !($gp % 2 | 0) ? 1 : (-1);
+        var$3 = $out.data;
+        $d0 = $x * jl_Math_min(3.0, $this.$hw0 - 2.0);
+        var$3[$o] = $e;
+        var$3[$o + 1 | 0] = $s0;
+        var$3[$o + 2 | 0] = $d0;
+        var$3[$o + 3 | 0] = $s0 >= 0.0 ? 0.0 : (-1.0);
+        var$3[$o + 4 | 0] = $isMe ? 0.0 : 0.18 + ($gp >> 1) * 0.07 + cgr_Race_raceRnd($this) * 0.04;
+        var$3[$o + 5 | 0] = $isMe ? 1.0 : 1.0 - var$22 * 0.006 - cgr_Race_raceRnd($this) * 0.01;
+        var$3[$o + 6 | 0] = cgr_Race_skill($in, $form, $e);
+        var$3[$o + 7 | 0] = cgu_Rng_seed($this.$seed1, $gp);
+        $gp = $gp + 1 | 0;
+    }
+    return $cnt;
+},
+cgr_Race_skill = ($in, $form, $e) => {
+    let $eo;
+    $form = $form.data;
+    $in = $in.data;
+    $eo = 7 + ($e * 3 | 0) | 0;
+    return cgu_JsMath_clamp($in[$eo + 2 | 0] * (1.0 + $form[$e]) * $in[3] + ($in[$eo + 1 | 0] === 0.0 ? 0.0 : (-0.006)), 0.8, 1.012);
+},
+cgr_Race_paceKey = ($in, $e) => {
+    let $eo;
+    $in = $in.data;
+    $eo = 7 + ($e * 3 | 0) | 0;
+    return $in[$eo + 2 | 0] + ($in[$eo + 1 | 0] === 0.0 ? 0.0 : (-0.004));
+},
+cgr_Race_start = ($this, $buf, $count) => {
+    let $c, $k, var$5, var$6, $i0, $q, $s0, $d0, $r, $g;
+    cgr_Events_clear($this.$ev);
+    $c = $this.$world0;
+    $c.$buf0 = $buf;
+    $buf = $c.$cars.data;
+    $k = $buf.length;
+    if ($k < $count) {
+        var$5 = $rt_createArray(cgc_CarState, $count);
+        var$6 = var$5.data;
+        $i0 = 0;
+        while ($i0 < $count) {
+            var$6[$i0] = $i0 < $k ? $buf[$i0] : new cgc_CarState;
+            $i0 = $i0 + 1 | 0;
+        }
+        $c.$cars = var$5;
+        $c.$prevS = $rt_createDoubleArray($count);
+        $c.$queued = $rt_createBooleanArray($count);
+        $c.$offV = $rt_createDoubleArray($count);
+        $c.$allowV = $rt_createDoubleArray($count);
+        $c.$stopT0 = $rt_createDoubleArray($count);
+        $c.$shX = $rt_createDoubleArray($count);
+        $c.$shZ = $rt_createDoubleArray($count);
+    }
+    $c.$n5 = $count;
+    cga_World_loadAll($c);
+    $this.$n8 = $count;
+    $this.$pk = (-1);
+    $k = 0;
+    while (true) {
+        $count = $this.$n8;
+        if ($k >= $count)
+            break;
+        $c = cgr_Race_car($this, $k);
+        if ($c.$me0)
+            $this.$pk = $k;
+        $c.$ap = 0;
+        $c.$apBlock = 0;
+        $c.$apHold = 0.0;
+        $c.$apT0 = 0.0;
+        $c.$apR0 = 0.0;
+        $c.$apIn = 0.0;
+        $c.$apArm = 0;
+        $c.$pitWas = 0;
+        $c.$penalty = 0.0;
+        $c.$penJump = 0;
+        $c.$penPit = 0;
+        $c.$tlN = 0;
+        $c.$tlPen = 0;
+        $c.$tlOff = 0;
+        $c.$tlOnT = 0.0;
+        cgr_Timing_resetCar($c);
+        $c.$fS = $c.$s0;
+        $c.$fLaps0 = $c.$laps0;
+        $c.$estT = 0.0;
+        $c.$lapsDown = 0.0;
+        $k = $k + 1 | 0;
+    }
+    cgr_Rules_reset($this.$rules, $count);
+    $this.$limIn = 0;
+    $this.$core1.$limOn = $this.$tt0 && !$this.$ttFly ? 1 : 0;
+    $this.$stops0 = 0;
+    $c = $this.$world0;
+    $c.$pitFast = ($this.$pitL00 + $this.$pitL10) / 2.0;
+    $c.$pitMid0 = $this.$pitMid1;
+    cga_World_planPits($c, $this.$laps1, $this.$mustPit, $this.$seed1);
+    cga_World_skyStart($this.$world0, $this.$laps1, $this.$seed1);
+    $c = $this.$world0.$sc0;
+    $q = new cgr_Race$start$lambda$_10_0;
+    $q.$_0110 = $this;
+    $c.$sink = $q;
+    cga_SafetyCar_plan($c, $this.$laps1, !$this.$tt0 && !$this.$tut0 ? $this.$scMode : 0, $this.$seed1);
+    cga_World_initDrivers($this.$world0, $this.$diff0);
+    $c = cgr_Race_player($this);
+    $count = $this.$tt0;
+    $s0 = !$count ? (-1.0) : 0.0;
+    a: {
+        $this.$raceT = $s0;
+        if ($count && $c !== null) {
+            $s0 = !$this.$ttFly ? $c.$boxS :  -cgr_Race_flyDist($this);
+            $d0 = jl_Math_floor(cgt_TrackData_wrapS($this.$tr1, $s0) / $this.$tr1.$ds);
+            $q = $this.$tr1;
+            $i0 = $d0 % $q.$n3 | 0;
+            $d0 = !$this.$ttFly ? $q.$pitSide * $this.$pitMid1 : $this.$world0.$line4.data[$i0];
+            $q = cgt_TrackData_at($q, $s0, $d0, new cgt_TrackData$At);
+            $c.$x1 = $q.$x0;
+            $c.$y0 = $q.$y;
+            $c.$z0 = $q.$z;
+            $c.$h1 = $q.$h2;
+            $c.$s0 = cgt_TrackData_wrapS($this.$tr1, $s0);
+            $c.$d = $d0;
+            $c.$idx0 = $q.$i0;
+            $c.$pitDone = 1;
+            $count = $this.$ttFly;
+            $c.$pside = !$count ? 1.0 : 0.0;
+            if ($count) {
+                $c.$v0 = $this.$world0.$prof.data[$c.$ti].data[$i0] * 0.92;
+                $r = $c.$ratio0;
+                $c.$gear = 8;
+                $g = 1;
+                while (true) {
+                    if ($g > 8)
+                        break a;
+                    if (cgc_Phy_rpmFor($c.$v0 * 3.6, $g, $r) < 11200.0)
+                        break;
+                    $g = $g + 1 | 0;
+                }
+                $c.$gear = $g;
+            }
+        }
+    }
+    $this.$lightsT = 0.0;
+    $this.$lightsOn = 0;
+    $this.$goT = 1.0 + cgr_Race_raceRnd($this) * 1.5;
+    $this.$paused0 = 0;
+    $this.$endTimer = (-1.0);
+    cgr_Timing_reset($this.$timing, $this.$n8);
+    if ($this.$tt0)
+        cgr_Events_add($this.$ev, 68, $this.$pk, !$this.$ttFly ? 0.0 : 1.0, 0.0);
+    cgr_Formation_start($this.$form, $this.$formMode);
+    $this.$phase0 = (-1);
+    cgr_Race_setPhase($this, 1);
+    cga_World_storeAll($this.$world0);
+},
+cgr_Race_flyDist = $this => {
+    let $d;
+    $d = 0.0;
+    while ($d < 420.0 && jl_Math_abs($this.$world0.$ks0.data[jl_Math_floor(cgt_TrackData_wrapS($this.$tr1,  -$d - 30.0) / $this.$tr1.$ds) % $this.$tr1.$n3 | 0]) < 0.002857142857142857) {
+        $d = $d + $this.$tr1.$ds;
+    }
+    return jl_Math_max(80.0, $d);
+},
+cgr_Race_step = ($this, $h) => {
+    let var$2, $nl, $aiGo, var$5, var$6, var$7, $k;
+    cgr_Events_clear($this.$ev);
+    $this.$ran = 0;
+    $this.$zeroClutch = 0;
+    if (!$this.$paused0 && !(!cgr_Race_racing($this) && $this.$phase0 != 7) && $this.$n8) {
+        cga_World_loadAll($this.$world0);
+        $this.$simT = $this.$simT + $h;
+        if ($this.$phase0 == 1)
+            cgr_Race_setPhase($this, $this.$form.$on1 ? 2 : $this.$raceT >= 0.0 ? 5 : 4);
+        if ($this.$phase0 == 7) {
+            cgr_Race_worldStep($this, $h, 0, 1);
+            $this.$raceT = $this.$raceT + $h;
+            cga_World_storeAll($this.$world0);
+            return;
+        }
+        var$2 = $this.$form;
+        if (var$2.$on1) {
+            var$2.$t11 = var$2.$t11 + $h;
+            cgr_Race_worldStep(var$2.$r1, $h, 1, 1);
+            cgr_Formation_playerRules(var$2, $h);
+            $nl = 1;
+            $aiGo = 0;
+            a: {
+                while (true) {
+                    var$5 = var$2.$r1;
+                    if ($aiGo >= var$5.$n8)
+                        break;
+                    if (!(cgr_Race_car(var$5, $aiGo)).$fParked) {
+                        $nl = 0;
+                        break a;
+                    }
+                    $aiGo = $aiGo + 1 | 0;
+                }
+            }
+            if (!$nl)
+                var$2.$allT = (-1.0);
+            else {
+                if (var$2.$allT < 0.0)
+                    var$2.$allT = 0.0;
+                $h = var$2.$allT + $h;
+                var$2.$allT = $h;
+                if ($h > 2.5)
+                    cgr_Formation_end(var$2);
+            }
+            if (!$this.$form.$on1)
+                cgr_Race_setPhase($this, 4);
+            else if ($this.$phase0 == 2) {
+                $nl = 0;
+                b: {
+                    c: {
+                        while ($nl < $this.$n8) {
+                            var$2 = cgr_Race_car($this, $nl);
+                            if (var$2.$fParked)
+                                break c;
+                            if (!var$2.$gp && var$2.$fTarget - cgr_Timing_progress($this.$timing, var$2) < 300.0)
+                                break c;
+                            $nl = $nl + 1 | 0;
+                        }
+                        $nl = 0;
+                        break b;
+                    }
+                    $nl = 1;
+                }
+                if ($nl)
+                    cgr_Race_setPhase($this, 3);
+            }
+            cga_World_storeAll($this.$world0);
+            return;
+        }
+        var$6 = $this.$raceT;
+        if (var$6 >= 0.0)
+            $this.$raceT = var$6 + $h;
+        else {
+            var$7 = $this.$lightsT + $h;
+            $this.$lightsT = var$7;
+            $nl = jl_Math_min0(5, jl_Math_floor(var$7) | 0);
+            if ($nl != $this.$lightsOn) {
+                $this.$lightsOn = $nl;
+                cgr_Events_add($this.$ev, 2, (-1), $nl, 0.0);
+            }
+            $nl = $this.$pk;
+            if ($nl >= 0) {
+                var$2 = $this.$rules;
+                var$5 = cgr_Race_car(var$2.$r0, $nl);
+                if (!var$2.$jSet) {
+                    var$2.$jSet = 1;
+                    var$2.$jx = var$5.$x1;
+                    var$2.$jz = var$5.$z0;
+                } else if (!var$5.$penJump && cgu_JsMath_hypot(var$5.$x1 - var$2.$jx, var$5.$z0 - var$2.$jz) > (cgr_Rules_lv(var$2)).$jump0) {
+                    var$5.$penJump = 1;
+                    cgr_Rules_post(var$2, cgr_Rules_rec(var$2, $nl, 0, var$5.$s0, (cgr_Rules_lv(var$2)).$pen));
+                }
+            }
+            if ($this.$lightsT > 5.0 + $this.$goT) {
+                $this.$raceT = 0.0;
+                $this.$lightsOn = 0;
+                cgr_Events_add0($this.$ev, 3);
+                cgr_Events_add($this.$ev, 8, (-1), 0.0, 0.0);
+                cgr_Race_setPhase($this, 5);
+            }
+        }
+        $aiGo = $this.$raceT < 0.0 && $this.$modeRace ? 0 : 1;
+        d: {
+            cgr_Race_worldStep($this, $h, 1, $aiGo);
+            if ($this.$raceT > 0.0) {
+                $k = 0;
+                while (true) {
+                    if ($k >= $this.$n8)
+                        break d;
+                    cgr_Timing_record($this.$timing, $k);
+                    $k = $k + 1 | 0;
+                }
+            }
+        }
+        $k = 0;
+        while ($k < $this.$n8) {
+            cgr_Rules_afterMove($this.$rules, $k, $h);
+            $k = $k + 1 | 0;
+        }
+        var$7 = $this.$endTimer;
+        if (var$7 > 0.0) {
+            $h = var$7 - $h;
+            $this.$endTimer = $h;
+            if ($h <= 0.0) {
+                $this.$endTimer = (-1.0);
+                cgr_Race_setPhase($this, 7);
+                cgr_Events_add0($this.$ev, 6);
+            }
+        }
+        cga_World_storeAll($this.$world0);
+        return;
+    }
+},
+cgr_Race_playerFinished = $this => {
+    $this.$endTimer = 3.5;
+    cgr_Events_add($this.$ev, 5, $this.$pk, 0.0, 0.0);
+    cgr_Race_setPhase($this, 6);
+},
+cgr_Race_testFinish = ($this, $rank, $pen) => {
+    let $t0, $at, $ord, $q, $p, var$8, $c, var$10;
+    if ($this.$phase0 == 5 && $this.$endTimer <= 0.0) {
+        cga_World_loadAll($this.$world0);
+        $t0 = 84.2 * $this.$laps1;
+        $at = $this.$n8;
+        $ord = $rt_createIntArray($at).data;
+        $at = jl_Math_max0(1, jl_Math_min0($at - 2 | 0, $rank)) - 1 | 0;
+        $q = 0;
+        $p = 0;
+        while ($p < $this.$n8) {
+            var$8 = $rt_compare($p, $at);
+            $rank = !var$8 ? $q : $q != $this.$pk ? $q : $q + 1 | 0;
+            if (var$8)
+                $q = $rank + 1 | 0;
+            else {
+                var$8 = $this.$pk;
+                $q = $rank;
+                $rank = var$8;
+            }
+            $ord[$p] = $rank;
+            $p = $p + 1 | 0;
+        }
+        $p = 0;
+        while (true) {
+            $rank = $this.$n8;
+            if ($p >= $rank)
+                break;
+            $c = cgr_Race_car($this, $ord[$p]);
+            var$10 = $p;
+            $c.$best0 = 82.6 + var$10 * 0.137;
+            if ($p == $at)
+                $c.$penalty = $c.$penalty + $pen;
+            if ($p >= ($this.$n8 - 2 | 0))
+                $c.$laps0 = $this.$laps1 - 1 | 0;
+            else {
+                $c.$finished = 1;
+                $c.$laps0 = $this.$laps1;
+                $c.$finishT = $t0 + var$10 * 1.7 + $rt_imul($p, $p) * 0.113 + $c.$penalty;
+                cgr_Timing_setFinished($this.$timing, $ord[$p]);
+            }
+            $p = $p + 1 | 0;
+        }
+        $this.$raceT = $t0 + $rank * 1.7 + $rt_imul($rank, $rank) * 0.113;
+        cga_World_storeAll($this.$world0);
+        cgr_Race_playerFinished($this);
+        return;
+    }
+},
+cgr_Race_endSoon = ($this, $sec) => {
+    if ($this.$endTimer <= 0.0)
+        $this.$endTimer = $sec;
+},
+cgr_Race_worldStep = ($this, $h, $contacts, $ai) => {
+    let $live, $c, var$6, $k, var$8, var$9, var$10, var$11, var$12, var$13, var$14, var$15, var$16, var$17, var$18, var$19;
+    $live = cgr_Race_racing($this);
+    $c = $this.$world0;
+    $c.$raceT0 = $this.$raceT;
+    $c.$simT1 = $this.$simT;
+    $c.$t1s0 = $this.$t1s;
+    var$6 = $this.$form;
+    $c.$formT = var$6.$t11;
+    $c.$otdet1 = $this.$otdet0;
+    $c.$modeRace0 = $this.$modeRace;
+    $c.$live3 = $live;
+    $c.$formOn0 = var$6.$on1;
+    $c.$tut2 = $this.$tut0;
+    $c.$aiPhys = $this.$aiPhys0;
+    $c.$ev2 = 0;
+    $k = 0;
+    while ($k < $this.$n8) {
+        $c = cgr_Race_car($this, $k);
+        cgr_Race_env($this, $c, $live, $h);
+        $c.$ev0 = 0;
+        if (!$c.$me0) {
+            $c.$steerA = 1.0;
+            $c.$weight = 1.0;
+            $c.$dead0 = 10.0;
+            $c.$ramp = 0;
+            $c.$guard = 1;
+            $c.$aeroAuto0 = 1;
+            $c.$gearAuto = 1;
+            $c.$clutchOn0 = 0;
+            $c.$df = 0.0;
+            $c.$ratio0 = 1.0;
+            $c.$bias = 56.0;
+            $c.$charge = 2.0;
+            $c.$modeKW = 220.0;
+            $c.$pitTyre = (-1);
+            $c.$boxS = 0.0;
+        }
+        $k = $k + 1 | 0;
+    }
+    if ($contacts) {
+        $c = $this.$world0;
+        var$8 = 0;
+        while (var$8 < $c.$n5) {
+            var$6 = $c.$cars.data[var$8];
+            var$9 = var$8 + 1 | 0;
+            var$10 = var$9;
+            while (var$10 < $c.$n5) {
+                var$11 = $c.$cars.data[var$10];
+                if (cga_World_conPair($c, var$6, var$11)) {
+                    cga_World_carVel($c, var$6);
+                    var$12 = $c.$cvx;
+                    var$13 = $c.$cvz;
+                    cga_World_carVel($c, var$11);
+                    var$14 = $c.$cvx;
+                    var$15 = $c.$cvz;
+                    cga_World_footSAT($c, var$6, var$6.$x1 + var$12 * $h, var$6.$z0 + var$13 * $h, var$11, var$11.$x1 + var$14 * $h, var$11.$z0 + var$15 * $h);
+                    if (cgu_JsMath_truthy($c.$satPen)) {
+                        var$16 = $c.$satNx;
+                        var$17 = $c.$satNz;
+                        var$18 = (var$14 - var$12) * var$16 + (var$15 - var$13) * var$17;
+                        if (var$18 < 0.0) {
+                            cga_World_blame($c, var$8, var$10, var$16, var$17);
+                            cga_World_unClose($c, var$8, var$10, var$16, var$17, var$18);
+                        }
+                    }
+                }
+                var$10 = var$10 + 1 | 0;
+            }
+            var$8 = var$9;
+        }
+    }
+    if ($this.$pk >= 0)
+        cgr_Race_playerStep($this, $h, $live);
+    if ($ai) {
+        $c = $this.$world0;
+        cga_SafetyCar_step($c.$sc0, $h);
+        var$18 = jl_Math_exp( -$h * 14.0);
+        $ai = 0;
+        while ($ai < $c.$n5) {
+            $c.$queued.data[$ai] = 0;
+            var$19 = $c.$shX.data;
+            var$19[$ai] = var$19[$ai] * var$18;
+            var$19 = $c.$shZ.data;
+            var$19[$ai] = var$19[$ai] * var$18;
+            $ai = $ai + 1 | 0;
+        }
+        $ai = 0;
+        if (!$c.$formOn0)
+            cga_World_skyStep($c, $h);
+        var$8 = 0;
+        while (var$8 < $c.$n5) {
+            if (!$c.$cars.data[var$8].$me0) {
+                if ($c.$formOn0)
+                    cga_World_formAI($c, var$8, $h);
+                else if (!$c.$aiPhys)
+                    cga_World_updateAI($c, var$8, $h);
+                else {
+                    cga_World_decidePhys($c, var$8, $h);
+                    $c.$queued.data[var$8] = 1;
+                    $ai = 1;
+                }
+            }
+            var$8 = var$8 + 1 | 0;
+        }
+        if ($ai)
+            cga_World_flushPhys($c, $h);
+        if (!$c.$formOn0)
+            cga_Drivers_statStep($c.$drv, $h);
+    }
+    if ($contacts)
+        cga_World_contactResolve($this.$world0, $h);
+    if ($this.$world0.$ev2 & 1)
+        cgr_Events_add($this.$ev, 9, $this.$pk, 0.0, 0.0);
+},
+cgr_Race_env = ($this, $c, $live, $h) => {
+    $c.$live2 = $live;
+    $c.$racing0 = $live && $this.$raceT > 0.0 ? 1 : 0;
+    $c.$raceT1 = $this.$raceT;
+    $c.$simT0 = $this.$simT;
+    $c.$formOn1 = $this.$form.$on1;
+    $c.$tut1 = $this.$tut0;
+    $c.$dt = $h;
+},
+cgr_Race_playerStep = ($this, $h, $live) => {
+    let $k, $c, var$5, var$6, var$7, var$8, $thr, $brk, $lim, $e, $prevS;
+    $k = $this.$pk;
+    $c = cgr_Race_car($this, $k);
+    var$5 = $this.$form;
+    if (var$5.$on1) {
+        var$6 = var$5.$r1.$world0;
+        var$7 = var$6.$cars.data[$k];
+        if (var$7.$gOn) {
+            cga_World_formGlide(var$6, var$7, $h);
+            cga_World_formCool(var$6, var$7, $h);
+            var$8 = 1;
+        } else if (!var$7.$fParked)
+            var$8 = 0;
+        else {
+            cga_World_formHold(var$6, var$7, $h);
+            var$7.$steer = 0.0;
+            var$7.$gear = 1;
+            var$7.$rpm = 4000.0;
+            var$7.$lrpm = 4000.0;
+            cga_World_formCool(var$6, var$7, $h);
+            var$8 = 1;
+        }
+        if (var$8 ? 1 : cgr_Formation_creep(var$5, cgr_Race_car(var$5.$r1, $k), $h))
+            return;
+    }
+    cgr_Race_env($this, $c, $live, $h);
+    cgc_CarCore_controls($this.$core1, $c);
+    $thr = $c.$cThr;
+    $brk = $c.$cBrk;
+    cgr_Rules_autoPitCheck($this.$rules, $k, $live, $h);
+    if ($c.$ap) {
+        cgr_Rules_autoPitDrive($this.$rules, $k);
+        $thr = $c.$uThr;
+        $brk = $c.$uBrk;
+        $c.$xmode = 0;
+        $c.$uOtOn = 0;
+        $this.$zeroClutch = 1;
+    }
+    if ($this.$form.$on1 && $c.$fa) {
+        cga_World_formDrive($this.$world0, $k, $h);
+        $thr = $c.$uThr;
+        $brk = $c.$uBrk;
+        $c.$xmode = 0;
+        $c.$uOtOn = 0;
+        $this.$zeroClutch = 1;
+    }
+    if (cga_SafetyCar_on($this.$world0.$sc0) && $live && !$c.$inPit0 && !$c.$ap && !$c.$finished) {
+        $lim = cga_SafetyCar_cap($this.$world0.$sc0, $k);
+        $thr = $thr * cgu_JsMath_clamp(($lim - $c.$v0) / 0.8, 0.0, 1.0);
+        $e = $c.$v0;
+        if ($e > $lim + 2.0)
+            $brk = jl_Math_max($brk, cgu_JsMath_clamp(($e - $lim - 2.0) * 0.05, 0.0, 0.6));
+        $c.$uOtOn = 0;
+    }
+    $prevS = $c.$s0;
+    $this.$x02 = $c.$x1;
+    $this.$y00 = $c.$y0;
+    $this.$z00 = $c.$z0;
+    $this.$h00 = $c.$h1;
+    $this.$v01 = $c.$v0;
+    $this.$spin0 = $c.$lSpin <= 0.0 ? 0 : 1;
+    $this.$steer00 = $c.$steer;
+    $this.$off00 = jl_Math_abs($c.$d) <= cgt_TrackData_hwAt($this.$tr1, $c.$s0) + 1.4 ? 0 : 1;
+    $this.$brk0 = $brk;
+    $c.$uThr = $thr;
+    $c.$uBrk = $brk;
+    $c.$uCin = $this.$cin && !$this.$zeroClutch ? 1 : 0;
+    $c.$uRnd = cgu_Rng_next0($c);
+    $c.$uAp = !$c.$ap ? 0 : 1;
+    $c.$uFa = !$c.$fa ? 0 : 1;
+    cgr_Race_env($this, $c, $live, $h);
+    $c.$ev0 = 0;
+    var$5 = $this.$core1;
+    var$6 = $this.$form;
+    var$5.$revOk = var$6.$on1 && !$c.$fa && cgr_Formation_revZone(var$6, $c) ? 1 : 0;
+    cgc_CarCore_physics($this.$core1, $c);
+    $this.$core1.$revOk = 0;
+    $this.$ran = 1;
+    cgr_Events_add($this.$ev, 7, $k, $c.$ev0, 0.0);
+    if ($c.$ev0 & 4096)
+        $this.$stops0 = $this.$stops0 + 1 | 0;
+    if ($live && cgr_Race_pitDue($this) && !$this.$form.$on1 && $c.$laps0 >= 1.0 && !$c.$ap) {
+        var$5 = $this.$tr1;
+        $e = var$5.$tl0 - cgt_TrackData_pitRel(var$5, $c.$s0);
+        if ($e < 450.0 && $e + jl_Math_max(0.0, $c.$v0) * $h >= 450.0)
+            cgr_Events_add($this.$ev, 53, $k, $this.$tr1.$pitSide, 0.0);
+    }
+    if ($live && $this.$core1.$pitMan && $this.$tr1.$hasPit && !$this.$form.$on1 && !$c.$ap)
+        cgr_Race_pitLim($this, $k, $c);
+    if ($live)
+        cgr_Timing_advance($this.$timing, $k, $prevS);
+},
+cgr_Race_pitLim = ($this, $k, $c) => {
+    let $rr, var$4, var$5, $in;
+    a: {
+        b: {
+            $rr = cgt_TrackData_pitRel($this.$tr1, $c.$s0);
+            if (!$c.$inPit0) {
+                var$4 = $c.$d;
+                var$5 = $this.$tr1;
+                if (var$4 * var$5.$pitSide > cgt_TrackData_hwAt(var$5, $c.$s0)) {
+                    var$5 = $this.$tr1;
+                    if ($rr > var$5.$tl0 - var$5.$pitTapIn)
+                        break b;
+                    if ($rr < var$5.$pitT)
+                        break b;
+                }
+            }
+            $in = 0;
+            break a;
+        }
+        $in = 1;
+    }
+    if ($in && !$this.$limIn && !$this.$core1.$limOn && $c.$v0 > 22.2)
+        cgr_Events_add($this.$ev, 55, $k, 0.0, 0.0);
+    $this.$limIn = $in;
+    if ($c.$pitWas && !$c.$inPit0 && $this.$core1.$limOn && $rr > $this.$tr1.$pitLen / 2.0)
+        cgr_Events_add($this.$ev, 55, $k, 1.0, 0.0);
+},
+cgr_Race_pitDue = $this => {
+    return $this.$stops0 < $this.$mustPit && $this.$pk >= 0 && !(cgr_Race_player($this)).$finished ? 1 : 0;
+};
 function cga_World() {
     let a = this; jl_Object.call(a);
     a.$tr = null;
@@ -67162,6 +66685,66 @@ cga_World_formDrive = ($this, $k, $dt) => {
     $c.$faThr = $thr;
     $c.$uThr = $thr;
     $c.$uBrk = $brk;
+};
+function cgr_RaceSession$Car() {
+    let a = this; jl_Object.call(a);
+    a.$team1 = null;
+    a.$ti0 = 0;
+    a.$num5 = 0;
+    a.$k10 = 0;
+    a.$name2 = null;
+    a.$code1 = null;
+    a.$me1 = 0;
+    a.$model0 = null;
+    a.$st = null;
+    a.$px1 = 0.0;
+    a.$py1 = 0.0;
+    a.$pz1 = 0.0;
+    a.$ph0 = 0.0;
+    a.$ppitch = 0.0;
+    a.$proll = 0.0;
+    a.$hasPrev = 0;
+    a.$rx = 0.0;
+    a.$ry = 0.0;
+    a.$rz = 0.0;
+    a.$rh = 0.0;
+    a.$rpitch = 0.0;
+    a.$rroll = 0.0;
+    a.$wheelRot = 0.0;
+    a.$lodFar = 0;
+    a.$lastPos = 0;
+    a.$visV = 0.0;
+    a.$visA = 0.0;
+    a.$visLat = 0.0;
+    a.$visPitch = 0.0;
+    a.$visRoll = 0.0;
+    a.$visT = 0.0;
+    a.$visSmoke = 0.0;
+    a.$visB = 0.0;
+    a.$visSpark = 0.0;
+    a.$visBurst = 0.0;
+    a.$visSpray = 0.0;
+    a.$visDirt = 0.0;
+    a.$visMark = null;
+    a.$pshX = 0.0;
+    a.$pshZ = 0.0;
+}
+let cgr_RaceSession$Car__init_ = ($this, $team, $ti, $k, $name, $code, $me, $model) => {
+    $this.$lodFar = (-1);
+    $this.$visV = NaN;
+    $this.$team1 = $team;
+    $this.$ti0 = $ti;
+    $this.$k10 = $k;
+    $this.$num5 = cgr_CarNumber_of($ti, $k);
+    $this.$name2 = $name;
+    $this.$code1 = $code;
+    $this.$me1 = $me;
+    $this.$model0 = $model;
+},
+cgr_RaceSession$Car__init_0 = (var_0, var_1, var_2, var_3, var_4, var_5, var_6) => {
+    let var_7 = new cgr_RaceSession$Car();
+    cgr_RaceSession$Car__init_(var_7, var_0, var_1, var_2, var_3, var_4, var_5, var_6);
+    return var_7;
 },
 cgr_PitCrew = $rt_classWithoutFields(),
 cgr_PitCrew_W = null,
@@ -67501,8 +67084,8 @@ cgr_PitCrew_follow = ($s, $sv, $i, $to, $lag, $dt, $jump) => {
 cgr_PitCrew_lerp = ($a, $b, $k) => {
     cgr_PitCrew_$callClinit();
     return $a + ($b - $a) * $k;
-};
-let cgr_PitCrew_ang = $a => {
+},
+cgr_PitCrew_ang = $a => {
     cgr_PitCrew_$callClinit();
     return jl_Math_atan2(jl_Math_sin($a), jl_Math_cos($a));
 },
@@ -67676,8 +67259,8 @@ cgr_GhostCar_visible = () => {
     cgr_GhostCar_$callClinit();
     var$1 = cgr_GhostCar_group;
     return var$1 !== null && (var$1.visible ? 1 : 0) ? 1 : 0;
-},
-cgr_GhostCar_pos = () => {
+};
+let cgr_GhostCar_pos = () => {
     cgr_GhostCar_$callClinit();
     return cgr_GhostCar_visible() ? cgr_GhostCar_P : null;
 },
@@ -69301,7 +68884,9 @@ cgr_Rules_giveStep = ($this, $k, $f, $dt) => {
         cgr_Events_add($this.$r0.$ev, 42, $k, !$gave ? 0.0 : 1.0, 0.0);
         return;
     }
-    if ($c.$me0 && $near && $c.$uThr < 0.2) {
+    if ($c.$uThr >= 0.2)
+        $f.$giveOk = 0.0;
+    else if ($c.$me0 && $near) {
         a: {
             var$10 = $c.$ti;
             if (var$10 >= 0) {
@@ -69604,6 +69189,432 @@ function cgr_Rules$Rec() {
     a.$total = 0.0;
     a.$val2 = 0.0;
 }
+function cgr_Formation() {
+    let a = this; jl_Object.call(a);
+    a.$r1 = null;
+    a.$at17 = null;
+    a.$on1 = 0;
+    a.$mode0 = 0;
+    a.$t11 = 0.0;
+    a.$allT = 0.0;
+    a.$parkT = 0.0;
+    a.$stallT = 0.0;
+    a.$stuckT = 0.0;
+    a.$otT = 0.0;
+    a.$otWarn = 0;
+    a.$wrong = 0;
+    a.$cue1 = 0;
+    a.$uiHold = 0;
+    a.$stallLim = 0.0;
+}
+let cgr_Formation_rem = ($this, $c) => {
+    return $c.$fTarget - cgr_Timing_progress($this.$r1.$timing, $c);
+},
+cgr_Formation_start = ($this, $formMode) => {
+    let $p, $k, $c, var$5, var$6, $pole, var$8, var$9, var$10, var$11, $fp0;
+    $p = $this.$r1;
+    $this.$on1 = $p.$modeRace && !$p.$tut0 && $formMode ? 1 : 0;
+    $this.$mode0 = $formMode;
+    $this.$t11 = 0.0;
+    $this.$allT = (-1.0);
+    $this.$parkT = (-1.0);
+    $this.$stallT = 0.0;
+    $this.$stallLim = 15.0;
+    $this.$stuckT = 0.0;
+    $this.$otWarn = 0;
+    $this.$otT = 0.0;
+    $this.$wrong = (-1);
+    $this.$cue1 = 0;
+    $p = cgr_Race_player($p);
+    if ($p !== null) {
+        $p.$fa = 0;
+        $p.$fParked = 0;
+        $p.$gOn = 0;
+        $p.$bT = !$this.$on1 ? 300.0 : 110.0;
+    }
+    if (!$this.$on1)
+        return;
+    $k = 0;
+    a: {
+        while (true) {
+            $c = $this.$r1;
+            if ($k >= $c.$n8) {
+                $k = 0;
+                break a;
+            }
+            if (!(cgr_Race_car($c, $k)).$gp)
+                break;
+            $k = $k + 1 | 0;
+        }
+    }
+    $c = $this.$r1;
+    var$5 = $c.$world0;
+    $formMode = (cgr_Race_car($c, $k)).$ti;
+    var$6 = var$5.$prof.data[$formMode];
+    $pole = var$5.$tr.$n3;
+    var$8 = $rt_createDoubleArray($pole);
+    var$9 = var$8.data;
+    $k = 0;
+    while ($k < $pole) {
+        var$9[$k] = cgu_JsMath_f32(var$6.data[$k] * 0.55);
+        $k = $k + 1 | 0;
+    }
+    $k = 0;
+    var$10 = $pole - 1 | 0;
+    while ($k < 2) {
+        var$11 = var$10;
+        while (var$11 >= 0) {
+            $formMode = (var$11 + 1 | 0) % $pole | 0;
+            $fp0 = jl_Math_sqrt(var$9[$formMode] * var$9[$formMode] + 10.0 * var$5.$tr.$ds);
+            if (var$9[var$11] > $fp0)
+                var$9[var$11] = cgu_JsMath_f32($fp0);
+            var$11 = var$11 + (-1) | 0;
+        }
+        $k = $k + 1 | 0;
+    }
+    var$5.$fp1 = var$8;
+    $k = 0;
+    while (true) {
+        $c = $this.$r1;
+        if ($k >= $c.$n8)
+            break;
+        $c = cgr_Race_car($c, $k);
+        $c.$fTarget = cgr_Timing_progress($this.$r1.$timing, $c) + cgr_Race_tl($this.$r1);
+        $c.$fS = $c.$s0;
+        $c.$fLaps0 = $c.$laps0;
+        $c.$fParked = 0;
+        $c.$gOn = 0;
+        $c.$fStuck = 0.0;
+        $c.$fGo = 1.0 + $c.$gp * 0.3;
+        $c.$wvPh = cgr_Race_raceRnd($this.$r1) * 6.283;
+        $c.$wvA = 0.0;
+        $k = $k + 1 | 0;
+    }
+    if ($p !== null && $p.$tyComp >= 0) {
+        $p.$tyT3 = 62.0;
+        $p.$tyT2 = 62.0;
+        $p.$tyT1 = 62.0;
+        $p.$tyT0 = 62.0;
+    }
+    if ($p !== null)
+        $p.$fa = $this.$mode0 != 2 ? 0 : 1;
+    cgr_Events_add($c.$ev, 60, $c.$pk, $this.$mode0 != 2 ? 0.0 : 1.0, 0.0);
+},
+cgr_Formation_end = $this => {
+    let $k, $p, $c, var$4, var$5;
+    $this.$on1 = 0;
+    $k = 0;
+    while (true) {
+        $p = $this.$r1;
+        if ($k >= $p.$n8)
+            break;
+        $c = cgr_Race_car($p, $k);
+        $c.$laps0 = $c.$fLaps0;
+        var$4 = $c.$fS;
+        $c.$s0 = var$4;
+        var$5 = $c.$col0;
+        $c.$d = var$5;
+        cgt_TrackData_at($this.$r1.$tr1, var$4, var$5, $this.$at17);
+        $p = $this.$at17;
+        $c.$x1 = $p.$x0;
+        $c.$z0 = $p.$z;
+        $c.$h1 = $p.$h2;
+        $c.$idx0 = $p.$i0;
+        $c.$v0 = 0.0;
+        $c.$yaw0 = 0.0;
+        $c.$dv = 0.0;
+        $c.$dvel = 0.0;
+        $c.$lane0 = 0.0;
+        $c.$laneT = 0.0;
+        $c.$dT = $c.$col0;
+        $c.$phT = 0.0;
+        cgr_Timing_resetCar($c);
+        $c.$finished = 0;
+        $c.$otAvail = 0;
+        $c.$otBonus = 0.0;
+        $c.$otActive = 0;
+        $c.$xmode = 0;
+        $c.$aero = 0.0;
+        $c.$fParked = 0;
+        $c.$gOn = 0;
+        $c.$fa = 0;
+        cgc_CarCore_rideHeight($this.$r1.$core1, $c, 0.0);
+        $k = $k + 1 | 0;
+    }
+    $p = cgr_Race_player($p);
+    $p.$steer = 0.0;
+    $p.$gear = 1;
+    cgc_CarCore_locate($this.$r1.$core1, $p);
+    $p = $this.$r1;
+    cgr_Timing_reset($p.$timing, $p.$n8);
+    $p = $this.$r1;
+    $p.$lightsT = 0.0;
+    $p.$lightsOn = 0;
+    $p.$goT = 1.0 + cgr_Race_raceRnd($p) * 1.5;
+    cgr_Events_add0($this.$r1.$ev, 4);
+},
+cgr_Formation_creep = ($this, $c, $dt) => {
+    let $rem, $dd, $p, $l, $kk, $dh;
+    if (!$c.$fa && jl_Math_abs($c.$v0) <= 0.6) {
+        $rem = cgr_Formation_rem($this, $c);
+        $dd = $c.$d - $c.$col0;
+        if (!($rem < (-2.0) && $rem > (-40.0)) && !(jl_Math_abs($rem) < 2.0 && jl_Math_abs($dd) >= 1.8))
+            return 0;
+        if (jl_Math_max($c.$brkK0, $c.$brkT0) >= 0.3 && jl_Math_max($c.$thrRamp, $c.$thrT0) <= 0.1) {
+            $p = cgr_Timing_progress($this.$r1.$timing, $c);
+            $l = cgu_JsMath_hypot($rem, $dd);
+            $kk = jl_Math_min(1.0, 1.6 * $dt / jl_Math_max(1.0E-6, $l));
+            cga_World_formPlace($this.$r1.$world0, $c, $p + $rem * $kk, $c.$d - $dd * $kk, 0);
+            $dh = cgu_JsMath_wrapPi((cgt_TrackData_at($this.$r1.$tr1, $c.$s0, $c.$d, $this.$at17)).$h2 - $c.$h1);
+            $c.$h1 = $c.$h1 + $dh * jl_Math_min(1.0, $dt * 3.0);
+            $c.$v0 = 0.0;
+            $c.$dvel = 0.0;
+            $c.$yaw0 = 0.0;
+            $c.$steer = 0.0;
+            $c.$gear = 1;
+            $c.$rpm = 4000.0;
+            cga_World_formCool($this.$r1.$world0, $c, $dt);
+            return 1;
+        }
+        return 0;
+    }
+    return 0;
+},
+cgr_Formation_slotAt = ($this, $c) => {
+    let var$2, $base, $TL, $k, var$6, $ss, $sd, $ds, var$10;
+    var$2 = $this.$r1;
+    $base = var$2.$gridLine0;
+    $TL = cgr_Race_tl(var$2);
+    $k = 0;
+    var$6 = $base - 15.0;
+    while (true) {
+        var$2 = $this.$r1;
+        if ($k >= var$2.$n8)
+            return (-1);
+        $ss = var$6 - $k * 8.0;
+        $sd = (!($k % 2 | 0) ? 1 : (-1)) * jl_Math_min(3.0, var$2.$hw0 - 2.0);
+        $ds = $c.$s0 - cgt_TrackData_wrapS($this.$r1.$tr1, $ss);
+        var$10 = $ds - $TL * jl_Math_floor($ds / $TL + 0.5);
+        if (var$10 > (-4.0) && var$10 < 3.6 && jl_Math_abs($c.$d - $sd) < 1.4)
+            break;
+        $k = $k + 1 | 0;
+    }
+    return $k;
+},
+cgr_Formation_playerRules = ($this, $h) => {
+    let $c, $k, $rem, $dd, $stopped, $s, $grid, $pc, $ot, $q, $o, $past, $boxed;
+    $c = cgr_Race_player($this.$r1);
+    $k = $this.$r1.$pk;
+    $this.$wrong = (-1);
+    $this.$cue1 = 0;
+    if (!$c.$fParked && !$c.$gOn) {
+        $rem = cgr_Formation_rem($this, $c);
+        $dd = $c.$d - $c.$col0;
+        $stopped = jl_Math_abs($c.$v0) >= 1.5 ? 0 : 1;
+        if (jl_Math_abs($rem) < 2.0 && jl_Math_abs($dd) < 1.8 && $stopped) {
+            cga_World_formGlideTo($this.$r1.$world0, $c, 1.5, $rt_createDoubleArrayFromData([$c.$fTarget, $c.$col0]));
+            cgr_Events_add($this.$r1.$ev, 61, $k, !$c.$fa ? 0.0 : 1.0, 0.0);
+            $this.$otWarn = 0;
+            return;
+        }
+        if (!($rem >= 300.0 && $rem >= 0.0)) {
+            if ($this.$parkT < 0.0) {
+                $this.$parkT = 0.0;
+                if (!$c.$fa)
+                    cgr_Events_add($this.$r1.$ev, 62, $k, 0.0, 0.0);
+            }
+            $this.$parkT = $this.$parkT + $h;
+        }
+        if ($c.$fa)
+            $this.$otWarn = 0;
+        else {
+            if ($this.$parkT >= 0.0 && jl_Math_abs($c.$v0) < 0.8) {
+                $s = cgr_Formation_slotAt($this, $c);
+                if ($s >= 0 && $s != $c.$gp)
+                    $this.$wrong = $s;
+                else if ($rem < (-2.0) && $rem > (-40.0))
+                    $this.$cue1 = 1;
+                else if (jl_Math_abs($rem) < 2.0)
+                    $this.$cue1 = 2;
+                else if ($rem > 0.0 && $rem < 20.0)
+                    $this.$cue1 = 3;
+            }
+            if ($this.$parkT > 30.0) {
+                $c.$fa = 2;
+                cgr_Events_add($this.$r1.$ev, 63, $k, 0.0, 0.0);
+            }
+            if ($this.$parkT < 0.0 && jl_Math_abs($c.$v0) < 1.0) {
+                $grid = cgr_Formation_onGrid($this, $c);
+                $this.$stallLim = !$grid ? 15.0 : 30.0;
+                if (cgr_Formation_busy($this, $c))
+                    $this.$stallT = 0.0;
+                else if (!$this.$uiHold && !($grid && cgr_Formation_aheadWaiting($this, $c))) {
+                    $pc = $this.$stallT + $h;
+                    $this.$stallT = $pc;
+                    if ($pc > $this.$stallLim) {
+                        $c.$fa = 1;
+                        $this.$stallT = 0.0;
+                        cgr_Events_add($this.$r1.$ev, 64, $k, 0.0, 0.0);
+                    }
+                }
+            } else
+                $this.$stallT = 0.0;
+            $pc = cgr_Timing_progress($this.$r1.$timing, $c);
+            $ot = 0;
+            $q = 0;
+            $dd = $pc - 5.5;
+            a: {
+                while (true) {
+                    $o = $this.$r1;
+                    if ($q >= $o.$n8)
+                        break;
+                    $o = cgr_Race_car($o, $q);
+                    if (!$o.$me0 && $o.$gp < $c.$gp && !$o.$fParked && cgr_Timing_progress($this.$r1.$timing, $o) < $dd) {
+                        $ot = 1;
+                        break a;
+                    }
+                    $q = $q + 1 | 0;
+                }
+            }
+            if ($ot) {
+                $pc = $this.$otT - $h;
+                $this.$otT = $pc;
+                $grid = $this.$otWarn;
+                if (!($grid && $pc > 0.0)) {
+                    $this.$otT = 4.0;
+                    cgr_Events_add($this.$r1.$ev, 65, $k, !$grid ? 1.0 : 0.0, 0.0);
+                }
+            } else if ($this.$otWarn)
+                cgr_Events_add($this.$r1.$ev, 66, $k, 0.0, 0.0);
+            $this.$otWarn = $ot;
+        }
+        if ($c.$fa) {
+            $past = $rem >= (-2.0) ? 0 : 1;
+            $boxed = $rem < 220.0 && jl_Math_abs($c.$v0) < 0.3 && $rem > 2.0 ? 1 : 0;
+            $h = !$past && !$boxed ? 0.0 : $this.$stuckT + $h;
+            $this.$stuckT = $h;
+            if (!(!$past && $h <= 6.0)) {
+                $this.$stuckT = 0.0;
+                cga_World_formGlideHome($this.$r1.$world0, $c);
+            }
+        }
+        return;
+    }
+    $this.$otWarn = 0;
+},
+cgr_Formation_busy = ($this, $c) => {
+    let var$2;
+    a: {
+        b: {
+            if (jl_Math_max($c.$thrK0, jl_Math_max($c.$thrRamp, $c.$thrT0)) <= 0.05 && jl_Math_max($c.$brkK0, $c.$brkT0) <= 0.05 && jl_Math_abs($c.$steerD) <= 0.05) {
+                if (!$c.$steerTOn0)
+                    break b;
+                if ($this.$r1.$core1.$tiltIn)
+                    break b;
+                if (jl_Math_abs($c.$steerT0) <= 0.05)
+                    break b;
+            }
+            var$2 = 1;
+            break a;
+        }
+        var$2 = 0;
+    }
+    return var$2;
+},
+cgr_Formation_moved = ($this, $c) => {
+    return cgr_Race_tl($this.$r1) - cgr_Formation_rem($this, $c);
+},
+cgr_Formation_onGrid = ($this, $c) => {
+    return cgr_Formation_moved($this, $c) >= 8.0 ? 0 : 1;
+},
+cgr_Formation_aheadWaiting = ($this, $c) => {
+    let $q, $o;
+    $q = 0;
+    while (true) {
+        $o = $this.$r1;
+        if ($q >= $o.$n8)
+            break;
+        $o = cgr_Race_car($o, $q);
+        if ($o.$gp == ($c.$gp - 1 | 0))
+            return cgr_Formation_moved($this, $o) >= 10.0 ? 0 : 1;
+        $q = $q + 1 | 0;
+    }
+    return 0;
+},
+cgr_Formation_revZone = ($this, $c) => {
+    let $rem;
+    if ($this.$parkT >= 0.0 && !$c.$fParked && !$c.$gOn) {
+        $rem = cgr_Formation_rem($this, $c);
+        return $rem < 2.0 && $rem >  -($this.$r1.$n8 * 8.0 + 40.0) ? 1 : 0;
+    }
+    return 0;
+},
+cgr_Formation_stallLeft = $this => {
+    let var$1, $left;
+    if ($this.$on1) {
+        var$1 = $this.$stallT;
+        if (var$1 > 0.0) {
+            $left = $this.$stallLim - var$1;
+            return $left > 5.0 ? (-1.0) : jl_Math_max(0.0, $left);
+        }
+    }
+    return (-1.0);
+},
+cgi_LookBack = $rt_classWithoutFields(),
+cgi_LookBack_held = null,
+cgi_LookBack_toggled = 0,
+cgi_LookBack_$callClinit = () => {
+    cgi_LookBack_$callClinit = $rt_eraseClinit(cgi_LookBack);
+    cgi_LookBack__clinit_();
+},
+cgi_LookBack_toggleMode = () => {
+    cgi_LookBack_$callClinit();
+    return jl_String_equals($rt_s(2102), cgs_Settings_a($rt_s(235)));
+},
+cgi_LookBack_press = $src => {
+    let var$2;
+    cgi_LookBack_$callClinit();
+    var$2 = cgi_LookBack_held.data;
+    if (var$2[$src])
+        return;
+    var$2[$src] = 1;
+    if (cgi_LookBack_toggleMode())
+        cgi_LookBack_toggled = cgi_LookBack_toggled ? 0 : 1;
+},
+cgi_LookBack_release = $src => {
+    cgi_LookBack_$callClinit();
+    cgi_LookBack_held.data[$src] = 0;
+},
+cgi_LookBack_reset = () => {
+    let var$1;
+    cgi_LookBack_$callClinit();
+    var$1 = cgi_LookBack_held.data;
+    var$1[2] = 0;
+    var$1[1] = 0;
+    var$1[0] = 0;
+    cgi_LookBack_toggled = 0;
+},
+cgi_LookBack_active = () => {
+    let var$1, var$2;
+    cgi_LookBack_$callClinit();
+    if (cgi_LookBack_toggleMode())
+        var$1 = cgi_LookBack_toggled;
+    else {
+        var$2 = cgi_LookBack_held.data;
+        var$1 = !var$2[0] && !var$2[1] && !var$2[2] ? 0 : 1;
+    }
+    return var$1;
+},
+cgi_LookBack__clinit_ = () => {
+    cgi_LookBack_held = $rt_createBooleanArray(3);
+},
+cgi_Controls$lambda$install$7$lambda$_48_0 = $rt_classWithoutFields(),
+cgi_Controls$lambda$install$7$lambda$_48_0_call$exported$0 = var$1 => {
+    var$1;
+    cgi_Controls_$callClinit();
+    if (ju_AbstractCollection_isEmpty(cgi_Controls_downs))
+        cgi_Controls_releaseNoFinger();
+};
 function cgu_Garage$Intro() {
     let a = this; jl_Object.call(a);
     a.$t5 = 0.0;
@@ -70842,157 +70853,111 @@ otcit_DoubleAnalyzer__clinit_ = () => {
     1764, 1767, 1771, 1774, 1777, 1781, 1784, 1787, 1791, 1794, 1797, 1801, 1804, 1807, 1811, 1814, 1817, 1821, 1824, 1827, 1831, 1834, 1837, 1841, 1844, 1847, 1851, 1854, 1857, 1861, 1864, 1867, 1870, 1874, 1877, 1880, 1884, 1887, 1890, 1894, 1897, 1900, 1904, 1907, 1910, 1914, 1917, 1920, 1924, 1927, 1930, 1934, 1937, 1940, 1944, 1947, 1950, 1954, 1957, 1960, 1963, 1967, 1970, 1973, 1977, 1980, 1983, 1987, 1990, 1993, 1997, 2000, 2003, 2007, 2010, 2013, 2017, 2020, 2023, 2027, 2030, 2033, 2037, 2040, 2043,
     2047, 2050, 2053, 2057, 2060, 2063, 2066, 2070, 2073, 2076, 2080, 2083, 2086, 2090, 2093, 2096, 2100, 2103, 2106, 2110, 2113, 2116, 2120]);
 },
-cgb_WebAudio = $rt_classWithoutFields(),
-cgb_WebAudio_create$js_body$_1 = () => {
-    try {
-        var C = window.AudioContext || window.webkitAudioContext;
-        return C ? new C() : null;
-    } catch (e){
-        return null;
-    }
-},
-cgb_WebAudio_resume$js_body$_2 = var$1 => {
-    try {
-        var p = var$1.resume();
-        if (p && p.catch) p.catch(function() {
-        });
-    } catch (e){
-    }
-},
-cgb_WebAudio_suspend$js_body$_3 = var$1 => {
-    try {
-        var$1.suspend();
-    } catch (e){
-    }
-},
-cgb_WebAudio_stopNow$js_body$_5 = var$1 => {
-    try {
-        var$1.stop();
-    } catch (e){
-    }
-    try {
-        var$1.disconnect();
-    } catch (e){
-    }
-},
-cgb_WebAudio_buffer$js_body$_6 = (var$1, var$2) => {
-    var b = var$1.createBuffer(1, var$2.length, var$1.sampleRate);
-    (b.getChannelData(0)).set(var$2);
-    return b;
-},
-cgb_WebAudio_buffer$js_body$_7 = (var$1, var$2, var$3) => {
-    var b = var$1.createBuffer(1, var$2.length, var$3);
-    (b.getChannelData(0)).set(var$2);
-    return b;
-},
-cgb_WebAudio_expose$js_body$_8 = (var$1, var$2, var$3, var$4, var$5, var$6, var$7, var$8) => {
-    window.__g26A = { ac : var$1, sh : var$2, f : var$3, g : var$4, gw : var$5, gm : var$6, cg : var$7, master : var$8 };
-},
 cgr_SafetyCarView = $rt_classWithoutFields(),
 cgr_SafetyCarView_group = null,
 cgr_SafetyCarView_wheel = null,
-cgr_SafetyCarView_lamp = null;
-let cgr_SafetyCarView_geos = null,
+cgr_SafetyCarView_lamp = null,
+cgr_SafetyCarView_geos = null,
 cgr_SafetyCarView_mats = null,
 cgr_SafetyCarView_tex = null,
 cgr_SafetyCarView_roll = 0.0,
 cgr_SafetyCarView_blink = 0.0,
 cgr_SafetyCarView_smoke = 0.0,
 cgr_SafetyCarView_px = 0.0,
-cgr_SafetyCarView_pz = 0.0,
-cgr_SafetyCarView_HULL = null,
+cgr_SafetyCarView_pz = 0.0;
+let cgr_SafetyCarView_HULL = null,
 cgr_SafetyCarView_CABIN = null,
 cgr_SafetyCarView_TP = null,
 cgr_SafetyCarView_$callClinit = () => {
     cgr_SafetyCarView_$callClinit = $rt_eraseClinit(cgr_SafetyCarView);
     cgr_SafetyCarView__clinit_();
 },
-cgr_SafetyCarView_prepare = var$1 => {
-    let var$2, var$3, var$4, var$5, var$6, var$7, var$8, $sp, var$10, $q, $tm, $sh;
+cgr_SafetyCarView_prepare = $S => {
+    let $m, $i, $w, $k, $a, $wg, $g, $sp, var$10, $q, $tm, $sh;
     cgr_SafetyCarView_$callClinit();
     cgr_SafetyCarView_dispose();
-    if (var$1 !== null) {
-        var$2 = var$1.$race2;
-        if (!var$2.$tt0 && !var$1.$tut && var$2.$scMode) {
+    if ($S !== null) {
+        $m = $S.$race2;
+        if (!$m.$tt0 && !$S.$tut && $m.$scMode) {
             cgr_SafetyCarView_group = new THREE.Group();
-            var$2 = cgr_CarMesh__init_();
-            cgr_SafetyCarView_body(var$2);
+            $m = cgr_CarMesh__init_();
+            cgr_SafetyCarView_body($m);
             cgr_CarModel_$callClinit();
-            cgr_SafetyCarView_add(var$2, cgr_CarModel_carbon, cgr_SafetyCarView_group);
-            var$1 = cgr_CarMesh__init_();
-            cgr_CarMesh_plain(var$1, 16777215, 1.0);
-            cgr_SafetyCarView_loft(var$1, cgr_SafetyCarView_HULL, 0.45, 0.008, 0.08, 0.19, 0.075, 0.135, 8, 8);
-            cgr_SafetyCarView_loft(var$1, cgr_SafetyCarView_HULL, 0.45, 0.008, 0.08, 0.19, 0.365, 0.425, 8, 8);
-            cgr_SafetyCarView_add(var$1, cgr_SafetyCarView_glow(16054527), cgr_SafetyCarView_group);
-            var$1 = cgr_CarMesh__init_();
-            cgr_CarMesh_plain(var$1, 16777215, 1.0);
-            cgr_CarMesh_box(var$1, 0.0, 0.76, cgr_SafetyCarView_X((-2.365)), 1.24, 0.05, 0.03, 0.0);
-            cgr_SafetyCarView_add(var$1, cgr_SafetyCarView_glow(16722460), cgr_SafetyCarView_group);
-            var$3 = 0;
-            while (var$3 < 2) {
-                var$1 = cgr_CarMesh__init_();
-                cgr_CarMesh_plain(var$1, 16777215, 1.0);
-                cgr_CarMesh_box(var$1, var$3 ? (-0.3) : 0.3, 1.36, cgr_SafetyCarView_X((-0.25)), 0.5, 0.1, 0.2, 0.0);
-                cgr_SafetyCarView_lamp.data[var$3] = otji_JSWrapper_wrap(cgr_SafetyCarView_add(var$1, cgr_SafetyCarView_glow(16751124), cgr_SafetyCarView_group));
-                var$3 = var$3 + 1 | 0;
+            cgr_SafetyCarView_add($m, cgr_CarModel_carbon, cgr_SafetyCarView_group);
+            $S = cgr_CarMesh__init_();
+            cgr_CarMesh_plain($S, 16777215, 1.0);
+            cgr_SafetyCarView_loft($S, cgr_SafetyCarView_HULL, 0.45, 0.008, 0.08, 0.19, 0.075, 0.135, 8, 8);
+            cgr_SafetyCarView_loft($S, cgr_SafetyCarView_HULL, 0.45, 0.008, 0.08, 0.19, 0.365, 0.425, 8, 8);
+            cgr_SafetyCarView_add($S, cgr_SafetyCarView_glow(16054527), cgr_SafetyCarView_group);
+            $S = cgr_CarMesh__init_();
+            cgr_CarMesh_plain($S, 16777215, 1.0);
+            cgr_CarMesh_box($S, 0.0, 0.76, cgr_SafetyCarView_X((-2.365)), 1.24, 0.05, 0.03, 0.0);
+            cgr_SafetyCarView_add($S, cgr_SafetyCarView_glow(16722460), cgr_SafetyCarView_group);
+            $i = 0;
+            while ($i < 2) {
+                $S = cgr_CarMesh__init_();
+                cgr_CarMesh_plain($S, 16777215, 1.0);
+                cgr_CarMesh_box($S, $i ? (-0.3) : 0.3, 1.36, cgr_SafetyCarView_X((-0.25)), 0.5, 0.1, 0.2, 0.0);
+                cgr_SafetyCarView_lamp.data[$i] = otji_JSWrapper_wrap(cgr_SafetyCarView_add($S, cgr_SafetyCarView_glow(16751124), cgr_SafetyCarView_group));
+                $i = $i + 1 | 0;
             }
-            var$4 = cgr_CarMesh__init_();
-            cgr_CarMesh_plain(var$4, 1382170, 0.15);
-            cgr_CarMesh_lathe(var$4, $rt_wrapArray($rt_arraycls($rt_doublecls), [$rt_createDoubleArrayFromData([0.2, (-0.13)]), $rt_createDoubleArrayFromData([0.32999999999999996, (-0.13)]), $rt_createDoubleArrayFromData([0.35, (-0.1)]), $rt_createDoubleArrayFromData([0.35, 0.1]), $rt_createDoubleArrayFromData([0.32999999999999996, 0.13]), $rt_createDoubleArrayFromData([0.24, 0.135])]), 28, 0.0, 0.0, 0.0, 1.0);
-            cgr_CarMesh_plain(var$4, 12173512, 0.9);
-            cgr_CarMesh_lathe(var$4, $rt_wrapArray($rt_arraycls($rt_doublecls), [$rt_createDoubleArrayFromData([0.245, 0.135]), $rt_createDoubleArrayFromData([0.235, 0.11]), $rt_createDoubleArrayFromData([0.06, 0.12]), $rt_createDoubleArrayFromData([0.001, 0.125])]), 28, 0.0, 0.0, 0.0, 1.0);
-            cgr_CarMesh_plain(var$4, 2764081, 0.4);
-            var$5 = 0;
-            while (var$5 < 5) {
-                var$6 = (var$5 * 2 | 0) * 3.141592653589793 / 5.0;
-                cgr_CarMesh_box(var$4, 0.122, jl_Math_sin(var$6) * 0.15, jl_Math_cos(var$6) * 0.15, 0.02, 0.075, 0.075, var$6);
-                var$5 = var$5 + 1 | 0;
+            $w = cgr_CarMesh__init_();
+            cgr_CarMesh_plain($w, 1382170, 0.15);
+            cgr_CarMesh_lathe($w, $rt_wrapArray($rt_arraycls($rt_doublecls), [$rt_createDoubleArrayFromData([0.2, (-0.13)]), $rt_createDoubleArrayFromData([0.32999999999999996, (-0.13)]), $rt_createDoubleArrayFromData([0.35, (-0.1)]), $rt_createDoubleArrayFromData([0.35, 0.1]), $rt_createDoubleArrayFromData([0.32999999999999996, 0.13]), $rt_createDoubleArrayFromData([0.24, 0.135])]), 28, 0.0, 0.0, 0.0, 1.0);
+            cgr_CarMesh_plain($w, 12173512, 0.9);
+            cgr_CarMesh_lathe($w, $rt_wrapArray($rt_arraycls($rt_doublecls), [$rt_createDoubleArrayFromData([0.245, 0.135]), $rt_createDoubleArrayFromData([0.235, 0.11]), $rt_createDoubleArrayFromData([0.06, 0.12]), $rt_createDoubleArrayFromData([0.001, 0.125])]), 28, 0.0, 0.0, 0.0, 1.0);
+            cgr_CarMesh_plain($w, 2764081, 0.4);
+            $k = 0;
+            while ($k < 5) {
+                $a = ($k * 2 | 0) * 3.141592653589793 / 5.0;
+                cgr_CarMesh_box($w, 0.122, jl_Math_sin($a) * 0.15, jl_Math_cos($a) * 0.15, 0.02, 0.075, 0.075, $a);
+                $k = $k + 1 | 0;
             }
-            var$7 = cgr_CarMesh_build(var$4);
-            var$1 = cgr_SafetyCarView_geos;
-            var$2 = otji_JSWrapper_wrap(var$7);
-            ju_ArrayList_add(var$1, var$2);
-            var$3 = 0;
-            while (var$3 < 4) {
-                var$8 = new THREE.Group();
+            $wg = cgr_CarMesh_build($w);
+            $S = cgr_SafetyCarView_geos;
+            $m = otji_JSWrapper_wrap($wg);
+            ju_ArrayList_add($S, $m);
+            $i = 0;
+            while ($i < 4) {
+                $g = new THREE.Group();
                 $sp = new THREE.Group();
-                var$1 = var$8.position;
-                var$5 = var$3 % 2 | 0;
-                var$6 = var$5 ? (-1) : 1;
-                var$10 = $rt_compare(var$3, 2);
-                var$1.set(var$6 * (var$10 >= 0 ? 0.9 : 0.88), 0.35, (var$10 >= 0 ? (-1) : 1) * 2.72 / 2.0);
-                if (var$5 == 1)
-                    var$8.rotation.y = 3.141592653589793;
-                $q = new THREE.Mesh(var$7, cgr_CarModel_carbon);
+                $S = $g.position;
+                $k = $i % 2 | 0;
+                $a = $k ? (-1) : 1;
+                var$10 = $rt_compare($i, 2);
+                $S.set($a * (var$10 >= 0 ? 0.9 : 0.88), 0.35, (var$10 >= 0 ? (-1) : 1) * 2.72 / 2.0);
+                if ($k == 1)
+                    $g.rotation.y = 3.141592653589793;
+                $q = new THREE.Mesh($wg, cgr_CarModel_carbon);
                 $q.position.z = (-1.75);
                 $sp.add($q);
-                var$8.add($sp);
-                cgr_SafetyCarView_group.add(var$8);
-                cgr_SafetyCarView_wheel.data[var$3] = otji_JSWrapper_wrap($sp);
-                var$3 = var$3 + 1 | 0;
+                $g.add($sp);
+                cgr_SafetyCarView_group.add($g);
+                cgr_SafetyCarView_wheel.data[$i] = otji_JSWrapper_wrap($sp);
+                $i = $i + 1 | 0;
             }
             cgr_SafetyCarView_tex = cgr_Gfx_canvasTex(512, 96, cgr_SafetyCarView$prepare$lambda$_1_0__init_0(), 0);
             $tm = new THREE.MeshLambertMaterial(cgb_Params_get(cgb_Params_n(cgb_Params_n(cgb_Params_b(cgb_Params_b(cgb_Params_b(cgb_Params_o(cgb_Params_of(), $rt_s(1024), cgr_SafetyCarView_tex), $rt_s(1025), 1), $rt_s(952), 0), $rt_s(1521), 1), $rt_s(1522), (-2.0)), $rt_s(1523), (-2.0))));
-            var$1 = cgr_SafetyCarView_mats;
-            var$2 = otji_JSWrapper_wrap($tm);
-            ju_ArrayList_add(var$1, var$2);
-            var$3 = 0;
-            while (var$3 < 3) {
-                var$5 = $rt_compare(var$3, 2);
-                var$8 = var$5 >= 0 ? new THREE.PlaneGeometry(1.1, 0.2) : new THREE.PlaneGeometry(1.7, 0.32);
-                var$1 = cgr_SafetyCarView_geos;
-                var$2 = otji_JSWrapper_wrap(var$8);
-                ju_ArrayList_add(var$1, var$2);
-                $q = new THREE.Mesh(var$8, $tm);
-                if (var$5 >= 0) {
+            $S = cgr_SafetyCarView_mats;
+            $m = otji_JSWrapper_wrap($tm);
+            ju_ArrayList_add($S, $m);
+            $i = 0;
+            while ($i < 3) {
+                $k = $rt_compare($i, 2);
+                $g = $k >= 0 ? new THREE.PlaneGeometry(1.1, 0.2) : new THREE.PlaneGeometry(1.7, 0.32);
+                $S = cgr_SafetyCarView_geos;
+                $m = otji_JSWrapper_wrap($g);
+                ju_ArrayList_add($S, $m);
+                $q = new THREE.Mesh($g, $tm);
+                if ($k >= 0) {
                     $q.position.set(0.0, 0.6, (-2.375));
                     $q.rotation.y = 3.141592653589793;
                 } else {
-                    $q.position.set(var$3 ? (-0.985) : 0.985, 0.55, (-0.05));
-                    $q.rotation.y = var$3 ? (-1.5707963267948966) : 1.5707963267948966;
+                    $q.position.set($i ? (-0.985) : 0.985, 0.55, (-0.05));
+                    $q.rotation.y = $i ? (-1.5707963267948966) : 1.5707963267948966;
                 }
                 cgr_SafetyCarView_group.add($q);
-                var$3 = var$3 + 1 | 0;
+                $i = $i + 1 | 0;
             }
             $sh = new THREE.Mesh(cgr_CarShape_shadow0(), cgr_CarModel_shadowMat);
             $sh.scale.z = 0.88;
@@ -71349,8 +71314,8 @@ cgr_GridMarks_geo = $g => {
 cgr_GridMarks_lin = $hex => {
     cgr_GridMarks_$callClinit();
     return (new THREE.Color($hex)).convertSRGBToLinear();
-};
-let cgr_GridMarks_build = ($tr, $g0, $hw) => {
+},
+cgr_GridMarks_build = ($tr, $g0, $hw) => {
     let $n, var$5, $cols, $cw, $wb, $nb, $rows, $x, $cv, $cx, $k, var$15, $y, $s0, $d, var$19, var$20, var$21, $tex, $paint, $wg, $ng;
     cgr_GridMarks_$callClinit();
     cgr_GridMarks_Tr = $tr;
@@ -71665,8 +71630,8 @@ cgr_GridMarks__clinit_ = () => {
     cgr_GridMarks_ownCol = (-1);
     cgr_GridMarks_P = new cgt_TrackData$At;
 },
-cgu_PadTab = $rt_classWithoutFields(),
-cgu_PadTab_cap = 0,
+cgu_PadTab = $rt_classWithoutFields();
+let cgu_PadTab_cap = 0,
 cgu_PadTab_ready = 0,
 cgu_PadTab_left = 0.0,
 cgu_PadTab_base = null,
@@ -72199,89 +72164,7 @@ cgu_PadTab__clinit_ = () => {
     cgu_PadTab_base = $rt_createFloatArray(43);
     cgu_PadTab_msg = $rt_s(0);
     cgu_PadTab_keyOn = $rt_createIntArray(32);
-},
-cgu_Fullscreen$toggle$lambda$_2_0 = $rt_classWithoutFields(),
-cgu_Fullscreen$toggle$lambda$_2_0_call$exported$0 = var$1 => {
-    let var$2;
-    var$1;
-    var$1 = document.getElementById("fsHelp");
-    var$2 = !!0;
-    var$1.hidden = var$2;
-},
-cgu_Game$toTeams$lambda$_31_0 = $rt_classWithoutFields(),
-cgu_Game$toTeams$lambda$_31_0_run = var$0 => {
-    let var$1;
-    cgu_Game_$callClinit();
-    cgu_TrackPreview_leave(0);
-    cgu_Game_clearRace();
-    cgu_Game_state = $rt_s(205);
-    cgu_MobileFlow_$callClinit();
-    cgu_MobileFlow_mstep = 1;
-    cgu_MobileFlow_dirty();
-    var$1 = $rt_createArray(jl_String, 1);
-    var$1.data[0] = $rt_s(205);
-    cgu_Game_showOnly(var$1);
-    cgu_Game_menuReset();
-    cgu_Flow_set(cgu_Game_cTracks, 1.0);
-    cgu_Flow_set(cgu_Game_cResults, 1.0);
-    cgu_Flow_set(cgu_Game_cPause, 1.0);
-    cgu_Game_applyTouchVisibility();
-},
-cgu_Game$toTeams$lambda$_31_1 = $rt_classWithoutFields(),
-cgu_Game$toTeams$lambda$_31_1_run = var$0 => {
-    return cgu_Garage_build();
-},
-cgu_Game$toTeams$lambda$_31_2 = $rt_classWithoutFields(),
-cgu_Game$toTeams$lambda$_31_2_run = var$0 => {
-    return cgu_Garage_buildStep();
-},
-cgu_Game$toTeams$lambda$_31_3 = $rt_classWithoutFields(),
-cgu_Game$toTeams$lambda$_31_4 = $rt_classWithoutFields(),
-cgu_Game$toTeams$lambda$_31_4_run = var$0 => {
-    cgu_Game_$callClinit();
-    cgu_Garage_enter(0, 0.0);
-    cgu_CareerView_$callClinit();
-    if (cgu_CareerView_back)
-        cgu_CareerView_open();
-    cgu_CareerView_back = 0;
 };
-function cgu_Game$toTeams$lambda$_31_5() {
-    jl_Object.call(this);
-    this.$_058 = 0;
-}
-let cgu_Game$toTeams$lambda$_31_5_run = var$0 => {
-    let var$1;
-    var$1 = var$0.$_058;
-    cgu_Game_$callClinit();
-    cgu_TrackPreview_leave(0);
-    cgu_Game_state = $rt_s(205);
-    cgu_MobileFlow_$callClinit();
-    cgu_MobileFlow_mstep = 1;
-    cgu_MobileFlow_dirty();
-    cgu_Game_menuHide();
-    (document.getElementById("menu")).hidden = !!0;
-    cgu_Garage_enter(0, !var$1 ? 0.0 : 0.35);
-    cgu_Game_menuIn(!var$1 ? 0.2 : 0.35, !var$1 ? 0.0 : 0.1);
-},
-cgu_Game$toTeams$lambda$_31_6 = $rt_classWithoutFields(),
-cgu_Game$toTeams$lambda$_31_6_run = var$0 => {
-    let var$1;
-    cgu_Game_$callClinit();
-    var$1 = $rt_createArray(jl_String, 1);
-    var$1.data[0] = $rt_s(205);
-    cgu_Game_showOnly(var$1);
-    cgu_Flow_set(cgu_Game_cTracks, 1.0);
-    cgu_MobileFlow_stepAttr(null);
-    cgu_Flow_nav = 0;
-};
-function cgu_Tutorial$Tut() {
-    let a = this; jl_Object.call(a);
-    a.$i2 = 0;
-    a.$st1 = null;
-    a.$info1 = 0;
-    a.$frz = 0;
-    a.$okT = 0.0;
-}
 function cgr_Crowd$Bay() {
     let a = this; jl_Object.call(a);
     a.$x18 = 0.0;
@@ -80213,6 +80096,52 @@ cgr_Grasp_slerp = ($a, $b, $k, $o) => {
         $i = $i + 1 | 0;
     }
 },
+cgb_WebAudio = $rt_classWithoutFields(),
+cgb_WebAudio_create$js_body$_1 = () => {
+    try {
+        var C = window.AudioContext || window.webkitAudioContext;
+        return C ? new C() : null;
+    } catch (e){
+        return null;
+    }
+},
+cgb_WebAudio_resume$js_body$_2 = var$1 => {
+    try {
+        var p = var$1.resume();
+        if (p && p.catch) p.catch(function() {
+        });
+    } catch (e){
+    }
+},
+cgb_WebAudio_suspend$js_body$_3 = var$1 => {
+    try {
+        var$1.suspend();
+    } catch (e){
+    }
+},
+cgb_WebAudio_stopNow$js_body$_5 = var$1 => {
+    try {
+        var$1.stop();
+    } catch (e){
+    }
+    try {
+        var$1.disconnect();
+    } catch (e){
+    }
+},
+cgb_WebAudio_buffer$js_body$_6 = (var$1, var$2) => {
+    var b = var$1.createBuffer(1, var$2.length, var$1.sampleRate);
+    (b.getChannelData(0)).set(var$2);
+    return b;
+},
+cgb_WebAudio_buffer$js_body$_7 = (var$1, var$2, var$3) => {
+    var b = var$1.createBuffer(1, var$2.length, var$3);
+    (b.getChannelData(0)).set(var$2);
+    return b;
+},
+cgb_WebAudio_expose$js_body$_8 = (var$1, var$2, var$3, var$4, var$5, var$6, var$7, var$8) => {
+    window.__g26A = { ac : var$1, sh : var$2, f : var$3, g : var$4, gw : var$5, gm : var$6, cg : var$7, master : var$8 };
+},
 cgu_Fail$contextLost$lambda$_13_0 = $rt_classWithoutFields(),
 cgu_Fail$contextLost$lambda$_13_0_call$exported$0 = var$1 => {
     let var$2, var$3;
@@ -80227,7 +80156,89 @@ cgu_Fail$contextLost$lambda$_13_0_call$exported$0 = var$1 => {
         (document.getElementById("glLostR")).hidden = !!0;
         cgb_Dom_focusNoScroll$js_body$_61(document.getElementById("glLostR"));
     }
+},
+cgu_Fullscreen$toggle$lambda$_2_0 = $rt_classWithoutFields(),
+cgu_Fullscreen$toggle$lambda$_2_0_call$exported$0 = var$1 => {
+    let var$2;
+    var$1;
+    var$1 = document.getElementById("fsHelp");
+    var$2 = !!0;
+    var$1.hidden = var$2;
+},
+cgu_Game$toTeams$lambda$_31_0 = $rt_classWithoutFields(),
+cgu_Game$toTeams$lambda$_31_0_run = var$0 => {
+    let var$1;
+    cgu_Game_$callClinit();
+    cgu_TrackPreview_leave(0);
+    cgu_Game_clearRace();
+    cgu_Game_state = $rt_s(205);
+    cgu_MobileFlow_$callClinit();
+    cgu_MobileFlow_mstep = 1;
+    cgu_MobileFlow_dirty();
+    var$1 = $rt_createArray(jl_String, 1);
+    var$1.data[0] = $rt_s(205);
+    cgu_Game_showOnly(var$1);
+    cgu_Game_menuReset();
+    cgu_Flow_set(cgu_Game_cTracks, 1.0);
+    cgu_Flow_set(cgu_Game_cResults, 1.0);
+    cgu_Flow_set(cgu_Game_cPause, 1.0);
+    cgu_Game_applyTouchVisibility();
+},
+cgu_Game$toTeams$lambda$_31_1 = $rt_classWithoutFields(),
+cgu_Game$toTeams$lambda$_31_1_run = var$0 => {
+    return cgu_Garage_build();
+},
+cgu_Game$toTeams$lambda$_31_2 = $rt_classWithoutFields(),
+cgu_Game$toTeams$lambda$_31_2_run = var$0 => {
+    return cgu_Garage_buildStep();
+},
+cgu_Game$toTeams$lambda$_31_3 = $rt_classWithoutFields(),
+cgu_Game$toTeams$lambda$_31_4 = $rt_classWithoutFields(),
+cgu_Game$toTeams$lambda$_31_4_run = var$0 => {
+    cgu_Game_$callClinit();
+    cgu_Garage_enter(0, 0.0);
+    cgu_CareerView_$callClinit();
+    if (cgu_CareerView_back)
+        cgu_CareerView_open();
+    cgu_CareerView_back = 0;
 };
+function cgu_Game$toTeams$lambda$_31_5() {
+    jl_Object.call(this);
+    this.$_058 = 0;
+}
+let cgu_Game$toTeams$lambda$_31_5_run = var$0 => {
+    let var$1;
+    var$1 = var$0.$_058;
+    cgu_Game_$callClinit();
+    cgu_TrackPreview_leave(0);
+    cgu_Game_state = $rt_s(205);
+    cgu_MobileFlow_$callClinit();
+    cgu_MobileFlow_mstep = 1;
+    cgu_MobileFlow_dirty();
+    cgu_Game_menuHide();
+    (document.getElementById("menu")).hidden = !!0;
+    cgu_Garage_enter(0, !var$1 ? 0.0 : 0.35);
+    cgu_Game_menuIn(!var$1 ? 0.2 : 0.35, !var$1 ? 0.0 : 0.1);
+},
+cgu_Game$toTeams$lambda$_31_6 = $rt_classWithoutFields(),
+cgu_Game$toTeams$lambda$_31_6_run = var$0 => {
+    let var$1;
+    cgu_Game_$callClinit();
+    var$1 = $rt_createArray(jl_String, 1);
+    var$1.data[0] = $rt_s(205);
+    cgu_Game_showOnly(var$1);
+    cgu_Flow_set(cgu_Game_cTracks, 1.0);
+    cgu_MobileFlow_stepAttr(null);
+    cgu_Flow_nav = 0;
+};
+function cgu_Tutorial$Tut() {
+    let a = this; jl_Object.call(a);
+    a.$i2 = 0;
+    a.$st1 = null;
+    a.$info1 = 0;
+    a.$frz = 0;
+    a.$okT = 0.0;
+}
 function cgu_Garage$Skip() {
     let a = this; jl_Object.call(a);
     a.$t03 = 0.0;
@@ -83007,14 +83018,6 @@ function otciu_CharMapping() {
     a.$binarySearchTable = null;
     a.$fastTable = null;
 }
-let cgi_TouchLayout$schedule$lambda$_23_0 = $rt_classWithoutFields(),
-cgi_TouchLayout$schedule$lambda$_23_0_call$exported$0 = var$1 => {
-    var$1;
-    cgi_TouchLayout_$callClinit();
-    cgi_TouchLayout_timer = (-1);
-    cgi_TouchLayout_resolve();
-    setTimeout(otji_JS_function(otji_JSWrapper_unwrap(new cgi_TouchLayout$lambda$schedule$0$lambda$_29_0), "call"), 400.0);
-};
 function cgu_Bench$finish$lambda$_7_0() {
     let a = this; jl_Object.call(a);
     a.$_086 = null;
@@ -83619,46 +83622,6 @@ cgr_GridMarks$G__init_ = () => {
     let var_0 = new cgr_GridMarks$G();
     cgr_GridMarks$G__init_0(var_0);
     return var_0;
-};
-function cgu_Loader$Steps$opt$lambda$_5_0() {
-    jl_Object.call(this);
-    this.$_0283 = null;
-}
-let cgu_Loader$Steps$opt$lambda$_5_0_run = var$0 => {
-    cgu_Game_ensureTrack();
-    return 1;
-},
-cgu_Flow$seq$lambda$_19_0 = $rt_classWithoutFields(),
-cgu_Flow$seq$lambda$_19_0_compare = (var$0, var$1, var$2) => {
-    let var$3, var$4;
-    var$3 = var$1.data;
-    var$4 = var$2.data;
-    cgu_Flow_$callClinit();
-    return jl_Double_compare(var$3[0].$value1, var$4[0].$value1);
-};
-function cgu_Tutorial$St() {
-    let a = this; jl_Object.call(a);
-    a.$l2 = 0.0;
-    a.$r5 = 0.0;
-    a.$h5 = 0.0;
-    a.$b6 = 0;
-    a.$m00 = 0;
-    a.$c00 = 0;
-    a.$t00 = null;
-}
-let cgu_Tutorial$St__init_0 = $this => {
-    $this.$m00 = (-1);
-},
-cgu_Tutorial$St__init_ = () => {
-    let var_0 = new cgu_Tutorial$St();
-    cgu_Tutorial$St__init_0(var_0);
-    return var_0;
-},
-cgu_Tutorial$free$lambda$_19_0 = $rt_classWithoutFields(),
-cgu_Tutorial$free$lambda$_19_0_accept = (var$0, var$1) => {
-    var$1 = var$1;
-    cgu_Tutorial_$callClinit();
-    var$1.$laps0 = (-1.0);
 },
 cgb_RadioClips = $rt_classWithoutFields(),
 cgb_RadioClips_load$js_body$_1 = var$1 => {
@@ -87678,6 +87641,54 @@ cgr_Human$Ik__clinit_ = () => {
     cgr_Human$Ik_VZ = 0.5 / var$1;
     cgr_Human$Ik_qd = $rt_createDoubleArray(4);
     cgr_Human$Ik_qe = $rt_createDoubleArray(4);
+},
+cgi_TouchLayout$schedule$lambda$_23_0 = $rt_classWithoutFields(),
+cgi_TouchLayout$schedule$lambda$_23_0_call$exported$0 = var$1 => {
+    var$1;
+    cgi_TouchLayout_$callClinit();
+    cgi_TouchLayout_timer = (-1);
+    cgi_TouchLayout_resolve();
+    setTimeout(otji_JS_function(otji_JSWrapper_unwrap(new cgi_TouchLayout$lambda$schedule$0$lambda$_29_0), "call"), 400.0);
+};
+function cgu_Loader$Steps$opt$lambda$_5_0() {
+    jl_Object.call(this);
+    this.$_0283 = null;
+}
+let cgu_Loader$Steps$opt$lambda$_5_0_run = var$0 => {
+    cgu_Game_ensureTrack();
+    return 1;
+},
+cgu_Flow$seq$lambda$_19_0 = $rt_classWithoutFields(),
+cgu_Flow$seq$lambda$_19_0_compare = (var$0, var$1, var$2) => {
+    let var$3, var$4;
+    var$3 = var$1.data;
+    var$4 = var$2.data;
+    cgu_Flow_$callClinit();
+    return jl_Double_compare(var$3[0].$value1, var$4[0].$value1);
+};
+function cgu_Tutorial$St() {
+    let a = this; jl_Object.call(a);
+    a.$l2 = 0.0;
+    a.$r5 = 0.0;
+    a.$h5 = 0.0;
+    a.$b6 = 0;
+    a.$m00 = 0;
+    a.$c00 = 0;
+    a.$t00 = null;
+}
+let cgu_Tutorial$St__init_0 = $this => {
+    $this.$m00 = (-1);
+},
+cgu_Tutorial$St__init_ = () => {
+    let var_0 = new cgu_Tutorial$St();
+    cgu_Tutorial$St__init_0(var_0);
+    return var_0;
+},
+cgu_Tutorial$free$lambda$_19_0 = $rt_classWithoutFields(),
+cgu_Tutorial$free$lambda$_19_0_accept = (var$0, var$1) => {
+    var$1 = var$1;
+    cgu_Tutorial_$callClinit();
+    var$1.$laps0 = (-1.0);
 };
 function cgr_Crew$Man() {
     let a = this; jl_Object.call(a);
@@ -90894,16 +90905,6 @@ cgi_TouchLayout$resolve$lambda$_24_0_is = (var$0, var$1) => {
         var$9 = 0;
     }
     return var$9;
-};
-function cgu_Tutorial$hi$lambda$_12_0() {
-    jl_Object.call(this);
-    this.$_0142 = null;
-}
-let cgu_Tutorial$hi$lambda$_12_0_el = (var$0, var$1) => {
-    let var$2;
-    var$2 = var$0.$_0142;
-    var$1 = otji_JSWrapper_wrap(var$1);
-    ju_ArrayList_add(var$2, var$1);
 },
 cgt_TrackData$Near = $rt_classWithoutFields(0);
 function cgt_TrackBuilder$run$lambda$_26_0() {
@@ -91880,6 +91881,16 @@ cgr_Landscape$Cards__init_0 = (var_0, var_1, var_2, var_3) => {
     let var_4 = new cgr_Landscape$Cards();
     cgr_Landscape$Cards__init_(var_4, var_0, var_1, var_2, var_3);
     return var_4;
+};
+function cgu_Tutorial$hi$lambda$_12_0() {
+    jl_Object.call(this);
+    this.$_0142 = null;
+}
+let cgu_Tutorial$hi$lambda$_12_0_el = (var$0, var$1) => {
+    let var$2;
+    var$2 = var$0.$_0142;
+    var$1 = otji_JSWrapper_wrap(var$1);
+    ju_ArrayList_add(var$2, var$1);
 },
 cgu_Game$menuIn$lambda$_25_0 = $rt_classWithoutFields(),
 cgu_Game$menuIn$lambda$_25_0_run = var$0 => {
@@ -98103,11 +98114,6 @@ cgu_SettingsView$lambda$render$54$lambda$_87_0 = $rt_classWithoutFields(),
 cgu_SettingsView$lambda$render$54$lambda$_87_0_call$exported$0 = var$1 => {
     var$1;
     location.reload();
-},
-cgi_TouchLayout$lambda$schedule$0$lambda$_29_0 = $rt_classWithoutFields(),
-cgi_TouchLayout$lambda$schedule$0$lambda$_29_0_call$exported$0 = var$1 => {
-    var$1;
-    cgi_TouchLayout_resolve();
 };
 function cgu_Bench$lambda$finish$3$lambda$_8_0() {
     jl_Object.call(this);
@@ -98130,6 +98136,11 @@ let cgu_Bench$lambda$finish$3$lambda$_8_1_call$exported$0 = var$1 => {
     cgu_Bench_$callClinit();
     var$2 = "無法複製，請截圖";
     var$1.textContent = var$2;
+},
+cgi_TouchLayout$lambda$schedule$0$lambda$_29_0 = $rt_classWithoutFields(),
+cgi_TouchLayout$lambda$schedule$0$lambda$_29_0_call$exported$0 = var$1 => {
+    var$1;
+    cgi_TouchLayout_resolve();
 };
 function cgu_SettingsView$lambda$grpWrap$10$lambda$_131_0() {
     jl_Object.call(this);
@@ -99892,24 +99903,24 @@ jusi_SimpleIntStreamImpl, 0, jl_Object, [jus_IntStream], 1, 3, 0, 0, 0,
 jusi_StringCodePointsStream, 0, jusi_SimpleIntStreamImpl, [], 0, 3, 0, 0, 0,
 otcit_DoubleSynthesizer, 0, jl_Object, [], 4, 3, 0, otcit_DoubleSynthesizer_$callClinit, 0,
 jl_Long, 0, jl_Number, [jl_Comparable], 0, 3, 0, jl_Long_$callClinit, 0,
-cgu_Perf, 0, jl_Object, [], 4, 3, 0, cgu_Perf_$callClinit, 0,
-cgr_RaceSession$Car, "RaceSession$Car", 3, jl_Object, [], 4, 3, 0, 0, 0,
-cgr_Race, 0, jl_Object, [], 4, 3, 0, 0, 0,
-cgr_Formation, 0, jl_Object, [], 4, 3, 0, 0, 0,
-cgi_LookBack, 0, jl_Object, [], 4, 3, 0, cgi_LookBack_$callClinit, 0,
-cgi_Controls$lambda$install$7$lambda$_48_0, "Controls$lambda$install$7$lambda$_48_0", 2, jl_Object, [cgb_Js$Fn], 0, 3, 0, 0, 0,
 cg_Main$frame$lambda$_13_0, "Main$frame$lambda$_13_0", 1, jl_Object, [cgb_Js$NumFn], 0, 3, 0, 0, 0,
+cgu_Perf, 0, jl_Object, [], 4, 3, 0, cgu_Perf_$callClinit, 0,
 jl_Error, 0, jl_Throwable, [], 0, 3, 0, 0, 0,
 cga_Voice, 0, jl_Object, [], 4, 3, 0, 0, 0,
-cgr_Crowd, 0, jl_Object, [], 4, 3, 0, cgr_Crowd_$callClinit, 0]);
-$rt_metadata([cga_World, 0, jl_Object, [], 4, 3, 0, 0, 0,
+cgr_Crowd, 0, jl_Object, [], 4, 3, 0, cgr_Crowd_$callClinit, 0,
+cgr_Race, 0, jl_Object, [], 4, 3, 0, 0, 0,
+cga_World, 0, jl_Object, [], 4, 3, 0, 0, 0,
+cgr_RaceSession$Car, "RaceSession$Car", 3, jl_Object, [], 4, 3, 0, 0, 0,
 cgr_PitCrew, 0, jl_Object, [], 4, 3, 0, cgr_PitCrew_$callClinit, 0,
-cgr_GhostCar, 0, jl_Object, [], 4, 3, 0, cgr_GhostCar_$callClinit, 0,
-cgr_Ghost, 0, jl_Object, [], 4, 3, 0, 0, 0,
+cgr_GhostCar, 0, jl_Object, [], 4, 3, 0, cgr_GhostCar_$callClinit, 0]);
+$rt_metadata([cgr_Ghost, 0, jl_Object, [], 4, 3, 0, 0, 0,
 cgc_CarCore, 0, jl_Object, [], 4, 3, 0, 0, 0,
 cgr_Rules, 0, jl_Object, [], 4, 3, 0, 0, 0,
 cgr_Rules$Pit, "Rules$Pit", 3, jl_Object, [], 4, 3, 0, 0, 0,
 cgr_Rules$Rec, "Rules$Rec", 3, jl_Object, [], 4, 3, 0, 0, 0,
+cgr_Formation, 0, jl_Object, [], 4, 3, 0, 0, 0,
+cgi_LookBack, 0, jl_Object, [], 4, 3, 0, cgi_LookBack_$callClinit, 0,
+cgi_Controls$lambda$install$7$lambda$_48_0, "Controls$lambda$install$7$lambda$_48_0", 2, jl_Object, [cgb_Js$Fn], 0, 3, 0, 0, 0,
 cgu_Garage$Intro, 0, jl_Object, [], 4, 0, 0, 0, 0,
 cgr_GarageRoom, 0, jl_Object, [], 4, 3, 0, 0, 0,
 cgu_QuickStart$lambda$make$1$lambda$_4_0, 0, jl_Object, [jl_Runnable], 0, 3, 0, 0, ["$run0", $rt_wrapFunction0(cgu_QuickStart$lambda$make$1$lambda$_4_0_run)],
@@ -99932,10 +99943,29 @@ cgu_MobileFlow$lambda$install$1$lambda$_19_0, 0, jl_Object, [jl_Runnable], 0, 3,
 cgu_MobileFlow$lambda$install$3$lambda$_17_0, 0, jl_Object, [jl_Runnable], 0, 3, 0, 0, ["$run0", $rt_wrapFunction0(cgu_MobileFlow$lambda$install$3$lambda$_17_0_run)],
 ju_Comparator$NaturalOrder, 0, jl_Object, [ju_Comparator], 0, 3, 0, ju_Comparator$NaturalOrder_$callClinit, ["$compare0", $rt_wrapFunction2(ju_Comparator$NaturalOrder_compare)],
 otcit_DoubleAnalyzer, 0, jl_Object, [], 4, 3, 0, otcit_DoubleAnalyzer_$callClinit, 0,
-cgb_WebAudio, 0, jl_Object, [], 4, 3, 0, 0, 0,
 cgr_SafetyCarView, 0, jl_Object, [], 4, 3, 0, cgr_SafetyCarView_$callClinit, 0,
 cgr_GridMarks, 0, jl_Object, [], 4, 3, 0, cgr_GridMarks_$callClinit, 0,
 cgu_PadTab, 0, jl_Object, [], 4, 3, 0, cgu_PadTab_$callClinit, 0,
+cgr_Crowd$Bay, "Crowd$Bay", 8, jl_Object, [], 4, 0, 0, 0, 0,
+cgr_Crowd$Stand, "Crowd$Stand", 8, jl_Object, [], 4, 0, 0, 0, 0,
+cgu_PadNav, 0, jl_Object, [], 4, 3, 0, cgu_PadNav_$callClinit, 0,
+cgt_TrackBuilder, 0, jl_Object, [], 4, 3, 0, 0, 0,
+cgr_PodiumCue, 0, jl_Object, [], 4, 3, 0, 0, 0,
+cga_PodiumMusic, 0, jl_Object, [], 4, 3, 0, cga_PodiumMusic_$callClinit, 0,
+cgr_PodiumScene, 0, jl_Object, [], 4, 3, 0, cgr_PodiumScene_$callClinit, 0,
+cgr_TvCam, 0, jl_Object, [], 4, 3, 0, cgr_TvCam_$callClinit, 0,
+cgr_ReplayTape$Mark, "ReplayTape$Mark", 3, jl_Object, [], 4, 3, 0, 0, 0,
+cgr_Events, 0, jl_Object, [], 4, 3, 0, 0, 0,
+cga_SafetyCar, 0, jl_Object, [], 4, 3, 0, 0, 0,
+cga_Drivers, 0, jl_Object, [], 4, 0, 0, 0, 0,
+cgr_ReplayTape, 0, jl_Object, [], 4, 3, 0, 0, 0,
+cgr_PitCrew$Unit, "PitCrew$Unit", 8, jl_Object, [], 4, 0, 0, 0, 0,
+cgr_PitCrew$Man, "PitCrew$Man", 8, jl_Object, [], 4, 0, 0, 0, 0,
+cgr_PitCrew$Foot, 0, jl_Object, [], 4, 0, 0, 0, 0,
+cgr_Human$Rig, 0, jl_Object, [], 4, 0, 0, 0, 0]);
+$rt_metadata([cgr_Grasp, 0, jl_Object, [], 4, 0, 0, 0, 0,
+cgb_WebAudio, 0, jl_Object, [], 4, 3, 0, 0, 0,
+cgu_Fail$contextLost$lambda$_13_0, "Fail$contextLost$lambda$_13_0", 5, jl_Object, [cgb_Js$Fn], 0, 3, 0, 0, 0,
 cgu_Fullscreen$toggle$lambda$_2_0, "Fullscreen$toggle$lambda$_2_0", 5, jl_Object, [cgb_Js$Fn], 0, 3, 0, 0, 0,
 cgu_Game$toTeams$lambda$_31_0, 0, jl_Object, [jl_Runnable], 0, 3, 0, 0, ["$run0", $rt_wrapFunction0(cgu_Game$toTeams$lambda$_31_0_run)],
 cgu_Game$toTeams$lambda$_31_1, 0, jl_Object, [cgu_Loader$Step], 0, 3, 0, 0, ["$run", $rt_wrapFunction0(cgu_Game$toTeams$lambda$_31_1_run)],
@@ -99945,25 +99975,6 @@ cgu_Game$toTeams$lambda$_31_4, 0, jl_Object, [jl_Runnable], 0, 3, 0, 0, ["$run0"
 cgu_Game$toTeams$lambda$_31_5, 0, jl_Object, [jl_Runnable], 0, 3, 0, 0, ["$run0", $rt_wrapFunction0(cgu_Game$toTeams$lambda$_31_5_run)],
 cgu_Game$toTeams$lambda$_31_6, "Game$toTeams$lambda$_31_6", 5, jl_Object, [jl_Runnable], 0, 3, 0, 0, ["$run0", $rt_wrapFunction0(cgu_Game$toTeams$lambda$_31_6_run)],
 cgu_Tutorial$Tut, 0, jl_Object, [], 4, 0, 0, 0, 0,
-cgr_Crowd$Bay, "Crowd$Bay", 8, jl_Object, [], 4, 0, 0, 0, 0,
-cgr_Crowd$Stand, "Crowd$Stand", 8, jl_Object, [], 4, 0, 0, 0, 0,
-cgu_PadNav, 0, jl_Object, [], 4, 3, 0, cgu_PadNav_$callClinit, 0,
-cgt_TrackBuilder, 0, jl_Object, [], 4, 3, 0, 0, 0,
-cgr_PodiumCue, 0, jl_Object, [], 4, 3, 0, 0, 0,
-cga_PodiumMusic, 0, jl_Object, [], 4, 3, 0, cga_PodiumMusic_$callClinit, 0,
-cgr_PodiumScene, 0, jl_Object, [], 4, 3, 0, cgr_PodiumScene_$callClinit, 0]);
-$rt_metadata([cgr_TvCam, 0, jl_Object, [], 4, 3, 0, cgr_TvCam_$callClinit, 0,
-cgr_ReplayTape$Mark, "ReplayTape$Mark", 3, jl_Object, [], 4, 3, 0, 0, 0,
-cgr_Events, 0, jl_Object, [], 4, 3, 0, 0, 0,
-cga_SafetyCar, 0, jl_Object, [], 4, 3, 0, 0, 0,
-cga_Drivers, 0, jl_Object, [], 4, 0, 0, 0, 0,
-cgr_ReplayTape, 0, jl_Object, [], 4, 3, 0, 0, 0,
-cgr_PitCrew$Unit, "PitCrew$Unit", 8, jl_Object, [], 4, 0, 0, 0, 0,
-cgr_PitCrew$Man, "PitCrew$Man", 8, jl_Object, [], 4, 0, 0, 0, 0,
-cgr_PitCrew$Foot, 0, jl_Object, [], 4, 0, 0, 0, 0,
-cgr_Human$Rig, 0, jl_Object, [], 4, 0, 0, 0, 0,
-cgr_Grasp, 0, jl_Object, [], 4, 0, 0, 0, 0,
-cgu_Fail$contextLost$lambda$_13_0, "Fail$contextLost$lambda$_13_0", 5, jl_Object, [cgb_Js$Fn], 0, 3, 0, 0, 0,
 cgu_Garage$Skip, 0, jl_Object, [], 4, 0, 0, 0, 0,
 cgr_Crew, 0, jl_Object, [], 4, 0, 0, cgr_Crew_$callClinit, 0,
 cgu_Tutorial$start$lambda$_21_0, 0, jl_Object, [jl_Runnable], 0, 3, 0, 0, 0,
@@ -100055,7 +100066,6 @@ cgu_Replay$close$lambda$_9_0, 0, jl_Object, [jl_Runnable], 0, 3, 0, 0, ["$run0",
 $rt_metadata([otpp_ResourceAccessor, 0, jl_Object, [], 4, 0, 0, 0, 0,
 otciu_UnicodeHelper, 0, jl_Object, [], 4, 3, 0, 0, 0,
 otciu_CharMapping, 0, jl_Object, [], 0, 3, 0, 0, 0,
-cgi_TouchLayout$schedule$lambda$_23_0, "TouchLayout$schedule$lambda$_23_0", 2, jl_Object, [cgb_Js$Fn], 0, 3, 0, 0, 0,
 cgu_Bench$finish$lambda$_7_0, "Bench$finish$lambda$_7_0", 5, jl_Object, [cgb_Dom$Handler], 0, 3, 0, 0, 0,
 cgb_WakeLock, 0, jl_Object, [], 4, 3, 0, 0, 0,
 cgu_Snap$afterDraw$lambda$_6_0, 0, jl_Object, [jl_Runnable], 0, 3, 0, 0, ["$run0", $rt_wrapFunction0(cgu_Snap$afterDraw$lambda$_6_0_run)],
@@ -100064,10 +100074,6 @@ cgu_TrackPreview$Lo, 0, jl_Object, [], 4, 0, 0, 0, 0,
 cgr_Timing, 0, jl_Object, [], 4, 3, 0, 0, 0,
 cgb_CrowdGl, 0, jl_Object, [], 4, 3, 0, 0, 0,
 cgr_GridMarks$G, 0, jl_Object, [], 4, 0, 0, 0, 0,
-cgu_Loader$Steps$opt$lambda$_5_0, 0, jl_Object, [cgu_Loader$Step], 0, 3, 0, 0, ["$run", $rt_wrapFunction0(cgu_Loader$Steps$opt$lambda$_5_0_run)],
-cgu_Flow$seq$lambda$_19_0, 0, jl_Object, [ju_Comparator], 0, 3, 0, 0, ["$compare0", $rt_wrapFunction2(cgu_Flow$seq$lambda$_19_0_compare)],
-cgu_Tutorial$St, 0, jl_Object, [], 4, 0, 0, 0, 0,
-cgu_Tutorial$free$lambda$_19_0, 0, jl_Object, [juf_Consumer], 0, 3, 0, 0, ["$accept", $rt_wrapFunction1(cgu_Tutorial$free$lambda$_19_0_accept)],
 cgb_RadioClips, 0, jl_Object, [], 4, 3, 0, 0, 0,
 cgr_Crowd$Kind, "Crowd$Kind", 8, jl_Object, [], 4, 0, 0, 0, 0,
 cgr_Crowd$Hint, "Crowd$Hint", 8, jl_Object, [], 4, 0, 0, 0, 0,
@@ -100080,6 +100086,11 @@ cgt_Runoff, 0, jl_Object, [], 4, 0, 0, cgt_Runoff_$callClinit, 0,
 cgr_Night, 0, jl_Object, [], 4, 3, 0, cgr_Night_$callClinit, 0,
 cgr_Ghost$Recorder, 0, jl_Object, [], 4, 3, 0, 0, 0,
 cgr_Human$Ik, 0, jl_Object, [], 4, 0, 0, cgr_Human$Ik_$callClinit, 0,
+cgi_TouchLayout$schedule$lambda$_23_0, "TouchLayout$schedule$lambda$_23_0", 2, jl_Object, [cgb_Js$Fn], 0, 3, 0, 0, 0,
+cgu_Loader$Steps$opt$lambda$_5_0, 0, jl_Object, [cgu_Loader$Step], 0, 3, 0, 0, ["$run", $rt_wrapFunction0(cgu_Loader$Steps$opt$lambda$_5_0_run)],
+cgu_Flow$seq$lambda$_19_0, 0, jl_Object, [ju_Comparator], 0, 3, 0, 0, ["$compare0", $rt_wrapFunction2(cgu_Flow$seq$lambda$_19_0_compare)],
+cgu_Tutorial$St, 0, jl_Object, [], 4, 0, 0, 0, 0,
+cgu_Tutorial$free$lambda$_19_0, 0, jl_Object, [juf_Consumer], 0, 3, 0, 0, ["$accept", $rt_wrapFunction1(cgu_Tutorial$free$lambda$_19_0_accept)],
 cgr_Crew$Man, "Crew$Man", 8, jl_Object, [], 4, 0, 0, 0, 0,
 cgr_Crew$Def, "Crew$Def", 8, jl_Object, [], 4, 0, 0, 0, 0,
 cgr_GarageSet, 0, jl_Object, [], 4, 3, 0, cgr_GarageSet_$callClinit, 0,
@@ -100161,7 +100172,6 @@ ju_Collections, 0, jl_Object, [], 4, 3, 0, ju_Collections_$callClinit, 0,
 cgi_Tilt$tick$lambda$_13_0, "Tilt$tick$lambda$_13_0", 2, jl_Object, [cgb_Js$Fn], 0, 3, 0, 0, 0,
 cgi_TouchLayout$Bad, 0, jl_Object, [], 3, 0, 0, 0, 0,
 cgi_TouchLayout$resolve$lambda$_24_0, 0, jl_Object, [cgi_TouchLayout$Bad], 0, 3, 0, 0, 0,
-cgu_Tutorial$hi$lambda$_12_0, 0, jl_Object, [cgu_Fullscreen$JSObjectList$Each], 0, 3, 0, 0, ["$el", $rt_wrapFunction1(cgu_Tutorial$hi$lambda$_12_0_el)],
 cgt_TrackData$Near, 0, jl_Object, [], 3, 3, 0, 0, 0,
 cgt_TrackBuilder$run$lambda$_26_0, 0, jl_Object, [cgt_TrackData$Near], 0, 3, 0, 0, ["$visit", $rt_wrapFunction1(cgt_TrackBuilder$run$lambda$_26_0_visit)],
 cgu_DoubleList, "DoubleList", 4, jl_Object, [], 4, 3, 0, 0, 0,
@@ -100178,6 +100188,7 @@ cgr_Body, 0, jl_Object, [], 4, 0, 0, cgr_Body_$callClinit, 0,
 cgr_Figure, 0, jl_Object, [], 4, 0, 0, 0, 0,
 cgr_TrackScene$Theme, 0, jl_Object, [], 4, 0, 0, 0, 0,
 cgr_Landscape$Cards, "Landscape$Cards", 8, jl_Object, [], 4, 0, 0, 0, 0,
+cgu_Tutorial$hi$lambda$_12_0, 0, jl_Object, [cgu_Fullscreen$JSObjectList$Each], 0, 3, 0, 0, ["$el", $rt_wrapFunction1(cgu_Tutorial$hi$lambda$_12_0_el)],
 cgu_Game$menuIn$lambda$_25_0, 0, jl_Object, [jl_Runnable], 0, 3, 0, 0, ["$run0", $rt_wrapFunction0(cgu_Game$menuIn$lambda$_25_0_run)],
 cgu_SettingsView$bindTilt$lambda$_38_0, 0, jl_Object, [cgu_SettingsView$Pick], 0, 3, 0, 0, ["$pick0", $rt_wrapFunction1(cgu_SettingsView$bindTilt$lambda$_38_0_pick)],
 cgu_SettingsView$bindTilt$lambda$_38_1, "SettingsView$bindTilt$lambda$_38_1", 5, jl_Object, [cgb_Dom$Handler], 0, 3, 0, 0, 0,
@@ -100407,9 +100418,9 @@ cgu_Tutorial$place$lambda$_5_0, 0, jl_Object, [juf_Consumer], 0, 3, 0, 0, ["$acc
 cgu_SettingsView$lambda$render$53$lambda$_88_0, "SettingsView$lambda$render$53$lambda$_88_0", 5, jl_Object, [cgb_Js$Fn], 0, 3, 0, 0, 0,
 cgu_SettingsView$lambda$render$53$lambda$_88_1, "SettingsView$lambda$render$53$lambda$_88_1", 5, jl_Object, [cgb_Js$Fn], 0, 3, 0, 0, 0,
 cgu_SettingsView$lambda$render$54$lambda$_87_0, "SettingsView$lambda$render$54$lambda$_87_0", 5, jl_Object, [cgb_Js$Fn], 0, 3, 0, 0, 0,
-cgi_TouchLayout$lambda$schedule$0$lambda$_29_0, "TouchLayout$lambda$schedule$0$lambda$_29_0", 2, jl_Object, [cgb_Js$Fn], 0, 3, 0, 0, 0,
 cgu_Bench$lambda$finish$3$lambda$_8_0, "Bench$lambda$finish$3$lambda$_8_0", 5, jl_Object, [cgb_Js$Fn], 0, 3, 0, 0, 0,
 cgu_Bench$lambda$finish$3$lambda$_8_1, "Bench$lambda$finish$3$lambda$_8_1", 5, jl_Object, [cgb_Js$Fn], 0, 3, 0, 0, 0,
+cgi_TouchLayout$lambda$schedule$0$lambda$_29_0, "TouchLayout$lambda$schedule$0$lambda$_29_0", 2, jl_Object, [cgb_Js$Fn], 0, 3, 0, 0, 0,
 cgu_SettingsView$lambda$grpWrap$10$lambda$_131_0, "SettingsView$lambda$grpWrap$10$lambda$_131_0", 5, jl_Object, [cgb_Js$Fn], 0, 3, 0, 0, 0,
 cgu_Ver, 0, jl_Object, [], 4, 3, 0, 0, 0,
 cgb_Warm, 0, jl_Object, [], 4, 3, 0, 0, 0,
@@ -100491,11 +100502,11 @@ $rt_stringPool(["", ": ", "null", "false", "true", "0", "String is null", "Strin
 "WebGL：取得不到 webgl2 或 webgl", "建立 3D 渲染器", "init", "賽車檢視頁", "gfx", "特效、聲音與畫質", "儀表與操作", "on", "touch", "選單", "載入步驟", "字型", "賽道", "編譯材質", "第一次繪製", "車庫", "車庫的車", "進入選單", "flat", "lineStyle", "fps", "tracks", "results", "sc,fail", "sc,behind,", "{\"mode\":", ",\"ph\":", ",\"t\":", ",\"shown\":", ",\"s\":", ",\"d\":", ",\"v\":", ",\"dead\":", ",\"gone\":", ",\"owed\":", ",\"give\":", ",\"passed\":", ",\"tl\":", ",\"cap\":", "hold", "say,", "crowd", "pad", "gridcheck", "pod", "pod,", "rep", "rep,", "fin,", "rule,",
 "track", ",", "{\"n\":", ",\"ds\":", ",\"x\":[", "],\"z\":[", "],\"p\":[", "]}", "lapest", "[", "]", "sc", "sc,", "aistats", "scenestats", "viewcam", "gridcam", "off", "pitcam", "in", "freeze", "film,", "carcam,", ",chase", "carcam", "intrude", "vis", "{\"k\":", ",\"me\":", ",\"a\":", ",\"lat\":", ",\"pitch\":", ",\"roll\":", ",\"prog\":", "pitT", "crew", "crewat", "pitin,", "place,", "{\"x\":", ",\"z\":", "release", "cars", "{\"phase\":", ",\"raceT\":", ",\"form\":", ",\"cars\":[", "{\"me\":", ",\"gp\":", ",\"laps\":",
 ",\"fin\":", ",\"x\":", ",\"y\":", ",\"h\":", ",\"pen\":", ",\"inPit\":", ",\"best\":", ",\"pitDone\":", ",\"ty\":[", ",\"rem\":", ",\"parked\":", "auto,", "ghost,", "ghost", "autopit,", "pitman,", "sky", "{\"t\":", ",\"on\":", ",\"off\":", ",\"kind\":", ",\"rain\":", ",\"cloud\":", ",\"wet\":", ",\"pick\":", ",\"k\":[", "pits", "{\"lim\":", ",\"man\":", ",\"pits\":[", "],\"recs\":[", "autoset,", "autort", "1", "{\"tl\":", ",\"gs\":", ",\"has\":", ",\"lap\":", ",\"n\":", ",\"pb\":", ",\"vis\":", ",\"delta\":",
-",\"last\":", "{\"t1\":", ",\"id\":\"", "\",\"grid\":", ",\"hw\":", ",\"lastSlot\":", ",\"minR\":", ",\"minRoom\":", ",\"pitA\":", ",\"pitLen\":", ",\"pitT\":", ",\"boxes\":[", "top", "lane", "rear", "chase", "front", "wheel", "straight", "at,", "lm", "brake", "{\"s\":", ",\"look\":", "{\"version\":\"", "4.0.0-alpha.118", "\",\"state\":\"", "\",\"phase\":\"", "none", "grid", "formation", "gridReturn", "lights", "finish", "menu", "\",\"paused\":", ",\"cam\":", ",\"team\":", ",\"mode\":\"", "\",\"lapsOpt\":",
+",\"last\":", "{\"t1\":", ",\"id\":\"", "\",\"grid\":", ",\"hw\":", ",\"lastSlot\":", ",\"minR\":", ",\"minRoom\":", ",\"pitA\":", ",\"pitLen\":", ",\"pitT\":", ",\"boxes\":[", "top", "lane", "rear", "chase", "front", "wheel", "straight", "at,", "lm", "brake", "{\"s\":", ",\"look\":", "{\"version\":\"", "4.0.0-alpha.119", "\",\"state\":\"", "\",\"phase\":\"", "none", "grid", "formation", "gridReturn", "lights", "finish", "menu", "\",\"paused\":", ",\"cam\":", ",\"team\":", ",\"mode\":\"", "\",\"lapsOpt\":",
 ",\"sel\":\"", ",\"simT\":", ",\"cars\":", ",\"gear\":", ",\"lights\":", ",\"seed\":", ",\"track\":\"", ",\"fa\":", ",\"stall\":", ",\"stallLeft\":", ",\"parkT\":", ",\"back\":", ",\"lb\":", ",\"mirror\":", ",\"perf\":", "{\"on\":", ",\"fps\":", ",\"ms\":", ",\"mirrorScale\":", ",\"scale\":", ",\"ratio\":", ",\"calls\":", ",\"tris\":", "aero", "lookBack", "KeyB", "pitLim", "KeyN", "pitTyre", "KeyT", "manual", "judge", "undefined", "warn", "limits", "std", "easy", "pen", "assist", "setup", "keys", "grid26.settings",
 "Escape", "pause", "玩家1", "throttle", "油門", "煞車", "left", "左轉", "right", "右轉", "shiftUp", "升檔", "shiftDown", "降檔", "直道模式 X / Z", "overtake", "Overtake 超車模式", "ersUp", "電能模式 往上", "ersDown", "電能模式 往下", "camera", "切換視角", "向後看", "維修道限速器（手動時）", "下次進站的輪胎（會變天時）", "line", "賽車線 完整／僅彎道／關閉", "reset", "回到賽道", "mute", "引擎聲開關", "fullscreen", "全螢幕", "暫停", "self", "tt", "pit", "fly", "dawn", "day", "dusk", "night", "dry", "damp", "rain", "mix", "always", "some", "即將開始…", "等待起跑…", "測量中 ", " 秒 · 請不要碰螢幕", "原本的畫法", "新畫面", "<div><h2>效能實測結果</h2><p>",
-"）· ", " · ", " · 12 台車 · 30 秒 · v4.0.0-alpha.118</p><div class=\"bn\">", "平均 FPS", "最低 FPS（任一秒）", "最慢 1% 的 FPS", "卡頓次數", "<div><i>", "</i>", "</div>", "</div><p>畫面 ", "（", " 倍）· 每格主執行緒 ", " 毫秒 · ", "</p><p>卡頓＝超過 40 毫秒、而且比平常的一格長 2.2 倍以上。iPhone 與 iPad 的畫面最多每秒 60 格，兩種都到 60 就代表都跑得動。</p>", "<table><tr><th>這次開著分頁測過的</th><th>平均</th><th>最低</th><th>最慢 1%</th><th>卡頓</th><th>主執行緒</th></tr>", "<tr><td>", "</td><td>", " ms</td></tr>", "</table><p>換一個再測：</p><div class=\"bb\">", "低", "中", "高", "電影", "old", "<button type=\"button\" data-q=\"gfx=",
-"&look=old", "\"", " class=\"on\"", ">", "畫質</button>", "</div><div class=\"bb\"><button type=\"button\" data-q=\"gfx=", ">新畫面</button><button type=\"button\" data-q=\"gfx=", "&look=old\"", ">原本的畫法</button></div><div class=\"bb\"><button type=\"button\" id=\"benchC\">複製結果</button><button type=\"button\" id=\"benchX\">回到遊戲</button></div></div>", "&tod=", "&track=", "Grid 2026 v4.0.0-alpha.118 · ", "\n畫質|畫法|時段|平均|最低|最慢1%|卡頓|主執行緒ms\n", "[bench] ", ":root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}\n/* Layout: full-bleed 3D circuit; pit-wall timing tower left, lap timing right, telemetry cluster bottom centre; menus are pit-board sheets over a live 3D backdrop */\n:root{\n  --night:#0b1016;\n  --panel:rgba(11,16,22,.84);\n  --panel-solid:#121a23;\n  --raise:#1a2330;\n  --rule:#26313d;\n  --ink:#e8edf3;\n  --dim:#8794a3;\n  --signal:#f2b33d;\n  --purple:#b45cff; "
+"）· ", " · ", " · 12 台車 · 30 秒 · v4.0.0-alpha.119</p><div class=\"bn\">", "平均 FPS", "最低 FPS（任一秒）", "最慢 1% 的 FPS", "卡頓次數", "<div><i>", "</i>", "</div>", "</div><p>畫面 ", "（", " 倍）· 每格主執行緒 ", " 毫秒 · ", "</p><p>卡頓＝超過 40 毫秒、而且比平常的一格長 2.2 倍以上。iPhone 與 iPad 的畫面最多每秒 60 格，兩種都到 60 就代表都跑得動。</p>", "<table><tr><th>這次開著分頁測過的</th><th>平均</th><th>最低</th><th>最慢 1%</th><th>卡頓</th><th>主執行緒</th></tr>", "<tr><td>", "</td><td>", " ms</td></tr>", "</table><p>換一個再測：</p><div class=\"bb\">", "低", "中", "高", "電影", "old", "<button type=\"button\" data-q=\"gfx=",
+"&look=old", "\"", " class=\"on\"", ">", "畫質</button>", "</div><div class=\"bb\"><button type=\"button\" data-q=\"gfx=", ">新畫面</button><button type=\"button\" data-q=\"gfx=", "&look=old\"", ">原本的畫法</button></div><div class=\"bb\"><button type=\"button\" id=\"benchC\">複製結果</button><button type=\"button\" id=\"benchX\">回到遊戲</button></div></div>", "&tod=", "&track=", "Grid 2026 v4.0.0-alpha.119 · ", "\n畫質|畫法|時段|平均|最低|最慢1%|卡頓|主執行緒ms\n", "[bench] ", ":root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}\n/* Layout: full-bleed 3D circuit; pit-wall timing tower left, lap timing right, telemetry cluster bottom centre; menus are pit-board sheets over a live 3D backdrop */\n:root{\n  --night:#0b1016;\n  --panel:rgba(11,16,22,.84);\n  --panel-solid:#121a23;\n  --raise:#1a2330;\n  --rule:#26313d;\n  --ink:#e8edf3;\n  --dim:#8794a3;\n  --signal:#f2b33d;\n  --purple:#b45cff; "
 + "--green:#35d873; --yellow:#ffd23f; --red:#ff4141;\n  --f-display:\"Saira Condensed\",\"Arial Narrow\",\"PingFang TC\",\"Microsoft JhengHei\",sans-serif;\n  --f-body:\"PingFang TC\",\"Microsoft JhengHei\",\"Noto Sans TC\",system-ui,sans-serif;\n  --f-mono:\"IBM Plex Mono\",ui-monospace,Menlo,Consolas,monospace;\n  color-scheme:dark;\n}\n[hidden]{display:none!important}\nhtml,body{height:100%;margin:0;overflow:hidden;background:var(--night);color:var(--ink);font-family:var(--f-body)}\ncanvas#gl{position:fixed;inset:0;width:100%;heig"
 + "ht:100%;display:block}\nbutton{font:inherit}\n.hud{position:fixed;pointer-events:none;font-family:var(--f-mono);font-variant-numeric:tabular-nums}\n.box{background:var(--panel);border:1px solid var(--rule);backdrop-filter:blur(4px)}\n#tower{top:calc(12px + var(--sat));left:calc(12px + var(--sal));width:178px;padding:6px 0;font-size:12px}\n#tower .hdr{font-family:var(--f-display);font-weight:700;letter-spacing:.12em;font-size:12px;color:var(--signal);padding:2px 10px 6px;border-bottom:1px solid var(--rule);displa"
 + "y:flex;justify-content:space-between;align-items:baseline}\n#pos{font-size:22px;font-weight:800;color:var(--ink);letter-spacing:0;line-height:1}\n.trow{display:grid;grid-template-columns:20px 4px 44px 1fr;gap:6px;align-items:center;padding:2px 10px;height:18px}\n.trow .p{color:var(--dim);text-align:right}\n.trow .chip{width:4px;height:13px;border-radius:1px}\n.trow .gap{text-align:right;color:var(--dim)}\n.trow.me{background:rgba(242,179,61,.16)}\n.trow.me .code{color:var(--signal);font-weight:600}\n#lap{top:calc(1"
@@ -100695,8 +100706,8 @@ $rt_stringPool(["", ": ", "null", "false", "true", "0", "String is null", "Strin
 + "ta-v=\"18\">18 站</button></div></div><div id=\"crUps\"><h3>升級賽車</h3><div id=\"crUpL\"></div><p class=\"note\" id=\"crUpN\"></p></div></div><div><div id=\"crSet\"><h3>比賽設定</h3><div class=\"optl\">比賽長度</div><div class=\"seg\" id=\"crLen\"></div><p class=\"note\" id=\"crRule\" style=\"margin:4px 0 0\"></p><p class=\"note\" id=\"crStops\" style=\"margin:4px 0 0\"></p><div class=\"optl\">對手強度（越強獎金越多）</div><div class=\"seg\" id=\"crDiff\"></div><div class=\"optl\">起跑位置</div><div class=\"seg\" id=\"crStart\"></div><div class=\"optl\">起跑輪胎</div><div class=\"s"
 + "eg\" id=\"crTyre\"></div><div class=\"optl\" id=\"crPitL\"></div><div class=\"seg\" id=\"crPit\"></div><div id=\"crPit2Box\" hidden><div class=\"optl\">第 2 次進站換上</div><div class=\"seg\" id=\"crPit2\"></div></div><p class=\"note\" id=\"crTyN\" style=\"margin:4px 0 0\"></p><div id=\"crWxBox\"><div class=\"optl\">天氣（濕路面會滑，要用雨胎）</div><div class=\"seg\" id=\"crWx\"></div><p class=\"note\" id=\"crWxN\" style=\"margin:4px 0 0\"></p></div><div class=\"optl\">判罰的嚴謹程度</div><div class=\"seg\" id=\"crJudge\"></div><p class=\"note\" id=\"crJudgeN\" style=\"margin:4px 0"
 + " 0\"></p></div><div id=\"crPast\"><h3>歷年成績</h3><ul class=\"crHist\" id=\"crHist\"></ul></div><div class=\"crEnd\" id=\"crEnd\"><button class=\"mini-btn\" id=\"crTable\" type=\"button\">積分榜與賽程</button> <button class=\"mini-btn\" id=\"crQuit\" type=\"button\">放棄這段生涯</button></div></div></div><div class=\"crBar\"><button class=\"btn ghost\" id=\"crClose\" type=\"button\">關閉</button><button class=\"btn\" id=\"crGo\" type=\"button\"></button></div></div></div>", "<div class=\"ov dim\" id=\"quali\" hidden><div class=\"res card\"><div class=\"eyebrow\" id=\"qEye\"></div><h2 id=\"qTitle\"></h2><p class=\"note\" id=\"qNote\" style=\"margin:0\"></p><div class=\"qW\" id=\"qW\"><table><tbody id=\"qBody\"></tbody></table></div><div class=\"qAct\"><button class=\"btn\" id=\"qRace\" type=\"button\"></button><button class=\"btn ghost\" id=\"qMore\" type=\"button\"></button><button class=\"btn ghost\" id=\"qQuit\" type=\"button\">回到車庫</button></div></div></div>",
-"<div class=\"ov dim\" id=\"ach\" hidden><div class=\"res card\"><div class=\"eyebrow\">成就</div><h2 id=\"achTitle\"></h2><div class=\"acBar\" aria-hidden=\"true\"><i id=\"achBar\"></i></div><div id=\"achList\"></div><button class=\"btn\" id=\"achClose\" type=\"button\">關閉</button></div></div><button id=\"achPop\" type=\"button\" aria-live=\"polite\" hidden></button>", "<div id=\"j26Ver\">v 4.0.0-alpha.118</div>", "<div id=\"upd\" role=\"status\" hidden><span id=\"updM\"></span><button type=\"button\" id=\"updGo\">立即更新</button><button type=\"button\" id=\"updX\" aria-label=\"先不更新\">✕</button></div>",
-"classic/", "../classic/", "第 ", " 步（「", "」之後）", " 步", "載入", "載入失敗", "」發生錯誤。", "」超過 15 秒沒有進展。", "請先重試；如果一直失敗，可以先改用經典版（設定與排行榜共用）。", "可以回主選單再試一次，或重新載入頁面。", "\n你的設定、存檔與排行榜都沒有被更動。", "（逾時）", "garage", "建立賽道", "測試：", "出錯", "hang", "racehang", "font", "[load] ", "：15 秒沒有完成，跳過", "（跳過）：", "(JavaScript) ", "[fail] ", "Grid 2026 v4.0.0-alpha.118\n", "重試", "重新載入頁面", "btn", "mini-btn", "park", "Grid Park", "原創練習賽道", "虛構", "green", "兩段長直道加一個髮夾彎，用來熟悉換檔、直道模式與電池管理。", "Red Bull Ring", "紅牛賽道", "奧地利 · 史匹堡", "只有 10 個彎，三段長直道接重煞彎，最容易上手的正式賽道。",
+"<div class=\"ov dim\" id=\"ach\" hidden><div class=\"res card\"><div class=\"eyebrow\">成就</div><h2 id=\"achTitle\"></h2><div class=\"acBar\" aria-hidden=\"true\"><i id=\"achBar\"></i></div><div id=\"achList\"></div><button class=\"btn\" id=\"achClose\" type=\"button\">關閉</button></div></div><button id=\"achPop\" type=\"button\" aria-live=\"polite\" hidden></button>", "<div id=\"j26Ver\">v 4.0.0-alpha.119</div>", "<div id=\"upd\" role=\"status\" hidden><span id=\"updM\"></span><button type=\"button\" id=\"updGo\">立即更新</button><button type=\"button\" id=\"updX\" aria-label=\"先不更新\">✕</button></div>",
+"classic/", "../classic/", "第 ", " 步（「", "」之後）", " 步", "載入", "載入失敗", "」發生錯誤。", "」超過 15 秒沒有進展。", "請先重試；如果一直失敗，可以先改用經典版（設定與排行榜共用）。", "可以回主選單再試一次，或重新載入頁面。", "\n你的設定、存檔與排行榜都沒有被更動。", "（逾時）", "garage", "建立賽道", "測試：", "出錯", "hang", "racehang", "font", "[load] ", "：15 秒沒有完成，跳過", "（跳過）：", "(JavaScript) ", "[fail] ", "Grid 2026 v4.0.0-alpha.119\n", "重試", "重新載入頁面", "btn", "mini-btn", "park", "Grid Park", "原創練習賽道", "虛構", "green", "兩段長直道加一個髮夾彎，用來熟悉換檔、直道模式與電池管理。", "Red Bull Ring", "紅牛賽道", "奧地利 · 史匹堡", "只有 10 個彎，三段長直道接重煞彎，最容易上手的正式賽道。",
 "it-1922", "Monza", "蒙札", "義大利", "速度神殿。長直道接減速彎，重點是煞車點和直道模式的時機。", "bh-2002", "Bahrain", "巴林國際賽道", "巴林 · 薩基爾", "desert", "多個重煞髮夾彎，出彎加速與電量回收決定圈速。", "es-1991", "Barcelona-Catalunya", "巴塞隆納－加泰隆尼亞", "西班牙 · 蒙梅洛", "經典測試賽道。超長起跑直道接 T1–T2，T3 高速長右彎最吃下壓力與左前胎，T9 Campsa 是坡頂盲彎，最後兩個右彎全油門衝回直道。", "ca-1978", "Gilles-Villeneuve", "吉爾·維倫紐夫賽道", "加拿大 · 蒙特婁", "島上的半永久賽道，牆很近，最後減速彎一碰就撞牆。", "gb-1948", "Silverstone", "銀石", "英國", "高速連續彎多，考驗下壓力設定與連續換向。", "br-1940", "Interlagos", "英特拉格斯", "巴西 · 聖保羅", "city", "逆時針賽道，開場的 Senna S 是最好的超車點。", "us-2012",
 "Circuit of the Americas", "美洲賽道 COTA", "美國 · 奧斯汀", "prairie", "逆時針。起跑後衝上約 20 公尺高、最陡超過 10% 的陡坡，坡頂就是 T1 左轉大髮夾；接著是一連串高速 S 彎，T11 髮夾彎後是超過 1 公里的背直道。", "be-1925", "Spa-Francorchamps", "斯帕", "比利時", "forest", "7 公里，全年最長賽道。Kemmel 長直道和高速 Pouhon 左彎。", "hu-1986", "Hungaroring", "匈牙利賽道", "匈牙利 · 布達佩斯", "彎多直道少，幾乎沒有超車機會，排位就是一切。", "nl-1948", "Zandvoort", "贊德沃特", "荷蘭 · 贊德沃特", "dune", "夾在海邊沙丘間、起伏不斷的老派賽道。T3 Hugenholtz 與最後一彎 Arie Luyendyk 是約 19 度與 18 度的高傾斜彎，傾斜越大越能用高速過彎；路窄、超車難。", "jp-1962", "Suzuka", "鈴鹿", "日本", "8 字形立體交叉，第一區的 S 字連續彎要一口氣串起來。",
 "es-2026", "Madring", "馬德里環賽道", "西班牙 · 馬德里", "2026 年新加入的半街道賽道，穿過 IFEMA 展館區的連續技術彎，La Monumental 是路面帶傾斜角的長右彎，後段有連續重煞超車點。", "az-2016", "Baku City Circuit", "巴庫城市賽道", "亞塞拜然 · 巴庫", "逆時針街道賽。舊城區城堡旁的上坡彎道是全場最窄的一段（現實約 7.6 公尺，遊戲為了觸控操作放寬到約 10 公尺），兩側護牆緊貼路緣；之後是約 2.2 公里的全油門直道，尾流與直道模式決定超車。", "sa-2021", "Jeddah Corniche", "吉達濱海賽道", "沙烏地阿拉伯 · 吉達", "corniche", "全年最快的街道賽。27 個彎大多是全油門的高速盲彎，護牆緊貼路緣石，T13 是長長的大回轉（全場唯一有傾斜的彎，約 12°），最後的髮夾彎之後衝回起跑直道。", "sg-2008", "Marina Bay", "濱海灣賽道", "新加坡", "夜間街道賽。兩側都是護牆，19 個彎一個接一個，Anderson 橋一段特別窄；幾乎沒有能喘息的直道，專注力與體力是最大的敵人。",
@@ -101280,10 +101291,10 @@ let $rt_jso_marker = Symbol('jsoClass');
     c.accept = $rt_callWithReceiver(otji_JSWrapper$Helper$_clinit_$lambda$_3_1_accept$exported$0);
     c = cgi_Tilt$ask$lambda$_5_0.prototype;
     c.call = $rt_callWithReceiver(cgi_Tilt$ask$lambda$_5_0_call$exported$0);
-    c = cgi_Controls$lambda$install$7$lambda$_48_0.prototype;
-    c.call = $rt_callWithReceiver(cgi_Controls$lambda$install$7$lambda$_48_0_call$exported$0);
     c = cg_Main$frame$lambda$_13_0.prototype;
     c.call = $rt_callWithReceiver(cg_Main$frame$lambda$_13_0_call$exported$0);
+    c = cgi_Controls$lambda$install$7$lambda$_48_0.prototype;
+    c.call = $rt_callWithReceiver(cgi_Controls$lambda$install$7$lambda$_48_0_call$exported$0);
     c = cgu_Fullscreen$lambda$install$2$lambda$_9_0.prototype;
     c.handle = $rt_callWithReceiver(cgu_Fullscreen$lambda$install$2$lambda$_9_0_handle$exported$0);
     c = cgu_CarViewer$frame$lambda$_11_0.prototype;
@@ -101292,10 +101303,10 @@ let $rt_jso_marker = Symbol('jsoClass');
     c.call = $rt_callWithReceiver(cgu_Screens$lambda$install$5$lambda$_39_0_call$exported$0);
     c = cgu_Fullscreen$lambda$install$5$lambda$_6_0.prototype;
     c.call = $rt_callWithReceiver(cgu_Fullscreen$lambda$install$5$lambda$_6_0_call$exported$0);
-    c = cgu_Fullscreen$toggle$lambda$_2_0.prototype;
-    c.call = $rt_callWithReceiver(cgu_Fullscreen$toggle$lambda$_2_0_call$exported$0);
     c = cgu_Fail$contextLost$lambda$_13_0.prototype;
     c.call = $rt_callWithReceiver(cgu_Fail$contextLost$lambda$_13_0_call$exported$0);
+    c = cgu_Fullscreen$toggle$lambda$_2_0.prototype;
+    c.call = $rt_callWithReceiver(cgu_Fullscreen$toggle$lambda$_2_0_call$exported$0);
     c = cgu_SettingsView$render$lambda$_61_2.prototype;
     c.handle = $rt_callWithReceiver(cgu_SettingsView$render$lambda$_61_2_handle$exported$0);
     c = cgu_SettingsView$render$lambda$_61_3.prototype;
@@ -101312,10 +101323,10 @@ let $rt_jso_marker = Symbol('jsoClass');
     c.handle = $rt_callWithReceiver(cgu_SettingsView$render$lambda$_61_23_handle$exported$0);
     c = cgu_CareerView$render$lambda$_15_0.prototype;
     c.handle = $rt_callWithReceiver(cgu_CareerView$render$lambda$_15_0_handle$exported$0);
-    c = cgi_TouchLayout$schedule$lambda$_23_0.prototype;
-    c.call = $rt_callWithReceiver(cgi_TouchLayout$schedule$lambda$_23_0_call$exported$0);
     c = cgu_Bench$finish$lambda$_7_0.prototype;
     c.handle = $rt_callWithReceiver(cgu_Bench$finish$lambda$_7_0_handle$exported$0);
+    c = cgi_TouchLayout$schedule$lambda$_23_0.prototype;
+    c.call = $rt_callWithReceiver(cgi_TouchLayout$schedule$lambda$_23_0_call$exported$0);
     c = cgu_LbView$ghostRow$lambda$_8_0.prototype;
     c.handle = $rt_callWithReceiver(cgu_LbView$ghostRow$lambda$_8_0_handle$exported$0);
     c = cgu_LbView$ghostRow$lambda$_8_1.prototype;
@@ -101382,12 +101393,12 @@ let $rt_jso_marker = Symbol('jsoClass');
     c.call = $rt_callWithReceiver(cgu_SettingsView$lambda$render$53$lambda$_88_1_call$exported$0);
     c = cgu_SettingsView$lambda$render$54$lambda$_87_0.prototype;
     c.call = $rt_callWithReceiver(cgu_SettingsView$lambda$render$54$lambda$_87_0_call$exported$0);
-    c = cgi_TouchLayout$lambda$schedule$0$lambda$_29_0.prototype;
-    c.call = $rt_callWithReceiver(cgi_TouchLayout$lambda$schedule$0$lambda$_29_0_call$exported$0);
     c = cgu_Bench$lambda$finish$3$lambda$_8_0.prototype;
     c.call = $rt_callWithReceiver(cgu_Bench$lambda$finish$3$lambda$_8_0_call$exported$0);
     c = cgu_Bench$lambda$finish$3$lambda$_8_1.prototype;
     c.call = $rt_callWithReceiver(cgu_Bench$lambda$finish$3$lambda$_8_1_call$exported$0);
+    c = cgi_TouchLayout$lambda$schedule$0$lambda$_29_0.prototype;
+    c.call = $rt_callWithReceiver(cgi_TouchLayout$lambda$schedule$0$lambda$_29_0_call$exported$0);
     c = cgu_SettingsView$lambda$grpWrap$10$lambda$_131_0.prototype;
     c.call = $rt_callWithReceiver(cgu_SettingsView$lambda$grpWrap$10$lambda$_131_0_call$exported$0);
     c = cgr_GarageRoom$makeCar$lambda$_21_0.prototype;
