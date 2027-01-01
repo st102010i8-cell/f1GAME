@@ -53,6 +53,7 @@ public final class Screens {
         Dom.on(Dom.byId("resSeg-a"), "click", e -> resTab(0), false);
         Dom.on(Dom.byId("resSeg-b"), "click", e -> resTab(1), false);
         Dom.on(Dom.byId("resSeg-c"), "click", e -> resTab(2), false);
+        Dom.on(Dom.byId("resSeg-d"), "click", e -> resTab(3), false);
         Dom.on(Dom.byId("lbOpen1"), "click", e -> openLB(), false);
         Dom.on(Dom.byId("lbOpen2"), "click", e -> openLB(), false);
         // 計時賽：暫停時直接換賽道（車隊與設定保留；原 ttSel.onchange）
@@ -289,6 +290,7 @@ public final class Screens {
         }, false);
         pitTable(R);
         tyreChart(R);
+        penTable(R);
         resTab(0);
         Dom.byId("resPod").setHidden(Game.session == null || !Podium.allowed(Game.session, R));
         Dom.byId("resRep").setHidden(!Replay.allowed(Game.session));
@@ -325,6 +327,25 @@ public final class Screens {
         Dom.byId("tyKey").setInnerHTML(l.append("<span>數字＝用了幾圈</span>").toString());
     }
 
+    /** 4.0.0-alpha.122：判罰明細（第幾圈、第幾彎、原因、罰幾秒）。自己在最前面，警告也列；電腦車只列有罰秒的。沒有紀錄時不顯示切換鈕。 */
+    private static void penTable(Standings R) {
+        StringBuilder b = new StringBuilder();
+        penRows(b, R.rows.get(R.me));
+        for (Standings.Row c : R.rows) if (!c.me) penRows(b, c);
+        Dom.byId("resSeg-d").setHidden(b.length() == 0);
+        Dom.byId("pnBody").setInnerHTML(b.toString());
+    }
+
+    private static void penRows(StringBuilder b, Standings.Row c) {
+        StringBuilder l = new StringBuilder();
+        for (Standings.Pen p : c.pens) {
+            if (!c.me && p.sec <= 0) continue;
+            l.append("<tr><td>").append(p.lap).append("</td><td>").append(p.where).append("</td><td>").append(esc(p.why)).append("</td><td class=\"r").append(p.sec > 0 ? " pnS\">+" + Standings.num(p.sec) + " 秒" : " pnW\">" + p.mild).append("</td></tr>");
+        }
+        if (l.length() == 0) return;
+        b.append("<tr class=\"pnH").append(c.me ? " me" : "").append("\"><td colspan=\"3\">#").append(c.num).append(' ').append(esc(c.name)).append("</td><td class=\"r\">").append(c.pen > 0 ? "共 +" + Standings.num(c.pen) + " 秒" : "沒有罰秒").append("</td></tr>").append(l);
+    }
+
     /** 4.0.0-alpha.86：進站比較。沒有車進站時不顯示切換鈕。 */
     private static void pitTable(Standings R) {
         Dom.byId("resSeg-b").setHidden(R.pits.isEmpty());
@@ -340,11 +361,11 @@ public final class Screens {
         Dom.byId("pitBody").setInnerHTML(b.toString());
     }
 
-    private static final String[] RES_TBL = {"resTbl", "pitTbl", "tyTbl"}, RES_ME = {"#resBody tr.me", "#pitBody tr.me", "#tyBody tr.me"}, RES_BTN = {"resSeg-a", "resSeg-b", "resSeg-c"};
+    private static final String[] RES_TBL = {"resTbl", "pitTbl", "tyTbl", "pnTbl"}, RES_ME = {"#resBody tr.me", "#pitBody tr.me", "#tyBody tr.me", "#pnBody tr.me"}, RES_BTN = {"resSeg-a", "resSeg-b", "resSeg-c", "resSeg-d"};
 
-    /** 結算表：0 成績、1 進站比較、2 輪胎使用。 */
+    /** 結算表：0 成績、1 進站比較、2 輪胎使用、3 判罰。 */
     private static void resTab(int t) {
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < RES_TBL.length; i++) {
             Dom.byId(RES_TBL[i]).setHidden(i != t);
             Dom.byId(RES_BTN[i]).setAttribute("aria-pressed", String.valueOf(i == t));
         }

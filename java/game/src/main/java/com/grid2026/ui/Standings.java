@@ -27,9 +27,18 @@ final class Standings {
         /** 4.0.0-alpha.6：罰時的分類（「界線 1、抄捷徑 1」）與每一次的說明（含警告與不追究）。 */
         String penSum = "";
         final List<String> notes = new ArrayList<>();
+        /** 4.0.0-alpha.122：同一份紀錄，分成欄位給「判罰」表用。 */
+        final List<Pen> pens = new ArrayList<>();
         /** 4.0.0-alpha.108：用過的輪胎，依先後；退賽的車只到停下來的那一圈。 */
         final List<Stint> stints = new ArrayList<>();
         boolean out;
+    }
+
+    /** 一次判罰：第幾圈、在哪裡、原因、罰幾秒（0 = 只有警告，mild 寫是哪一種）。 */
+    static final class Pen {
+        int lap;
+        String where, why, mild;
+        double sec;
     }
 
     /** 一組輪胎：哪一種、從第幾圈用到第幾圈（1 起算，含頭尾）。 */
@@ -80,7 +89,7 @@ final class Standings {
                 me = k;
                 grid = c.st.gp + 1;
             }
-            penalties(S, S.cars.indexOf(c), r);
+            penalties(S, S.cars.indexOf(c), r, laps);
             stints(S, S.cars.indexOf(c), r);
             rows.add(r);
         }
@@ -130,12 +139,19 @@ final class Standings {
     private static final String[] KIND = {"搶跑", "維修道超速", "界線", "界線", "抄捷徑", "未讓回位置", "不追究", "計時賽", "未進站", "安全車期間超車"};
 
     /** 這台車的判罰明細。 */
-    private static void penalties(RaceSession S, int k, Row r) {
+    private static void penalties(RaceSession S, int k, Row r, int laps) {
         java.util.Map<String, Integer> n = new java.util.LinkedHashMap<>();
         for (com.grid2026.race.Rules.Rec e : S.race.rules.recs) {
             if (e.k != k) continue;
             if (e.sec > 0) n.merge(KIND[e.type], 1, (x, y) -> x + y);
             r.notes.add("第 " + e.lap + " 圈 · " + S.ruleText(e));
+            Pen p = new Pen();
+            p.lap = Math.min(e.lap, laps);
+            p.where = S.ruleWhere(e);
+            p.why = S.ruleWhy(e);
+            p.mild = S.ruleMild(e);
+            p.sec = e.sec;
+            r.pens.add(p);
         }
         StringBuilder b = new StringBuilder();
         for (java.util.Map.Entry<String, Integer> e : n.entrySet()) b.append(b.length() > 0 ? "、" : "").append(e.getKey()).append(' ').append(e.getValue());
