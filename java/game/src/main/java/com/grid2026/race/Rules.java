@@ -41,7 +41,7 @@ public final class Rules {
     public static final double TL_REARM = 1.0, TL_LONG = 3, TL_MINV = 8;
     /** 輪胎接地面：離車身中心最前（後）與最外側的距離（公尺；軸距 3.4、車寬 1.9）。 */
     public static final double WHEEL_L = Phy.WB / 2 + 0.1, WHEEL_W = 0.95;
-    /** 讓位：放開油門、比正常慢很多累計這麼多秒，要讓的車就在後面這麼多公尺內卻不超過去，就算已經讓了（電腦車在彎裡常常只跟著減速）。 */
+    /** 讓位：一直放開油門（中途踩油門就重新算）、比正常慢很多共這麼多秒，要讓的車就在後面這麼多公尺內卻不超過去，就算已經讓了（電腦車在彎裡常常只跟著減速）。 */
     public static final double GIVE_OK = 3, GIVE_NEAR = 30;
     /** 被推出去的時限（秒）。 */
     public static final double PUSH_T = 1.5;
@@ -262,7 +262,7 @@ public final class Rules {
         /** 要讓回位置的車（位元）、剩幾秒、在第幾彎。 */
         int give;
         double giveT, giveS;
-        /** 玩家已經放慢讓了幾秒，對方卻一直跟在後面不超過去（4.0.0-alpha.118）。 */
+        /** 玩家已經放慢讓了幾秒，對方卻一直跟在後面不超過去（4.0.0-alpha.118）；踩油門就歸零（alpha.119）。 */
         double giveOk;
         /** 這一圈（第幾圈）已經記了幾次出界。 */
         double capLap = -99;
@@ -544,7 +544,8 @@ public final class Rules {
             r.ev.add(Events.GIVE_OK, k, gave ? 1 : 0, 0);
             return;
         }
-        if (c.me && near && c.uThr < 0.2 && slow(k, c) && (f.giveOk += dt) >= GIVE_OK) {
+        if (c.uThr >= 0.2) f.giveOk = 0; // 踩了油門就重新算；一直鬆著、只是進了慢彎或對方落後一點，就先停著不算
+        else if (c.me && near && slow(k, c) && (f.giveOk += dt) >= GIVE_OK) {
             f.give = 0;
             r.ev.add(Events.GIVE_OK, k, 2, 0);
             return;
@@ -580,6 +581,7 @@ public final class Rules {
         if (type == 9) {
             off[k].give = 1 << o;
             off[k].giveT = lv().give;
+            off[k].giveOk = 0;
             off[k].giveS = c.s;
             r.ev.add(Events.GIVE_ASK, k, o, 1);
             return;
