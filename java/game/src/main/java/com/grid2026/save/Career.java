@@ -188,6 +188,17 @@ public final class Career {
     public static int stops(int i) {
         int n = Season.size();
         if (i < 0 || i >= n) return 0;
+        if (plan == null || plan.length != n || planLuck != luck || planYear != year) plan = plan(n);
+        return plan[i];
+    }
+
+    /** 排好的這一季（4.0.0-alpha.120）：同一季只算一次；換季、換生涯（賽季編號、亂數或站數不同）才重排。 */
+    private static int[] plan;
+    private static int planLuck, planYear;
+
+    private static int[] plan(int n) {
+        planLuck = luck;
+        planYear = year;
         int[] a = new int[n];
         rnd[0] = Rng.seed(luck + year * 7919.0, 41);
         int first = (int) Math.floor(Rng.next(rnd, 0) * 3);
@@ -198,7 +209,7 @@ public final class Career {
             a[k] = a[j];
             a[j] = x;
         }
-        return a[i];
+        return a;
     }
 
     /** 進站次數的說明：「不用進站」或「進站 N 次」。 */
