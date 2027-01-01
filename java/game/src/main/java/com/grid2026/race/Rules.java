@@ -41,6 +41,8 @@ public final class Rules {
     public static final double TL_REARM = 1.0, TL_LONG = 3, TL_MINV = 8;
     /** 輪胎接地面：離車身中心最前（後）與最外側的距離（公尺；軸距 3.4、車寬 1.9）。 */
     public static final double WHEEL_L = Phy.WB / 2 + 0.1, WHEEL_W = 0.95;
+    /** 讓位：放開油門、比正常慢很多累計這麼多秒，要讓的車就在後面這麼多公尺內卻不超過去，就算已經讓了（電腦車在彎裡常常只跟著減速）。 */
+    public static final double GIVE_OK = 3, GIVE_NEAR = 30;
     /** 被推出去的時限（秒）。 */
     public static final double PUSH_T = 1.5;
     /** 不判賽道界線的髮夾彎：中心線半徑（公尺）與前後範圍（公尺）。 */
@@ -260,6 +262,8 @@ public final class Rules {
         /** 要讓回位置的車（位元）、剩幾秒、在第幾彎。 */
         int give;
         double giveT, giveS;
+        /** 玩家已經放慢讓了幾秒，對方卻一直跟在後面不超過去（4.0.0-alpha.118）。 */
+        double giveOk;
         /** 這一圈（第幾圈）已經記了幾次出界。 */
         double capLap = -99;
         int capN;
@@ -508,6 +512,7 @@ public final class Rules {
         f.give |= m;
         if (!first) return;
         f.giveT = lv().give;
+        f.giveOk = 0;
         f.giveS = f.s0;
         r.ev.add(Events.GIVE_ASK, k, firstOf(f.give), Integer.bitCount(f.give));
     }
@@ -524,7 +529,7 @@ public final class Rules {
         }
         CarState c = r.car(k);
         double p = r.timing.progress(c);
-        boolean gave = false;
+        boolean gave = false, near = false;
         for (int q = 0; q < r.n; q++) {
             if ((f.give & 1 << q) == 0) continue;
             CarState o = r.car(q);
@@ -532,13 +537,26 @@ public final class Rules {
                 f.give &= ~(1 << q);
                 gave = true;
             } else if (o.finished || o.inPit || o.v < 8) f.give &= ~(1 << q);
+            else if (p - r.timing.progress(o) < GIVE_NEAR) near = true;
         }
         r.world.yieldTo[k] = c.me ? -1 : firstOf(f.give);
         if (f.give == 0) {
             r.ev.add(Events.GIVE_OK, k, gave ? 1 : 0, 0);
             return;
         }
+        if (c.me && near && c.uThr < 0.2 && slow(k, c) && (f.giveOk += dt) >= GIVE_OK) {
+            f.give = 0;
+            r.ev.add(Events.GIVE_OK, k, 2, 0);
+            return;
+        }
         if ((f.giveT -= dt) <= 0) giveFail(k, f);
+    }
+
+    /** 比這裡正常的車速慢 25% 以上。 */
+    private boolean slow(int k, CarState c) {
+        if (c.ti < 0 || r.world.prof.length <= c.ti) return false;
+        double[] P = r.world.profOf(k);
+        return c.v < 0.75 * P[Math.max(0, Math.min(P.length - 1, c.idx))];
     }
 
     /** 安全車期間超車，沒有把位置還給 o。 */
