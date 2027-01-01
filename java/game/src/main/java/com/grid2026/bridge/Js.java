@@ -255,7 +255,7 @@ public final class Js {
     @JSBody(params = {"txt"}, script = "try{var d=JSON.parse(decodeURIComponent(escape(atob(String(txt).trim().replace(/^G26\\./,''))))).data,L=localStorage,r=0,k;if(!d||typeof d!=='object')return 0;"
             + "var C='grid26.career',mine=L.getItem(C)!=null;for(k in d){if(typeof d[k]!=='string')continue;"
             + "if(k===C||k===C+'.season'){if(mine){if(d[C]!==L.getItem(C))r|=2}else if(typeof d[C]==='string'){L.setItem(k,d[k]);r|=1}}"
-            + "else if(k==='grid26.ach'){var a=(L.getItem(k)||'').split(',').filter(Boolean),n=a.length;d[k].split(',').forEach(function(x){if(/^[a-z]+$/.test(x)&&a.indexOf(x)<0)a.push(x)});if(a.length>n){L.setItem(k,a.join(','));r|=8}}"
+            + "else if(k==='grid26.ach'){var a=(L.getItem(k)||'').split(',').filter(Boolean),n=a.length;d[k].split(',').forEach(function(x){if(/^([a-z]+|b[fq][0-9]{1,2})$/.test(x)&&a.indexOf(x)<0){a.push(x);if(!/[0-9]/.test(x))r|=8}});if(a.length>n)L.setItem(k,a.join(','))}"
             + "else if(/^grid26\\.(season$|lb\\.|tt\\.)/.test(k)&&L.getItem(k)==null){L.setItem(k,d[k]);if(k!=='grid26.season')r|=4}}return r}catch(e){return 0}")
     public static native int cfgData(String txt);
 

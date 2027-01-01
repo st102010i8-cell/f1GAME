@@ -1,5 +1,6 @@
 package com.grid2026.save;
 
+import com.grid2026.bridge.Js;
 import com.grid2026.bridge.Storage;
 import com.grid2026.car.Team;
 import com.grid2026.track.TrackData;
@@ -13,6 +14,7 @@ import java.util.List;
  * 成就：清單、解鎖紀錄，與能從現有存檔（計時賽、錦標賽、生涯）算出來的那些。比賽當場才知道的條件在 {@code ui.AwardView}。
  *
  * <p>存在 {@code grid26.ach}：已解鎖的代號用「,」連起來。解鎖過就一直保留，之後換車手名稱、放棄生涯都不會不見。
+ * 同一串也放還沒解鎖時要顯示的最好成績：{@code bf7} = 正賽最好第 7 名、{@code bq3} = 排位賽最好第 3 位。
  */
 public final class Awards {
     private Awards() {
@@ -64,6 +66,11 @@ public final class Awards {
     public static final List<Item> fresh = new ArrayList<>();
     /** 計時賽進度：有有效成績、有金牌的賽道數。 */
     public static int laps, golds;
+    /** 離銅牌、金牌最近的那條賽道：還差幾秒、賽道編號（-1 = 還沒有成績）。 */
+    private static double medalGap, goldGap;
+    private static int medalAt = -1, goldAt = -1;
+    /** 正賽、排位賽最好的名次（0 = 還沒有）。 */
+    private static int raceBest, qualiBest;
 
     public static boolean has(String id) {
         return got.contains(id);
@@ -77,7 +84,44 @@ public final class Awards {
 
     private static void read() {
         String v = Storage.get(KEY);
-        if (v != null) for (String s : Str.split(v, ',')) if (!s.isEmpty() && !got.contains(s)) got.add(s);
+        if (v != null) for (String s : Str.split(v, ',')) {
+            if (s.startsWith("bf")) raceBest = better(raceBest, num(s));
+            else if (s.startsWith("bq")) qualiBest = better(qualiBest, num(s));
+            else if (!s.isEmpty() && !got.contains(s)) got.add(s);
+        }
+    }
+
+    private static void write() {
+        StringBuilder b = new StringBuilder();
+        for (String s : got) b.append(b.length() > 0 ? "," : "").append(s);
+        if (raceBest > 0) b.append(b.length() > 0 ? "," : "").append("bf").append(raceBest);
+        if (qualiBest > 0) b.append(b.length() > 0 ? "," : "").append("bq").append(qualiBest);
+        Storage.set(KEY, b.toString());
+    }
+
+    /** 代號後面的名次；不是 1～99 的整數就當作沒有。 */
+    private static int num(String s) {
+        int n = 0;
+        for (int i = 2; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c < '0' || c > '9' || n > 9) return 0;
+            n = n * 10 + c - '0';
+        }
+        return n;
+    }
+
+    private static int better(int a, int b) {
+        return a == 0 ? b : b == 0 ? a : Math.min(a, b);
+    }
+
+    /** 記下這次的名次，比以前好才存；quali = 排位賽。 */
+    public static void best(boolean quali, int pos) {
+        int old = quali ? qualiBest : raceBest;
+        if (pos <= 0 || better(old, pos) == old) return;
+        read();
+        if (quali) qualiBest = better(qualiBest, pos);
+        else raceBest = better(raceBest, pos);
+        write();
     }
 
     /** 達成條件就解鎖；已經有的不動。 */
@@ -86,9 +130,7 @@ public final class Awards {
         read(); // 另一個分頁可能也解鎖了別的
         if (has(id)) return;
         got.add(id);
-        StringBuilder b = new StringBuilder();
-        for (String s : got) b.append(b.length() > 0 ? "," : "").append(s);
-        Storage.set(KEY, b.toString());
+        write();
         for (Item i : ALL) if (i.id.equals(id)) fresh.add(i);
     }
 
@@ -110,12 +152,24 @@ public final class Awards {
         String me = Settings.playerName();
         int n = TrackDefs.ALL.length, best = Medals.NONE;
         laps = golds = 0;
+        medalAt = goldAt = -1;
         for (int i = 0; i < n; i++) {
             String id = TrackDefs.ALL[i].id;
             double t = Leaderboard.bestEver(id, me);
             if (Double.isNaN(t)) continue;
             laps++;
-            int m = Medals.of(Medals.targets(id, cur), t);
+            double[] goal = Medals.targets(id, cur);
+            int m = Medals.of(goal, t);
+            if (goal != null) {
+                if (medalAt < 0 || t - goal[Medals.BRONZE] < medalGap) {
+                    medalGap = t - goal[Medals.BRONZE];
+                    medalAt = i;
+                }
+                if (goldAt < 0 || t - goal[Medals.GOLD] < goldGap) {
+                    goldGap = t - goal[Medals.GOLD];
+                    goldAt = i;
+                }
+            }
             if (m == Medals.GOLD) golds++;
             best = Math.max(best, m);
         }
@@ -132,6 +186,7 @@ public final class Awards {
             Season.Row w = d.get(i);
             if (!w.me) continue;
             for (int p : w.pos) if (p > 0) {
+                best(false, p);
                 unlock("finish", true);
                 unlock("points", p <= 10);
                 unlock("podium", p <= 3);
@@ -150,6 +205,7 @@ public final class Awards {
         int last = -1;
         for (Career.Past p : Career.past) {
             unlock("champion", p.pos == 1);
+            if (p.wins > 0) best(false, 1);
             for (String s : new String[] {"finish", "points", "podium", "win"}) unlock(s, p.wins > 0);
             unlock("underdog", weakest(p.team) && p.wins > 0);
             move(last, p.team);
@@ -166,16 +222,69 @@ public final class Awards {
         return Team.ALL[t].rank == Team.ALL.length;
     }
 
-    /** 還沒解鎖時的進度（「3 / 18」）；沒有進度可以算的是空字串。 */
+    /** 還沒解鎖時的進度（「3 / 18 條賽道」）；沒有進度可以算的是空字串。 */
     public static String progress(String id) {
         int n = TrackDefs.ALL.length;
-        if ("world".equals(id)) return laps + " / " + n + " 條賽道";
-        if ("allgold".equals(id)) return golds + " / " + n + " 面金牌";
-        if ("maxup".equals(id) && Career.exists()) {
-            int m = 0;
-            for (int u : Career.up) m = Math.max(m, u);
-            return "最高 " + m + " / " + Career.MAX + " 級";
+        switch (id) {
+            case "points":
+            case "podium":
+            case "win":
+                return raceBest > 0 ? "最好第 " + raceBest + " 名" : "";
+            case "pole":
+                return qualiBest > 0 ? "最好第 " + qualiBest + " 位" : "";
+            case "medal":
+                return gap(medalAt, medalGap, "銅牌");
+            case "gold":
+                return gap(goldAt, goldGap, "金牌");
+            case "world":
+                return laps + " / " + n + " 條賽道";
+            case "allgold":
+                return golds + " / " + n + " 面金牌";
+            case "season":
+            case "champion":
+                return standing("champion".equals(id));
+            case "maxup":
+                return Career.exists() ? "最高 " + topUp() + " / " + Career.MAX + " 級" : "";
+            case "underdog":
+                return Career.exists() && weakest(Career.team) ? "已加入，還沒贏" : "";
+            case "top":
+                return Career.exists() && Team.ALL[Career.team].rank > 1 ? "現在的車隊第 " + Team.ALL[Career.team].rank + " 強" : "";
+            default:
+                return "";
         }
-        return "";
+    }
+
+    /** 還沒解鎖時的進度條（0～1）；算得出「幾分之幾」的才有，其他是 NaN。 */
+    public static double share(String id) {
+        double n = TrackDefs.ALL.length;
+        if ("world".equals(id)) return laps / n;
+        if ("allgold".equals(id)) return golds / n;
+        if ("maxup".equals(id) && Career.exists()) return topUp() / (double) Career.MAX;
+        return Double.NaN;
+    }
+
+    private static int topUp() {
+        int m = 0;
+        for (int u : Career.up) m = Math.max(m, u);
+        return m;
+    }
+
+    private static String gap(int at, double s, String what) {
+        // 進位到 0.001 秒：還沒達到時不會顯示「差 0.000 秒」
+        return at < 0 || s <= 0 ? "" : TrackDefs.ALL[at].name + " 差" + what + " " + Js.fixed(Math.ceil(s * 1000) / 1000, 3) + " 秒";
+    }
+
+    /** 這一季跑了幾站、車手積分第幾。 */
+    private static String standing(boolean career) {
+        boolean was = Season.isCareer();
+        Season.use(career);
+        String r = "";
+        if (Season.raced() > 0 && (!career || Career.exists())) {
+            List<Season.Row> d = Season.drivers("");
+            for (int i = 0; i < d.size(); i++)
+                if (d.get(i).me) r = (Season.done() ? "上次" : "已跑 " + Season.raced() + " / " + Season.size() + " 站，") + "積分第 " + (i + 1);
+        }
+        Season.use(was);
+        return r;
     }
 }
