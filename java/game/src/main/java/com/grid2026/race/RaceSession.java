@@ -409,6 +409,7 @@ public final class RaceSession {
         r.laps = Options.laps;
         r.mustPit = Career.racing && r.modeRace && T.hasPit ? Career.stops(Season.raced()) : 0;
         r.scMode = seedBench() || "off".equals(Options.sc) ? 0 : "always".equals(Options.sc) ? 2 : 1;
+        r.judge = tut || seedBench() ? Judge.STD : Settings.judge();
         r.ttFly = r.quali || "fly".equals(Options.ttStart);
         r.formMode = "self".equals(Options.form) ? 1 : "auto".equals(Options.form) ? 2 : 0;
         if (r.modeRace && Js.query("podium") != null) r.formMode = 0; // 測試用（3.7）：?podium=N 不跑暖胎圈
@@ -713,7 +714,6 @@ public final class RaceSession {
         race.autoPit = !Js.isFalse(Settings.assist(), "autoPit");
         core.pitMan = !tut && Settings.pitManual();
         if (!core.pitMan) core.limOn = false;
-        race.tlWarn = "warn".equals(Settings.a("limits"));
         race.ttRec = ttRec;
         race.cin = input.clutchK != 0 || input.clutchT != 0;
     }
@@ -911,7 +911,7 @@ public final class RaceSession {
     /** 一次判罰的說明，例如「第 4 彎出界，第 2 次警告」（無線電與結算明細共用；4.0.0-alpha.6）。 */
     public String ruleText(Rules.Rec e) {
         String at = e.corner > 0 ? "第 " + e.corner + " 彎" : "直道", pen = e.sec > 0 ? "，罰 " + num(e.sec) + " 秒" : "";
-        String cnt = race.tlWarn && e.k == race.pk && e.sec <= 0 && e.count >= Rules.TL_FREE ? "，第 " + e.count + " 次，只警告不罰秒" : e.count < Rules.TL_FREE ? "，第 " + e.count + " 次警告" : e.count == Rules.TL_FREE ? "，第 " + e.count + " 次，黑白旗：再犯罰 3 秒" : "，第 " + e.count + " 次" + pen;
+        String cnt = e.count < race.rules.lv().free ? "，第 " + e.count + " 次警告" : e.count == race.rules.lv().free ? "，第 " + e.count + " 次，黑白旗：再犯罰 " + num(race.rules.lv().pen) + " 秒" : "，第 " + e.count + " 次" + pen;
         switch (e.type) {
             case Rules.R_JUMP: return "搶跑：紅燈還亮著就離開停車位置" + pen;
             case Rules.R_PIT: return "維修道超速 " + Math.round(e.val) + " km/h" + pen;
@@ -1045,7 +1045,7 @@ public final class RaceSession {
                     break;
                 case Events.GIVE_ASK:
                     if (c == player) {
-                        ui.foul("界線外超車，請把位置還給 " + carName((int) a) + (b > 1 ? " 等 " + num(b) + " 台" : "") + "，8 秒內讓回就不罰");
+                        ui.foul("界線外超車，請把位置還給 " + carName((int) a) + (b > 1 ? " 等 " + num(b) + " 台" : "") + "，" + num(race.rules.lv().give) + " 秒內讓回就不罰");
                         ui.buzz(30, 40, 30);
                     }
                     break;

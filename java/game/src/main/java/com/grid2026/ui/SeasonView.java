@@ -10,6 +10,7 @@ import com.grid2026.save.Leaderboard;
 import com.grid2026.util.Fmt;
 import com.grid2026.save.Career;
 import com.grid2026.save.Season;
+import com.grid2026.save.Settings;
 import com.grid2026.car.Team;
 import com.grid2026.track.TrackDef;
 import com.grid2026.track.TrackDefs;
@@ -45,7 +46,8 @@ public final class SeasonView {
             + "<button type=\"button\" id=\"ss10\" data-v=\"10\">10 站</button><button type=\"button\" id=\"ss18\" data-v=\"18\">18 站</button></div><p class=\"note\" id=\"ssNote\"></p>"
             + "<div id=\"ssAct\"><button class=\"mini-btn\" id=\"ssNext\" type=\"button\" hidden>回到下一站</button><button class=\"mini-btn\" id=\"ssOpen\" type=\"button\" hidden>積分榜</button></div></div>",
             GRID = "<div id=\"gpRow\"><div class=\"optl\">起跑位置</div><div class=\"seg\" id=\"optStart\"><button type=\"button\" id=\"gpQ\" data-v=\"-2\">排位賽</button><button type=\"button\" id=\"gp1\" data-v=\"1\">桿位</button><button type=\"button\" id=\"gp4\" data-v=\"4\">第 4</button>"
-                    + "<button type=\"button\" id=\"gp8\" data-v=\"8\">第 8</button><button type=\"button\" id=\"gp0\" data-v=\"0\">最後</button><button type=\"button\" id=\"gpT\" data-v=\"-1\">計時紀錄</button></div><p class=\"note\" id=\"gpNote\"></p></div>";
+                    + "<button type=\"button\" id=\"gp8\" data-v=\"8\">第 8</button><button type=\"button\" id=\"gp0\" data-v=\"0\">最後</button><button type=\"button\" id=\"gpT\" data-v=\"-1\">計時紀錄</button></div><p class=\"note\" id=\"gpNote\"></p></div>",
+            JUDGE = "<div class=\"optl\">判罰的嚴謹程度</div>";
 
     /** 這一場比賽會計分（開始時決定，中途改選項不影響）。 */
     private static boolean live;
@@ -61,6 +63,7 @@ public final class SeasonView {
         Dom.El ro = Dom.byId("raceOpts");
         Dom.prependHtml(ro, ROW);
         Dom.appendHtml(ro, GRID);
+        Dom.appendHtml(ro, JUDGE + SettingsView.seg("optJudge", Settings.judge().key, SettingsView.judges()) + "<p class=\"note\" id=\"judgeNote\"></p>");
         Dom.El sb = Dom.create("button"), pod = Dom.byId("resPod"); // 結算畫面的「積分榜」，放在「重看頒獎」前面
         sb.setAttribute("id", "resSeason");
         sb.setAttribute("type", "button");
@@ -79,6 +82,11 @@ public final class SeasonView {
         bind("optStart", v -> {
             Options.start = Integer.parseInt(v);
             Storage.set("grid26.start", v);
+            render();
+        });
+        bind("optJudge", v -> {
+            Settings.judge(v);
+            Settings.save();
             render();
         });
         Dom.on(Dom.byId("ssNext"), "click", e -> {
@@ -116,6 +124,13 @@ public final class SeasonView {
         Menus.renderMode();
     }
 
+    /** 判罰的嚴謹程度：目前選的與說明（在設定頁改過也要跟著變）。 */
+    static void judge() {
+        Dom.El e = Dom.byId("optJudge");
+        for (int i = 0; i < e.getChildElementCount(); i++) Dom.child(e, i).setAttribute("aria-pressed", String.valueOf(Settings.judge().key.equals(Dom.child(e, i).getAttribute("data-v"))));
+        Dom.byId("judgeNote").setTextContent(Settings.judge().note);
+    }
+
     /** 兩排選項、說明與「上場」按鈕的字（Menus.renderMode 之後）。 */
     static void render() {
         QuickStart.render();
@@ -123,6 +138,7 @@ public final class SeasonView {
         for (int i = 0; i < s.getChildElementCount(); i++) press(Dom.child(s, i), Season.on ? Season.size() : 0);
         Dom.El g = Dom.byId("optStart");
         for (int i = 0; i < g.getChildElementCount(); i++) press(Dom.child(g, i), Options.start);
+        judge();
         double tt = Leaderboard.record(TrackDefs.ALL[Options.track].id);
         Dom.byId("gpNote").setTextContent(Options.start == Race.START_Q ? "正賽前自己先跑一圈，用圈速和電腦車比，決定第幾位起跑。最多跑 " + Quali.MAX + " 次，取最快的一次。" : Options.start != Race.START_TT ? "" : !Double.isNaN(tt) && tt > 0 ? "用這條賽道的計時賽紀錄 " + Fmt.lap(tt) + " 和電腦車的預估圈速比，決定第幾位起跑。" : "這條賽道還沒有計時賽紀錄，會從最後一位起跑。先跑計時賽就能往前排。");
         int n = Season.size(), r = Season.raced();

@@ -107,6 +107,18 @@ public final class Settings {
         return "manual".equals(a("pitLim")) && Js.isFalse(assist(), "autoPit");
     }
 
+    /** 判罰的嚴謹程度（4.0.0-alpha.117）；沒選過的照舊設定：以前選「賽道界線：只警告」的是寬鬆，其他是標準。 */
+    public static com.grid2026.race.Judge judge() {
+        String v = a("judge");
+        return com.grid2026.race.Judge.of(v == null || v.isEmpty() || "undefined".equals(v) ? "warn".equals(a("limits")) ? "easy" : "std" : v);
+    }
+
+    /** 選判罰的嚴謹程度並存檔；舊版的「賽道界線」跟著改，退回舊版時一樣。 */
+    public static void judge(String v) {
+        setA("judge", v);
+        setA("limits", "easy".equals(v) ? "warn" : "pen");
+    }
+
     private static String orEmpty(String v) {
         return v == null ? "null" : v;
     }

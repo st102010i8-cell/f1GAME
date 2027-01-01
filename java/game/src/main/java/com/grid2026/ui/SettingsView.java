@@ -186,7 +186,14 @@ public final class SettingsView {
 
     // ================= 共用 =================
     /** 一排選項按鈕（原 segHTML）。 */
-    private static String seg(String id, String cur, String[][] o) {
+    /** 判罰的嚴謹程度的按鈕（比賽設定、生涯、設定頁共用；4.0.0-alpha.117）。 */
+    static String[][] judges() {
+        String[][] o = new String[com.grid2026.race.Judge.ALL.length][];
+        for (int i = 0; i < o.length; i++) o[i] = new String[] {com.grid2026.race.Judge.ALL[i].key, com.grid2026.race.Judge.ALL[i].name};
+        return o;
+    }
+
+    static String seg(String id, String cur, String[][] o) {
         StringBuilder b = new StringBuilder("<div class=\"seg\" id=\"").append(id).append("\">");
         for (String[] x : o)
             b.append("<button type=\"button\" id=\"").append(id).append('-').append(x[0]).append("\" data-v=\"").append(x[0]).append("\" aria-pressed=\"").append(x[0].equals(cur))
@@ -547,7 +554,7 @@ public final class SettingsView {
     /** 安全車：偶爾、每場都有、關。 */
     private static String rowSafety() {
         return "<div class=\"srow\"><div class=\"lbl\">安全車</div>" + seg("sSafety", com.grid2026.race.Options.sc, new String[][] {{"some", "偶爾"}, {"always", "每場都有"}, {"off", "關"}})
-                + "<p>有車停在賽道上時全場減速、不可超車，差距重新拉近，再重新起跑。車隊會幫你限速；超過別人要讓回去，沒讓回才罰 3 秒。用在正賽、錦標賽與生涯，下一場開始生效。</p></div>";
+                + "<p>有車停在賽道上時全場減速、不可超車，差距重新拉近，再重新起跑。車隊會幫你限速；超過別人要讓回去，沒讓回才罰時。用在正賽、錦標賽與生涯，下一場開始生效。</p></div>";
     }
 
     /** 3.6：計時賽的幽靈車：開關、透明度。 */
@@ -772,9 +779,9 @@ public final class SettingsView {
                     + "<div class=\"srow\"><div class=\"lbl\">自動進站</div>" + seg("sAutoPit", off("autoPit") ? "off" : "on", new String[][] {{"on", "開"}, {"off", "關"}})
                     + "<p>駛入維修道後由車隊限速、換胎、出站，再交還控制。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">維修道限速器</div>" + seg("sPitLim", Settings.pitManual() ? "manual" : "auto", new String[][] {{"auto", "自動限速"}, {"manual", "手動（自己按）"}})
-                    + "<p>手動：進維修道前自己煞到 80 km/h、按" + (com.grid2026.input.Pad.touchHints() ? "畫面上的「限速」鈕" : " " + Hud.keyHtml("pitLim") + " ") + "打開限速器，出站再按一次關掉；選手動會關掉自動進站。正賽在維修道裡超過 85 km/h 罰 5 秒，2 秒後還在超速再罰一次；罰過後才打開限速器，會先給你 7 秒煞下來。限速器只收油門，超速時還要踩煞車。</p></div>"
-                    + "<div class=\"srow\"><div class=\"lbl\">賽道界線</div>" + seg("sLimits", or(Settings.a("limits"), "pen"), new String[][] {{"pen", "第 6 次起罰 3 秒"}, {"warn", "只警告"}})
-                    + "<p>四輪都超出白線 1 公尺以上算一次，一圈最多記兩次。只警告適合還在練習的人；抄捷徑、搶跑、維修道超速照樣會罰，計時賽出界的那一圈一樣不計。</p></div>"
+                    + "<p>手動：進維修道前自己煞到 80 km/h、按" + (com.grid2026.input.Pad.touchHints() ? "畫面上的「限速」鈕" : " " + Hud.keyHtml("pitLim") + " ") + "打開限速器，出站再按一次關掉；選手動會關掉自動進站。正賽在維修道裡超過 " + Settings.judge().pitMan + " km/h 罰 5 秒，2 秒後還在超速再罰一次；罰過後才打開限速器，會先給你 7 秒煞下來。限速器只收油門，超速時還要踩煞車。</p></div>"
+                    + "<div class=\"srow\"><div class=\"lbl\">判罰的嚴謹程度</div>" + seg("sJudge", Settings.judge().key, judges())
+                    + "<p>" + Settings.judge().note + "玩家與電腦車同一套標準，下一場開始生效。<b>計時賽固定最嚴</b>，不看這個選項：四輪一超出白線，這一圈就不計。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">變速箱</div>" + seg("sGear", Settings.a("gearbox"), new String[][] {{"auto", "自動換檔"}, {"manual", "手動換檔"}})
                     + "<p>手動用" + act("shiftUp", "「升」") + "升檔、" + act("shiftDown", "「降」") + "降檔；換檔燈閃紫色時升檔。</p></div>"
                     + "<div class=\"srow\"><div class=\"lbl\">直線／彎道模式（主動空力）</div>" + seg("sAero", Settings.a("aero"), new String[][] {{"auto", "自動切換"}, {"manual", "手動"}})
@@ -792,7 +799,10 @@ public final class SettingsView {
             bindSeg("sGuard", v -> Js.set(A, "guard", "on".equals(v)));
             bindSeg("sAbs", v -> Js.set(A, "abs", v));
             bindSeg("sBrkRamp", v -> Js.set(A, "brkRamp", "on".equals(v)));
-            bindSeg("sLimits", v -> Js.set(A, "limits", v));
+            bindSeg("sJudge", v -> {
+                Settings.judge(v);
+                SeasonView.judge();
+            });
             bindSeg("sAutoPit", v -> {
                 Js.set(A, "autoPit", "on".equals(v));
                 if ("on".equals(v)) Js.set(A, "pitLim", "auto");

@@ -536,7 +536,7 @@ public final class Menus {
         if (Double.isNaN(rec)) rec = 0; // TeaVM 會把比較反過來寫，NaN 要先處理
         String recBy = Settings.normalizePlayerName(Storage.get(key + ".name"));
         Dom.byId("ttNote").setTextContent(("pit".equals(Options.ttStart) ? "從你的維修站出發，跑一圈暖胎圈，過起跑線開始計時。維修道限速 80 km/h。" : "直接在起跑線前以比賽速度進場，過線就開始計時。")
-                + (rec != 0 ? " 這條賽道的紀錄：" + Fmt.lap(rec) + "（" + recBy + "）" : " 這條賽道還沒有紀錄。"));
+                + (rec != 0 ? " 這條賽道的紀錄：" + Fmt.lap(rec) + "（" + recBy + "）" : " 這條賽道還沒有紀錄。") + "判罰固定用最嚴的：四輪一超出白線，這一圈就不計。");
         Dom.byId("go").setTextContent(tt ? "開始計時" : "上場");
         renderTyrePick();
         segSyncAll();
