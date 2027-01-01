@@ -80,7 +80,7 @@ public final class PadNav {
     public static void tick(double dt) {
         if (Replay.on()) {
             clear();
-            Replay.pad();
+            Replay.pad(dt);
             return;
         }
         if (Podium.busy()) { // 頒獎典禮：A、B、選單鍵都是略過

@@ -34,7 +34,7 @@ public final class Replay {
 
     private static boolean on, play, busy;
     private static int cam, spd, who, shown = -1;
-    private static double t, len, idle, uiT;
+    private static double t, len, idle, uiT, adv;
     private static ReplayTape tape;
     private static RaceSession S;
     private static CarState[] st = new CarState[0];
@@ -50,7 +50,7 @@ public final class Replay {
         return "<div id=\"rep\" hidden><div id=\"repT\"><b>重播</b><span id=\"repW\"></span><small id=\"repS\"></small></div><div id=\"repM\" hidden></div>"
                 + "<div id=\"repB\"><div id=\"repL\"><div id=\"repK\" aria-hidden=\"true\"></div><input type=\"range\" id=\"repR\" min=\"0\" max=\"1000\" step=\"1\" value=\"0\" aria-label=\"重播時間\"></div><div id=\"repC\">"
                 + b("repPrev", "上一段", "上一個精彩時刻") + b("repPlay", "暫停", "播放或暫停") + b("repNext", "下一段", "下一個精彩時刻") + b("repSpd", "1×", "播放速度") + b("repCar0", "◀ 車", "看前一名") + b("repCar1", "車 ▶", "看後一名")
-                + b("repCam", "鏡頭：電視", "換鏡頭") + b("repX", "回結算", "離開重播") + "</div></div></div>";
+                + b("repCam", "鏡頭：電視", "換鏡頭") + b("repShot", "拍照", "停下來拍照") + b("repX", "回結算", "離開重播") + "</div></div>" + Photo.html() + "</div>";
     }
 
     private static String b(String id, String text, String label) {
@@ -70,7 +70,7 @@ public final class Replay {
             + "body.podRes #results .resAct .btn{padding-left:2px;padding-right:2px;letter-spacing:0}\n"
             + "@media (max-width:900px){#repC{gap:6px}#repC button{font-size:13px}#repT span{font-size:17px}#repM{font-size:14px;padding:7px 14px}}\n"
             + "@media (min-width:621px) and (max-width:1020px){#repM{left:auto;right:max(18px,calc(var(--sar) + 12px));transform:none;max-width:calc(100vw - 330px)}}\n"
-            + "@media (max-width:620px){#repC{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}#repM{top:max(96px,calc(var(--sat) + 90px));max-width:86vw}"
+            + "@media (max-width:620px){#repC{grid-auto-flow:row;grid-template-columns:repeat(5,minmax(0,1fr))}#repC button{font-size:12px;padding:0}#repC #repX{grid-column:span 2}#repM{top:max(96px,calc(var(--sat) + 90px));max-width:86vw}"
             + "body.podRes #results .resAct,body.podRes.compact #results .resAct{display:grid;grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}}\n@media (prefers-reduced-motion:reduce){#repB{transition:none}}\n";
 
     static void install() {
@@ -83,6 +83,8 @@ public final class Replay {
         click("repCar0", () -> car(-1));
         click("repCar1", () -> car(1));
         click("repCam", Replay::camera);
+        click("repShot", Replay::photo);
+        Photo.install();
         Dom.El r = Dom.byId("repR");
         Dom.on(r, "input", e -> seek(Js.parseFloat(r.getValue()) / 1000 * len), false);
         Dom.on(Dom.byId("rep"), "pointerdown pointermove", e -> idle = 0, true);
@@ -90,6 +92,10 @@ public final class Replay {
             if (!on || busy || e.isCtrlKey() || e.isMetaKey() || e.isAltKey()) return;
             idle = 0;
             boolean first = !e.isRepeat();
+            if (Photo.on) {
+                if (Photo.key(e.getCode(), first)) e.preventDefault();
+                return;
+            }
             switch (e.getCode()) {
                 case "Escape": if (first) close(); break;
                 case "Space": if (first) toggle(); break;
@@ -99,6 +105,7 @@ public final class Replay {
                 case "ArrowDown": car(1); break;
                 case "KeyC": if (first) camera(); break;
                 case "KeyS": if (first) speed(); break;
+                case "KeyF": if (first) photo(); break;
                 case "KeyP": hop(-1); break;
                 case "KeyN": hop(1); break;
                 default: return;
@@ -151,7 +158,7 @@ public final class Replay {
         on = play = true;
         cam = spd = 0;
         shown = -1;
-        idle = uiT = 0;
+        idle = uiT = adv = 0;
         CameraRig.tape = fx;
         CameraRig.resetChase();
         t = marks.isEmpty() ? 0 : marks.get(0).t;
@@ -159,6 +166,7 @@ public final class Replay {
         Game.state = "replay";
         Screens.show(null);
         Dom.byId("rep").setHidden(false);
+        Dom.byId("repB").setHidden(false); // 上次可能是拍照中直接離開的
         Game.applyTouchVisibility();
         labels();
         Engine.wake();
@@ -180,6 +188,7 @@ public final class Replay {
     static void leave() {
         if (!on) return;
         on = false;
+        Photo.leave();
         CameraRig.tape = null;
         CameraRig.lodZoom = 1;
         CameraRig.resetChase();
@@ -247,14 +256,37 @@ public final class Replay {
         labels();
     }
 
-    private static void car(int d) {
+    static void car(int d) {
         int[] o = tape.order(t, S.cars);
         int i = 0;
         while (o[i] != who) i++;
         who = o[(i + d + o.length) % o.length];
+        if (Photo.on) Photo.follow(S.cars.get(who));
         TvCam.cut();
         CameraRig.resetChase();
         labels();
+    }
+
+    /** 停在這一刻，鏡頭交給 {@link Photo}。 */
+    private static void photo() {
+        if (busy || Photo.on) return;
+        play = false;
+        labels();
+        Dom.byId("repB").setHidden(true);
+        Photo.open(S.T, S.cars.get(who));
+    }
+
+    static void photoDone() {
+        Dom.byId("repB").setHidden(false);
+        idle = 0;
+        TvCam.cut();
+        CameraRig.resetChase();
+    }
+
+    /** 拍照時前後移動一點點時間：往後直接播過去（煙霧、火花照常），往前用跳的。 */
+    static void step(double d) {
+        if (d > 0) adv = Math.min(d, len - t);
+        else seek(t + d);
     }
 
     private static void labels() {
@@ -264,14 +296,19 @@ public final class Replay {
         uiT = 0;
     }
 
-    /** 手把：A 播放、B 離開、左右 3 秒、上下換車、LB／RB 精彩時刻、X 速度、Y 鏡頭。 */
-    static void pad() {
+    /** 手把：A 播放、B 離開、左右 3 秒、上下換車、LB／RB 精彩時刻、X 速度、Y 鏡頭、選單鍵拍照。 */
+    static void pad(double dt) {
         if (busy) return;
+        if (Photo.on) {
+            Photo.pad(dt);
+            return;
+        }
         for (int k = 0; k < 16; k++) if (Pad.hit(k)) idle = 0;
         if (Pad.hit(1)) close();
         else if (Pad.hit(0)) toggle();
         else if (Pad.hit(2)) speed();
         else if (Pad.hit(3)) camera();
+        else if (Pad.hit(9)) photo();
         else if (Pad.hit(4)) hop(-1);
         else if (Pad.hit(5)) hop(1);
         else if (Pad.hit(12)) car(-1);
@@ -283,7 +320,8 @@ public final class Replay {
     // ================= 每格 =================
     /** 一格：車的位置、鏡頭、效果；之後由 Main 畫出來。 */
     public static void frame(double now, double dt) {
-        double sim = play ? dt * SPEED[spd] : 0;
+        double sim = play ? dt * SPEED[spd] : adv;
+        adv = 0;
         if (play && t + sim >= len) {
             sim = Math.max(0, len - t);
             play = false;
@@ -295,11 +333,12 @@ public final class Replay {
         if (S.sky != null) com.grid2026.render.Weather.at(S.sky, tape.clock(t));
         RaceSession.Car c = S.cars.get(who);
         double z = Math.tan(Math.toRadians(Gfx.camera.getFov() / 2)) / .6;
-        CameraRig.lodZoom = z * z; // 拉近拍遠處的車時，用近處的細節
+        CameraRig.lodZoom = Photo.on ? .15 : z * z; // 拉近拍遠處的車時，用近處的細節
         CameraRig.syncModels(S.cars, 1, 0, sim);
         com.grid2026.render.SafetyCarView.replay(tape, t, sim);
         Gfx.sunFollow(c.rx, c.ry, c.rz);
-        if (cam < 2) TvCam.update(S.T, c, cam == 0, dt, sim);
+        if (Photo.on) Photo.frame();
+        else if (cam < 2) TvCam.update(S.T, c, cam == 0, dt, sim);
         else CameraRig.update(S.T, c, cam == 2 ? 0 : 2, Math.max(sim, 1e-4));
         Crowd.tick(dt, S, "results");
         Effects.tick(sim, true, true, c.rx, c.ry, c.rz, c.rh);
@@ -313,6 +352,7 @@ public final class Replay {
         Engine.tick(now, play && SPEED[spd] == 1 ? s : null, s.uThr, false, Crowd.level(play));
         idle += dt;
         Dom.byId("rep").getClassList().toggle("idle", play && idle > 4);
+        Photo.capture(); // 有按拍照時
         if ((uiT -= dt) <= 0) {
             uiT = .2;
             info(c);
@@ -339,7 +379,7 @@ public final class Replay {
         }
     }
 
-    /** 測試用："rep" 狀態、"rep,open"、"rep,seek,T"（停在 T）、"rep,go"、"rep,cam,N"、"rep,car,N"、"rep,next"、"rep,close"。 */
+    /** 測試用："rep" 狀態、"rep,open"、"rep,seek,T"（停在 T）、"rep,go"、"rep,cam,N"、"rep,car,N"、"rep,next"、"rep,close"、"rep,photo"、"rep,pose,方向,仰角,距離,焦段"。 */
     public static String sim(String[] f) {
         String a = f.length > 1 ? f[1] : "";
         double v = f.length > 2 ? JsMath.parse(f[2]) : 0;
@@ -351,9 +391,11 @@ public final class Replay {
             case "car": who = (int) v; TvCam.cut(); break;
             case "next": hop(1); break;
             case "close": close(); break;
+            case "photo": photo(); break;
+            case "pose": Photo.sim(new double[] {v, JsMath.parse(f[3]), JsMath.parse(f[4]), JsMath.parse(f[5])}); break;
             default:
         }
-        StringBuilder b = new StringBuilder("{\"on\":" + on + ",\"t\":" + Js.fixed(t, 2) + ",\"len\":" + Js.fixed(len, 2) + ",\"who\":" + who + ",\"tv\":" + (on ? TvCam.debug() : "null") + ",\"marks\":[");
+        StringBuilder b = new StringBuilder("{\"on\":" + on + ",\"t\":" + Js.fixed(t, 2) + ",\"len\":" + Js.fixed(len, 2) + ",\"who\":" + who + ",\"tv\":" + (on ? TvCam.debug() : "null") + ",\"photo\":" + Photo.sim(null) + ",\"marks\":[");
         for (int i = 0; i < marks.size(); i++) b.append(i > 0 ? "," : "").append("\"").append(Js.fixed(marks.get(i).t, 1)).append(' ').append(marks.get(i).text).append("\"");
         return b.append("]}").toString();
     }

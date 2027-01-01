@@ -369,7 +369,7 @@ public final class Look {
     }
 
     /** 這一格鏡頭跟著車移動的速度（公尺／秒，世界座標）；快門 1/110 秒。 */
-    static void motion(double vx, double vz) {
+    public static void motion(double vx, double vz) {
         A[99] = (float) (vx / 110);
         A[103] = (float) (vz / 110);
     }
