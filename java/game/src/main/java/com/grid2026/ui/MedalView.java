@@ -65,6 +65,8 @@ final class MedalView {
 
     /** 計時賽名次框下面的一行：下一面獎牌的目標時間（每跑完一圈才重算，laps 是跑完的圈數）。 */
     static String goal(int laps) {
+        String day = DailyView.hudGoal();
+        if (day != null) return day;
         TrackDef def = TrackDefs.ALL[Options.track];
         String me = Screens.playerName(), k = def.id + "|" + laps + "|" + me;
         if (k.equals(goalKey)) return goalText;

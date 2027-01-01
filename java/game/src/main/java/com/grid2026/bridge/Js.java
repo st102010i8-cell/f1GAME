@@ -77,6 +77,14 @@ public final class Js {
     @JSBody(script = "return Date.now();")
     public static native double dateNow();
 
+    /** 今天是 1970-01-01 起的第幾天（這台裝置的時區）。 */
+    @JSBody(script = "var d=new Date();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);")
+    public static native double localDay();
+
+    /** 第幾天 → 「1 月 1 日」。 */
+    @JSBody(params = {"n"}, script = "var d=new Date(n*864e5);return (d.getUTCMonth()+1)+' 月 '+d.getUTCDate()+' 日';")
+    public static native String dayText(int n);
+
     /** 物件陣列依 t 由小到大排序（穩定）、只留前 keep 筆，傳回 e 的位置（不在其中為 -1；排行榜用）。 */
     @JSBody(params = {"a", "e", "keep"}, script = "a.sort(function(x,y){return x.t-y.t});a.length=Math.min(a.length,keep);return a.indexOf(e);")
     public static native int sortByTKeep(JSObject a, JSObject e, int keep);
@@ -230,7 +238,7 @@ public final class Js {
     /** 設定代碼（原 cfgCode）：grid26.settings 的輔助、調校、按鍵、觸控版面、車手名稱與車號，JSON 再 base64，前面加 G26.。 */
     @JSBody(params = {"st", "name", "gh"}, script = "return 'G26.'+btoa(unescape(encodeURIComponent(JSON.stringify({v:1,assist:st.assist,setup:st.setup,keys:st.keys,"
             + "touchLayout:st.touchLayout||null,touchLayoutM:st.touchLayoutM||null,name:name||'',num:localStorage.getItem('grid26.num')||'',ghosts:gh||undefined,"
-            + "data:(function(){var d={},i,k;try{for(i=0;i<localStorage.length;i++){k=localStorage.key(i);if(/^grid26\\.(ach$|career$|career\\.season$|season$|lb\\.|tt\\.)/.test(k))d[k]=localStorage.getItem(k)}}catch(e){}return d})()}))));")
+            + "data:(function(){var d={},i,k;try{for(i=0;i<localStorage.length;i++){k=localStorage.key(i);if(/^grid26\\.(ach$|career$|career\\.season$|season$|daily$|lb\\.|tt\\.)/.test(k))d[k]=localStorage.getItem(k)}}catch(e){}return d})()}))));")
     public static native String cfgCode(JSObject st, String name, JSObject gh);
 
     /** 3.6：設定代碼裡的幽靈車（賽道 id → 存檔原文；沒有時 null）。 */
@@ -250,12 +258,13 @@ public final class Js {
 
     /**
      * 代碼裡的生涯、錦標賽與排行榜（4.0.0-alpha.47）：只補這台裝置沒有的，已經有的不蓋掉。
-     * 傳回位元：1 = 匯入生涯、2 = 保留這台裝置的生涯、4 = 匯入排行榜、8 = 匯入成就（和這台裝置的合併）。
+     * 傳回位元：1 = 匯入生涯、2 = 保留這台裝置的生涯、4 = 匯入排行榜、8 = 匯入成就（和這台裝置的合併）、16 = 匯入每日挑戰（留比較新的，最長與總天數取大的）。
      */
     @JSBody(params = {"txt"}, script = "try{var d=JSON.parse(decodeURIComponent(escape(atob(String(txt).trim().replace(/^G26\\./,''))))).data,L=localStorage,r=0,k;if(!d||typeof d!=='object')return 0;"
             + "var C='grid26.career',mine=L.getItem(C)!=null;for(k in d){if(typeof d[k]!=='string')continue;"
             + "if(k===C||k===C+'.season'){if(mine){if(d[C]!==L.getItem(C))r|=2}else if(typeof d[C]==='string'){L.setItem(k,d[k]);r|=1}}"
             + "else if(k==='grid26.ach'){var a=(L.getItem(k)||'').split(',').filter(Boolean),n=a.length;d[k].split(',').forEach(function(x){if(/^([a-z]+|b[fq][0-9]{1,2})$/.test(x)&&a.indexOf(x)<0){a.push(x);if(!/[0-9]/.test(x))r|=8}});if(a.length>n)L.setItem(k,a.join(','))}"
+            + "else if(k==='grid26.daily'){if(!/^1(;[0-9]{1,6}){5}$/.test(d[k]))continue;var m=(L.getItem(k)||'').split(';').map(Number),y=d[k].split(';').map(Number),z=m.length<6||y[1]>m[1]?y:m;if(m.length>5){z=z.slice();z[3]=Math.max(m[3],y[3]);z[4]=Math.max(m[4],y[4])}if(z.join(';')!==m.join(';')){L.setItem(k,z.join(';'));r|=16}}"
             + "else if(/^grid26\\.(season$|lb\\.|tt\\.)/.test(k)&&L.getItem(k)==null){L.setItem(k,d[k]);if(k!=='grid26.season')r|=4}}return r}catch(e){return 0}")
     public static native int cfgData(String txt);
 
