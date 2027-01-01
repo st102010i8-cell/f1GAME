@@ -144,7 +144,7 @@ public final class RaceSession {
     public boolean tut;
     /** 3.6：計時賽的幽靈車：正在追的那一圈（沒有是 null）、錄製中的、剛跑完還沒決定要不要存的。 */
     public Ghost ghost;
-    /** 4.0.0-alpha.124：朋友的幽靈車（沒有是 null），以及這條賽道要不要追他。 */
+    /** 4.0.0-alpha.128：朋友的幽靈車（沒有是 null），以及這條賽道要不要追他。 */
     private Ghost friend;
     private boolean chaseFriend;
     private final Ghost.Recorder ghRec = new Ghost.Recorder();
@@ -227,7 +227,7 @@ public final class RaceSession {
         if (pitPick >= 0) return pitPick;
         int b = Phy.bestRoad(sky.wet(race.raceT + 30));
         if (b >= Tyres.RAIN) return b;
-        int c = Tyres.index(Settings.u("pitTyre")), s = Tyres.index(Settings.u("tyre"));
+        int c = Tyres.index(Tyres.pick("pitTyre")), s = Tyres.index(Tyres.pick("tyre"));
         return c < Tyres.RAIN ? c : s < Tyres.RAIN ? s : 1;
     }
 
@@ -1087,6 +1087,7 @@ public final class RaceSession {
                         else if (!gh.isEmpty()) ui.toast(Fmt.lap(a) + gh);
                         medal(a, ever);
                         Awards.times(T);
+                        com.grid2026.save.Daily.lap(a, T);
                     } else {
                         lapDone = null; // 無效圈不會變成幽靈車
                         ui.toast("超出賽道界線 · 這一圈不計（" + Fmt.lap(a) + "）");

@@ -19,9 +19,12 @@ public final class Sky {
     private static final double SHORT = 400, LONG = 600;
 
     private static double seed = Double.NaN;
+    /** 每日挑戰指定的預報種子；0 = 用平常的。 */
+    public static double fixed;
 
     /** 這一場的預報用的種子；比完一場換一個。 */
     private static double seed() {
+        if (fixed > 0) return fixed;
         if (Double.isNaN(seed)) {
             String s = Storage.get(KEY);
             double v = s == null ? Double.NaN : JsMath.parse(s);

@@ -124,6 +124,13 @@ public final class Controls {
             }
             return;
         }
+        if (com.grid2026.ui.DailyView.isOpen()) { // 每日挑戰
+            if ("Escape".equals(e.getCode())) {
+                e.preventDefault();
+                com.grid2026.ui.DailyView.close();
+            }
+            return;
+        }
         if (com.grid2026.ui.CareerView.isOpen()) { // 生涯總部
             if ("Escape".equals(e.getCode())) {
                 e.preventDefault();
