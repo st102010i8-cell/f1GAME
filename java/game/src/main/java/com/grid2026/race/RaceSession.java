@@ -311,11 +311,11 @@ public final class RaceSession {
         player = null;
         // 參賽名單：每個車隊兩台
         List<int[]> list = new ArrayList<>();
-        // 3.4：出賽車數 10 台時，電腦車裡最慢的一隊（不是玩家的車隊）不出賽；計時賽只有自己一台，不受影響
+        // 3.4：出賽車數 10 台時，電腦車裡最慢的一隊（不是玩家的車隊，生涯也不是勁敵的車隊）不出賽；計時賽只有自己一台，不受影響
         int skipTeam = -1;
         if (Options.cars == 10 && !Options.tt()) {
             for (int ti = 0; ti < Team.ALL.length; ti++)
-                if (ti != Options.team && (skipTeam < 0 || Team.ALL[ti].pace < Team.ALL[skipTeam].pace)) skipTeam = ti;
+                if (ti != Options.team && !(Career.racing && ti * 2 <= Career.rivalSeat() && Career.rivalSeat() <= ti * 2 + 1) && (skipTeam < 0 || Team.ALL[ti].pace < Team.ALL[skipTeam].pace)) skipTeam = ti;
         }
         for (int ti = 0; ti < Team.ALL.length; ti++) {
             if (ti == skipTeam) continue;
@@ -351,7 +351,7 @@ public final class RaceSession {
             io[7 + i * 3] = list.get(i)[0];
             io[8 + i * 3] = list.get(i)[1];
             // 電腦車跟著這條賽道的中性胎變快或變慢（玩家的車由輪胎計算）
-            io[9 + i * 3] = (Team.ALL[list.get(i)[0]].pace + Career.pace(list.get(i)[0])) * Math.sqrt(Phy.compGrip(1, tut ? 2 : Tyres.hard()));
+            io[9 + i * 3] = (Team.ALL[list.get(i)[0]].pace + Career.pace(list.get(i)[0], list.get(i)[1])) * Math.sqrt(Phy.compGrip(1, tut ? 2 : Tyres.hard()));
         }
         race.startPos = Options.start;
         race.gridOrder = Quali.grid;
@@ -388,7 +388,7 @@ public final class RaceSession {
             CarModel model = pool != null ? pool.remove(ti * 2 + k) : null;
             if (model == null) model = CarModel.make(t, CarNumber.of(ti, k), ti == list.get(me)[0]);
             scene.add(model.group);
-            Car c = new Car(t, ti, k, isMe ? pname : t.drivers[k], isMe ? pname : t.code, isMe, model);
+            Car c = new Car(t, ti, k, isMe ? pname : Career.name(Career.driver(ti, k)), isMe ? pname : t.code, isMe, model);
             cars.add(c);
             if (isMe) player = c;
             double s0 = io[g + 1], d0 = io[g + 2];

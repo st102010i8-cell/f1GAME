@@ -32,6 +32,7 @@ public final class CareerView {
             + "#career .crTeam[aria-pressed=\"true\"]{border-color:var(--signal);background:rgba(242,179,61,.14)}\n#career .crTeam small{display:block;font:500 11.5px var(--f-body);color:var(--dim)}\n#career .crTeam i{flex:none;width:10px;height:30px;border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.25)}\n"
             + "#career.crSigning .crCols{grid-template-columns:minmax(0,1fr)}\n@media (min-width:601px){#career.crSigning #crTeams{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px}#career.crSigning .crTeam{margin:0}}\n#career .crHist{list-style:none;margin:0;padding:0;font:500 13px/1.5 var(--f-body)}\n#career .crHist li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--rule)}\n"
             + "#career .crBar{position:sticky;bottom:0;z-index:3;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px;margin-top:12px;padding:8px 0;background:#0f151d;box-shadow:0 12px 0 #0f151d,0 calc(12px + var(--sab)) 0 #0f151d}#career .seg button{padding-left:2px;padding-right:2px;letter-spacing:0;min-width:0}\n#career .crBar .btn{width:100%;min-width:0;margin:0}\n#career .crEnd{margin-top:14px}\n"
+            + "#career .crDuel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:center;margin-top:8px;padding:9px 12px;border:1px solid var(--rule);border-left:4px solid var(--signal);border-radius:8px;background:rgba(11,16,22,.6)}\n#career .crDuel span{font:500 11px var(--f-body);color:var(--dim)}#career .crDuel b{display:block;font:700 15px/1.35 var(--f-body)}#career .crDuel small{display:block;font:500 11.5px/1.45 var(--f-body);color:var(--dim)}#career .crDuel .vs{text-align:center;white-space:nowrap}#career .crDuel .vs b{font:700 22px var(--f-mono)}\n.trow.rv .code{color:var(--signal)}.trow.rv .code::after{content:'敵';margin-left:3px;font-size:.8em}\n"
             + "body.compact #career .crSt b{font-size:15px}\nbody.compact #career .crSt div{padding:5px 6px}\n@media (max-width:600px){#career .crCols{grid-template-columns:minmax(0,1fr)}#career .crSt span{white-space:nowrap}}\n"
             + ".crHint{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;padding:7px 12px;border:1px solid var(--signal);border-radius:8px;background:rgba(11,16,22,.78);color:var(--ink);font:500 12px/1.4 var(--f-body);text-align:left;cursor:pointer}.crHint b{color:var(--signal);font-size:13px}.crHint[hidden]{display:none}\n@media (max-height:480px){.crHint span{display:none}}\n"
             // 選車隊畫面的按鈕：電腦版在「下一步」那一欄，手機在「直接開始」上面
@@ -39,9 +40,9 @@ public final class CareerView {
 
     static String html() {
         return "<div class=\"ov dim\" id=\"career\" hidden><div class=\"res card\"><div class=\"eyebrow\" id=\"crEye\">生涯模式</div><h2 id=\"crTitle\"></h2><p class=\"note\" id=\"crLede\"></p><p class=\"crGain\" id=\"crGain\" hidden></p>"
-                + "<div class=\"crSt\" id=\"crSt\"></div><p class=\"note\" id=\"crNext\"></p><div class=\"crCols\"><div><div id=\"crSign\"><h3 id=\"crSignT\"></h3><div id=\"crTeams\"></div>"
+                + "<div class=\"crSt\" id=\"crSt\"></div><p class=\"note\" id=\"crNext\"></p><div class=\"crDuel\" id=\"crDuel\" hidden></div><div class=\"crCols\"><div><div id=\"crSign\"><h3 id=\"crSignT\"></h3><div id=\"crTeams\"></div>"
                 + "<h3>這一季跑幾站</h3><div class=\"seg\" id=\"crSize\"><button type=\"button\" data-v=\"5\">5 站</button><button type=\"button\" data-v=\"10\">10 站</button><button type=\"button\" data-v=\"18\">18 站</button></div></div>"
-                + "<div id=\"crUps\"><h3>升級賽車</h3><div id=\"crUpL\"></div><p class=\"note\" id=\"crUpN\"></p></div></div>"
+                + "<div id=\"crUps\"><h3>升級賽車</h3><div id=\"crUpL\"></div><p class=\"note\" id=\"crUpN\"></p></div><div id=\"crNews\"><h3 id=\"crNewsT\"></h3><ul class=\"crHist\" id=\"crNewsL\"></ul></div></div>"
                 + "<div><div id=\"crSet\"><h3>比賽設定</h3><div class=\"optl\">比賽長度</div><div class=\"seg\" id=\"crLen\"></div><p class=\"note\" id=\"crRule\" style=\"margin:4px 0 0\"></p><p class=\"note\" id=\"crStops\" style=\"margin:4px 0 0\"></p><div class=\"optl\">對手強度（越強獎金越多）</div><div class=\"seg\" id=\"crDiff\"></div>"
                 + "<div class=\"optl\">起跑位置</div><div class=\"seg\" id=\"crStart\"></div><div class=\"optl\">起跑輪胎</div><div class=\"seg\" id=\"crTyre\"></div><div class=\"optl\" id=\"crPitL\"></div><div class=\"seg\" id=\"crPit\"></div><div id=\"crPit2Box\" hidden><div class=\"optl\">第 2 次進站換上</div><div class=\"seg\" id=\"crPit2\"></div></div><p class=\"note\" id=\"crTyN\" style=\"margin:4px 0 0\"></p><div id=\"crWxBox\"><div class=\"optl\">天氣（濕路面會滑，要用雨胎）</div><div class=\"seg\" id=\"crWx\"></div><p class=\"note\" id=\"crWxN\" style=\"margin:4px 0 0\"></p></div><div class=\"optl\">判罰的嚴謹程度</div><div class=\"seg\" id=\"crJudge\"></div><p class=\"note\" id=\"crJudgeN\" style=\"margin:4px 0 0\"></p></div>"
                 + "<div id=\"crPast\"><h3>歷年成績</h3><ul class=\"crHist\" id=\"crHist\"></ul></div>"
@@ -156,6 +157,7 @@ public final class CareerView {
 
     static void open() {
         Season.use(true);
+        Career.ready();
         Menus.renderMode();
         Screens.renderPause(); // 進站換的胎：標出目前的選擇
         Menus.renderTod(); // 選賽道畫面還沒打開過時，原本的選項還沒標出目前的選擇
@@ -235,6 +237,34 @@ public final class CareerView {
         Game.startRace();
     }
 
+    /** 結算畫面的名次旁邊：這一站有沒有贏過勁敵。 */
+    static String verdict() {
+        int b = Career.beat(Season.raced() - 1);
+        return b == 0 ? "" : "<span class=\"ssV\">" + (b > 0 ? "贏過勁敵，聲望 +" + Career.duelRep() : "輸給勁敵") + "</span>";
+    }
+
+    /** 比賽一開始：提醒這一季的勁敵與目前的對戰成績。 */
+    static void intro() {
+        if (!Career.racing || Career.rivalSeat() < 0) return;
+        int[] w = Career.duel();
+        Hud.toast("勁敵 " + Career.name(Career.rival()) + "（" + Team.ALL[Career.rivalSeat() / 2].code + "）· 你 " + w[0] + " 勝 " + w[1] + " 敗", 5);
+    }
+
+    /** 總部的勁敵卡片與車手轉隊的消息。 */
+    private static void rivals(boolean has, boolean sign) {
+        int seat = has && !sign ? Career.rivalSeat() : -1;
+        Dom.byId("crDuel").setHidden(seat < 0);
+        if (seat >= 0) {
+            int[] w = Career.duel();
+            Dom.byId("crDuel").setInnerHTML("<div><span>這一季的勁敵</span><b>" + Career.name(Career.rival()) + "（" + Team.ALL[seat / 2].name + "）</b><small>每一站排在對方前面，聲望 +" + Career.duelRep() + "；整季贏比較多站，季末再 +" + Career.DUEL_SEASON + "。</small></div><div class=\"vs\"><span>你 : 對方</span><b>" + w[0] + " : " + w[1] + "</b></div>");
+        }
+        StringBuilder b = new StringBuilder();
+        if (has) for (String s : Career.news(sign, pick)) b.append("<li><span>").append(Screens.esc(s)).append("</span></li>");
+        Dom.byId("crNews").setHidden(b.length() == 0);
+        Dom.byId("crNewsT").setTextContent(sign ? "下一季的車手轉隊" : "這一季的車手轉隊");
+        Dom.byId("crNewsL").setInnerHTML(b.toString());
+    }
+
     private static void quit() {
         if (Js.now() - askT > 6000) {
             askT = Js.now();
@@ -259,8 +289,8 @@ public final class CareerView {
         Dom.byId("crEye").setTextContent(!has ? "生涯模式" : "生涯模式 · 第 " + Career.year + " 季" + (end ? "結束" : " · 第 " + (r + 1) + " / " + n + " 站"));
         Dom.byId("crTitle").setTextContent(!has ? "選擇你的第一支車隊" : end ? !ranked ? "這一季沒有名次" : my == 0 ? "世界冠軍！" : "這一季：第 " + (my + 1) + " 名" : TrackDefs.ALL[Season.next()].zh);
         Dom.byId("crLede").setTextContent(!has ? "六支車隊都可以選：後段車隊資源多、升級快又穩；強隊車快，但升級要等，還可能失敗。跑出好成績賺獎金、升級賽車、累積聲望，季末就能換到更強的車隊；拿到世界冠軍，每一隊都願意簽你。"
-                : end && Career.champion() ? "你是世界冠軍，每一支車隊都願意簽你。對手每一季也會進步一點。"
-                : end ? "選下一季的車隊。聲望越高，願意簽你的車隊越好；對手每一季也會進步一點。" : Team.ALL[Career.team].name + " 希望你這一站跑進前 " + Career.goal(Career.team) + " 名。");
+                : end && Career.champion() ? "你是世界冠軍，每一支車隊都願意簽你。電腦車手也會轉隊，每隊的強弱跟著變。"
+                : end ? "選下一季的車隊。聲望越高，願意簽你的車隊越好；電腦車手也會轉隊，每隊的強弱跟著變。" : Team.ALL[Career.team].name + " 希望你這一站跑進前 " + Career.goal(Career.team) + " 名。");
         Dom.byId("crGain").setHidden(Career.gain == null);
         if (Career.gain != null) Dom.byId("crGain").setTextContent(Career.gain);
         Dom.byId("crSt").setHidden(!has);
@@ -271,6 +301,7 @@ public final class CareerView {
             int t = Career.nextOffer();
             nx.setTextContent(t >= 0 ? "聲望再 +" + Career.repShort(t) + "，" + Team.ALL[t].name + "（車隊排名第 " + Team.ALL[t].rank + "）就願意在季末簽你。" : Team.ALL[Career.team].rank == 1 ? "你已經在最強的車隊。" : "更強的車隊都願意簽你了，季末可以換過去。");
         }
+        rivals(has, sign);
         // 簽約
         Dom.byId("crSign").setHidden(!sign);
         Dom.byId("career").getClassList().toggle("crSigning", sign);
@@ -286,7 +317,7 @@ public final class CareerView {
                 b.setAttribute("id", "crT" + t);
                 b.setClassName("crTeam");
                 b.setAttribute("aria-pressed", String.valueOf(t == pick));
-                b.setInnerHTML("<i style=\"background:" + tm.base + "\"></i><span>" + Screens.esc(tm.name) + (has && t == Career.team ? "（續約）" : "") + "<small>車隊排名第 " + tm.rank + " · 目標前 " + Career.goal(t) + " 名 · " + (ok ? Screens.esc(tm.tilt) : "聲望再 +" + Career.repShort(t) + " 才願意簽你") + "<br>" + perk(t) + "</small></span>");
+                b.setInnerHTML("<i style=\"background:" + tm.base + "\"></i><span>" + Screens.esc(tm.name) + (has && t == Career.team ? "（續約）" : "") + "<small>車隊排名第 " + tm.rank + " · 目標前 " + Career.goal(t) + " 名 · " + (ok ? Screens.esc(tm.tilt) : "聲望再 +" + Career.repShort(t) + " 才願意簽你") + "<br>" + Career.line(t, t == pick) + "<br>" + perk(t) + "</small></span>");
                 Dom.setDisabled(b, !ok);
                 Dom.on(b, "click", e -> {
                     pick = t;
@@ -306,7 +337,7 @@ public final class CareerView {
         StringBuilder b = new StringBuilder();
         for (int i = Career.past.size() - 1; i >= 0; i--) {
             Career.Past p = Career.past.get(i);
-            b.append("<li><span>第 ").append(i + 1).append(" 季 · ").append(Screens.esc(Team.ALL[p.team].name)).append("</span><b>").append(p.pos == 1 ? "冠軍" : p.pos < 1 ? "沒有名次" : "P" + p.pos).append(" · ").append(p.pts).append(" 分").append(p.wins > 0 ? " · " + p.wins + " 勝" : "").append("</b></li>");
+            b.append("<li><span>第 ").append(i + 1).append(" 季 · ").append(Screens.esc(Team.ALL[p.team].name)).append("</span><b>").append(p.pos == 1 ? "冠軍" : p.pos < 1 ? "沒有名次" : "P" + p.pos).append(" · ").append(p.pts).append(" 分").append(p.wins > 0 ? " · " + p.wins + " 勝" : "").append(p.rival >= 0 ? "<small style=\"display:block;text-align:right;font-weight:500;color:var(--dim)\">勁敵 " + Career.name(p.rival) + " " + p.won + " 勝 " + p.lost + " 敗</small>" : "").append("</b></li>");
         }
         Dom.byId("crPast").setHidden(Career.past.isEmpty());
         Dom.byId("crHist").setInnerHTML(b.toString());

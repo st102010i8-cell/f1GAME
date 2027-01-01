@@ -3,6 +3,7 @@ package com.grid2026.ui;
 import com.grid2026.bridge.Dom;
 import com.grid2026.bridge.Js;
 import com.grid2026.car.Team;
+import com.grid2026.save.Career;
 import com.grid2026.race.Options;
 import com.grid2026.race.Quali;
 import com.grid2026.race.RaceSession;
@@ -265,6 +266,12 @@ public final class Screens {
     }
 
     // ================= 結算 =================
+    private static int teamAt(Team t) {
+        int i = 0;
+        while (Team.ALL[i] != t) i++;
+        return i;
+    }
+
     /** 正式成績（原 showResults）；3.7 起用固定下來的一份（{@link Standings}，和頒獎典禮相同）。 */
     static void showResults(Standings R) {
         if (R.rows.isEmpty() || R.me < 0) return;
@@ -280,7 +287,7 @@ public final class Screens {
             // 4.0.0-alpha.6：每台車的罰時分類；自己的那一列可以展開看每一次的原因
             boolean open = c.me && !c.notes.isEmpty();
             String pen = c.pen != 0 ? "+" + Standings.num(c.pen) + " 秒" + (c.penSum.isEmpty() ? "" : "：" + c.penSum) : "";
-            b.append("<tr class=\"").append(c.me ? "me" : "").append(open ? " more" : "").append("\"><td>").append(k + 1).append("</td><td>#").append(c.num).append(' ').append(esc(c.name)).append(SeasonView.badge(k + 1)).append("<small class=\"tmS\">").append(esc(c.team.name)).append("</small>")
+            b.append("<tr class=\"").append(c.me ? "me" : "").append(open ? " more" : "").append("\"><td>").append(k + 1).append("</td><td>#").append(c.num).append(' ').append(esc(c.name)).append(c.me ? "" : SeasonView.rivalTag(Career.isRival(teamAt(c.team), c.k))).append(SeasonView.badge(k + 1)).append("<small class=\"tmS\">").append(esc(c.team.name)).append("</small>")
                     .append(open ? "<button type=\"button\" class=\"penBtn\" id=\"penBtn\" aria-expanded=\"false\">" + (pen.isEmpty() ? "判罰紀錄 " + c.notes.size() + " 筆" : pen) + " ▾</button>" : pen.isEmpty() ? "" : "<small class=\"penS\">" + pen + "</small>")
                     .append("</td><td>").append(esc(c.team.name)).append("</td><td class=\"r\">").append(c.gap).append("</td><td class=\"r\">").append(Fmt.lap(c.best))
                     .append(c.fastest ? " ◆" : "").append("</td></tr>");

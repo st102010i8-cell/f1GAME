@@ -204,6 +204,10 @@ public final class Hud {
         }
     }
 
+    private static boolean rival(RaceSession.Car c) {
+        return !c.me && com.grid2026.save.Career.isRival(c.ti, c.k);
+    }
+
     /** 短提示還在畫面上。 */
     static boolean toasting() {
         return toastT > 0;
@@ -859,7 +863,7 @@ public final class Hud {
             for (int k = 0; k < rowEls.length; k++) {
                 Dom.El r = rowEls[k];
                 boolean cpv = Options.camMode == 1;
-                boolean far = cpv ? (cmp ? k != me : Math.abs(k - me) > 1) : (k >= 3 && Math.abs(k - me) > 1);
+                boolean far = cpv ? (cmp ? k != me : Math.abs(k - me) > 1) : (k >= 3 && Math.abs(k - me) > 1 && !(k < n && rival(S.cars.get((int) ord[k])))); // 生涯的勁敵一直看得到
                 boolean h = tt || k >= n || (!towerFull && far);
                 r.setHidden(h);
                 if (h && k < n && !tt) hid++;
@@ -875,7 +879,7 @@ public final class Hud {
         for (int k = 0; k < n && k < rowEls.length; k++) {
             RaceSession.Car c = S.cars.get((int) ord[k]);
             Dom.El r = rowEls[k];
-            r.setClassName("trow" + (c.me ? " me" : ""));
+            r.setClassName("trow" + (c.me ? " me" : rival(c) ? " rv" : ""));
             Dom.child(r, 0).setTextContent(String.valueOf(k + 1));
             Dom.child(r, 1).getStyle().setProperty("background", c.team.base);
             Dom.child(r, 2).setTextContent(c.code);
