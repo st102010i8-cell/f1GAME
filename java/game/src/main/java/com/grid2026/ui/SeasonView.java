@@ -128,7 +128,7 @@ public final class SeasonView {
     static void judge() {
         Dom.El e = Dom.byId("optJudge");
         for (int i = 0; i < e.getChildElementCount(); i++) Dom.child(e, i).setAttribute("aria-pressed", String.valueOf(Settings.judge().key.equals(Dom.child(e, i).getAttribute("data-v"))));
-        Dom.byId("judgeNote").setTextContent(Settings.judge().note);
+        Dom.byId("judgeNote").setTextContent(Settings.judge().note + "計時賽固定最嚴，不看這個選項。");
     }
 
     /** 兩排選項、說明與「上場」按鈕的字（Menus.renderMode 之後）。 */
