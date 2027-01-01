@@ -144,6 +144,9 @@ public final class RaceSession {
     public boolean tut;
     /** 3.6：計時賽的幽靈車：正在追的那一圈（沒有是 null）、錄製中的、剛跑完還沒決定要不要存的。 */
     public Ghost ghost;
+    /** 4.0.0-alpha.131：朋友的幽靈車（沒有是 null），以及這條賽道要不要追他。 */
+    private Ghost friend;
+    private boolean chaseFriend;
     private final Ghost.Recorder ghRec = new Ghost.Recorder();
     private Ghost lapDone;
     /** 4.0.0-alpha.11：遙測比較：剛跑完的一圈（還沒跑完是 null）、跑完那一刻的最快圈（沒有是 null）、那一圈算不算成績。 */
@@ -224,7 +227,7 @@ public final class RaceSession {
         if (pitPick >= 0) return pitPick;
         int b = Phy.bestRoad(sky.wet(race.raceT + 30));
         if (b >= Tyres.RAIN) return b;
-        int c = Tyres.index(Settings.u("pitTyre")), s = Tyres.index(Settings.u("tyre"));
+        int c = Tyres.index(Tyres.pick("pitTyre")), s = Tyres.index(Tyres.pick("tyre"));
         return c < Tyres.RAIN ? c : s < Tyres.RAIN ? s : 1;
     }
 
@@ -311,11 +314,11 @@ public final class RaceSession {
         player = null;
         // 參賽名單：每個車隊兩台
         List<int[]> list = new ArrayList<>();
-        // 3.4：出賽車數 10 台時，電腦車裡最慢的一隊（不是玩家的車隊）不出賽；計時賽只有自己一台，不受影響
+        // 3.4：出賽車數 10 台時，電腦車裡最慢的一隊（不是玩家的車隊，生涯也不是勁敵的車隊）不出賽；計時賽只有自己一台，不受影響
         int skipTeam = -1;
         if (Options.cars == 10 && !Options.tt()) {
             for (int ti = 0; ti < Team.ALL.length; ti++)
-                if (ti != Options.team && (skipTeam < 0 || Team.ALL[ti].pace < Team.ALL[skipTeam].pace)) skipTeam = ti;
+                if (ti != Options.team && !(Career.racing && ti * 2 <= Career.rivalSeat() && Career.rivalSeat() <= ti * 2 + 1) && (skipTeam < 0 || Team.ALL[ti].pace < Team.ALL[skipTeam].pace)) skipTeam = ti;
         }
         for (int ti = 0; ti < Team.ALL.length; ti++) {
             if (ti == skipTeam) continue;
@@ -351,7 +354,7 @@ public final class RaceSession {
             io[7 + i * 3] = list.get(i)[0];
             io[8 + i * 3] = list.get(i)[1];
             // 電腦車跟著這條賽道的中性胎變快或變慢（玩家的車由輪胎計算）
-            io[9 + i * 3] = (Team.ALL[list.get(i)[0]].pace + Career.pace(list.get(i)[0])) * Math.sqrt(Phy.compGrip(1, tut ? 2 : Tyres.hard()));
+            io[9 + i * 3] = (Team.ALL[list.get(i)[0]].pace + Career.pace(list.get(i)[0], list.get(i)[1])) * Math.sqrt(Phy.compGrip(1, tut ? 2 : Tyres.hard()));
         }
         race.startPos = Options.start;
         race.gridOrder = Quali.grid;
@@ -388,7 +391,7 @@ public final class RaceSession {
             CarModel model = pool != null ? pool.remove(ti * 2 + k) : null;
             if (model == null) model = CarModel.make(t, CarNumber.of(ti, k), ti == list.get(me)[0]);
             scene.add(model.group);
-            Car c = new Car(t, ti, k, isMe ? pname : t.drivers[k], isMe ? pname : t.code, isMe, model);
+            Car c = new Car(t, ti, k, isMe ? pname : Career.name(Career.driver(ti, k)), isMe ? pname : t.code, isMe, model);
             cars.add(c);
             if (isMe) player = c;
             double s0 = io[g + 1], d0 = io[g + 2];
@@ -443,6 +446,7 @@ public final class RaceSession {
         lapDone = telLap = telRef = null;
         ghost = ghostMode() ? GhostStore.load(T) : null;
         if (ghost != null) ghost.prepare(T);
+        loadFriend();
         events();
     }
 
@@ -476,6 +480,26 @@ public final class RaceSession {
         return race.tt && !race.quali && !tut;
     }
 
+    /** 讀朋友的幽靈車（比賽開始、或在排行榜換了要追誰）。 */
+    public void loadFriend() {
+        friend = ghostMode() ? com.grid2026.save.FriendStore.load(T) : null;
+        if (friend != null) friend.prepare(T);
+        chaseFriend = com.grid2026.save.FriendStore.chasing(T.def.id);
+    }
+
+    /** 正在追的那一圈：朋友的，或自己的最快圈（沒有是 null）。 */
+    public Ghost chase() {
+        return friend != null && chaseFriend ? friend : ghost;
+    }
+
+    /** 追朋友時：這一圈贏他幾秒、差幾秒（接在提示後面）。 */
+    private String versus(double lap) {
+        Ghost f = chase();
+        if (f == null || !f.friend || Js.isFalse(Settings.assist(), "ghost")) return "";
+        String d = Js.fixed(Math.abs(lap - f.lap), 3);
+        return "0.000".equals(d) ? " · 和" + f.name + "平手" : lap < f.lap ? " · 贏過" + f.name + " " + d + " 秒" : " · 比" + f.name + "慢 " + d + " 秒";
+    }
+
     /** 畫面這一刻的圈內時間（幽靈車跟玩家的圈同時開始）；還沒開始計時是 -1。 */
     public double ghostTime(double alpha) {
         if (!ghostMode() || player == null || player.st.laps < 0 || !(race.raceT > 0)) return -1;
@@ -485,6 +509,7 @@ public final class RaceSession {
     /** 跟幽靈車的即時差距（秒，負的 = 領先）；沒有幽靈車或還沒開始計時是 NaN。 */
     public double ghostDelta() {
         double t = ghostTime(1);
+        Ghost ghost = chase();
         if (ghost == null || t < 0) return Double.NaN;
         CarState p = player.st;
         double s = p.s;
@@ -500,7 +525,7 @@ public final class RaceSession {
             lapDone = p.laps >= 1 ? ghRec.end(p, p.lastLap) : null;
             if (lapDone != null) {
                 telLap = lapDone;
-                telRef = ghost; // 之後刷新最快圈也還是和刷新前的那一圈比
+                telRef = chase(); // 之後刷新最快圈也還是和刷新前的那一圈比
             }
             ghRec.begin(p);
         } else ghRec.step(p);
@@ -521,6 +546,7 @@ public final class RaceSession {
         g.prepare(T);
         ghost = g;
         if (Js.isFalse(Settings.assist(), "ghost")) return "";
+        if (ok > 0 && chase() != g) return ""; // 正在追朋友：提示留給和他的差距
         return ok == 0 ? " · 存檔空間不足，幽靈車沒有存到" : ok == 1 ? " · 存檔空間不足，幽靈車沒有存到油門與煞車" : first ? " · 已存成幽靈車" : " · 幽靈車已更新";
     }
 
@@ -1054,13 +1080,14 @@ public final class RaceSession {
                         CarState s = c.st;
                         int comp = (int) s.tyComp;
                         double best = Leaderboard.bestOf(T.def.id, Settings.playerName()), ever = Leaderboard.bestEver(T.def.id, Settings.playerName());
-                        String gh = ghostKeep(a, best);
+                        String gh = ghostKeep(a, best) + versus(a);
                         int r = Leaderboard.add(a, new double[] {s.secT0, s.secT1, s.secT2}, comp >= 0 && comp < 3 ? Tyres.COMP[comp] : "M", lapAbs);
                         if (r == 0) ui.toast("NEW PB · " + Settings.playerName() + " · " + Fmt.lap(a) + gh);
                         else if (r > 0) ui.toast(Settings.playerName() + " · 這條賽道第 " + (r + 1) + " 快 · " + Fmt.lap(a) + gh);
                         else if (!gh.isEmpty()) ui.toast(Fmt.lap(a) + gh);
                         medal(a, ever);
                         Awards.times(T);
+                        com.grid2026.save.Daily.lap(a, T);
                     } else {
                         lapDone = null; // 無效圈不會變成幽靈車
                         ui.toast("超出賽道界線 · 這一圈不計（" + Fmt.lap(a) + "）");

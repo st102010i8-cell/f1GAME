@@ -370,6 +370,7 @@ public final class Game {
     public static void toTracks() {
         if (Flow.nav) return;
         CareerView.exit();
+        DailyView.exit();
         Engine.silence();
         boolean m = Flow.motion(), fromMenu = "menu".equals(state) && Garage.ready();
         Menus.renderTrackDetail();
@@ -437,6 +438,7 @@ public final class Game {
     public static void toTeams(boolean fromTracks) {
         if (Flow.nav) return;
         CareerView.exit();
+        DailyView.exit();
         QuickStart.render();
         Engine.silence();
         boolean m = Flow.motion();
@@ -590,6 +592,7 @@ public final class Game {
         MobileFlow.tick();
         Guide.tick(frameMs / 1000);
         AwardView.tick(frameMs / 1000);
+        DailyView.tick(frameMs / 1000);
         Update.tick(now, "menu".equals(state) || "tracks".equals(state));
         com.grid2026.bridge.WakeLock.tick(now, inRace() && !paused() || Podium.busy() || Replay.on());
     }
@@ -679,14 +682,16 @@ public final class Game {
 
     /** 新的一場比賽（原 startRaceNow）；pool 是先做好的車（沒有的話當場做）。 */
     private static void startRaceNow(Map<Integer, CarModel> pool) {
-        if (!Career.racing) Storage.set("grid26.team", String.valueOf(Options.team)); // 生涯的車隊與賽道不蓋掉平常的選擇
-        if (!Tutorial.saving() && !Career.racing) Storage.set("grid26.track", TrackDefs.ALL[Options.track].id);
+        boolean day = com.grid2026.save.Daily.cur != null; // 每日挑戰和生涯一樣，不蓋掉平常的選擇
+        if (!Career.racing && !day) Storage.set("grid26.team", String.valueOf(Options.team)); // 生涯的車隊與賽道不蓋掉平常的選擇
+        if (!Tutorial.saving() && !Career.racing && !day) Storage.set("grid26.track", TrackDefs.ALL[Options.track].id);
         Garage.leave();
         ensureTrack();
         if (session != null) session.quit();
         session = new RaceSession(track, UI);
         session.tut = Tutorial.active();
         session.start(pool, Gfx.scene);
+        DailyView.raceStart();
         SeasonView.raceStart(!Options.solo() && !session.tut && !Bench.on());
         for (CarModel m : pool.values()) m.dispose();
         pool.clear();
@@ -697,6 +702,7 @@ public final class Game {
         Screens.show(null);
         hudShow(true);
         Dom.byId("startl").setHidden(Options.solo() || session.formOn());
+        CareerView.intro();
         Hud.lamps(0);
         TrackScene.lamps(0);
         applyTouchVisibility();
@@ -728,12 +734,13 @@ public final class Game {
             return;
         }
         standings = new Standings(session);
-        if (session.sky != null) { // 比完一場：換一個新的天氣預報，起跑輪胎跟著換成適合的
+        if (session.sky != null && com.grid2026.save.Daily.cur == null) { // 比完一場：換一個新的天氣預報，起跑輪胎跟著換成適合的
             com.grid2026.race.Sky.roll();
             Menus.fitTyres();
         }
         SeasonView.finish(standings);
         AwardView.race(session, standings);
+        DailyView.finish(session, standings);
         state = "results"; // 黑幕淡入的這段時間：賽道畫面與車子照常
         hudShow(false);
         applyTouchVisibility();
@@ -957,6 +964,7 @@ public final class Game {
         CareerView.install();
         Screens.install();
         AwardView.install();
+        DailyView.install();
         QualiView.install();
         Guide.install();
         SettingsView.install();

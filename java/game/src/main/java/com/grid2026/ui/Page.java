@@ -11,7 +11,7 @@ public final class Page {
     }
 
     /** 版本（畫面左下角、更新紀錄）。 */
-    public static final String VERSION = "4.0.0-alpha.126";
+    public static final String VERSION = "4.0.0-alpha.132";
 
     /** Java 版另外加的樣式：左下角版本標籤、後照鏡框、「後方」標籤、向後看按鈕（3.3）。 */
     static final String EXTRA = "*{touch-action:manipulation}\n#tlCnt{padding:3px 10px 4px;font:600 11px var(--f-body);color:var(--dim);border-bottom:1px solid var(--rule)}\n#tlCnt.warm{color:var(--signal)}\n#tlCnt.hot{color:#ff7a6b}\nbody.compact #tlCnt{padding:1px 7px 2px;font-size:9.5px}\n"
@@ -149,6 +149,8 @@ public final class Page {
             + ".tyAx{position:relative;height:14px}.tyAx span{position:absolute;transform:translateX(-50%);font:600 11px/14px var(--f-mono);letter-spacing:0}"
             + "#tyKey{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:6px;color:var(--dim);font:600 12px/1.5 var(--f-body)}#tyKey i{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:2px}"
             + "body.compact .tyBar{height:16px}body.compact .tyBar b{font-size:10px;line-height:16px}body.compact #tyKey{margin-top:3px;font-size:11px;gap:0 10px}body.compact #tyTbl:not(#z) td{padding-top:2px;padding-bottom:2px}\n"
+            // 手機的「比賽設定」藏起各項說明，只留判罰的
+            + "body.compact #trackScreen :is(#judgeNote,#ttJudge){display:block}\n"
             // 判罰明細
             + "#pnTbl{width:100%}#pnTbl[hidden]{display:none}#pnTbl:not(#z) :is(td,th):nth-child(3){display:table-cell;width:100%;white-space:normal}#pnTbl:not(#z) :is(td,th):last-child{display:table-cell;white-space:nowrap}#pnTbl .pnH td{font-weight:700}#pnTbl .pnS{color:#ff8f80}#pnTbl .pnW{color:var(--dim)}\n"
             // 配置編輯器的工具列也可以靠左、靠右（手機橫放時避開上方中間的後照鏡）
@@ -190,8 +192,11 @@ public final class Page {
             + "@media (max-width:900px){#lb thead{display:none}#lb table,#lb tbody{display:block}#lb tr{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;border-bottom:1px solid var(--rule);padding:6px 0}#lb td{border:0;padding:2px 5px}"
             + "#lb .cN{white-space:normal;grid-area:1/2}#lb .cL{grid-area:1/3/auto/5;text-align:right;font-size:15px}#lb .cS{grid-area:2/2}#lb .cT{grid-area:2/3}#lb .cY{grid-area:2/4}#lb .cS,#lb .cT,#lb .cY{font-size:12px;opacity:.85}#lb tr.empty,#lb tr.lbSep{display:block}#lb tr.empty td,#lb tr.lbSep td{display:block;white-space:normal}"
             + "#lb tr.new,#lb tr.mine{background:rgba(242,179,61,.12)}#lb tr:not(#z) td{background:none}}@media (max-width:345px){#lb .cS{grid-area:2/2/auto/5}#lb .cT{grid-area:3/2}#lb .cY{grid-area:3/3/auto/5;text-align:right}}\n"
-            + "#lbGhost{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;padding:8px 12px;border:1px solid rgba(160,205,255,.25);border-radius:8px;font-size:12.5px;color:#b9cbe0}\n"
-            + "#lbGhost[hidden]{display:none}\n#lbGhost b{color:#cfe8ff;font-family:var(--f-mono)}\n#lbGhost span:last-child{display:flex;gap:8px}\n#lbGhost .del{color:#ff9a9a;border-color:rgba(255,91,91,.45)}\n"
+            + "#lbGhost,#lbFriend{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;padding:8px 12px;border:1px solid rgba(160,205,255,.25);border-radius:8px;font-size:12.5px;color:#b9cbe0}\n"
+            + "#lbGhost[hidden]{display:none}\n#lbGhost b{color:#cfe8ff;font-family:var(--f-mono)}\n#lbGhost span:last-child,#lbFriend span:last-child{display:flex;gap:8px;flex-wrap:wrap}\n#lb .mini-btn.del{color:#ff9a9a;border-color:rgba(255,91,91,.45)}\n"
+            + "#lbFriend{border-color:rgba(255,140,210,.35);color:#e6cbdc}\n#lbFriend b{color:#ffc4e8;font-family:var(--f-mono)}\n#lb .mini-btn.go{border-color:var(--signal);color:var(--signal)}\n"
+            + "#lbPaste[hidden],#lbFrMsg[hidden],#lbClose[hidden],#lbUse[hidden]{display:none!important}\n#lbCode{box-sizing:border-box}\n#lbPaste .btn{width:100%;margin-top:8px}\n#lbFrMsg{margin-top:8px}\n#lbFrMsg.ok{color:var(--green)}\n#lbFrMsg.bad{color:#ff9a9a}\n"
+            + "#gDelT{min-width:0;overflow:hidden;text-overflow:ellipsis}\n"
             // 3.5.2：選單也顯示效能資訊時的位置：桌面與平板在下方中央（車隊、賽道清單在左、說明在右），手機、較窄的畫面與設定、暫停、結算只留一行放在最上緣。
             // 用 !important 蓋過玩家擺的比賽中位置（那個位置照樣保留）
             + "#perfHud.pm{left:50%!important;right:auto!important;top:auto!important;bottom:calc(6px + var(--sab))!important;transform:translateX(-50%)!important}\n"
@@ -215,14 +220,14 @@ public final class Page {
         Dom.title("Grid 2026 方程式賽車");
         Dom.linkCss("https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap");
         Dom.injectCss("g26style", StyleSheet.css());
-        Dom.injectCss("g26java", EXTRA + Fail.CSS + Podium.CSS + Update.CSS + PadTab.CSS + TelView.CSS + Bench.CSS + SeasonView.CSS + QuickStart.CSS + NumberView.CSS + CareerView.CSS + MedalView.CSS + Replay.CSS + Photo.CSS + QualiView.CSS + AwardView.CSS);
+        Dom.injectCss("g26java", EXTRA + Fail.CSS + Podium.CSS + Update.CSS + PadTab.CSS + TelView.CSS + Bench.CSS + SeasonView.CSS + QuickStart.CSS + NumberView.CSS + CareerView.CSS + MedalView.CSS + Replay.CSS + Photo.CSS + QualiView.CSS + AwardView.CSS + DailyView.CSS);
         // 載入畫面（原 index.html 的 #veil）放最前面：開機時第一個畫面就蓋著
         Dom.appendHtml(Dom.body(), "<div id=\"veil\" role=\"status\" aria-live=\"polite\"><div class=\"spin\" aria-hidden=\"true\"></div>"
                 + "<div id=\"veilT\">載入中…</div><div class=\"vBar\" aria-hidden=\"true\"><i id=\"veilP\"></i></div><div id=\"veilS\" aria-hidden=\"true\"></div>" + Fail.veilHtml() + "</div>" + Fail.lostHtml() + Podium.html() + Replay.html()); // 3.5.2：出錯時的畫面
         Dom.appendHtml(Dom.body(), Markup.race());
         Dom.appendHtml(Dom.body(), Markup.screens());
         TelView.build();
-        Dom.appendHtml(Dom.body(), SeasonView.html() + CareerView.html() + QualiView.html() + AwardView.html());
+        Dom.appendHtml(Dom.body(), SeasonView.html() + CareerView.html() + QualiView.html() + AwardView.html() + DailyView.html());
         // 3.3：上方後視畫面的框、「後方」標籤（比賽畫面），向後看按鈕（觸控）
         Dom.appendHtml(Dom.body(), "<div class=\"hud\" id=\"rMirror\" aria-hidden=\"true\" hidden><span>後照鏡</span></div>"
                 + "<div class=\"hud\" id=\"backTag\" role=\"status\" hidden>後方</div>");

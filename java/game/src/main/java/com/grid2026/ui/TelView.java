@@ -110,12 +110,12 @@ public final class TelView {
         if (!S.telValid) b.append("<em>超出界線，不計</em>");
         b.append("</span>");
         if (ref != null) {
-            b.append("<span><i style=\"background:" + REF + "\"></i>").append(ref != S.ghost && S.ghost != null ? "之前的最快圈 " : "最快圈 ").append(Fmt.lap(ref.lap));
-            if (!ref.name.equals(Settings.playerName())) b.append(" · ").append(Screens.esc(ref.name));
+            b.append("<span><i style=\"background:" + REF + "\"></i>").append(ref.friend ? "朋友 " : ref != S.ghost && S.ghost != null ? "之前的最快圈 " : "最快圈 ").append(Fmt.lap(ref.lap));
+            if (ref.friend || !ref.name.equals(Settings.playerName())) b.append(" · ").append(Screens.esc(ref.name));
             b.append("</span>");
         }
         Dom.byId("telKey").setInnerHTML(b.toString());
-        String note = ref == null ? "這條賽道之前沒有最快圈可以比，先只顯示這一圈。" : ref.tel != null ? ""
+        String note = ref == null ? "這條賽道之前沒有最快圈可以比，先只顯示這一圈。" : ref.tel != null ? "" : ref.friend ? "朋友的代碼裡沒有油門和煞車資料，只能比速度和時間差。"
                 : "最快圈是舊版存的，沒有油門和煞車資料，只能比速度和時間差；" + (S.ghost != null && S.ghost.tel != null ? "下一圈起就都能比。" : "跑出更快的一圈後就都能比。");
         Dom.byId("telNote").setTextContent(note);
         Dom.byId("telNote").setHidden(note.isEmpty());
