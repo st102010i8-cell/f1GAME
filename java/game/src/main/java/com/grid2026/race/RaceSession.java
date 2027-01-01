@@ -144,7 +144,7 @@ public final class RaceSession {
     public boolean tut;
     /** 3.6：計時賽的幽靈車：正在追的那一圈（沒有是 null）、錄製中的、剛跑完還沒決定要不要存的。 */
     public Ghost ghost;
-    /** 4.0.0-alpha.123：朋友的幽靈車（沒有是 null），以及這條賽道要不要追他。 */
+    /** 4.0.0-alpha.124：朋友的幽靈車（沒有是 null），以及這條賽道要不要追他。 */
     private Ghost friend;
     private boolean chaseFriend;
     private final Ghost.Recorder ghRec = new Ghost.Recorder();

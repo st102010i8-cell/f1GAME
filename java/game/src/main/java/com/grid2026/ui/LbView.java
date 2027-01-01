@@ -168,7 +168,7 @@ public final class LbView {
 
     /** 3.6：這條賽道的幽靈車（圈速、車手、刪除）；刪除要再按一次確認。 */
     private static boolean ghostAsk;
-    /** 4.0.0-alpha.123：正在確認刪除朋友的幽靈車、貼代碼的框打開了、框下面的訊息（ok = 成功）。 */
+    /** 4.0.0-alpha.124：正在確認刪除朋友的幽靈車、貼代碼的框打開了、框下面的訊息（ok = 成功）。 */
     private static boolean friendAsk, paste, msgOk;
     private static String msg = "";
 
