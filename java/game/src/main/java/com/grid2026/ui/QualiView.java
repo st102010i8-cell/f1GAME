@@ -94,7 +94,7 @@ final class QualiView {
             Quali.Row r = l.get(i);
             Team t = Team.ALL[r.ti];
             b.append("<tr class=\"").append(r.me ? "me" : "").append("\"><td>").append(i + 1).append("</td><td><i class=\"dot\" style=\"background:").append(t.base).append("\"></i>#").append(CarNumber.of(r.ti, r.k)).append(' ')
-                    .append(Screens.esc(r.me ? Screens.playerName() : t.drivers[r.k])).append("</td><td class=\"qTeam\">").append(Screens.esc(t.name)).append("</td><td class=\"r\">")
+                    .append(Screens.esc(r.me ? Screens.playerName() : com.grid2026.save.Career.name(com.grid2026.save.Career.driver(r.ti, r.k)))).append("</td><td class=\"qTeam\">").append(Screens.esc(t.name)).append("</td><td class=\"r\">")
                     .append(r.t < 1e9 ? Fmt.lap(r.t) : "沒有成績").append("</td><td class=\"r\">").append(i > 0 && r.t < 1e9 ? "+" + Js.fixed(r.t - pole, 3) : "").append("</td></tr>");
         }
         Dom.byId("qBody").setInnerHTML(b.toString());

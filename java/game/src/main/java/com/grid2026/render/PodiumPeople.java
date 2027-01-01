@@ -99,8 +99,10 @@ final class PodiumPeople {
             m.r = k % 3;
             m.staff = k >= 3;
             Team t = teams[m.r];
-            int no = CarNumber.original(t, nums[m.r]); // 長相照車手原本的車號，換車號不會換一張臉
-            int id = m.staff ? k : (t.nums[0] * 7 + no * 3) % SKIN.length;
+            int who = CarNumber.who(t, nums[m.r]); // 長相照車手原本的車隊與車號：換車號、轉隊都不會換一張臉
+            Team from = who < 0 ? t : Team.ALL[who / 2];
+            int no = who < 0 ? nums[m.r] : from.nums[who % 2];
+            int id = m.staff ? k : (from.nums[0] * 7 + no * 3) % SKIN.length;
             m.pal.put("cap", col(t.base));
             m.pal.put("brim", col(t.acc));
             S.root.add(m.rig.root);

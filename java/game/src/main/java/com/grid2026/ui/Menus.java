@@ -327,7 +327,7 @@ public final class Menus {
     }
 
     /** 清單裡的小線形圖（原 drawOutline，big = false）。 */
-    private static void drawOutline(Dom.El cv, TrackDef def) {
+    static void drawOutline(Dom.El cv, TrackDef def) {
         Canvas2D.Ctx c = Canvas2D.ctx(cv);
         double[] pts = TrackGeo.pts(def.id);
         double x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
@@ -498,7 +498,7 @@ public final class Menus {
 
     /** 以前就選了下雨或濕地（那時只改畫面）的人：第一次替他換成雨胎，不會一上場就打滑。 */
     static void fitOnce() {
-        if (Storage.get("grid26.wxTyre") != null) return;
+        if (Options.dayTyre != null || Storage.get("grid26.wxTyre") != null) return;
         Storage.set("grid26.wxTyre", "1");
         if (Options.wxLevel() > 0) fitTyres();
     }
@@ -536,7 +536,7 @@ public final class Menus {
         if (Double.isNaN(rec)) rec = 0; // TeaVM 會把比較反過來寫，NaN 要先處理
         String recBy = Settings.normalizePlayerName(Storage.get(key + ".name"));
         Dom.byId("ttNote").setTextContent(("pit".equals(Options.ttStart) ? "從你的維修站出發，跑一圈暖胎圈，過起跑線開始計時。維修道限速 80 km/h。" : "直接在起跑線前以比賽速度進場，過線就開始計時。")
-                + (rec != 0 ? " 這條賽道的紀錄：" + Fmt.lap(rec) + "（" + recBy + "）" : " 這條賽道還沒有紀錄。") + "判罰固定用最嚴的：四輪一超出白線，這一圈就不計。");
+                + (rec != 0 ? " 這條賽道的紀錄：" + Fmt.lap(rec) + "（" + recBy + "）" : " 這條賽道還沒有紀錄。"));
         Dom.byId("go").setTextContent(tt ? "開始計時" : "上場");
         renderTyrePick();
         segSyncAll();
