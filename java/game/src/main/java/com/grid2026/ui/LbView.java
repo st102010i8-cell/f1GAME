@@ -1,8 +1,11 @@
 package com.grid2026.ui;
 
 import com.grid2026.bridge.Dom;
+import com.grid2026.bridge.Js;
 import com.grid2026.car.Team;
+import com.grid2026.race.Ghost;
 import com.grid2026.race.Options;
+import com.grid2026.save.FriendStore;
 import com.grid2026.save.GhostStore;
 import com.grid2026.save.Leaderboard;
 import com.grid2026.save.Settings;
@@ -40,7 +43,18 @@ public final class LbView {
         sel.setInnerHTML(b.toString());
         Dom.on(sel, "change", e -> {
             filter = sel.getValue();
+            msg = "";
             render();
+        }, false);
+        Dom.El box = Dom.create("div");
+        box.setInnerHTML("<div id=\"lbFriend\" class=\"lbGh\"></div><div id=\"lbPaste\" hidden><textarea id=\"lbCode\" rows=\"3\" placeholder=\"把朋友傳來的整段文字貼在這裡\" aria-label=\"朋友的幽靈車代碼\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\"></textarea>"
+                + "<button class=\"btn\" id=\"lbUse\" type=\"button\">加入這台幽靈車</button><button class=\"btn ghost\" id=\"lbFold\" type=\"button\">收起</button></div><p id=\"lbFrMsg\" role=\"status\" hidden></p>");
+        Dom.byId("lbGhost").getParentElement().insertBefore(box, Dom.byId("lbClose"));
+        Dom.on(Dom.byId("lbUse"), "click", e -> use(), false);
+        Dom.on(Dom.byId("lbFold"), "click", e -> {
+            paste = false;
+            msg = "";
+            ghostRow();
         }, false);
         Dom.on(Dom.byId("lbClose"), "click", e -> close(), false);
     }
@@ -50,6 +64,8 @@ public final class LbView {
         onClose = closed;
         filter = TrackDefs.ALL[Options.track].id;
         Dom.byId("lbTrack").setValue(filter);
+        paste = false;
+        msg = "";
         render();
         Dom.byId("lb").setHidden(false);
     }
@@ -146,39 +162,166 @@ public final class LbView {
                 + (!bench.isEmpty() ? "；灰色是基準成績" : "") + "；ABS＝那一圈防鎖死煞車介入過；Java／JS 標出成績是哪一版跑出來的（含版本號）。";
         else note = !bench.isEmpty() ? "還沒有成績。灰色是依這條賽道算出來的基準成績，跑一圈計時賽就會上榜。" : "跑一圈計時賽就會上榜；選過這條賽道後也會列出基準成績。";
         Dom.byId("lbNote").setTextContent(note);
-        ghostAsk = false;
+        ghostAsk = friendAsk = false;
         ghostRow();
     }
 
     /** 3.6：這條賽道的幽靈車（圈速、車手、刪除）；刪除要再按一次確認。 */
     private static boolean ghostAsk;
+    /** 4.0.0-alpha.131：正在確認刪除朋友的幽靈車、貼代碼的框打開了、框下面的訊息（ok = 成功）。 */
+    private static boolean friendAsk, paste, msgOk;
+    private static String msg = "";
+
+    private static Dom.El btn(Dom.El box, String label, String cls, Runnable f) {
+        Dom.El b = Dom.create("button");
+        b.setAttribute("type", "button");
+        b.setClassName("mini-btn" + cls);
+        b.setTextContent(label);
+        Dom.on(b, "click", e -> f.run(), false);
+        box.appendChild(b);
+        return b;
+    }
+
+    /** 一列：左邊文字、右邊按鈕；傳回放按鈕的格子。 */
+    private static Dom.El line(Dom.El g, String html) {
+        g.setInnerHTML("<span>" + html + "</span><span></span>");
+        return Dom.child(g, 1);
+    }
 
     private static void ghostRow() {
         Dom.El g = Dom.byId("lbGhost");
-        GhostStore.Info f = "all".equals(filter) ? null : GhostStore.info(filter, loaded());
+        String id = filter;
+        GhostStore.Info f = "all".equals(id) ? null : GhostStore.info(id, loaded());
         g.setHidden(f == null);
-        if (f == null) return;
-        String txt = "幽靈車 <b>" + Fmt.lap(f.lap) + "</b> · " + Screens.esc(f.name) + (f.old ? "（賽道改過，不會播放）" : f.pb ? "" : "（還不是個人最佳）");
-        g.setInnerHTML(ghostAsk ? "<span>確定刪除這條賽道的幽靈車（" + Fmt.lap(f.lap) + "）？排行榜成績不受影響。</span><span><button class=\"mini-btn del\" id=\"lbGhYes\" type=\"button\">刪除</button>"
-                + "<button class=\"mini-btn\" id=\"lbGhNo\" type=\"button\">取消</button></span>" : "<span>" + txt + "</span><span><button class=\"mini-btn del\" id=\"lbGhDel\" type=\"button\">刪除幽靈車</button></span>");
-        if (!ghostAsk) {
-            Dom.on(Dom.byId("lbGhDel"), "click", e -> {
+        if (f != null && ghostAsk) {
+            Dom.El b = line(g, "確定刪除這條賽道的幽靈車（" + Fmt.lap(f.lap) + "）？排行榜成績不受影響。");
+            btn(b, "刪除", " del", () -> {
+                GhostStore.remove(id);
+                if (here(id)) Game.session.ghost = null; // 正在跑這條：這一刻起就沒有幽靈車
+                ghostAsk = false;
+                ghostRow();
+            });
+            btn(b, "取消", "", () -> {
+                ghostAsk = false;
+                ghostRow();
+            });
+        } else if (f != null) {
+            Dom.El b = line(g, "我的幽靈車 <b>" + Fmt.lap(f.lap) + "</b> · " + Screens.esc(f.name) + (f.old ? "（賽道改過，不會播放）" : f.pb ? "" : "（還不是個人最佳）"));
+            if (!f.old) btn(b, "複製代碼給朋友", " go", () -> share(id));
+            btn(b, "刪除", " del", () -> {
                 ghostAsk = true;
                 ghostRow();
-            }, false);
+            });
+        }
+        friendRow(id, f != null && !f.old);
+    }
+
+    private static boolean here(String id) {
+        return Game.session != null && Game.session.T.def.id.equals(id);
+    }
+
+    /** 朋友的幽靈車：追誰、刪除、貼代碼。 */
+    private static void friendRow(String id, boolean mine) {
+        Dom.El g = Dom.byId("lbFriend");
+        boolean all = "all".equals(id);
+        Ghost f = all ? null : FriendStore.peek(id);
+        if (f != null && friendAsk) {
+            Dom.El b = line(g, "確定刪除 " + Screens.esc(f.name) + " 的幽靈車？要再比就得請他重新傳代碼。");
+            btn(b, "刪除", " del", () -> {
+                FriendStore.remove(id);
+                friendAsk = false;
+                changed(id);
+            });
+            btn(b, "取消", "", () -> {
+                friendAsk = false;
+                ghostRow();
+            });
+        } else if (f != null) {
+            boolean on = FriendStore.chasing(id);
+            Dom.El b = line(g, "朋友 <b>" + Fmt.lap(f.lap) + "</b> · " + Screens.esc(f.name) + (!mine ? "" : on ? "（計時賽追這台）" : "（現在追自己的）"));
+            if (mine) btn(b, on ? "改追自己" : "改追朋友", "", () -> {
+                FriendStore.chase(id, !on);
+                changed(id);
+            });
+            btn(b, "換代碼", "", LbView::openPaste);
+            btn(b, "刪除", " del", () -> {
+                friendAsk = true;
+                ghostRow();
+            });
+        } else {
+            Dom.El b = line(g, "和朋友比：貼上他傳來的代碼，計時賽就能追著他的車跑。" + (mine || all ? "" : "想傳給朋友，先跑一圈有效的計時賽。"));
+            btn(b, "貼上朋友的代碼", " go", LbView::openPaste);
+        }
+        Dom.byId("lbPaste").setHidden(!paste);
+        Dom.byId("lbClose").setHidden(paste); // 矮的螢幕上「關閉」黏在底部，會蓋住貼代碼的框
+        Dom.El m = Dom.byId("lbFrMsg");
+        m.setTextContent(msg);
+        m.setHidden(msg.isEmpty());
+        m.setClassName("note" + (msgOk ? " ok" : " bad"));
+    }
+
+    /** 換了要追的人：正在跑這條賽道時馬上換。 */
+    private static void changed(String id) {
+        if (here(id)) Game.session.loadFriend();
+        msg = "";
+        ghostRow();
+    }
+
+    private static void openPaste() {
+        paste = true;
+        msg = "";
+        ghostRow();
+        Dom.El t = Dom.byId("lbCode");
+        t.setValue("");
+        Dom.byId("lbUse").setHidden(false);
+        t.focus();
+        Dom.center(Dom.byId("lbPaste"));
+    }
+
+    private static void say(String m, boolean ok) {
+        msg = m;
+        msgOk = ok;
+        ghostRow();
+    }
+
+    private static void share(String id) {
+        String code = FriendStore.share(id, loaded());
+        paste = false;
+        if (code == null) {
+            say("這台幽靈車讀不出來，請重新跑一圈再複製。", false);
             return;
         }
-        String id = filter;
-        Dom.on(Dom.byId("lbGhYes"), "click", e -> {
-            GhostStore.remove(id);
-            if (Game.session != null && Game.session.T.def.id.equals(id)) Game.session.ghost = null; // 正在跑這條：這一刻起就沒有幽靈車
-            ghostAsk = false;
-            ghostRow();
-        }, false);
-        Dom.on(Dom.byId("lbGhNo"), "click", e -> {
-            ghostAsk = false;
-            ghostRow();
-        }, false);
+        String text = "Grid 2026「" + def(id).zh + "」我跑 " + Fmt.lap(GhostStore.info(id, null).lap) + "，來追我的幽靈車！整段複製，到計時賽排行榜按「貼上朋友的代碼」：\n" + code;
+        Js.copyText(text, () -> say("已複製，貼給朋友就可以了（" + code.length() + " 個字）。", true), () -> {
+            paste = true;
+            say("這個瀏覽器不能自動複製，請把框裡的字全選後複製。", false);
+            Dom.El t = Dom.byId("lbCode");
+            t.setValue(text);
+            Dom.byId("lbUse").setHidden(true);
+            t.focus();
+            Dom.select(t);
+        });
+    }
+
+    private static void use() {
+        FriendStore.Result r = FriendStore.add(Dom.byId("lbCode").getValue(), loaded());
+        if (r.err != null) {
+            say(r.err, false);
+            return;
+        }
+        paste = false;
+        friendAsk = false;
+        filter = r.id;
+        Dom.byId("lbTrack").setValue(filter);
+        boolean off = Js.isFalse(Settings.assist(), "ghost"), run = here(r.id);
+        if (off) { // 要追車就得看得到
+            Js.set(Settings.assist(), "ghost", true);
+            Settings.save();
+        }
+        if (run) Game.session.loadFriend();
+        render();
+        say("加好了：" + r.name + " " + Fmt.lap(r.lap) + (r.was != null ? "（換掉 " + r.was + " 的）" : "") + "。" + (run ? "回到比賽就能追他。" : "選「" + def(r.id).zh + "」的計時賽就能追他。")
+                + (off ? "設定裡的幽靈車本來是關的，已經打開。" : ""), true);
     }
 
     /** 新版／經典版標記（原 lbCoreTag），加上跑出成績的版本號：Java 版寫了 ver 的顯示「Java 3.2.0」，經典版顯示「JS v2」。 */

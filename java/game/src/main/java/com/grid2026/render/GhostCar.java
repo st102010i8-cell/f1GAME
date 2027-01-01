@@ -24,6 +24,8 @@ public final class GhostCar {
     private static CarState st;
     private static CarCore core;
     private static double fade;
+    /** 現在的顏色是朋友的（粉紅色）還是自己的（藍白色）。 */
+    private static boolean friend;
     private static final double[] P = new double[3];
 
     /** 設定的透明度（15–80%，預設 45%）。 */
@@ -40,9 +42,10 @@ public final class GhostCar {
     public static void prepare(RaceSession S) {
         dispose();
         if (S == null || !S.ghostMode() || !enabled()) return;
+        friend = S.chase() != null && S.chase().friend;
         geo = CarModel.shadowGeo(false);
         matD = Three.basic(Params.of().b("transparent", true).b("colorWrite", false).b("depthWrite", true).b("fog", false).b("polygonOffset", true).n("polygonOffsetFactor", 1).n("polygonOffsetUnits", 4).get());
-        matC = Three.lambert(Params.of().hex("color", 0x4a90e0).hex("emissive", 0x1c5fc8).b("transparent", true).n("opacity", 0).b("depthWrite", false).b("fog", false).get());
+        matC = Three.lambert(Params.of().hex("color", friend ? 0xf060b8 : 0x4a90e0).hex("emissive", friend ? 0xb8207c : 0x1c5fc8).b("transparent", true).n("opacity", 0).b("depthWrite", false).b("fog", false).get());
         group = Three.group();
         Three.Mesh d = Three.mesh(geo, matD), c = Three.mesh(geo, matC);
         d.setRenderOrder(5);
@@ -72,6 +75,11 @@ public final class GhostCar {
         core = null;
     }
 
+    /** 正在追朋友的車（小地圖的顏色用）。 */
+    public static boolean friend() {
+        return friend;
+    }
+
     public static boolean visible() {
         return group != null && group.isVisible();
     }
@@ -83,19 +91,20 @@ public final class GhostCar {
 
     /** 每格（鏡頭與車的位置更新之後）：alpha = 畫面在最後兩個物理步之間的位置。 */
     public static void tick(RaceSession S, double alpha, double dt) {
+        com.grid2026.race.Ghost g = S == null ? null : S.chase();
         if (group == null) {
-            if (S != null && S.ghostMode() && enabled() && S.ghost != null) prepare(S); // 比賽中才打開設定
+            if (S != null && S.ghostMode() && enabled() && g != null) prepare(S); // 比賽中才打開設定
             if (group == null) return;
-        }
+        } else if (g != null && g.friend != friend) prepare(S); // 換了要追的人：換顏色
         double t = S.ghostTime(alpha);
-        boolean run = enabled() && S.ghost != null && t >= 0 && t <= S.ghost.lap;
+        boolean run = enabled() && g != null && t >= 0 && t <= g.lap;
         fade += ((run ? 1 : 0) - fade) * Math.min(1, dt * 6);
-        if (!run && fade < 0.03 || S.ghost == null || Double.isNaN(t)) {
+        if (!run && fade < 0.03 || g == null || Double.isNaN(t)) {
             fade = run ? fade : 0;
             group.setVisible(false);
             return;
         }
-        S.ghost.at(t, P);
+        g.at(t, P);
         boolean fresh = !group.isVisible();
         double dx = P[0] - st.x, dz = P[1] - st.z;
         st.x = P[0];

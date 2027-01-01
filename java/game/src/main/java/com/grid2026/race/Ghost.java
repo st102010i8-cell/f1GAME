@@ -24,6 +24,8 @@ public final class Ghost {
     /** 圈速（秒）、是不是個人最佳、車隊、車手、版本、日期、賽道版本。 */
     public double lap;
     public boolean pb;
+    /** 朋友給的（{@link GhostCode}），不是自己跑的。 */
+    public boolean friend;
     public int team;
     public String name = "", ver = "", geo = "";
     public double date;

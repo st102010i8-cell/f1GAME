@@ -144,6 +144,9 @@ public final class RaceSession {
     public boolean tut;
     /** 3.6：計時賽的幽靈車：正在追的那一圈（沒有是 null）、錄製中的、剛跑完還沒決定要不要存的。 */
     public Ghost ghost;
+    /** 4.0.0-alpha.131：朋友的幽靈車（沒有是 null），以及這條賽道要不要追他。 */
+    private Ghost friend;
+    private boolean chaseFriend;
     private final Ghost.Recorder ghRec = new Ghost.Recorder();
     private Ghost lapDone;
     /** 4.0.0-alpha.11：遙測比較：剛跑完的一圈（還沒跑完是 null）、跑完那一刻的最快圈（沒有是 null）、那一圈算不算成績。 */
@@ -443,6 +446,7 @@ public final class RaceSession {
         lapDone = telLap = telRef = null;
         ghost = ghostMode() ? GhostStore.load(T) : null;
         if (ghost != null) ghost.prepare(T);
+        loadFriend();
         events();
     }
 
@@ -476,6 +480,26 @@ public final class RaceSession {
         return race.tt && !race.quali && !tut;
     }
 
+    /** 讀朋友的幽靈車（比賽開始、或在排行榜換了要追誰）。 */
+    public void loadFriend() {
+        friend = ghostMode() ? com.grid2026.save.FriendStore.load(T) : null;
+        if (friend != null) friend.prepare(T);
+        chaseFriend = com.grid2026.save.FriendStore.chasing(T.def.id);
+    }
+
+    /** 正在追的那一圈：朋友的，或自己的最快圈（沒有是 null）。 */
+    public Ghost chase() {
+        return friend != null && chaseFriend ? friend : ghost;
+    }
+
+    /** 追朋友時：這一圈贏他幾秒、差幾秒（接在提示後面）。 */
+    private String versus(double lap) {
+        Ghost f = chase();
+        if (f == null || !f.friend || Js.isFalse(Settings.assist(), "ghost")) return "";
+        String d = Js.fixed(Math.abs(lap - f.lap), 3);
+        return "0.000".equals(d) ? " · 和" + f.name + "平手" : lap < f.lap ? " · 贏過" + f.name + " " + d + " 秒" : " · 比" + f.name + "慢 " + d + " 秒";
+    }
+
     /** 畫面這一刻的圈內時間（幽靈車跟玩家的圈同時開始）；還沒開始計時是 -1。 */
     public double ghostTime(double alpha) {
         if (!ghostMode() || player == null || player.st.laps < 0 || !(race.raceT > 0)) return -1;
@@ -485,6 +509,7 @@ public final class RaceSession {
     /** 跟幽靈車的即時差距（秒，負的 = 領先）；沒有幽靈車或還沒開始計時是 NaN。 */
     public double ghostDelta() {
         double t = ghostTime(1);
+        Ghost ghost = chase();
         if (ghost == null || t < 0) return Double.NaN;
         CarState p = player.st;
         double s = p.s;
@@ -500,7 +525,7 @@ public final class RaceSession {
             lapDone = p.laps >= 1 ? ghRec.end(p, p.lastLap) : null;
             if (lapDone != null) {
                 telLap = lapDone;
-                telRef = ghost; // 之後刷新最快圈也還是和刷新前的那一圈比
+                telRef = chase(); // 之後刷新最快圈也還是和刷新前的那一圈比
             }
             ghRec.begin(p);
         } else ghRec.step(p);
@@ -521,6 +546,7 @@ public final class RaceSession {
         g.prepare(T);
         ghost = g;
         if (Js.isFalse(Settings.assist(), "ghost")) return "";
+        if (ok > 0 && chase() != g) return ""; // 正在追朋友：提示留給和他的差距
         return ok == 0 ? " · 存檔空間不足，幽靈車沒有存到" : ok == 1 ? " · 存檔空間不足，幽靈車沒有存到油門與煞車" : first ? " · 已存成幽靈車" : " · 幽靈車已更新";
     }
 
@@ -1054,7 +1080,7 @@ public final class RaceSession {
                         CarState s = c.st;
                         int comp = (int) s.tyComp;
                         double best = Leaderboard.bestOf(T.def.id, Settings.playerName()), ever = Leaderboard.bestEver(T.def.id, Settings.playerName());
-                        String gh = ghostKeep(a, best);
+                        String gh = ghostKeep(a, best) + versus(a);
                         int r = Leaderboard.add(a, new double[] {s.secT0, s.secT1, s.secT2}, comp >= 0 && comp < 3 ? Tyres.COMP[comp] : "M", lapAbs);
                         if (r == 0) ui.toast("NEW PB · " + Settings.playerName() + " · " + Fmt.lap(a) + gh);
                         else if (r > 0) ui.toast(Settings.playerName() + " · 這條賽道第 " + (r + 1) + " 快 · " + Fmt.lap(a) + gh);

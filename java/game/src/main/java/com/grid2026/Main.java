@@ -634,7 +634,7 @@ public final class Main {
             return "";
         }
         if ("ghost".equals(a)) { // 測試用（3.6）：幽靈車的狀態
-            com.grid2026.race.Ghost g = S.ghost;
+            com.grid2026.race.Ghost g = S.chase();
             double[] q = GhostCar.pos();
             double gs = Double.NaN;
             if (g != null && S.ghostTime(1) >= 0) { // 播放中的位置在賽道上的進度（驗收：衝線時間）
@@ -642,7 +642,7 @@ public final class Main {
                 g.at(S.ghostTime(1), o);
                 gs = S.T.trackPos(o[0], o[1], S.T.nearest(o[0], o[1], 0, S.T.n), new TrackData.Pos()).s;
             }
-            return "{\"tl\":" + num(S.T.tl) + ",\"gs\":" + num(gs) + ",\"has\":" + (g != null) + ",\"lap\":" + num(g != null ? g.lap : Double.NaN) + ",\"n\":" + (g != null ? g.n : 0) + ",\"pb\":" + (g != null && g.pb) + ",\"vis\":" + GhostCar.visible()
+            return "{\"tl\":" + num(S.T.tl) + ",\"gs\":" + num(gs) + ",\"has\":" + (g != null) + ",\"lap\":" + num(g != null ? g.lap : Double.NaN) + ",\"n\":" + (g != null ? g.n : 0) + ",\"friend\":" + (g != null && g.friend) + ",\"pb\":" + (g != null && g.pb) + ",\"vis\":" + GhostCar.visible()
                     + ",\"t\":" + num(S.ghostTime(1)) + ",\"x\":" + num(q != null ? q[0] : Double.NaN) + ",\"z\":" + num(q != null ? q[1] : Double.NaN) + ",\"delta\":" + num(S.ghostDelta())
                     + ",\"laps\":" + num(S.player.st.laps) + ",\"last\":" + num(S.player.st.lastLap) + "}";
         }

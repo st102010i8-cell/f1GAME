@@ -328,8 +328,9 @@ public final class Hud {
             c.strokeRect(mpx(sp[0]) - 5, mpy(sp[1]) - 5, 10, 10);
         }
         if (gh != null) { // 3.6：幽靈車（淺藍色空心圓，畫在玩家的點下面）
-            c.setFillStyle("rgba(160,210,255,.45)");
-            c.setStrokeStyle("#d6ecff");
+            boolean fr = com.grid2026.render.GhostCar.friend(); // 朋友的是粉紅色
+            c.setFillStyle(fr ? "rgba(255,110,200,.5)" : "rgba(160,210,255,.45)");
+            c.setStrokeStyle(fr ? "#ffd0ee" : "#d6ecff");
             c.setLineWidth(2);
             c.beginPath();
             c.arc(mpx(gh[0]), mpy(gh[1]), 5, 0, 7);
@@ -986,7 +987,8 @@ public final class Hud {
     /** 3.6：計時面板裡跟幽靈車的即時差距；還沒開始計時時只列出它的圈速。 */
     private static void ghostRow(RaceSession S) {
         Dom.El g = $("gDelta");
-        boolean on = S.ghostMode() && S.ghost != null && com.grid2026.render.GhostCar.enabled();
+        com.grid2026.race.Ghost gh = S.chase();
+        boolean on = S.ghostMode() && gh != null && com.grid2026.render.GhostCar.enabled();
         if (g.isHidden() == on) {
             g.setHidden(!on);
             TouchLayout.schedule(); // 面板高度變了
@@ -994,7 +996,7 @@ public final class Hud {
         if (!on) return;
         double d = S.ghostDelta();
         boolean ok = !Double.isNaN(d);
-        $("gDelT").setTextContent("幽靈車 " + Fmt.lap(S.ghost.lap));
+        $("gDelT").setTextContent((gh.friend ? gh.name : "幽靈車") + " " + Fmt.lap(gh.lap));
         $("gDel").setTextContent(ok ? (d < 0 ? "−" : "+") + Js.fixed(Math.abs(d), 2) : "—");
         g.setClassName(!ok || Math.abs(d) < 0.005 ? "" : d < 0 ? "lead" : "lag");
     }
