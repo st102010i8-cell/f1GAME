@@ -41,6 +41,8 @@ public final class CarCore {
     public boolean pitMan, limOn;
     /** 生涯模式的「輪胎保養」：磨耗的倍率（只有玩家的車算輪胎，1 = 照原本）。 */
     public double wearK = 1;
+    /** 玩家的尾流：空氣阻力少掉的比例（只有玩家的車；由 {@link com.grid2026.race.Race} 每一步寫入，計時賽與排位賽是 0）。 */
+    public double tow;
     /** 鍵盤煞車漸進：按下約 0.15 秒到 100%，放開約 0.08 秒歸零。 */
     public boolean brkRampOn;
     /** 漸進後的鍵盤煞車、目前允許的最大煞車（平順變化）、玩家踩的與實際的煞車（HUD 用）。 */
@@ -52,7 +54,7 @@ public final class CarCore {
 
     /** 新的一場比賽。 */
     public void absReset() {
-        brkR = absUser = absAct = 0;
+        brkR = absUser = absAct = tow = 0;
         absCap = 1;
         absOn = absLap = kbBrake = false;
     }
@@ -266,6 +268,7 @@ public final class CarCore {
         double df = c.df;
         double ClA = lerp(Phy.CLA_Z * (1 + 0.05 * df), Phy.CLA_X * (1 + 0.05 * df), c.aero);
         double CdA = lerp(Phy.CDA_Z * (1 + 0.04 * df), Phy.CDA_X * (1 + 0.03 * df), c.aero);
+        if (c.me) CdA *= 1 - tow;
         double k = 0.5 * Phy.RHO * ClA / Phy.M;
         double vabs = Math.abs(v), vk = vabs * 3.6;
         double gN = Math.max(Phy.G * 0.35, Phy.G + k * v * v + v * v * tr.lerpS(tr.vk, c.s));

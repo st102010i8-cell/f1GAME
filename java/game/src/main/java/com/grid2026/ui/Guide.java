@@ -311,7 +311,8 @@ public final class Guide {
                         + "   <li>賽車線顏色：" + sw(hex(RacingLineView.GO)) + "<b>綠</b>＝全油門、" + sw(hex(RacingLineView.LIFT)) + "<b>黃</b>＝收油、" + sw(hex(RacingLineView.BRAKE)) + "<b>紅</b>＝重煞</li>\n"
                         + "   <li><b>X 直道模式</b>：只在直道區段可以放平前後翼提高極速，進彎踩煞車會自動收回" + (Settings.aeroAuto() ? "（目前設定：自動切換，不用按）" : "") + "</li>\n"
                         + "   <li><b>ERS 電能模式</b>：" + E + " kW；輸出越低回收越多，長直道前留電</li>\n"
-                        + "   <li><b>OT 超車模式</b>：" + num(Ers.OT_KW) + " kW；在偵測點與前車差 1 秒內，下一圈解鎖 350 kW，開著只放電不回充</li></ul>";
+                        + "   <li><b>OT 超車模式</b>：" + num(Ers.OT_KW) + " kW；在偵測點與前車差 1 秒內，下一圈解鎖 350 kW，開著只放電不回充</li>\n"
+                        + "   <li><b>尾流</b>：正賽的直道上，貼在前車正後方 35 公尺內阻力變小、越近越快（時速變藍色），追近後再抽到旁邊超車</li></ul>";
             }),
             new Step("新手推薦設定", false, false, false, () -> els("tdPaneSet"), tab("set"),
                     () -> "按下才會套用（之後都能再改）：<ul class=\"gdList\"><li>" + Tyres.NAME[Options.wxLevel() > 0 ? com.grid2026.car.Phy.bestComp(Options.wxLevel()) : Tyres.index(REC_TYRE)] + "、" + REC_LAPS + " 圈、對手新手</li><li>自動換檔、賽車線完整顯示</li><li>暖胎圈電腦帶跑</li></ul>\n"
