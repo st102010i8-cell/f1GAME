@@ -927,6 +927,32 @@ public final class RaceSession {
         }
     }
 
+    /** 結算「判罰」表的位置欄：第幾彎、直道，或不在賽道上發生的地方。 */
+    public String ruleWhere(Rules.Rec e) {
+        return e.type == Rules.R_JUMP ? "起跑" : e.type == Rules.R_PIT ? "維修道" : e.type == Rules.R_STOP ? "完賽" : e.corner > 0 ? "第 " + e.corner + " 彎" : "直道";
+    }
+
+    /** 結算「判罰」表的原因欄（圈、彎、罰秒另外有欄位，這裡不重複）。 */
+    public String ruleWhy(Rules.Rec e) {
+        switch (e.type) {
+            case Rules.R_JUMP: return "搶跑";
+            case Rules.R_PIT: return "超速，" + Math.round(e.val) + " km/h";
+            case Rules.R_LIMIT: return "出界，第 " + e.count + " 次";
+            case Rules.R_LONG: return "一直開在界線外，第 " + e.count + " 次";
+            case Rules.R_CUT: return "抄捷徑，省下 " + Math.round(e.val) + " 公尺";
+            case Rules.R_GIVE: return "沒有讓回 " + carName(e.other);
+            case Rules.R_SC: return "安全車期間超過 " + carName(e.other);
+            case Rules.R_STOP: return "規定進站 " + race.mustPit + " 次，只進站 " + race.stops + " 次";
+            case Rules.R_TT: return "這一圈不計";
+            default: return e.why == Rules.F_PUSH ? "被 " + carName(e.other) + " 推出賽道" : e.why == Rules.F_AVOID ? "閃避事故車" : "失控出界";
+        }
+    }
+
+    /** 結算「判罰」表：沒有罰秒時寫什麼。 */
+    public String ruleMild(Rules.Rec e) {
+        return e.type == Rules.R_FREE ? "不追究" : e.type == Rules.R_TT ? "不計" : e.count == race.rules.lv().free ? "黑白旗" : "警告";
+    }
+
     /** 判罰的無線電與提示；電腦車只報罰時。 */
     private void judge(Car c, Rules.Rec e) {
         String t = ruleText(e);

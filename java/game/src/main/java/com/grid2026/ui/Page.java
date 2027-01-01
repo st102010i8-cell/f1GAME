@@ -149,6 +149,8 @@ public final class Page {
             + ".tyAx{position:relative;height:14px}.tyAx span{position:absolute;transform:translateX(-50%);font:600 11px/14px var(--f-mono);letter-spacing:0}"
             + "#tyKey{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:6px;color:var(--dim);font:600 12px/1.5 var(--f-body)}#tyKey i{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:2px}"
             + "body.compact .tyBar{height:16px}body.compact .tyBar b{font-size:10px;line-height:16px}body.compact #tyKey{margin-top:3px;font-size:11px;gap:0 10px}body.compact #tyTbl:not(#z) td{padding-top:2px;padding-bottom:2px}\n"
+            // 判罰明細
+            + "#pnTbl{width:100%}#pnTbl[hidden]{display:none}#pnTbl:not(#z) :is(td,th):nth-child(3){display:table-cell;width:100%;white-space:normal}#pnTbl:not(#z) :is(td,th):last-child{display:table-cell;white-space:nowrap}#pnTbl .pnH td{font-weight:700}#pnTbl .pnS{color:#ff8f80}#pnTbl .pnW{color:var(--dim)}\n"
             // 配置編輯器的工具列也可以靠左、靠右（手機橫放時避開上方中間的後照鏡）
             + "#touchBar.tbl{left:calc(12px + var(--sal));transform:none}\n#touchBar.tbr{left:auto;right:calc(12px + var(--sar));transform:none}\n"
             + "#touchBar.mid.tbl,#touchBar.mid.tbr{transform:translateY(-50%)}\n"
