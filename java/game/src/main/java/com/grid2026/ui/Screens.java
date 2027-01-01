@@ -327,7 +327,7 @@ public final class Screens {
         Dom.byId("tyKey").setInnerHTML(l.append("<span>數字＝用了幾圈</span>").toString());
     }
 
-    /** 4.0.0-alpha.120：判罰明細（第幾圈、第幾彎、原因、罰幾秒）。自己在最前面，警告也列；電腦車只列有罰秒的。沒有紀錄時不顯示切換鈕。 */
+    /** 4.0.0-alpha.122：判罰明細（第幾圈、第幾彎、原因、罰幾秒）。自己在最前面，警告也列；電腦車只列有罰秒的。沒有紀錄時不顯示切換鈕。 */
     private static void penTable(Standings R) {
         StringBuilder b = new StringBuilder();
         penRows(b, R.rows.get(R.me));
