@@ -535,7 +535,7 @@ public final class Hud {
             if (left > 0) {
                 int o = S.race.rules.giveTo(me);
                 t = "請把位置還給 " + (o >= 0 && o < S.cars.size() ? S.cars.get(o).name : "前車");
-                sub = "剩 " + (int) Math.ceil(left) + " 秒 · 沒有讓回罰 " + Standings.num(S.race.rules.lv().pen) + " 秒";
+                sub = "剩 " + (int) Math.ceil(left) + " 秒 · 鬆油門讓它過，否則罰 " + Standings.num(S.race.rules.lv().pen) + " 秒";
                 k = "warn";
             }
         }

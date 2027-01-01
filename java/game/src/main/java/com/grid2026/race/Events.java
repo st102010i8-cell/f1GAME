@@ -48,7 +48,7 @@ public final class Events {
     public static final int JUDGE = 40;
     /** 在界線外超車：請把位置還回去：a = 要還給哪一台車，b = 一共幾台。 */
     public static final int GIVE_ASK = 41;
-    /** 不用再讓了：a = 1 已經讓回去，0 對方進站、完賽或停下來。 */
+    /** 不用再讓了：a = 1 已經讓回去，2 玩家已經放慢讓過、對方沒有超車，0 對方進站、完賽或停下來。 */
     public static final int GIVE_OK = 42;
 
     /** 安全車：a = {@code SafetyCar.E_*}，b = 哪一台車（-1 = 沒有）。 */

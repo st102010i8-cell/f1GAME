@@ -1051,7 +1051,7 @@ public final class RaceSession {
                     break;
                 case Events.GIVE_OK:
                     if (c == player) {
-                        ui.foul(a != 0 ? "位置已經讓回去，不罰" : "對方已經離開，不用讓了");
+                        ui.foul(a == 2 ? "已經放慢讓過了，對方沒有超車，不罰" : a != 0 ? "位置已經讓回去，不罰" : "對方已經離開，不用讓了");
                     }
                     break;
                 case Events.SAFETY:

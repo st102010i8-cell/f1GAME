@@ -46,7 +46,7 @@ public final class Judge {
             "四輪超出白線 1 公尺以上算出界，第 6 次起每次罰 3 秒。抄捷徑、搶跑、沒讓回位置罰 3 秒。");
     public static final Judge HARD = new Judge("hard", "嚴格", 0.5, 0.25, 4, 3, 3, 20, 8, 1.2, 0.4, 87, 85,
             "四輪超出白線半公尺就算出界，第 5 次起每次罰 3 秒。抄捷徑與搶跑也抓得更緊。");
-    public static final Judge PRO = new Judge("pro", "職業", 0, 0.2, 3, 99, 5, 15, 6, 1.5, 0.3, 85, 83,
+    public static final Judge PRO = new Judge("pro", "職業", 0, 0.2, 3, 3, 5, 15, 8, 1.5, 0.3, 85, 83,
             "四輪一超出白線就算出界，第 4 次起每次罰 5 秒。抄捷徑、搶跑、沒讓回位置也罰 5 秒。");
     /** 計時賽：最嚴。界線的標準從 4.0.0-alpha.6 起沒有變過，圈速紀錄才能比較；出界一次這一圈就不計，沒有警告、沒有免罰，所以次數與罰秒用不到。 */
     public static final Judge TT = new Judge("tt", "最嚴", 0, 0.15, 0, 99, 0, 15, 6, 99, 0.3, 85, 83, "");
